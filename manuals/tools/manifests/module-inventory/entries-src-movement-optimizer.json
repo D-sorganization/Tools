@@ -2857,10 +2857,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 15562,
+      "bytes_lf": 15918,
       "classification": "calculation",
       "classification_basis": "path-marker:optimization",
-      "content_sha256_lf": "c2a1c931326d2a00f8f89dc775d71e5fc57a832529cb37a372511851175ce289",
+      "content_sha256_lf": "6d787440dc0ffe8e15cd75e9cf3d89cdbb9f6daacc5c185d4a00aea60edd2ae0",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-MOVEMENT-OPTIMIZER-GUI-OPTIMIZATION-MIXIN-PY-95AFB6E3A3B7",
       "language": "python",
@@ -3336,6 +3336,108 @@
         ],
         "test_paths": [],
         "unit_mentions": [],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "provisional",
+      "bytes_lf": 5898,
+      "classification": "calculation",
+      "classification_basis": "scientific-library-import",
+      "content_sha256_lf": "02b8592b8545f93eeed2c4aef9749c13074d8da8e8f55941819cd6f50db6d3de",
+      "family": "shared-tools-calculation",
+      "id": "TOOLS-MODULE-SRC-MOVEMENT-OPTIMIZER-GUI-RUN-COMPLETION-PY-9F14B37A5DBB",
+      "language": "python",
+      "maintainer": "Tools module maintainers",
+      "path": "src/movement_optimizer/gui/run_completion.py",
+      "purpose": "User-facing completion notices for one optimization run.",
+      "review_status": "review-required",
+      "risk_tags": [
+        "public-api",
+        "scientific-review-required",
+        "source-provenance-unmapped",
+        "test-evidence-unmapped",
+        "unit-contract-review"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "unmapped-pending-TOOLS-D7",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "unavailable",
+        "equation_pathway": "unmapped-pending-TOOLS-D4",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "unavailable",
+        "units": "mapped",
+        "validation": "unavailable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md",
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "class",
+            "name": "RunCompletion",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "COM_BOS_STALL",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "INFEASIBLE_STALL",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "ITERATION_LIMIT_STALL",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "JOINT_LIMIT_STALL",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "NUMERICAL_STALL",
+            "signature": null
+          },
+          {
+            "kind": "function",
+            "name": "balance_word",
+            "signature": "result: OptimizationResult, exercise_type: str, body: BodyModel"
+          },
+          {
+            "kind": "function",
+            "name": "com_balance_violated",
+            "signature": "result: OptimizationResult, exercise_type: str, body: BodyModel"
+          },
+          {
+            "kind": "function",
+            "name": "com_constraint_active",
+            "signature": "exercise_type: str"
+          },
+          {
+            "kind": "function",
+            "name": "describe_run_completion",
+            "signature": "result: OptimizationResult, *, exercise_name: str, exercise_type: str, body: BodyModel, elapsed_label: str"
+          }
+        ],
+        "test_paths": [],
+        "unit_mentions": [
+          "bar"
+        ],
         "validation_paths": []
       }
     },
@@ -6863,10 +6965,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 11741,
+      "bytes_lf": 12520,
       "classification": "calculation",
       "classification_basis": "path-marker:trajectory",
-      "content_sha256_lf": "4a93a24a07b1741d2b3a0fa19721152a50e91214f717a56106be8def60bef9aa",
+      "content_sha256_lf": "0e1ed9f1f56d5cef94d5d0fbbfe4f300f2dd73ffc3989e9997862c76b1bbe4c9",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-MOVEMENT-OPTIMIZER-TRAJECTORY-OPTIMIZER-PACKAGING-PY-85AA40DB8730",
       "language": "python",
@@ -6938,10 +7040,16 @@
             "kind": "function",
             "name": "record_result_metrics",
             "signature": "result: OptimizationResult, exercise_type: str, mode: str"
+          },
+          {
+            "kind": "function",
+            "name": "reject_nonfinite_iterate",
+            "signature": "x: NDArray"
           }
         ],
         "test_paths": [
-          "src/movement_optimizer/tests/test_issue_6132_feasibility_finiteness.py"
+          "src/movement_optimizer/tests/test_issue_6132_feasibility_finiteness.py",
+          "src/movement_optimizer/tests/test_issue_6187_nonfinite.py"
         ],
         "unit_mentions": [
           "N",
