@@ -1574,6 +1574,19 @@ reachable from any live state and `abandoned` from `parked`.
 
 ## Shipped (Last 90 Days)
 
+### DL-#6187 · Gate COM BOS Warnings on the Active Constraint and Reject Non-Finite Iterates Before CubicSpline
+
+- **State:** shipped
+- **Owner:** unassigned
+- **Issue:** #6187
+- **Branch:** cursor-ct-2/6187-bos-warnings
+- **PR:** #6196
+- **Paths:** see #6196
+- **Started:** 2026-11-28
+- **Last verified:** 2026-11-28 (`67a8071d`; collated from changes/6187-gate-com-bos-warnings-on-the-active-cons.md)
+- **Summary:** Gate COM BOS warnings on the active constraint and reject non-finite iterates before CubicSpline
+- **Next step:** Merge the PR.
+
 ### DL-#6168 · Agy Adapter Stops Sending --Skip-Trust (Agy 1.5.15 Exits 2 on It); Discovery Runner Forwards Help_Subcommand
 
 - **State:** shipped
