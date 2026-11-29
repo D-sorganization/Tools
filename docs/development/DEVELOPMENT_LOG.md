@@ -1574,6 +1574,45 @@ reachable from any live state and `abandoned` from `parked`.
 
 ## Shipped (Last 90 Days)
 
+### DL-#6190 · Mark Divergence-Ledger Rows Retired by UpstreamDrift#9569 as Ud-Copy-Deleted and Require a Citation for That Status
+
+- **State:** shipped
+- **Owner:** qwen-og-tools-ad
+- **Issue:** #6190
+- **Branch:** qwen-og-ad/ledger-ud-copy-deleted
+- **PR:** #6198
+- **Paths:** see #6198
+- **Started:** 2026-11-29
+- **Last verified:** 2026-11-29 (`da2528f2`; collated from changes/6190-ledger-ud-copy-retired.md)
+- **Summary:** Mark divergence-ledger rows retired by UpstreamDrift#9569 as ud-copy-deleted and require a citation for that status
+- **Next step:** Shipped in PR #6198.
+
+### DL-#6189 · Convert the Request's Isentropic Efficiency to the Mode-Native Polytropic Efficiency for Polytropic and Isothermal Compression, Tabulate a Cited H2S Heat-Capacity Ratio, and Ledger the REST Router as a Tools-Only Path so It Needs No Paired UpstreamDrift PR
+
+- **State:** shipped
+- **Owner:** unassigned
+- **Issue:** #6189
+- **Branch:** qwen-ct-1/6189-syngas-efficiency
+- **PR:** #6195
+- **Paths:** see #6195
+- **Started:** 2026-11-29
+- **Last verified:** 2026-11-29 (`6e937029`; collated from changes/6189-syngas-compression-efficiency.md)
+- **Summary:** Convert the request's isentropic efficiency to the mode-native polytropic efficiency for polytropic and isothermal compression, tabulate a cited H2S heat-capacity ratio, and ledger the REST router as a Tools-only path so it needs no paired UpstreamDrift PR
+- **Next step:** Independent exact-head review, then arm the merge queue
+
+### DL-#6187 · Gate COM BOS Warnings on the Active Constraint and Reject Non-Finite Iterates Before CubicSpline
+
+- **State:** shipped
+- **Owner:** unassigned
+- **Issue:** #6187
+- **Branch:** cursor-ct-2/6187-bos-warnings
+- **PR:** #6196
+- **Paths:** see #6196
+- **Started:** 2026-11-28
+- **Last verified:** 2026-11-28 (`67a8071d`; collated from changes/6187-gate-com-bos-warnings-on-the-active-cons.md)
+- **Summary:** Gate COM BOS warnings on the active constraint and reject non-finite iterates before CubicSpline
+- **Next step:** Merge the PR.
+
 ### DL-#6168 · Agy Adapter Stops Sending --Skip-Trust (Agy 1.5.15 Exits 2 on It); Discovery Runner Forwards Help_Subcommand
 
 - **State:** shipped

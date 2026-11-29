@@ -107,6 +107,33 @@ def test_calc_backend_mcp_paths_require_ud_pair_in_pr_body() -> None:
     assert any("paired UpstreamDrift PR #14976" in line for line in lines)
 
 
+def test_calc_backend_syngas_compression_router_needs_no_ud_pair() -> None:
+    """#6189 edits a REST router that has never existed in UpstreamDrift; the
+    file-level row exempts it without weakening the deferred package row."""
+    document = mod.load_ledger()
+    router = "src/shared/python/calc_backend/routers/syngas_compression.py"
+    code, _lines = mod.gate(document, [router], body="")
+    assert code == 0
+    code, lines = mod.gate(
+        document, [router, "src/shared/python/calc_backend/agent_api.py"], body=""
+    )
+    assert code == 1
+    assert any("agent_api.py" in line for line in lines)
+    assert not any("syngas_compression.py" in line for line in lines)
+
+
+def test_calc_backend_syngas_compression_router_row_is_evidence_bearing() -> None:
+    rows = {row["module"]: row for row in mod.rows_of(mod.load_ledger())}
+    row = rows["calc_backend/routers/syngas_compression.py"]
+    assert row["ud_path"] is None
+    assert row["ruling"] == "tools-canonical"
+    assert row["status"] == "tools-only"
+    inventory = row["inventory"]
+    assert isinstance(inventory, dict)
+    assert inventory["overlap"] == 0
+    assert "UpstreamDrift" in str(row["notes"])
+
+
 @pytest.mark.parametrize(
     "overrides",
     [{"ruling": "tools-canonical"}, {"status": "ud-copy-deleted"}],
@@ -118,6 +145,65 @@ def test_gate_exempts_tools_canonical_and_deleted_copies(
         _ledger([_row(**overrides)]), ["src/shared/python/ai/x.py"], body=""
     )
     assert code == 0
+
+
+RETIRED_IN_UPSTREAMDRIFT_9569 = (
+    "package:codemap",
+    "package:compatibility.py",
+    "package:cors.py",
+    "package:plot_engine",
+    "package:programmatic_pid",
+    "package:rotation_transforms",
+    "package:tests",
+    "package:upstream_drift_tools",
+)
+
+
+def test_load_rejects_ud_copy_deleted_without_citation(tmp_path: Path) -> None:
+    """The pair exemption must not be claimable without evidence of the retirement."""
+    path = tmp_path / "ledger.json"
+    path.write_text(
+        json.dumps(_ledger([_row(status="ud-copy-deleted", notes="gone")])),
+        encoding="utf-8",
+    )
+    with pytest.raises(mod.LedgerError, match="ud-copy-deleted"):
+        mod.load_ledger(path)
+
+
+@pytest.mark.parametrize(
+    "notes",
+    [
+        "UD copy retired by UpstreamDrift#9569",
+        "ADR-0048 Option 1 moved the vendored copy out of UD",
+    ],
+)
+def test_load_accepts_ud_copy_deleted_with_citation(tmp_path: Path, notes: str) -> None:
+    path = tmp_path / "ledger.json"
+    path.write_text(
+        json.dumps(_ledger([_row(status="ud-copy-deleted", notes=notes)])),
+        encoding="utf-8",
+    )
+    rows = mod.rows_of(mod.load_ledger(path))
+    assert rows[0]["status"] == "ud-copy-deleted"
+
+
+def test_repository_ledger_marks_retired_ud_copies_deleted() -> None:
+    """UpstreamDrift#9569 retired these copies, so the rows are no longer pending."""
+    rows = {row["module"]: row for row in mod.rows_of(mod.load_ledger())}
+    for module in RETIRED_IN_UPSTREAMDRIFT_9569:
+        assert module in rows, f"{module} disappeared from the ledger"
+        assert rows[module]["status"] == "ud-copy-deleted", module
+        assert mod.RETIREMENT_CITATION.search(str(rows[module]["notes"])), module
+
+
+def test_gate_exempts_retired_plot_engine_edit_without_pair() -> None:
+    """A Tools-side edit to a retired shadow package needs no UD pair."""
+    document = mod.load_ledger()
+    code, lines = mod.gate(
+        document, ["src/shared/python/plot_engine/trendline.py"], body=""
+    )
+    assert code == 0, lines
+    assert any("no pair needed" in line for line in lines)
 
 
 def test_gate_does_not_enforce_outside_pull_requests() -> None:
