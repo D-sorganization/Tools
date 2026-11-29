@@ -1580,10 +1580,10 @@ reachable from any live state and `abandoned` from `parked`.
 - **Owner:** qwen-og-tools-ad
 - **Issue:** #6190
 - **Branch:** qwen-og-ad/ledger-ud-copy-deleted
-- **PR:** #6198
+- **PR:** #6198, #6192
 - **Paths:** see #6198
 - **Started:** 2026-11-29
-- **Last verified:** 2026-11-29 (`da2528f2`; collated from changes/6190-ledger-ud-copy-retired.md)
+- **Last verified:** 2026-11-29 (`ce71d471`; collated from changes/6190-center-exponential-trendlines-on-calenda.md)
 - **Summary:** Mark divergence-ledger rows retired by UpstreamDrift#9569 as ud-copy-deleted and require a citation for that status
 - **Next step:** Shipped in PR #6198.
 
