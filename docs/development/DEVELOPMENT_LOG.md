@@ -1574,6 +1574,19 @@ reachable from any live state and `abandoned` from `parked`.
 
 ## Shipped (Last 90 Days)
 
+### DL-#6190 · Mark Divergence-Ledger Rows Retired by UpstreamDrift#9569 as Ud-Copy-Deleted and Require a Citation for That Status
+
+- **State:** shipped
+- **Owner:** qwen-og-tools-ad
+- **Issue:** #6190
+- **Branch:** qwen-og-ad/ledger-ud-copy-deleted
+- **PR:** #6198
+- **Paths:** see #6198
+- **Started:** 2026-11-29
+- **Last verified:** 2026-11-29 (`da2528f2`; collated from changes/6190-ledger-ud-copy-retired.md)
+- **Summary:** Mark divergence-ledger rows retired by UpstreamDrift#9569 as ud-copy-deleted and require a citation for that status
+- **Next step:** Shipped in PR #6198.
+
 ### DL-#6189 · Convert the Request's Isentropic Efficiency to the Mode-Native Polytropic Efficiency for Polytropic and Isothermal Compression, Tabulate a Cited H2S Heat-Capacity Ratio, and Ledger the REST Router as a Tools-Only Path so It Needs No Paired UpstreamDrift PR
 
 - **State:** shipped
