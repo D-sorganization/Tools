@@ -1,0 +1,364 @@
+#!/usr/bin/env python3
+"""Qualify ``ai_backend`` wheels on the native OS this script runs on (Tools #5684).
+
+``maturin-ai-backend.yml`` builds ``ai_backend`` wheels on the Linux fleet only and
+the org has no authorised native Windows/macOS runner, so those wheels are
+unqualified. The issue forbids inventing capacity, so this harness collects the
+evidence on a real workstation instead.
+
+Two rules are enforced by code, not prose: a wheel whose platform tags are foreign
+to the host raises :class:`NativeMismatchError` (a ``manylinux`` wheel filed under a
+Windows label is the fake pass #5684 warns about), and a system stays ``OPEN`` until
+every documented Python version has a passing native build.
+
+    python scripts/qualify_ai_backend_wheel.py --outdir dist/native-evidence
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import platform
+import shutil
+import subprocess
+import sys
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+CRATE_DIR = REPO_ROOT / "rust_core" / "ai_backend"
+WHEEL_SMOKE = "tests/shared/python/ai/test_rust_adapter_wheel_smoke.py"
+DOCUMENTED_SYSTEMS = ("Linux", "Windows", "Darwin")
+DOCUMENTED_PYTHONS = ("3.10", "3.11", "3.12", "3.13")
+ORACLE_IDS = ("1_native", "2_install", "4_exports", "5_rust_path", "7_mismatch")
+QUALIFIED, OPEN = "QUALIFIED", "OPEN"
+WHEEL_OS_TAG_PREFIXES: dict[str, tuple[str, ...]] = {
+    "Linux": ("manylinux", "musllinux", "linux"),
+    "Windows": ("win",),
+    "Darwin": ("macosx", "darwin"),
+}
+# Key names the workflow's "Record native wheel evidence" step writes, so local and
+# CI evidence stay readable by the same consumer.
+CI_COMPATIBLE_EVIDENCE_KEYS = frozenset(
+    "runner_os runner_arch machine python_executable python_version wheel_file "
+    "wheel_tags compatible_tags".split()
+)
+# Runs in the clean venv, where pip's vendored packaging is the only parser -- the
+# same one the CI evidence step uses.
+_IDENTITY_PROBE = """
+import json, platform, sys
+from pip._vendor.packaging.tags import sys_tags
+from pip._vendor.packaging.utils import parse_wheel_filename
+tags = parse_wheel_filename(sys.argv[1])[3]
+print(json.dumps({"runner_os": platform.system(), "runner_arch": platform.machine(),
+    "machine": platform.machine(), "python_executable": sys.executable,
+    "python_version": sys.version.split()[0], "wheel_file": sys.argv[1],
+    "wheel_tags": sorted(str(t) for t in tags),
+    "compatible_tags": sorted(str(t) for t in tags & set(sys_tags()))}))
+"""
+
+
+class NativeMismatchError(RuntimeError):
+    """The wheel is not native to the system claiming to have built it."""
+
+
+def wheel_platform_tags(wheel_file: str) -> tuple[str, ...]:
+    """Platform tags of a PEP 427 wheel basename; a non-wheel raises ValueError."""
+    stem = Path(wheel_file).name
+    fields = stem.removesuffix(".whl").split("-") if stem.endswith(".whl") else []
+    if len(fields) != 5:
+        raise ValueError(
+            f"{wheel_file!r} is not a PEP 427 name: name-version-python-abi-platform.whl"
+        )
+    return tuple(fields[4].split("."))
+
+
+def native_platform_prefixes(system: str) -> tuple[str, ...]:
+    """Wheel platform-tag prefixes that count as native for ``system``."""
+    try:
+        return WHEEL_OS_TAG_PREFIXES[system]
+    except KeyError:
+        listed = ", ".join(DOCUMENTED_SYSTEMS)
+        raise ValueError(
+            f"unknown system {system!r}; native tags are declared only for {listed}"
+        ) from None
+
+
+def wheel_is_native(wheel_file: str, system: str) -> bool:
+    """True when one of the wheel's platform tags belongs to ``system``."""
+    prefixes = native_platform_prefixes(system)
+    return any(
+        t.startswith(p) for t in wheel_platform_tags(wheel_file) for p in prefixes
+    )
+
+
+def evidence_record(
+    facts: dict[str, Any],
+    *,
+    python_requested: str,
+    oracles: dict[str, str],
+    notes: str = "",
+) -> dict[str, Any]:
+    """Compose one record from a clean-venv probe, rejecting a foreign wheel.
+
+    Precondition: ``facts`` carries every ``CI_COMPATIBLE_EVIDENCE_KEYS`` entry.
+    Raises :class:`NativeMismatchError` when the wheel is not native to the OS in
+    ``facts`` -- a renamed Linux wheel must never be filed as a Windows build.
+    """
+    absent = CI_COMPATIBLE_EVIDENCE_KEYS - set(facts)
+    if absent:
+        raise ValueError(f"probe facts lack {', '.join(sorted(absent))}")
+    system, wheel_file = str(facts["runner_os"]), str(facts["wheel_file"])
+    if not wheel_is_native(wheel_file, system):
+        foreign = ".".join(wheel_platform_tags(wheel_file))
+        raise NativeMismatchError(
+            f"{wheel_file} tags {foreign} are foreign to {system}"
+        )
+    failed = [oid for oid in ORACLE_IDS if oracles.get(oid) != "PASS"]
+    extra = {
+        "system": system,
+        "python_requested": python_requested,
+        "native": True,
+        "source": "local",
+        "notes": notes,
+        "oracles": dict(oracles),
+        "artifact_name": f"wheel-{system}-{facts['runner_arch']}-py{python_requested}",
+        "failed_oracles": failed,
+        "qualified": not failed,
+    }
+    return {**facts, **extra}
+
+
+def platform_verdicts(
+    records: list[dict[str, Any]],
+    systems: tuple[str, ...] = DOCUMENTED_SYSTEMS,
+    python_versions: tuple[str, ...] = DOCUMENTED_PYTHONS,
+) -> dict[str, str]:
+    """QUALIFIED only on a passing native wheel for every documented version."""
+    verdicts: dict[str, str] = {}
+    for system in systems:
+        attempts = [r for r in records if r["system"] == system]
+        passing = sorted({r["python_requested"] for r in attempts if r["qualified"]})
+        missing = [v for v in python_versions if v not in passing]
+        if passing and not missing:
+            verdict = QUALIFIED
+        elif passing:
+            verdict = (
+                f"{OPEN} - Python {' '.join(passing)} only, missing {' '.join(missing)}"
+            )
+        elif attempts:
+            detail = ", ".join(attempts[0]["failed_oracles"])
+            verdict = f"{OPEN} - native build failed ({detail or 'no native wheel'})"
+        else:
+            verdict = f"{OPEN} - no native build evidence from this host"
+        verdicts[system] = verdict
+    return verdicts
+
+
+def _run(cmd: list[str], **kwargs: Any) -> subprocess.CompletedProcess[str]:
+    kwargs.setdefault("cwd", str(REPO_ROOT))
+    # maturin prints emoji, which the Windows default cp1252 codec cannot decode.
+    return subprocess.run(
+        cmd,
+        capture_output=True,
+        check=False,
+        timeout=1800,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        **kwargs,
+    )
+
+
+def _tail(proc: subprocess.CompletedProcess[str] | None, fallback: str) -> str:
+    if proc is None:
+        return fallback
+    lines = (proc.stderr or proc.stdout).strip().splitlines()
+    return lines[-1][:140] if lines else fallback
+
+
+def resolve_interpreter(version: str) -> str | None:
+    """Absolute path to the requested CPython, or None when it is absent.
+
+    uv-managed installs come first: the Windows ``py`` launcher also enumerates
+    interpreters parked in a CI runner's ``_work/_tool`` directory, which that
+    runner can delete mid-qualification.
+    """
+    show = "import sys; print(sys.executable)"
+    uv = shutil.which("uv")
+    candidates = [[uv, "python", "find", version]] if uv else []
+    if os.name == "nt":
+        candidates.append(["py", f"-{version}", "-c", show])
+    for cmd in candidates:
+        proc = _run(cmd)
+        path = proc.stdout.strip().splitlines()[-1] if proc.stdout.strip() else ""
+        if proc.returncode == 0 and path and Path(path).is_file():
+            return path
+    return None
+
+
+def _verdict(ok: bool, detail: str) -> str:
+    return "PASS" if ok else f"FAIL ({detail})"
+
+
+def qualify_interpreter(
+    version: str, outdir: Path, *, other_version: str
+) -> tuple[dict[str, Any] | None, list[str]]:
+    """Build, clean-install and probe one interpreter; never infer the result."""
+    python = resolve_interpreter(version)
+    if python is None:
+        return None, [f"Python {version}: interpreter not found on this host"]
+    other_python = resolve_interpreter(other_version)
+
+    dist_dir = outdir / "dist" / version
+    shutil.rmtree(dist_dir, ignore_errors=True)
+    maturin = [
+        "-m",
+        "maturin",
+        "build",
+        "--release",
+        "--features=python,extension-module",
+    ]
+    build = _run(
+        [sys.executable, *maturin, "-i", python, "--out", dist_dir], cwd=str(CRATE_DIR)
+    )
+    wheels = sorted(dist_dir.glob("*.whl")) if build.returncode == 0 else []
+    if len(wheels) != 1:
+        return None, [f"Python {version}: build failed ({_tail(build, 'no wheel')})"]
+    wheel = wheels[0]
+
+    venv_dir = outdir / "venv" / version
+    shutil.rmtree(venv_dir, ignore_errors=True)
+    folder = "Scripts" if os.name == "nt" else "bin"
+    venv_python = str(
+        venv_dir / folder / ("python.exe" if os.name == "nt" else "python")
+    )
+    if _run([python, "-m", "venv", str(venv_dir)]).returncode != 0:
+        return None, [f"Python {version}: could not create a clean virtualenv"]
+    if not Path(venv_python).is_file():
+        return None, [f"Python {version}: the virtualenv has no interpreter"]
+
+    install = _run([venv_python, "-m", "pip", "install", "--no-index", str(wheel)])
+    facts: dict[str, Any] = {}
+    if install.returncode == 0:
+        probe = _run([venv_python, "-c", _IDENTITY_PROBE, wheel.name])
+        try:
+            facts = json.loads(probe.stdout.strip().splitlines()[-1])
+        except (IndexError, json.JSONDecodeError):
+            facts = {}
+    system = str(facts.get("runner_os", ""))
+    native = system in WHEEL_OS_TAG_PREFIXES and wheel_is_native(wheel.name, system)
+
+    # Oracles 4 and 5 reuse the repo's own wheel gate, so there is one source of
+    # truth for "the extension imports and the Rust adapter path actually ran".
+    paths = os.pathsep.join([str(REPO_ROOT), str(REPO_ROOT / "src")])
+    env = dict(os.environ, AI_BACKEND_WHEEL_REQUIRED="1", PYTHONPATH=paths)
+    tool = _run([venv_python, "-m", "pip", "install", "-q", "pytest"])
+    base = [venv_python, "-m", "pytest", WHEEL_SMOKE]
+    quiet = ["-q", "--noconftest", "-o", "addopts="]
+    gate = _run(base + quiet, env=env) if facts and tool.returncode == 0 else None
+    gate_ok = gate is not None and gate.returncode == 0
+    if other_python is None or other_python == python:
+        mismatch = f"NOT_RUN (no second interpreter beside Python {version})"
+    else:
+        cmd = [
+            other_python,
+            "-m",
+            "pip",
+            "install",
+            "--no-deps",
+            "--dry-run",
+            str(wheel),
+        ]
+        mismatch = _verdict(
+            _run(cmd).returncode != 0, f"{other_version} took {version} wheel"
+        )
+    why_gate = _tail(gate, "wheel never installed")
+    checked = {
+        "1_native": (
+            native and bool(facts.get("compatible_tags")),
+            f"not native to {system or 'probe'}",
+        ),
+        "2_install": (
+            bool(facts) and install.returncode == 0,
+            f"pip exit {install.returncode}",
+        ),
+        "4_exports": (gate_ok, why_gate),
+        "5_rust_path": (gate_ok, why_gate),
+    }
+    oracles = {oid: _verdict(ok, why) for oid, (ok, why) in checked.items()}
+    oracles["7_mismatch"] = mismatch
+    if not native:
+        return None, [
+            f"Python {version}: {wheel.name} is foreign to {system or 'probe'}"
+        ]
+    notes = f"interpreter: {python}; venv: {venv_dir}"
+    record = evidence_record(
+        facts, python_requested=version, oracles=oracles, notes=notes
+    )
+    gaps = (
+        []
+        if record["qualified"]
+        else [f"Python {version}: {', '.join(record['failed_oracles'])}"]
+    )
+    return record, gaps
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        description="Qualify ai_backend wheels on this native OS (#5684)"
+    )
+    parser.add_argument(
+        "--python-versions",
+        nargs="*",
+        default=list(DOCUMENTED_PYTHONS),
+        help="CPython versions to qualify (default: the documented matrix)",
+    )
+    parser.add_argument(
+        "--outdir", default="dist/native-evidence", help="evidence directory"
+    )
+    args = parser.parse_args(argv)
+    outdir = Path(args.outdir).resolve()
+    outdir.mkdir(parents=True, exist_ok=True)
+    versions = [v for v in args.python_versions if v]
+
+    records: list[dict[str, Any]] = []
+    gaps: list[str] = []
+    for version in versions:
+        other = "3.12" if version == "3.13" else "3.13"
+        record, version_gaps = qualify_interpreter(version, outdir, other_version=other)
+        records += [record] if record else []
+        gaps += version_gaps
+
+    verdicts = platform_verdicts(records)
+    host = {
+        "system": platform.system(),
+        "machine": platform.machine(),
+        "orchestrator_python": sys.executable,
+    }
+    payload = {
+        "generated_at": datetime.now(UTC).isoformat(timespec="seconds"),
+        "host": host,
+        "requested_python_versions": versions,
+        "records": records,
+        "gaps": gaps,
+        "verdicts": verdicts,
+    }
+    (outdir / "native-wheel-evidence.json").write_text(
+        json.dumps(payload, indent=2) + "\n", encoding="utf-8"
+    )
+    for system, verdict in verdicts.items():
+        print(f"{system}: {verdict}")
+    for gap in gaps:
+        print(f"GAP: {gap}", file=sys.stderr)
+    here = platform.system()
+    if verdicts.get(here) != QUALIFIED:
+        print(f"{here} wheels remain OPEN (issue #5684)", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
