@@ -66,6 +66,9 @@ ROW_FIELDS = frozenset(
 EXEMPT_RULINGS = frozenset({"tools-canonical"})
 EXEMPT_STATUSES = frozenset({"ud-copy-deleted"})
 PAIR_PATTERN = re.compile(r"UD-PAIR:\s*D-sorganization/UpstreamDrift#(\d+)")
+#: Evidence that a ``ud-copy-deleted`` row really lost its UpstreamDrift copy;
+#: without a citation the status is a self-granted way out of the pair rule.
+RETIREMENT_CITATION = re.compile(r"(?:UpstreamDrift#\d+|ADR-\d+)")
 
 
 class LedgerError(ValueError):
@@ -108,6 +111,13 @@ def load_ledger(path: Path = LEDGER_PATH) -> dict[str, object]:
             raise LedgerError(f"{module}: ruling {row['ruling']!r} is unsupported")
         if row["status"] not in STATUSES:
             raise LedgerError(f"{module}: status {row['status']!r} is unsupported")
+        if row["status"] == "ud-copy-deleted" and not RETIREMENT_CITATION.search(
+            str(row["notes"] or "")
+        ):
+            raise LedgerError(
+                f"{module}: ud-copy-deleted needs a citation "
+                "(UpstreamDrift#<n> or ADR-<n>) in notes"
+            )
         if not isinstance(row["rulings"], list):
             raise LedgerError(f"{module}: rulings must be a list")
         if row["ud_path"] is not None and not isinstance(row["ud_path"], str):
