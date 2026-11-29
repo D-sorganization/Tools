@@ -107,6 +107,33 @@ def test_calc_backend_mcp_paths_require_ud_pair_in_pr_body() -> None:
     assert any("paired UpstreamDrift PR #14976" in line for line in lines)
 
 
+def test_calc_backend_syngas_compression_router_needs_no_ud_pair() -> None:
+    """#6189 edits a REST router that has never existed in UpstreamDrift; the
+    file-level row exempts it without weakening the deferred package row."""
+    document = mod.load_ledger()
+    router = "src/shared/python/calc_backend/routers/syngas_compression.py"
+    code, _lines = mod.gate(document, [router], body="")
+    assert code == 0
+    code, lines = mod.gate(
+        document, [router, "src/shared/python/calc_backend/agent_api.py"], body=""
+    )
+    assert code == 1
+    assert any("agent_api.py" in line for line in lines)
+    assert not any("syngas_compression.py" in line for line in lines)
+
+
+def test_calc_backend_syngas_compression_router_row_is_evidence_bearing() -> None:
+    rows = {row["module"]: row for row in mod.rows_of(mod.load_ledger())}
+    row = rows["calc_backend/routers/syngas_compression.py"]
+    assert row["ud_path"] is None
+    assert row["ruling"] == "tools-canonical"
+    assert row["status"] == "tools-only"
+    inventory = row["inventory"]
+    assert isinstance(inventory, dict)
+    assert inventory["overlap"] == 0
+    assert "UpstreamDrift" in str(row["notes"])
+
+
 @pytest.mark.parametrize(
     "overrides",
     [{"ruling": "tools-canonical"}, {"status": "ud-copy-deleted"}],
