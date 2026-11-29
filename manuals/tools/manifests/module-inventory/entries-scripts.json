@@ -7867,6 +7867,145 @@
     },
     {
       "authority_status": "not-applicable",
+      "bytes_lf": 13759,
+      "classification": "non-calculation",
+      "classification_basis": "no-conservative-calculation-signal",
+      "content_sha256_lf": "ffe198b3f119616bf696e2109b381035aee8f8c1e8d6b8c81d3e92e114f3a419",
+      "family": "repository-tooling-non-calculation",
+      "id": "TOOLS-MODULE-SCRIPTS-QUALIFY-AI-BACKEND-WHEEL-PY-DE55E8688E53",
+      "language": "python",
+      "maintainer": "Repository tooling maintainers",
+      "path": "scripts/qualify_ai_backend_wheel.py",
+      "purpose": "Qualify ``ai_backend`` wheels on the native OS this script runs on (Tools #5684).",
+      "review_status": "inventory-baseline",
+      "risk_tags": [
+        "public-api"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "not-applicable",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "not-applicable",
+        "equation_pathway": "not-applicable",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "mapped",
+        "units": "mapped",
+        "validation": "not-applicable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "class",
+            "name": "NativeMismatchError",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "CI_COMPATIBLE_EVIDENCE_KEYS",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "CRATE_DIR",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "DOCUMENTED_PYTHONS",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "DOCUMENTED_SYSTEMS",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "ORACLE_IDS",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "REPO_ROOT",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "WHEEL_OS_TAG_PREFIXES",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "WHEEL_SMOKE",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_IDENTITY_PROBE",
+            "signature": null
+          },
+          {
+            "kind": "function",
+            "name": "evidence_record",
+            "signature": "facts: dict[str, Any], *, python_requested: str, oracles: dict[str, str], notes: str=''"
+          },
+          {
+            "kind": "function",
+            "name": "main",
+            "signature": "argv: list[str] | None=None"
+          },
+          {
+            "kind": "function",
+            "name": "native_platform_prefixes",
+            "signature": "system: str"
+          },
+          {
+            "kind": "function",
+            "name": "platform_verdicts",
+            "signature": "records: list[dict[str, Any]], systems: tuple[str, ...]=DOCUMENTED_SYSTEMS, python_versions: tuple[str, ...]=DOCUMENTED_PYTHONS"
+          },
+          {
+            "kind": "function",
+            "name": "qualify_interpreter",
+            "signature": "version: str, outdir: Path, *, other_version: str"
+          },
+          {
+            "kind": "function",
+            "name": "resolve_interpreter",
+            "signature": "version: str"
+          },
+          {
+            "kind": "function",
+            "name": "wheel_is_native",
+            "signature": "wheel_file: str, system: str"
+          },
+          {
+            "kind": "function",
+            "name": "wheel_platform_tags",
+            "signature": "wheel_file: str"
+          }
+        ],
+        "test_paths": [
+          "tests/scripts/test_qualify_ai_backend_wheel.py"
+        ],
+        "unit_mentions": [
+          "s"
+        ],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "not-applicable",
       "bytes_lf": 3116,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
