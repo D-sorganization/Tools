@@ -1297,6 +1297,25 @@
         "overlap": 0
       },
       "notes": "Tools-only widget moved from function_generator app to shared.python.ui (#3993)."
+    },
+    {
+      "module": "calc_backend/routers/syngas_compression.py",
+      "tools_path": "src/shared/python/calc_backend/routers/syngas_compression.py",
+      "ud_path": null,
+      "ruling": "tools-canonical",
+      "owner": "Tools shared-layer maintainers",
+      "source_issue": "Tools#6189",
+      "target_pr": "Tools#6195",
+      "status": "tools-only",
+      "rulings": [],
+      "inventory": {
+        "identical": 0,
+        "diverged": 0,
+        "ud_only": 0,
+        "tools_only": 1,
+        "overlap": 0
+      },
+      "notes": "Tools-only REST adapter; the shared engine it calls already sits under the tools-canonical package:sidekick row. Verified absent from UpstreamDrift main 77d50856503566375fa58e1b2f77097d1a804ce4 (recursive tree, not truncated): src/shared/python/calc_backend/routers holds 13 routers and none is syngas_compression.py, and the path has no commit history in UpstreamDrift, so no paired UpstreamDrift PR can carry this change. The package:calc_backend row above still governs every other path under that package."
     }
   ]
 }

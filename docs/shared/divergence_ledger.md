@@ -4,9 +4,9 @@ Generated from `docs/shared/divergence_ledger.v1.json` by `python scripts/check_
 
 - Updated: 2026-11-28
 - Pins: Tools `c0a395d5` / UpstreamDrift `27b6eeadbbd970bebb8926a3c83aeaea1f6ee4da`
-- Rows: 78
-- Rulings: deferred 24, split 7, tools-canonical 45, ud-canonical 2
-- Statuses: in-sync 10, paired-open 3, pending-inventory 18, pinned 4, ported 29, tools-only 5, ud-copy-deleted 9
+- Rows: 79
+- Rulings: deferred 24, split 7, tools-canonical 46, ud-canonical 2
+- Statuses: in-sync 10, paired-open 3, pending-inventory 18, pinned 4, ported 29, tools-only 6, ud-copy-deleted 9
 
 ## Gate
 
@@ -101,3 +101,4 @@ A PR touching a ledgered tools_path must carry 'UD-PAIR: D-sorganization/Upstrea
 | `package:upstream_drift_tools` | `src/shared/python/upstream_drift_tools` | `src/shared/python/upstream_drift_tools` | deferred | ud-copy-deleted |  | seam epic UpstreamDrift#9406 | UpstreamDrift#9406 | UpstreamDrift#9432 | 0/1/0/0 | Compat shim diverged (bootstrap semantics differ between launch.py and UnifiedToolsLauncher consumers). UD copy retired by UpstreamDrift#9569 (seam epic UpstreamDrift#9406), so the pinned Tools tree answers for this module and Tools-side edits need no paired UpstreamDrift PR. |
 | `ai/tools/sidekick_analytics.py` | `src/shared/python/ai/tools/sidekick_analytics.py` | `src/shared/python/ai/tools/sidekick_analytics.py` | ud-canonical | ported |  | seam epic UpstreamDrift#9406 | UpstreamDrift#9474 |  |  | Authored in UpstreamDrift for #5464; Tools had NO counterpart while UD's copy carried the Tools child-copy header, so the header asserted an ownership that did not exist. Upstreamed into Tools under the ai/tools subpackage ruling (tools-canonical destination). UD's copy stays until the #9406 cleanup deletes it; the header is now accurate. |
 | `package:ui/function_generator_widget.py` | `src/shared/python/ui/function_generator_widget.py` | — | tools-canonical | tools-only |  | Tools shared-layer maintainers | Tools#3993 | Tools#5110 | 0/0/0/1 | Tools-only widget moved from function_generator app to shared.python.ui (#3993). |
+| `calc_backend/routers/syngas_compression.py` | `src/shared/python/calc_backend/routers/syngas_compression.py` | — | tools-canonical | tools-only |  | Tools shared-layer maintainers | Tools#6189 | Tools#6195 | 0/0/0/1 | Tools-only REST adapter; the shared engine it calls already sits under the tools-canonical package:sidekick row. Verified absent from UpstreamDrift main 77d50856503566375fa58e1b2f77097d1a804ce4 (recursive tree, not truncated): src/shared/python/calc_backend/routers holds 13 routers and none is syngas_compression.py, and the path has no commit history in UpstreamDrift, so no paired UpstreamDrift PR can carry this change. The package:calc_backend row above still governs every other path under that package. |

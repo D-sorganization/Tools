@@ -1574,6 +1574,19 @@ reachable from any live state and `abandoned` from `parked`.
 
 ## Shipped (Last 90 Days)
 
+### DL-#6189 · Convert the Request's Isentropic Efficiency to the Mode-Native Polytropic Efficiency for Polytropic and Isothermal Compression, Tabulate a Cited H2S Heat-Capacity Ratio, and Ledger the REST Router as a Tools-Only Path so It Needs No Paired UpstreamDrift PR
+
+- **State:** shipped
+- **Owner:** unassigned
+- **Issue:** #6189
+- **Branch:** qwen-ct-1/6189-syngas-efficiency
+- **PR:** #6195
+- **Paths:** see #6195
+- **Started:** 2026-11-29
+- **Last verified:** 2026-11-29 (`6e937029`; collated from changes/6189-syngas-compression-efficiency.md)
+- **Summary:** Convert the request's isentropic efficiency to the mode-native polytropic efficiency for polytropic and isothermal compression, tabulate a cited H2S heat-capacity ratio, and ledger the REST router as a Tools-only path so it needs no paired UpstreamDrift PR
+- **Next step:** Independent exact-head review, then arm the merge queue
+
 ### DL-#6187 · Gate COM BOS Warnings on the Active Constraint and Reject Non-Finite Iterates Before CubicSpline
 
 - **State:** shipped
