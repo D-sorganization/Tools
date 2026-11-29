@@ -11,7 +11,9 @@ from __future__ import annotations
 import importlib.util
 import json
 import sys
+from collections.abc import Callable
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -83,6 +85,54 @@ def _windows(
     return [
         _record(module, version=v, wheel_file=_win_wheel(v), **kwargs) for v in versions
     ]
+
+
+def _os(name: str) -> Any:
+    """os seam so a test can choose the host shape instead of inheriting it."""
+    return SimpleNamespace(name=name, pathsep=";" if name == "nt" else ":", environ={})
+
+
+def _shutil(found: dict[str, str] | None = None) -> Any:
+    """shutil seam: PATH hits answered from ``found``, rmtree is a recorded no-op."""
+    table = found or {}
+    removed: list[str] = []
+    return SimpleNamespace(
+        which=lambda name: table.get(name),
+        rmtree=lambda path, ignore_errors=False: removed.append(str(path)),
+        removed=removed,
+    )
+
+
+def _process(returncode: int, stdout: str = "", stderr: str = "") -> Any:
+    return SimpleNamespace(returncode=returncode, stdout=stdout, stderr=stderr)
+
+
+def _runner(
+    rules: list[tuple[str, Any]], effects: dict[str, Callable[[], None]] | None = None
+) -> Any:
+    """Stand in for ``_run`` so the whole harness stays headless.
+
+    ``rules`` are (needle, process) matched in order, so a needle has to be
+    unique enough not to swallow an earlier command. An unmatched command
+    raises: the tests then fail loudly when the harness changes shape instead of
+    quietly passing on a command it no longer runs. ``run.cmds`` records them.
+    """
+    calls: list[str] = []
+    hooks = effects or {}
+
+    def run(cmd: list[Any], **kwargs: Any) -> Any:
+        joined = " ".join(str(part) for part in cmd)
+        calls.append(joined)
+        for needle, proc in rules:
+            if needle in joined:
+                hook = hooks.get(needle)
+                if hook is not None:
+                    hook()
+                return proc
+        raise AssertionError(f"unexpected command: {joined}")
+
+    run.cmds = calls  # type: ignore[attr-defined]
+    return run
 
 
 def test_wheel_platform_tags_reads_every_pep427_field() -> None:
@@ -219,3 +269,208 @@ def test_main_reports_the_blockers_this_host_cannot_close(tmp_path: Path) -> Non
     )
     assert payload["records"] == []
     assert all(v.startswith("OPEN") for v in payload["verdicts"].values())
+
+
+# --- review item 2: a POSIX host with a plain CPython found no interpreter ---
+
+
+def test_resolve_interpreter_accepts_a_versioned_name_on_path(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """python.org/Homebrew CPython has neither uv nor the Windows py launcher."""
+    module = _load()
+    exe = tmp_path / "python3.12"
+    exe.write_text("", encoding="utf-8")
+    monkeypatch.setattr(module, "os", _os("posix"))
+    monkeypatch.setattr(module, "shutil", _shutil({"python3.12": str(exe)}))
+    monkeypatch.setattr(
+        module,
+        "_run",
+        _runner(
+            [
+                ("version_info", _process(0, "3.12")),
+                ("sys.executable", _process(0, str(exe))),
+            ]
+        ),
+    )
+    assert module.resolve_interpreter("3.12") == str(exe)
+
+
+def test_resolve_interpreter_keeps_uv_as_the_preferred_source(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """uv wins when present; the _work/_tool interpreters are the reason."""
+    module = _load()
+    uv = tmp_path / "uv"
+    uv.write_text("", encoding="utf-8")
+    managed = tmp_path / "cpython-3.12" / "bin" / "python3"
+    managed.parent.mkdir(parents=True)
+    managed.write_text("", encoding="utf-8")
+    pathed = tmp_path / "python3.12"
+    pathed.write_text("", encoding="utf-8")
+    monkeypatch.setattr(module, "os", _os("posix"))
+    monkeypatch.setattr(
+        module, "shutil", _shutil({"uv": str(uv), "python3.12": str(pathed)})
+    )
+    runner = _runner(
+        [
+            ("version_info", _process(0, "3.12")),
+            ("find 3.12", _process(0, str(managed))),
+            ("sys.executable", _process(0, str(pathed))),
+        ]
+    )
+    monkeypatch.setattr(module, "_run", runner)
+    assert module.resolve_interpreter("3.12") == str(managed)
+    assert not any("sys.executable" in cmd for cmd in runner.cmds)
+
+
+def test_resolve_interpreter_does_not_invent_an_unknown_name(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A version that is not on the host must not be probed, let alone claimed."""
+    module = _load()
+    monkeypatch.setattr(module, "os", _os("posix"))
+    monkeypatch.setattr(module, "shutil", _shutil({}))
+    runner = _runner([])
+    monkeypatch.setattr(module, "_run", runner)
+    assert module.resolve_interpreter("3.99") is None
+    assert runner.cmds == []
+
+
+def test_resolve_interpreter_rejects_a_path_hit_that_reports_another_version(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """python3.12 on PATH that is really 3.11 cannot be filed as 3.12 coverage."""
+    module = _load()
+    exe = tmp_path / "python3.12"
+    exe.write_text("", encoding="utf-8")
+    monkeypatch.setattr(module, "os", _os("posix"))
+    monkeypatch.setattr(module, "shutil", _shutil({"python3.12": str(exe)}))
+    monkeypatch.setattr(
+        module,
+        "_run",
+        _runner(
+            [
+                ("version_info", _process(0, "3.11")),
+                ("sys.executable", _process(0, str(exe))),
+            ]
+        ),
+    )
+    assert module.resolve_interpreter("3.12") is None
+
+
+# --- review item 1: any non-zero pip exit used to prove the mismatch oracle ---
+
+
+def test_mismatch_oracle_passes_only_on_pips_unsupported_wheel_refusal() -> None:
+    module = _load()
+    refusal = (
+        "ERROR: ai_backend-2.1.0-cp312-cp312-win_amd64.whl is not a supported "
+        "wheel on this platform."
+    )
+    assert (
+        module.mismatch_verdict(
+            exit_code=1, pip_text=refusal, other_version="3.13", version="3.12"
+        )
+        == "PASS"
+    )
+
+
+def test_mismatch_oracle_does_not_pass_when_pip_never_ran() -> None:
+    """The fail-open: a missing pip module exits non-zero without proving tags."""
+    module = _load()
+    for code, text in (
+        (1, "/usr/bin/python3.13: No module named pip"),
+        (2, "no such option: --dry-run"),
+        (1, ""),
+    ):
+        verdict = module.mismatch_verdict(
+            exit_code=code, pip_text=text, other_version="3.13", version="3.12"
+        )
+        assert verdict.startswith("NOT_RUN"), verdict
+
+
+def test_mismatch_oracle_fails_when_the_other_interpreter_took_the_wheel() -> None:
+    module = _load()
+    verdict = module.mismatch_verdict(
+        exit_code=0,
+        pip_text="Would install ai_backend-2.1.0",
+        other_version="3.13",
+        version="3.12",
+    )
+    assert verdict == "FAIL (3.13 took 3.12 wheel)"
+
+
+def _qualify_setup(
+    module: Any, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, mismatch: Any
+) -> tuple[Any, Path]:
+    """Wire qualify_interpreter for a Windows 3.12 build with one probe answer."""
+    monkeypatch.setattr(module, "os", _os("nt"))
+    monkeypatch.setattr(
+        module, "resolve_interpreter", lambda version: f"/opt/cpython-{version}/bin/itp"
+    )
+    dist = tmp_path / "dist" / "3.12"
+    wheel = dist / _win_wheel("3.12")
+    venv_exe = tmp_path / "venv" / "3.12" / "Scripts" / "python.exe"
+
+    def emit_wheel() -> None:
+        dist.mkdir(parents=True, exist_ok=True)
+        wheel.write_bytes(b"")
+
+    def emit_venv() -> None:
+        venv_exe.parent.mkdir(parents=True, exist_ok=True)
+        venv_exe.write_text("", encoding="utf-8")
+
+    facts = _facts(module, wheel_file=wheel.name)
+    runner = _runner(
+        [
+            ("-m maturin", _process(0)),
+            ("-m venv", _process(0)),
+            ("install --no-index", _process(0, "Successfully installed")),
+            ("import json, platform, sys", _process(0, json.dumps(facts))),
+            ("install -q pytest", _process(0)),
+            ("-m pytest", _process(0, "5 passed")),
+            ("--no-deps --dry-run", mismatch),
+        ],
+        effects={"-m maturin": emit_wheel, "-m venv": emit_venv},
+    )
+    monkeypatch.setattr(module, "_run", runner)
+    return runner, wheel
+
+
+def test_qualify_interpreter_refuses_to_claim_a_mismatch_it_never_observed(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """Missing pip in the second interpreter leaves 7_mismatch NOT_RUN, not PASS."""
+    module = _load()
+    runner, _ = _qualify_setup(
+        module,
+        monkeypatch,
+        tmp_path,
+        _process(1, "", "No module named pip"),
+    )
+    record, gaps = module.qualify_interpreter("3.12", tmp_path, other_version="3.13")
+    assert record is not None and runner.cmds
+    assert record["oracles"]["7_mismatch"].startswith("NOT_RUN")
+    assert record["qualified"] is False
+    assert record["failed_oracles"] == ["7_mismatch"]
+    assert gaps == ["Python 3.12: 7_mismatch"]
+
+
+def test_qualify_interpreter_qualifies_on_pips_real_tag_refusal(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """The honest pass: pip named the platform refusal, so every oracle holds."""
+    module = _load()
+    _qualify_setup(
+        module,
+        monkeypatch,
+        tmp_path,
+        _process(
+            1, "", f"{_win_wheel('3.12')} is not a supported wheel on this platform."
+        ),
+    )
+    record, gaps = module.qualify_interpreter("3.12", tmp_path, other_version="3.13")
+    assert record is not None
+    assert record["oracles"]["7_mismatch"] == "PASS"
+    assert record["qualified"] is True and gaps == []

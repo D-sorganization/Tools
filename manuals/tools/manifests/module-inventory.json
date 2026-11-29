@@ -135,7 +135,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-file-watcher.json"
     },
     {
-      "content_sha256_lf": "c45efd9a3680456f67bda7a44c8f06c486a74815dbf1904dc4dc1509dfded288",
+      "content_sha256_lf": "731ab80d3c670ff614282092f6c4f047eafdec956b4ae0f31fe5bdb815d7bf2d",
       "entry_count": 9,
       "package": "rust_core/math-primitives",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-math-primitives.json"
@@ -159,7 +159,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-schemas.json"
     },
     {
-      "content_sha256_lf": "771b1a4bf668f891071ed36c009a23319eaed5dc38b5f05ee0cc118d0bb96903",
+      "content_sha256_lf": "4adbb96723c18ba7376848fad351b81731b2c06b8485a15d1e98da8a856baf02",
       "entry_count": 126,
       "package": "scripts",
       "path": "manuals/tools/manifests/module-inventory/entries-scripts.json"

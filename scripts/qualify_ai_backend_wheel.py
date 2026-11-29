@@ -39,6 +39,11 @@ WHEEL_OS_TAG_PREFIXES: dict[str, tuple[str, ...]] = {
     "Windows": ("win",),
     "Darwin": ("macosx", "darwin"),
 }
+# pip's own refusal wording. It is the only output that proves an interpreter
+# rejected a wheel on its platform tags rather than failing before the check.
+INCOMPATIBLE_WHEEL_MARKERS = ("is not a supported wheel on this platform",)
+# Asked of every candidate path: the launcher's answer is not proof of release.
+_VERSION_PROBE = "import sys; print('%d.%d' % sys.version_info[:2])"
 # Key names the workflow's "Record native wheel evidence" step writes, so local and
 # CI evidence stay readable by the same consumer.
 CI_COMPATIBLE_EVIDENCE_KEYS = frozenset(
@@ -179,28 +184,77 @@ def _tail(proc: subprocess.CompletedProcess[str] | None, fallback: str) -> str:
     return lines[-1][:140] if lines else fallback
 
 
+def _candidate_launchers(version: str) -> list[list[str]]:
+    """How this host could yield ``version``, best source first.
+
+    A versioned name is looked up rather than executed, so a stub that only
+    opens the app store (the Windows ``python3`` alias) can never be probed and
+    an absent interpreter is never invented.
+    """
+    show = "import sys; print(sys.executable)"
+    launchers: list[list[str]] = []
+    uv = shutil.which("uv")
+    if uv:
+        launchers.append([uv, "python", "find", version])
+    if os.name == "nt":
+        launchers.append(["py", f"-{version}", "-c", show])
+    pathed = shutil.which(f"python{version}")
+    if pathed:
+        launchers.append([pathed, "-c", show])
+    return launchers
+
+
+def _reports_version(executable: str, version: str) -> bool:
+    """True only for an existing interpreter that calls itself ``version``.
+
+    A launcher that prints a path is not proof of the release behind it, and
+    filing 3.11 coverage under a 3.12 row is the same fake pass #5684 is about.
+    """
+    if not executable or not Path(executable).is_file():
+        return False
+    probe = _run([executable, "-c", _VERSION_PROBE])
+    lines = probe.stdout.strip().splitlines()
+    return probe.returncode == 0 and bool(lines) and lines[-1] == version
+
+
 def resolve_interpreter(version: str) -> str | None:
     """Absolute path to the requested CPython, or None when it is absent.
 
     uv-managed installs come first: the Windows ``py`` launcher also enumerates
     interpreters parked in a CI runner's ``_work/_tool`` directory, which that
-    runner can delete mid-qualification.
+    runner can delete mid-qualification. A plain ``python<version>`` on ``PATH``
+    closes the gap for a Mac or Linux box with python.org/Homebrew CPython and
+    no uv, which previously resolved to nothing and left Darwin permanently OPEN.
     """
-    show = "import sys; print(sys.executable)"
-    uv = shutil.which("uv")
-    candidates = [[uv, "python", "find", version]] if uv else []
-    if os.name == "nt":
-        candidates.append(["py", f"-{version}", "-c", show])
-    for cmd in candidates:
+    for cmd in _candidate_launchers(version):
         proc = _run(cmd)
         path = proc.stdout.strip().splitlines()[-1] if proc.stdout.strip() else ""
-        if proc.returncode == 0 and path and Path(path).is_file():
+        if proc.returncode == 0 and _reports_version(path, version):
             return path
     return None
 
 
 def _verdict(ok: bool, detail: str) -> str:
     return "PASS" if ok else f"FAIL ({detail})"
+
+
+def mismatch_verdict(
+    *, exit_code: int, pip_text: str, other_version: str, version: str
+) -> str:
+    """Grade oracle 7 on what pip actually said, not on a non-zero exit.
+
+    A bare non-zero exit is ambiguous: a missing pip module, an unrecognised
+    flag and a network fault all exit non-zero without ever comparing tags, so
+    treating any of them as "the wheel was rejected" fails open and can qualify
+    a platform on an unrun oracle. Only pip naming a platform refusal passes;
+    an accepted wheel fails; anything else is NOT_RUN, which
+    :func:`evidence_record` already refuses to count as a pass.
+    """
+    if exit_code == 0:
+        return _verdict(False, f"{other_version} took {version} wheel")
+    if any(marker in pip_text for marker in INCOMPATIBLE_WHEEL_MARKERS):
+        return "PASS"
+    return f"NOT_RUN (no tag refusal from pip, exit {exit_code})"
 
 
 def qualify_interpreter(
@@ -273,8 +327,12 @@ def qualify_interpreter(
             "--dry-run",
             str(wheel),
         ]
-        mismatch = _verdict(
-            _run(cmd).returncode != 0, f"{other_version} took {version} wheel"
+        refusal = _run(cmd)
+        mismatch = mismatch_verdict(
+            exit_code=refusal.returncode,
+            pip_text=f"{refusal.stdout or ''}{refusal.stderr or ''}",
+            other_version=other_version,
+            version=version,
         )
     why_gate = _tail(gate, "wheel never installed")
     checked = {

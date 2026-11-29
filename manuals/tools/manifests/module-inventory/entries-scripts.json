@@ -7867,10 +7867,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 13773,
+      "bytes_lf": 16457,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "781e9c6c378c11d811d2a9c2fdef54407d05e416807928bb15a148674927b1e3",
+      "content_sha256_lf": "aff855a7872dbb9f4197bcee6b22e2e339580ebc20d22ae4a1469b0424e01926",
       "family": "repository-tooling-non-calculation",
       "id": "TOOLS-MODULE-SCRIPTS-QUALIFY-AI-BACKEND-WHEEL-PY-DE55E8688E53",
       "language": "python",
@@ -7931,6 +7931,11 @@
           },
           {
             "kind": "constant",
+            "name": "INCOMPATIBLE_WHEEL_MARKERS",
+            "signature": null
+          },
+          {
+            "kind": "constant",
             "name": "ORACLE_IDS",
             "signature": null
           },
@@ -7955,6 +7960,11 @@
             "signature": null
           },
           {
+            "kind": "constant",
+            "name": "_VERSION_PROBE",
+            "signature": null
+          },
+          {
             "kind": "function",
             "name": "evidence_record",
             "signature": "facts: dict[str, Any], *, python_requested: str, oracles: dict[str, str], notes: str=''"
@@ -7963,6 +7973,11 @@
             "kind": "function",
             "name": "main",
             "signature": "argv: list[str] | None=None"
+          },
+          {
+            "kind": "function",
+            "name": "mismatch_verdict",
+            "signature": "*, exit_code: int, pip_text: str, other_version: str, version: str"
           },
           {
             "kind": "function",
