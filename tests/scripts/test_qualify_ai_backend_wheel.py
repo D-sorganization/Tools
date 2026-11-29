@@ -25,7 +25,7 @@ WIN_WHEEL = "ai_backend-2.1.0-cp312-cp312-win_amd64.whl"
 pytestmark = [pytest.mark.unit, pytest.mark.headless_safe]
 
 
-def _load():
+def _load() -> Any:
     spec = importlib.util.spec_from_file_location("qualify_ai_backend_wheel", SCRIPT)
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
@@ -34,11 +34,11 @@ def _load():
     return module
 
 
-def _pass(module, **overrides) -> dict[str, str]:
+def _pass(module: Any, **overrides: str) -> dict[str, str]:
     return {key: "PASS" for key in module.ORACLE_IDS} | overrides
 
 
-def _facts(module, **overrides) -> dict[str, Any]:
+def _facts(module: Any, **overrides: Any) -> dict[str, Any]:
     """What the clean-venv probe prints for a native Windows 3.12 build."""
     facts = {
         "runner_os": "Windows",
@@ -55,12 +55,19 @@ def _facts(module, **overrides) -> dict[str, Any]:
     return facts
 
 
-def _record(module, *, version: str = "3.12", oracles=None, **fact_overrides):
-    return module.evidence_record(
+def _record(
+    module: Any,
+    *,
+    version: str = "3.12",
+    oracles: dict[str, str] | None = None,
+    **fact_overrides: Any,
+) -> dict[str, Any]:
+    record: dict[str, Any] = module.evidence_record(
         _facts(module, **fact_overrides),
         python_requested=version,
         oracles=oracles or _pass(module),
     )
+    return record
 
 
 def _win_wheel(version: str) -> str:
@@ -69,7 +76,9 @@ def _win_wheel(version: str) -> str:
     return f"ai_backend-2.1.0-{tag}-{tag}-win_amd64.whl"
 
 
-def _windows(module, versions=("3.12",), **kwargs) -> list[dict[str, Any]]:
+def _windows(
+    module: Any, versions: tuple[str, ...] = ("3.12",), **kwargs: Any
+) -> list[dict[str, Any]]:
     """Records shaped like a real native build of each requested version."""
     return [
         _record(module, version=v, wheel_file=_win_wheel(v), **kwargs) for v in versions
@@ -108,7 +117,9 @@ def test_native_prefixes_are_declared_per_system_and_fail_closed_otherwise() -> 
         ("any", "Windows", False),
     ],
 )
-def test_wheel_is_native_only_for_its_own_platform_tags(tag, system, expected) -> None:
+def test_wheel_is_native_only_for_its_own_platform_tags(
+    tag: str, system: str, expected: bool
+) -> None:
     module = _load()
     assert (
         module.wheel_is_native(f"ai_backend-2.1.0-cp312-cp312-{tag}.whl", system)

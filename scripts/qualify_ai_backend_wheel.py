@@ -222,7 +222,8 @@ def qualify_interpreter(
         "--features=python,extension-module",
     ]
     build = _run(
-        [sys.executable, *maturin, "-i", python, "--out", dist_dir], cwd=str(CRATE_DIR)
+        [sys.executable, *maturin, "-i", python, "--out", str(dist_dir)],
+        cwd=str(CRATE_DIR),
     )
     wheels = sorted(dist_dir.glob("*.whl")) if build.returncode == 0 else []
     if len(wheels) != 1:
