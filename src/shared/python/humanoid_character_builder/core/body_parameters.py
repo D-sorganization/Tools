@@ -38,14 +38,9 @@ ALL_FACTOR_BOUNDS = {
 
 
 def _finite_error(name: str, value: float) -> str | None:
-    """Return an error when a value is NaN or infinite.
-
-    Ordered comparisons are false for NaN, so a range check alone accepts it.
-    A finite number sits strictly between the two infinities.
-    """
-    if float("-inf") < value < float("inf"):
-        return None
-    return f"{name} must be finite"
+    """Return an error for NaN or infinity, which ordered range checks accept."""
+    is_finite = float("-inf") < value < float("inf")
+    return None if is_finite else f"{name} must be finite"
 
 
 def _reject_non_finite(name: str, value: float) -> None:
@@ -385,28 +380,13 @@ class BodyParameters:
 
         Returns empty list if valid.
         """
-        errors: list[str] = []
-        errors.extend(
-            _measurement_errors(
-                "height_m",
-                self.height_m,
-                HEIGHT_RANGE_M,
-                (
-                    f"height_m should be between {HEIGHT_RANGE_M[0]} "
-                    f"and {HEIGHT_RANGE_M[1]} meters"
-                ),
-            )
+        height_range = f"height_m should be between {HEIGHT_RANGE_M[0]} and {HEIGHT_RANGE_M[1]} meters"
+        mass_range = f"mass_kg should be between {MASS_RANGE_KG[0]:.0f} and {MASS_RANGE_KG[1]:.0f} kg"
+        errors = _measurement_errors(
+            "height_m", self.height_m, HEIGHT_RANGE_M, height_range
         )
-        errors.extend(
-            _measurement_errors(
-                "mass_kg",
-                self.mass_kg,
-                MASS_RANGE_KG,
-                (
-                    f"mass_kg should be between {MASS_RANGE_KG[0]:.0f} "
-                    f"and {MASS_RANGE_KG[1]:.0f} kg"
-                ),
-            )
+        errors += _measurement_errors(
+            "mass_kg", self.mass_kg, MASS_RANGE_KG, mass_range
         )
 
         for field_name, (min_value, max_value) in ALL_FACTOR_BOUNDS.items():

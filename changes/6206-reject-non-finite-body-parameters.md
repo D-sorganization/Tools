@@ -7,4 +7,4 @@ branch: "cursor/tools-6206-nan-body-params"
 paths: "src/shared/python/humanoid_character_builder/core/body_parameters.py"
 ---
 
-Branch cursor/tools-6206-nan-body-params. Validation: body-parameter pytest, ruff, and mypy passed. Inventory stayed non-calculation. Blockers: none. Do not arm.
+Branch cursor/tools-6206-nan-body-params. Validation: body-parameter pytest, ruff, and mypy passed. Inventory stayed non-calculation. body_parameters.py was compacted to 490 lines for the file-size budget. Blocker: divergence-ledger-gate needs a paired UpstreamDrift PR (UD-PAIR) or an owner ruling on the humanoid_character_builder ledger row. Do not arm.

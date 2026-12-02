@@ -498,10 +498,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 15993,
+      "bytes_lf": 15621,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "cf7fcb85c4d813853fc64f424dfd7b3468d02d487f4a0c1cc5fabd137462abfe",
+      "content_sha256_lf": "0271cad7ddb54a75aee7fddeed89e361dd16d10e7e7b6f02889ab33a781997a3",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-HUMANOID-CHARACTER-BUILDER-CORE-BODY-PARAMETERS-PY-4BA02FE99606",
       "language": "python",
