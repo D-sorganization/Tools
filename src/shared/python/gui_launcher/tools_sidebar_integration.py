@@ -75,25 +75,7 @@ class NullToolsSidebar:
         self.sidekick_tokens: dict[str, str] = (
             dict(sidekick_tokens) if sidekick_tokens else {}
         )
-        self._widget: Any = self
-        try:
-            from PyQt6.QtWidgets import QApplication, QLabel
-
-            # Only attempt to create a QLabel when a QApplication is running;
-            # otherwise the call segfaults or raises in headless / test contexts.
-            if QApplication.instance() is not None:
-                notice = (
-                    "<b>Sidekick Tools</b><br/>"
-                    "<small>Install the Tools workspace to enable "
-                    "the full sidebar.<br/>"
-                    "Run: <code>scripts/setup_tools_workspace.sh</code></small>"
-                )
-                label = QLabel(text=notice)
-                label.setWordWrap(True)
-                label.setContentsMargins(12, 12, 12, 12)
-                self._widget = label
-        except (ImportError, RuntimeError, TypeError):
-            pass
+        self._widget: Any = _fallback_notice_label() or self
 
     # ── QDockWidget-compatible protocol ──────────────────────────────
 
@@ -119,6 +101,35 @@ class ToolsSidebarInstallStatus:
     sidebar: Any = None
     module_name: str | None = None
     file_open_connected: bool = False
+
+
+def _fallback_notice_label() -> Any | None:
+    """Return a notice label only when a widgets ``QApplication`` is running.
+
+    ``QApplication.instance()`` is also set while a headless
+    ``QCoreApplication`` owns the process. Building a ``QLabel`` then aborts
+    the process instead of raising, so the placeholder stays pure Python.
+    """
+    try:
+        from PyQt6.QtWidgets import QApplication, QLabel
+    except ImportError:
+        return None
+    if not isinstance(QApplication.instance(), QApplication):
+        return None
+    notice = (
+        "<b>Sidekick Tools</b><br/>"
+        "<small>Install the Tools workspace to enable "
+        "the full sidebar.<br/>"
+        "Run: <code>scripts/setup_tools_workspace.sh</code></small>"
+    )
+    margin_px = 12
+    try:
+        label = QLabel(text=notice)
+        label.setWordWrap(True)
+        label.setContentsMargins(margin_px, margin_px, margin_px, margin_px)
+    except (RuntimeError, TypeError):
+        return None
+    return label
 
 
 def install_tools_sidebar(
