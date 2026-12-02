@@ -1574,6 +1574,19 @@ reachable from any live state and `abandoned` from `parked`.
 
 ## Shipped (Last 90 Days)
 
+### DL-#6203 · GitHub CLI Provider Refuses Confirmation-Required Writes Until Confirmed=True
+
+- **State:** shipped
+- **Owner:** unassigned
+- **Issue:** #6203
+- **Branch:** cursor/wave-a-rank7-gh-confirm
+- **PR:** #6204
+- **Paths:** see #6204
+- **Started:** 2026-12-02
+- **Last verified:** 2026-12-02 (`aaa4b705`; collated from changes/6203-github-cli-provider-refuses-confirmation.md)
+- **Summary:** GitHub CLI provider refuses confirmation-required writes until confirmed=True
+- **Next step:** Independent review of the unarmed PR.
+
 ### DL-#6190 · Mark Divergence-Ledger Rows Retired by UpstreamDrift#9569 as Ud-Copy-Deleted and Require a Citation for That Status
 
 - **State:** shipped
