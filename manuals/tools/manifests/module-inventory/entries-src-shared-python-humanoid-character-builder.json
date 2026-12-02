@@ -498,10 +498,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 14263,
+      "bytes_lf": 15993,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "8cca1e53d2697bf325bc8c9e14638ddf37565a5c3b25a3d055258516a78b983a",
+      "content_sha256_lf": "cf7fcb85c4d813853fc64f424dfd7b3468d02d487f4a0c1cc5fabd137462abfe",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-HUMANOID-CHARACTER-BUILDER-CORE-BODY-PARAMETERS-PY-4BA02FE99606",
       "language": "python",
@@ -619,6 +619,7 @@
           "src/shared/python/humanoid_character_builder/tests/test_urdf_contracts_integration.py",
           "src/shared/python/humanoid_character_builder/tests/test_urdf_generator.py",
           "tests/shared/python/humanoid/test_mesh_generator_submodules.py",
+          "tests/test_body_parameters_non_finite.py",
           "tests/test_body_parameters_strict_validation.py",
           "tests/test_review_fixes_2026_03_09.py"
         ],
