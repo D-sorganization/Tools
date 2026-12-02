@@ -5947,6 +5947,7 @@ Rows are keyed by pull request, not by a serial spec version: `| YYYY-MM-DD | #<
 
 | Date       | PR         | Changes    |
 | ---------- | ---------- | ---------- |
+| 2026-12-02 | #6204 | GitHub CLI provider refuses confirmation-required writes until confirmed=True |
 | 2026-11-29 | #6192 | Center exponential trendlines on calendar years and reject non-finite inputs. |
 | 2026-11-29 | #6198 | Mark divergence-ledger rows retired by UpstreamDrift#9569 as ud-copy-deleted and require a citation for that status |
 | 2026-11-29 | #6195 | Convert the request's isentropic efficiency to the mode-native polytropic efficiency for polytropic and isothermal compression, tabulate a cited H2S heat-capacity ratio, and ledger the REST router as a Tools-only path so it needs no paired UpstreamDrift PR |
