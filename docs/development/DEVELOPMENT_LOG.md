@@ -1645,10 +1645,10 @@ reachable from any live state and `abandoned` from `parked`.
 - **Owner:** unassigned
 - **Issue:** #6206
 - **Branch:** cursor/tools-6206-nan-body-params
-- **PR:** #6208, #6207, #6218, #6221, #6220, #6219
+- **PR:** #6208, #6207, #6218, #6221, #6220, #6219, #6216, #6244
 - **Paths:** src/shared/python/humanoid_character_builder/core/body_parameters.py
 - **Started:** 2026-12-03
-- **Last verified:** 2026-12-03 (`2bdf8e01`; collated from changes/6206-launch-monitor-corpus-manifest-source-ga.md)
+- **Last verified:** 2026-12-03 (`ba39fc34`; collated from changes/6206-impact-parameters-fail-closed.md)
 - **Summary:** Reject non-finite height, mass, and scale factors in body validation
 - **Next step:** Review the unarmed headless-sidebar pull request.
 
@@ -2243,10 +2243,10 @@ reachable from any live state and `abandoned` from `parked`.
 - **Owner:** unassigned
 - **Issue:** #6019
 - **Branch:** merged via #6053
-- **PR:** #6053, #6143, #6153, #6152, #6151, #6161, #6165, #6166, #6173, #6184, #6237
+- **PR:** #6053, #6143, #6153, #6152, #6151, #6161, #6165, #6166, #6173, #6184, #6237, #6235
 - **Paths:** see #6053
 - **Started:** 2026-11-15
-- **Last verified:** 2026-12-03 (`728e8c12`; collated from changes/6019-calc-backend-every-calculator-request-re.md)
+- **Last verified:** 2026-12-03 (`cb1bf2ad`; collated from changes/6019-ledger-calc-backend-agent-api-py-gets-a.md)
 - **Summary:** PR #6053 added registry-backed provenance.calculation_status to MCP FAILED envelopes (UD-PAIR UpstreamDrift#14976 for package calc_backend); PR #6143 aligned CalculatorSpec catalog worked examples and units with request contracts.
 - **Next step:** Independent exact-head review of the unarmed PR.
 
