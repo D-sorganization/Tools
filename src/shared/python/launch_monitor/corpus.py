@@ -140,6 +140,7 @@ from typing import Any
 
 import pandas as pd
 
+from shared.python.launch_monitor._source_gate import row_source_ids
 from shared.python.launch_monitor.importer import _convert
 
 PRIVATE_DATA_ENV = "LAUNCH_MONITOR_DATA_ROOT"
@@ -314,22 +315,6 @@ def _partition_source_ids(dataset_dir: Path) -> set[str]:
     }
 
 
-def _row_source_ids(dataset: Any) -> set[str]:
-    """Return the ``source_id`` values the corpus rows actually carry.
-
-    Partition directory names alone cannot vouch for the rows: an empty
-    declared partition plus a stray fragment of undeclared rows keeps both the
-    directory set and the row count intact. A row with no ``source_id`` is
-    refused outright rather than attributed to any source.
-    """
-    if "source_id" not in dataset.schema.names:
-        raise ValueError("Private corpus rows carry no source_id")
-    column = dataset.to_table(columns=["source_id"]).column("source_id")
-    if column.null_count:
-        raise ValueError("Private corpus rows without a source_id are not allowed")
-    return {str(value) for value in column.unique().to_pylist()}
-
-
 def _selected_column_map(metrics: list[str] | None) -> dict[str, tuple[str, str]]:
     """Narrow the corpus column map to an optional canonical-metric allowlist."""
     if metrics is None:
@@ -440,7 +425,7 @@ def load_private_corpus_with_provenance(
     validate_corpus_manifest(
         manifest,
         observed_rows=dataset.count_rows(),
-        observed_sources=available_sources | _row_source_ids(dataset),
+        observed_sources=available_sources | row_source_ids(dataset),
     )
 
     selected_map = _selected_column_map(metrics)
