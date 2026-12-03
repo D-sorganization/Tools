@@ -8,11 +8,17 @@ including overall build, individual segment scaling, and appearance.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from enum import Enum
 from typing import Any
 
 from shared.python.contracts import PreconditionError
+from shared.python.humanoid_character_builder.core._finite_checks import (
+    finite_error,
+    measurement_errors,
+    reject_non_finite,
+)
 
 HEIGHT_RANGE_M = (0.5, 3.0)
 MASS_RANGE_KG = (10.0, 500.0)
@@ -35,38 +41,6 @@ ALL_FACTOR_BOUNDS = {
     **NORMALIZED_FACTOR_BOUNDS,
     **PROPORTION_FACTOR_BOUNDS,
 }
-
-
-def _finite_error(name: str, value: float) -> str | None:
-    """Return an error for NaN or infinity, which ordered range checks accept."""
-    is_finite = float("-inf") < value < float("inf")
-    return None if is_finite else f"{name} must be finite"
-
-
-def _reject_non_finite(name: str, value: float) -> None:
-    """Raise when a measurement or factor is not a finite number."""
-    message = _finite_error(name, value)
-    if message is not None:
-        raise PreconditionError(message, value)
-
-
-def _measurement_errors(
-    name: str,
-    value: float,
-    bounds: tuple[float, float],
-    range_message: str,
-) -> list[str]:
-    """Return positivity and range errors, or one non-finite error."""
-    finite_error = _finite_error(name, value)
-    if finite_error is not None:
-        return [finite_error]
-    errors: list[str] = []
-    if value <= 0:
-        errors.append(f"{name} must be positive")
-    low, high = bounds
-    if value < low or value > high:
-        errors.append(range_message)
-    return errors
 
 
 class BuildType(Enum):
@@ -168,6 +142,51 @@ class SegmentParameters:
     def has_inertia_override(self) -> bool:
         """Check if inertia is manually specified."""
         return self.inertia_override is not None
+
+    def to_dict(self) -> dict[str, Any]:
+        """Serialize every override field (JSON/YAML safe)."""
+        return {
+            "scale": list(self.scale),
+            "mass_kg": self.mass_kg,
+            "inertia_override": self.inertia_override,
+            "com_offset": None if self.com_offset is None else list(self.com_offset),
+            "color": None if self.color is None else list(self.color.as_tuple()),
+            "mesh_path": self.mesh_path,
+            "collision_simplification": self.collision_simplification,
+        }
+
+    @classmethod
+    def from_dict(cls, data: Any) -> SegmentParameters:
+        """Inverse of :meth:`to_dict`; omitted keys take their defaults.
+
+        Raises ``ValueError`` on a non-mapping or an unknown key, and
+        ``PreconditionError`` on a non-finite mass or inertia component.
+        """
+        if not isinstance(data, Mapping):
+            raise ValueError("segment override must be a mapping")
+        unknown = set(data) - _SEGMENT_FIELDS
+        if unknown:
+            raise ValueError(f"Unknown segment override key(s): {sorted(unknown)}")
+        kwargs = dict(data)
+        if kwargs.get("mass_kg") is not None:
+            reject_non_finite("mass_kg", kwargs["mass_kg"])
+        for axis, value in (kwargs.get("inertia_override") or {}).items():
+            reject_non_finite(f"inertia_override.{axis}", value)
+        for key in ("scale", "com_offset"):
+            if kwargs.get(key) is not None:
+                kwargs[key] = _vector3(key, kwargs[key])
+        if kwargs.get("color") is not None:
+            kwargs["color"] = RGBA(*kwargs["color"])
+        return cls(**kwargs)
+
+
+def _vector3(name: str, value: Any) -> Vector3:
+    if len(value) != 3:
+        raise ValueError(f"{name} must have three components")
+    return Vector3(*(float(v) for v in value))
+
+
+_SEGMENT_FIELDS = frozenset(SegmentParameters.__dataclass_fields__)
 
 
 @dataclass
@@ -282,10 +301,10 @@ class BodyParameters:
 
     def __post_init__(self) -> None:
         """Enforce constructor-level invariants for fundamental measurements."""
-        _reject_non_finite("height_m", self.height_m)
+        reject_non_finite("height_m", self.height_m)
         if self.height_m <= 0:
             raise PreconditionError("height_m must be positive", self.height_m)
-        _reject_non_finite("mass_kg", self.mass_kg)
+        reject_non_finite("mass_kg", self.mass_kg)
         if self.mass_kg <= 0:
             raise PreconditionError("mass_kg must be positive", self.mass_kg)
 
@@ -317,25 +336,13 @@ class BodyParameters:
 
     def to_dict(self) -> dict[str, Any]:
         """Convert to dictionary for serialization."""
-        return {
-            "height_m": self.height_m,
-            "mass_kg": self.mass_kg,
-            "build_type": self.build_type.value,
-            "gender_model": self.gender_model.value,
-            "muscularity": self.muscularity,
-            "body_fat_factor": self.body_fat_factor,
-            "shoulder_width_factor": self.shoulder_width_factor,
-            "hip_width_factor": self.hip_width_factor,
-            "arm_length_factor": self.arm_length_factor,
-            "leg_length_factor": self.leg_length_factor,
-            "torso_length_factor": self.torso_length_factor,
-            "head_scale_factor": self.head_scale_factor,
-            "neck_length_factor": self.neck_length_factor,
-            "hand_scale_factor": self.hand_scale_factor,
-            "foot_scale_factor": self.foot_scale_factor,
-            "name": self.name,
-            "description": self.description,
+        payload = {name: getattr(self, name) for name in _BODY_SCALAR_FIELDS}
+        payload["build_type"] = self.build_type.value
+        payload["gender_model"] = self.gender_model.value
+        payload["segment_overrides"] = {
+            name: seg.to_dict() for name, seg in self.segment_overrides.items()
         }
+        return payload
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> BodyParameters:
@@ -348,27 +355,14 @@ class BodyParameters:
         if "gender_model" in data and isinstance(data["gender_model"], str):
             data["gender_model"] = GenderModel(data["gender_model"])
 
-        # Filter to known fields
-        known_fields = {
-            "height_m",
-            "mass_kg",
-            "build_type",
-            "gender_model",
-            "muscularity",
-            "body_fat_factor",
-            "shoulder_width_factor",
-            "hip_width_factor",
-            "arm_length_factor",
-            "leg_length_factor",
-            "torso_length_factor",
-            "head_scale_factor",
-            "neck_length_factor",
-            "hand_scale_factor",
-            "foot_scale_factor",
-            "name",
-            "description",
+        filtered_data = {k: v for k, v in data.items() if k in _BODY_SCALAR_FIELDS}
+        overrides = data.get("segment_overrides") or {}
+        if not isinstance(overrides, Mapping):
+            raise ValueError("segment_overrides must be a mapping of segment names")
+        filtered_data["segment_overrides"] = {
+            str(name): SegmentParameters.from_dict(seg)
+            for name, seg in overrides.items()
         }
-        filtered_data = {k: v for k, v in data.items() if k in known_fields}
         return cls(**filtered_data)
 
     def validate(self) -> list[str]:
@@ -382,16 +376,14 @@ class BodyParameters:
         """
         height_range = f"height_m should be between {HEIGHT_RANGE_M[0]} and {HEIGHT_RANGE_M[1]} meters"
         mass_range = f"mass_kg should be between {MASS_RANGE_KG[0]:.0f} and {MASS_RANGE_KG[1]:.0f} kg"
-        errors = _measurement_errors(
+        errors: list[str] = measurement_errors(
             "height_m", self.height_m, HEIGHT_RANGE_M, height_range
         )
-        errors += _measurement_errors(
-            "mass_kg", self.mass_kg, MASS_RANGE_KG, mass_range
-        )
+        errors += measurement_errors("mass_kg", self.mass_kg, MASS_RANGE_KG, mass_range)
 
         for field_name, (min_value, max_value) in ALL_FACTOR_BOUNDS.items():
             value = getattr(self, field_name)
-            factor_error = _finite_error(field_name, value)
+            factor_error = finite_error(field_name, value)
             if factor_error is not None:
                 errors.append(factor_error)
                 continue
@@ -412,7 +404,7 @@ class BodyParameters:
 
     def validate_strict(self) -> None:
         """Validate parameters and raise on the first contract violation."""
-        _reject_non_finite("height_m", self.height_m)
+        reject_non_finite("height_m", self.height_m)
         if self.height_m <= 0:
             raise PreconditionError("height_m must be positive", self.height_m)
         if self.height_m < HEIGHT_RANGE_M[0] or self.height_m > HEIGHT_RANGE_M[1]:
@@ -421,7 +413,7 @@ class BodyParameters:
                 self.height_m,
             )
 
-        _reject_non_finite("mass_kg", self.mass_kg)
+        reject_non_finite("mass_kg", self.mass_kg)
         if self.mass_kg <= 0:
             raise PreconditionError("mass_kg must be positive", self.mass_kg)
         if self.mass_kg < MASS_RANGE_KG[0] or self.mass_kg > MASS_RANGE_KG[1]:
@@ -432,7 +424,7 @@ class BodyParameters:
 
         for field_name, (min_value, max_value) in ALL_FACTOR_BOUNDS.items():
             value = getattr(self, field_name)
-            _reject_non_finite(field_name, value)
+            reject_non_finite(field_name, value)
             if value < min_value:
                 raise PreconditionError(f"{field_name} must be non-negative", value)
             if value > max_value:
@@ -448,6 +440,14 @@ class BodyParameters:
 
 
 # Convenience factory functions
+# Plain-valued fields that round-trip as-is; appearance is not serialized.
+_BODY_SCALAR_FIELDS = tuple(
+    name
+    for name in BodyParameters.__dataclass_fields__
+    if name not in ("segment_overrides", "appearance")
+)
+
+
 def create_athletic_body(
     height_m: float = 1.80, mass_kg: float = 80.0
 ) -> BodyParameters:

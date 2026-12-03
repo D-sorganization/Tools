@@ -354,6 +354,68 @@
     },
     {
       "authority_status": "not-applicable",
+      "bytes_lf": 1307,
+      "classification": "non-calculation",
+      "classification_basis": "no-conservative-calculation-signal",
+      "content_sha256_lf": "c26417d97d58c0abdfd4d4b1f5df0c975ccf445816c19b379c4e4d0c8ebfde8c",
+      "family": "shared-tools-non-calculation",
+      "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-HUMANOID-CHARACTER-BUILDER-CORE-FINITE-CHECKS-PY-274C7D589C68",
+      "language": "python",
+      "maintainer": "Tools module maintainers",
+      "path": "src/shared/python/humanoid_character_builder/core/_finite_checks.py",
+      "purpose": "Finite-value and range checks shared by the body-parameter contracts.",
+      "review_status": "inventory-baseline",
+      "risk_tags": [
+        "downstream-consumer-risk",
+        "public-api"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "not-applicable",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "not-applicable",
+        "equation_pathway": "not-applicable",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "not-applicable",
+        "units": "not-applicable",
+        "validation": "not-applicable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md",
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "function",
+            "name": "finite_error",
+            "signature": "name: str, value: float"
+          },
+          {
+            "kind": "function",
+            "name": "measurement_errors",
+            "signature": "name: str, value: float, bounds: tuple[float, float], range_message: str"
+          },
+          {
+            "kind": "function",
+            "name": "reject_non_finite",
+            "signature": "name: str, value: float"
+          }
+        ],
+        "test_paths": [],
+        "unit_mentions": [],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "not-applicable",
       "bytes_lf": 22156,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
@@ -498,10 +560,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 15621,
+      "bytes_lf": 16104,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "0271cad7ddb54a75aee7fddeed89e361dd16d10e7e7b6f02889ab33a781997a3",
+      "content_sha256_lf": "64c827f6ccad60c76e97f9abfb0feadac692190b734566b3d17762d7a310e675",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-HUMANOID-CHARACTER-BUILDER-CORE-BODY-PARAMETERS-PY-4BA02FE99606",
       "language": "python",
@@ -598,6 +660,16 @@
             "signature": null
           },
           {
+            "kind": "constant",
+            "name": "_BODY_SCALAR_FIELDS",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_SEGMENT_FIELDS",
+            "signature": null
+          },
+          {
             "kind": "function",
             "name": "create_athletic_body",
             "signature": "height_m: float=1.8, mass_kg: float=80.0"
@@ -620,12 +692,14 @@
           "src/shared/python/humanoid_character_builder/tests/test_urdf_generator.py",
           "tests/shared/python/humanoid/test_mesh_generator_submodules.py",
           "tests/test_body_parameters_non_finite.py",
+          "tests/test_body_parameters_override_serialization.py",
           "tests/test_body_parameters_strict_validation.py",
           "tests/test_review_fixes_2026_03_09.py"
         ],
         "unit_mentions": [
           "g",
-          "kg"
+          "kg",
+          "s"
         ],
         "validation_paths": [
           "src/shared/python/humanoid_character_builder/tests/test_urdf_contracts_integration.py",
@@ -2370,7 +2444,8 @@
         ],
         "test_paths": [
           "src/shared/python/humanoid_character_builder/tests/test_api.py",
-          "src/shared/python/humanoid_character_builder/tests/test_builder_assembly.py"
+          "src/shared/python/humanoid_character_builder/tests/test_builder_assembly.py",
+          "tests/test_body_parameters_override_serialization.py"
         ],
         "unit_mentions": [
           "s"

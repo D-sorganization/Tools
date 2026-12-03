@@ -29,6 +29,7 @@ See :meth:`_trend` and the module note in
 from __future__ import annotations
 
 from math import sqrt
+from typing import Literal
 
 import numpy as np
 from scipy import stats
@@ -127,7 +128,7 @@ def _inference_units(
 def _trend(
     rows: list[StrokesGainedRowV1],
     spec: LongitudinalDimensionV1,
-    group_dimension: str,
+    group_dimension: Literal["player", "session", "club", "all"],
     group_value: str,
 ) -> LongitudinalSummaryV1 | None:
     complete = [row for row in rows if row.longitudinal_order is not None]
@@ -140,7 +141,7 @@ def _trend(
     values = np.asarray(metric_values, dtype=float)
     estimate = stats.linregress(order, values)
     return LongitudinalSummaryV1(
-        group_dimension=group_dimension,  # type: ignore[arg-type]
+        group_dimension=group_dimension,
         group_value=group_value,
         method=spec.method,
         sample_count=len(order_values),
