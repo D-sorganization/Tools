@@ -279,7 +279,7 @@ class WGSReactorEngine:
         # The correlation diverges/overflows for non-positive absolute
         # temperature (the GUI passes °C+273.15, so e.g. −300 °C arrives
         # negative here). Require a positive Kelvin temperature (issue #3103 F8).
-        if not (temperature > 0):
+        if not (math.isfinite(temperature) and temperature > 0):
             raise ValueError(f"temperature must be positive (K), got {temperature}")
 
         return math.exp(WGS_MOE_A / temperature - WGS_MOE_B)
@@ -293,9 +293,25 @@ class WGSReactorEngine:
 
         Returns:
             (n_CO_0, n_H2O_0, n_CO2_0, n_H2_0, n_total_0)
+
+        Raises:
+            ValueError: if any inlet amount is negative or non-finite, or
+                ``steam_ratio`` is negative or non-finite (Tools #6206). A
+                negative amount or ratio used to yield negative conversion
+                and negative outlet mole percentages.
         """
         if inlet_composition is None:
             raise ValueError("inlet_composition must be provided")
+        for species, amount in inlet_composition.items():
+            if not (math.isfinite(amount) and amount >= 0):
+                raise ValueError(
+                    f"inlet_composition[{species!r}] must be finite and "
+                    f"non-negative, got {amount}"
+                )
+        if not (math.isfinite(steam_ratio) and steam_ratio >= 0):
+            raise ValueError(
+                f"steam_ratio must be finite and non-negative, got {steam_ratio}"
+            )
         n_CO_0 = inlet_composition.get("CO", 0)
         n_H2O_0 = inlet_composition.get("H2O", 0) + n_CO_0 * steam_ratio
         n_CO2_0 = inlet_composition.get("CO2", 0)
@@ -406,6 +422,12 @@ class WGSReactorEngine:
         returned composition are always self-consistent (issue #3103 F3).
         ``pressure`` is retained for API compatibility; it does not affect the
         result because the reaction is mole-conserving.
+
+        Raises:
+            ValueError: if an inlet amount or ``steam_ratio`` is negative or
+                non-finite, or ``temperature`` is not finite and positive.
+                An empty or all-zero feed is not an error: it returns zero
+                conversion.
         """
 
         if inlet_composition is None:
