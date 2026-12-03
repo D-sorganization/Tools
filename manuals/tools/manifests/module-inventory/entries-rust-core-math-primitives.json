@@ -741,6 +741,7 @@
           "tests/shared/python/golf_club/test_wedge_ground_contact.py",
           "tests/shared/python/golf_club/test_wedge_sweep.py",
           "tests/shared/python/model_generation/inertia/test_spatial.py",
+          "tests/shared/python/model_generation/test_inertia_principal_triangle.py",
           "tests/shared/python/rotation_transforms/test_rotation_transforms.py",
           "tests/shared/python/sidekick/lab/mocap/test_calibration_numerics.py",
           "tests/shared/python/sidekick/lab/mocap/test_reference_placements.py",

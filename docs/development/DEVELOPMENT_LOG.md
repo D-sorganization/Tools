@@ -1574,6 +1574,19 @@ reachable from any live state and `abandoned` from `parked`.
 
 ## Shipped (Last 90 Days)
 
+### DL-#6209 · Tauri Data-Processor Shell Passes Python Requests as JSON Over Stdin Instead of Interpolating Them Into Python -C Source
+
+- **State:** shipped
+- **Owner:** unassigned
+- **Issue:** #6209
+- **Branch:** merged via #6213
+- **PR:** #6213
+- **Paths:** see #6213
+- **Started:** 2026-12-03
+- **Last verified:** 2026-12-03 (`9656a7cb`; collated from changes/6209-tauri-data-processor-shell-passes-python.md)
+- **Summary:** Tauri data-processor shell passes Python requests as JSON over stdin instead of interpolating them into python -c source
+- **Next step:** Shipped in PR #6213.
+
 ### DL-#6210 · Polynomial Triple-Pendulum Runs Integrate in One GIL-Free Py_Simulate_Triple Call (20-36X Faster) With Python Fallback for Limits, Clamps and Coulomb Friction
 
 - **State:** shipped
