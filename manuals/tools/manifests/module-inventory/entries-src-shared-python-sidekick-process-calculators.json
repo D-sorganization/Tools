@@ -1577,10 +1577,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 10599,
+      "bytes_lf": 12144,
       "classification": "calculation",
       "classification_basis": "path-marker:calculator",
-      "content_sha256_lf": "46f50b30812adef5ca5adaed1c84262f7206e7a174c69f07e48b01bff0ea9514",
+      "content_sha256_lf": "50bbb47092c2341b23abbc10f767dd21449db17e270cefd44b273b9e3e1dfc6e",
       "family": "process-calculators-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-SIDEKICK-PROCESS-CALCULATORS-FLARE-CALCULATOR-PY-2414BCDB0140",
       "language": "python",
@@ -1606,7 +1606,7 @@
         "routes": "not-applicable",
         "tests": "mapped",
         "units": "mapped",
-        "validation": "unavailable"
+        "validation": "mapped"
       },
       "traceability": {
         "adr_paths": [
@@ -1637,7 +1637,8 @@
         ],
         "test_paths": [
           "src/shared/python/sidekick/tests/process_calculators/test_flare_calculator.py",
-          "tests/shared/python/process_calculators/test_flare_calculator.py"
+          "tests/shared/python/process_calculators/test_flare_calculator.py",
+          "tests/shared/python/process_calculators/test_flare_composition_contract_6206.py"
         ],
         "unit_mentions": [
           "Pa",
@@ -1647,7 +1648,9 @@
           "m/s",
           "s"
         ],
-        "validation_paths": []
+        "validation_paths": [
+          "tests/shared/python/process_calculators/test_flare_composition_contract_6206.py"
+        ]
       }
     },
     {
