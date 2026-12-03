@@ -2227,6 +2227,61 @@
       }
     }
   },
+  "_corpus_dataset.py": {
+    "__all__": [
+      "open_corpus_dataset",
+      "source_filter"
+    ],
+    "explicit_all": true,
+    "symbols": {
+      "open_corpus_dataset": {
+        "signature": {
+          "args": [
+            {
+              "annotation": "Any",
+              "default": null,
+              "kind": "arg",
+              "name": "pyarrow_dataset"
+            },
+            {
+              "annotation": "Path",
+              "default": null,
+              "kind": "arg",
+              "name": "dataset_dir"
+            }
+          ],
+          "returns": "Any"
+        },
+        "type": "function"
+      },
+      "source_filter": {
+        "signature": {
+          "args": [
+            {
+              "annotation": "Any",
+              "default": null,
+              "kind": "arg",
+              "name": "pyarrow_dataset"
+            },
+            {
+              "annotation": "set[str]",
+              "default": null,
+              "kind": "arg",
+              "name": "available"
+            },
+            {
+              "annotation": "list[str] | None",
+              "default": null,
+              "kind": "arg",
+              "name": "sources"
+            }
+          ],
+          "returns": "Any"
+        },
+        "type": "function"
+      }
+    }
+  },
   "_scoring_statistics.py": {
     "__all__": [
       "estimate_summary",
@@ -2298,6 +2353,28 @@
             }
           ],
           "returns": "tuple[LongitudinalSummaryV1, ...]"
+        },
+        "type": "function"
+      }
+    }
+  },
+  "_source_gate.py": {
+    "__all__": [
+      "row_source_ids"
+    ],
+    "explicit_all": true,
+    "symbols": {
+      "row_source_ids": {
+        "signature": {
+          "args": [
+            {
+              "annotation": "Any",
+              "default": null,
+              "kind": "arg",
+              "name": "dataset"
+            }
+          ],
+          "returns": "set[str]"
         },
         "type": "function"
       }
