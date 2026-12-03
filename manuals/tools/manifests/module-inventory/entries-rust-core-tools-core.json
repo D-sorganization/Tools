@@ -2663,6 +2663,7 @@
           "src/vessel_drafter/tests/test_cylindrical_bath_layout.py",
           "src/vessel_drafter/tests/test_electrode_advisor_defaults.py",
           "tests/architecture/test_tools_module_inventory_contract.py",
+          "tests/calc_backend/test_calc_request_finite_inputs_6019.py",
           "tests/calc_backend/test_new_endpoints.py",
           "tests/calc_backend/test_syngas_compression_api.py",
           "tests/calc_backend/test_syngas_compression_efficiency_6189.py",
