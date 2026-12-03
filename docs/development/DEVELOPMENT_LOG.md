@@ -1574,6 +1574,32 @@ reachable from any live state and `abandoned` from `parked`.
 
 ## Shipped (Last 90 Days)
 
+### DL-#6240 · Divergence-Ledger-Gate Reads the Live PR Body, so a UD-PAIR Added After the Last Push Clears It on Re-Run
+
+- **State:** shipped
+- **Owner:** unassigned
+- **Issue:** #6240
+- **Branch:** merged via #6241
+- **PR:** #6241
+- **Paths:** see #6241
+- **Started:** 2026-12-03
+- **Last verified:** 2026-12-03 (`4a9286f3`; collated from changes/6240-divergence-ledger-gate-reads-the-live-pr.md)
+- **Summary:** divergence-ledger-gate reads the live PR body, so a UD-PAIR added after the last push clears it on re-run
+- **Next step:** Shipped in PR #6241.
+
+### DL-#6227 · Model_Generation: Inertia Triangle Inequality Now Checks Principal Moments (Eigenvalues) With a Shared Relative Tolerance, and PhysicsValidator Treats a Violation as an Error
+
+- **State:** shipped
+- **Owner:** unassigned
+- **Issue:** #6227
+- **Branch:** merged via #6228
+- **PR:** #6228
+- **Paths:** see #6228
+- **Started:** 2026-12-03
+- **Last verified:** 2026-12-03 (`4ff53dc0`; collated from changes/6227-model-generation-inertia-triangle-inequa.md)
+- **Summary:** model_generation: inertia triangle inequality now checks principal moments (eigenvalues) with a shared relative tolerance, and PhysicsValidator treats a violation as an error
+- **Next step:** Shipped in PR #6228.
+
 ### DL-#6209 · Tauri Data-Processor Shell Passes Python Requests as JSON Over Stdin Instead of Interpolating Them Into Python -C Source
 
 - **State:** shipped
@@ -2217,10 +2243,10 @@ reachable from any live state and `abandoned` from `parked`.
 - **Owner:** unassigned
 - **Issue:** #6019
 - **Branch:** merged via #6053
-- **PR:** #6053, #6143, #6153, #6152, #6151, #6161, #6165, #6166, #6173, #6184
+- **PR:** #6053, #6143, #6153, #6152, #6151, #6161, #6165, #6166, #6173, #6184, #6237
 - **Paths:** see #6053
 - **Started:** 2026-11-15
-- **Last verified:** 2026-11-26 (`0afb67f1`; collated from changes/6019-syngas-compression-mcp.md)
+- **Last verified:** 2026-12-03 (`728e8c12`; collated from changes/6019-calc-backend-every-calculator-request-re.md)
 - **Summary:** PR #6053 added registry-backed provenance.calculation_status to MCP FAILED envelopes (UD-PAIR UpstreamDrift#14976 for package calc_backend); PR #6143 aligned CalculatorSpec catalog worked examples and units with request contracts.
 - **Next step:** Independent exact-head review of the unarmed PR.
 
