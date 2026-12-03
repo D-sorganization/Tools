@@ -15,10 +15,13 @@ Gate rule
 ---------
 A PR whose diff (``git diff --name-only origin/main...HEAD``) touches a
 ledgered ``tools_path`` must carry ``UD-PAIR: D-sorganization/UpstreamDrift#N``
-in its body (read from ``GITHUB_EVENT_PATH``) unless the matching row's
+in its body unless the matching row's
 ``ruling`` is ``tools-canonical`` or its ``status`` is ``ud-copy-deleted``.
-Outside a pull_request event (no event file / no PR body) the gate reports and
-exits 0, so ``push`` runs never fail on it. Standard library only.
+The body comes from ``--body-file`` when CI passes the live PR body (fetched at
+job time, so a re-run after a body edit sees the edit), else from the event
+payload at ``GITHUB_EVENT_PATH`` (which a re-run replays unchanged). Outside a
+pull_request event (no event file / no PR body) the gate reports and exits 0,
+so ``push`` runs never fail on it. Standard library only.
 """
 
 from __future__ import annotations
@@ -202,6 +205,21 @@ def pr_body_from_event(event_path: str | None) -> str | None:
     return body if isinstance(body, str) else ""
 
 
+def resolve_pr_body(body_file: Path | None, event_path: str | None) -> str | None:
+    """Return the live PR body from ``body_file``, else the event payload body.
+
+    ``body_file`` is the body CI fetched from the API at job time. An empty file
+    is a real (empty) body and is returned as ``""``; only a missing or
+    unreadable file falls back to the event payload.
+    """
+    if body_file is not None:
+        try:
+            return body_file.read_text(encoding="utf-8")
+        except OSError:
+            pass
+    return pr_body_from_event(event_path)
+
+
 def gate(
     document: dict[str, object], changed: Sequence[str], body: str | None
 ) -> tuple[int, list[str]]:
@@ -229,7 +247,7 @@ def gate(
         "FAIL: these files belong to ledger rows whose ruling requires a paired "
         "UpstreamDrift PR; add 'UD-PAIR: D-sorganization/UpstreamDrift#N' to the "
         "PR body (or have the owner rule the row tools-canonical in "
-        "docs/shared/divergence_ledger.v1.json):"
+        "docs/shared/divergence_ledger.v1.json), then re-run this job:"
     )
     for changed_file, row in sorted(required.items()):
         lines.append(
@@ -337,6 +355,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--ledger", type=Path, default=LEDGER_PATH)
     parser.add_argument("--markdown", type=Path, default=RENDER_PATH)
     parser.add_argument("--base", default="origin/main")
+    parser.add_argument(
+        "--body-file",
+        type=Path,
+        default=None,
+        help="live PR body (fetched by CI); overrides the event payload body",
+    )
     parser.add_argument("--root", type=Path, default=ROOT, help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
 
@@ -367,7 +391,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     code, lines = gate(
         document,
         changed_files(args.root, args.base),
-        pr_body_from_event(os.environ.get("GITHUB_EVENT_PATH")),
+        resolve_pr_body(args.body_file, os.environ.get("GITHUB_EVENT_PATH")),
     )
     _report(lines)
     return code

@@ -1220,16 +1220,32 @@ jobs:
   # docs/shared/divergence_ledger.v1.json must reference its paired
   # UpstreamDrift PR (UD-PAIR: D-sorganization/UpstreamDrift#N) unless the
   # ledger rules the module tools-canonical. Not a required check.
+  # The PR body is fetched live: this workflow does not run on `edited`, and a
+  # re-run replays the original event payload, so a UD-PAIR line added after
+  # the push would otherwise stay invisible until the next commit.
   divergence-ledger-gate:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - name: Paired-PR gate for ledgered shadowed modules
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
           git fetch --no-tags origin main:refs/remotes/origin/main
           python3 scripts/check_divergence_ledger.py --check
-          python3 scripts/check_divergence_ledger.py
+          body_file="$RUNNER_TEMP/pr_body.md"
+          if gh api "repos/$REPO/pulls/$PR_NUMBER" --jq '.body | if . == null then "" else . end' > "$body_file"; then
+            python3 scripts/check_divergence_ledger.py --body-file "$body_file"
+          else
+            echo "::warning::could not fetch the live PR body; using the event payload"
+            python3 scripts/check_divergence_ledger.py
+          fi

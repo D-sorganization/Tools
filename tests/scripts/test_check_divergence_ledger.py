@@ -235,3 +235,72 @@ def test_pr_body_from_event(tmp_path: Path) -> None:
     assert mod.pr_body_from_event(None) is None
     event.write_text(json.dumps({"ref": "refs/heads/main"}))
     assert mod.pr_body_from_event(str(event)) is None
+
+
+# -- Live PR body (stale event payload on re-run) -----------------------------
+# ci-standard triggers on opened/synchronize/reopened only, and a job re-run
+# replays the original event payload. A ``UD-PAIR:`` line added to the PR body
+# after the push was therefore invisible to the gate until the next commit.
+# The workflow now fetches the live body and hands it over via --body-file.
+
+_WORKFLOW = ROOT / ".github" / "workflows" / "ci-standard.yml"
+
+
+def _event(tmp_path: Path, body: str) -> Path:
+    event = tmp_path / "event.json"
+    event.write_text(json.dumps({"pull_request": {"body": body}}))
+    return event
+
+
+def test_resolve_pr_body_prefers_live_body_file(tmp_path: Path) -> None:
+    live = tmp_path / "body.md"
+    live.write_text("UD-PAIR: D-sorganization/UpstreamDrift#1", encoding="utf-8")
+    event = _event(tmp_path, "stale body without a pair")
+    assert mod.resolve_pr_body(live, str(event)) == live.read_text(encoding="utf-8")
+
+
+def test_resolve_pr_body_falls_back_to_event_payload(tmp_path: Path) -> None:
+    event = _event(tmp_path, "UD-PAIR: x")
+    assert mod.resolve_pr_body(None, str(event)) == "UD-PAIR: x"
+    assert mod.resolve_pr_body(tmp_path / "missing.md", str(event)) == "UD-PAIR: x"
+    assert mod.resolve_pr_body(None, None) is None
+
+
+def test_empty_live_body_still_enforces_the_pair_rule(tmp_path: Path) -> None:
+    live = tmp_path / "body.md"
+    live.write_text("", encoding="utf-8")
+    event = _event(tmp_path, "UD-PAIR: D-sorganization/UpstreamDrift#1")
+    # An emptied body is a real pull_request body, not "no PR": it must not
+    # silently fall back to an older payload that still carried a pair line.
+    assert mod.resolve_pr_body(live, str(event)) == ""
+
+
+def test_main_uses_live_body_over_stale_event(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    ledger = tmp_path / "ledger.json"
+    ledger.write_text(json.dumps(_ledger([_row()])), encoding="utf-8")
+    monkeypatch.setattr(
+        mod, "changed_files", lambda *_a, **_k: ["src/shared/python/ai/x.py"]
+    )
+    monkeypatch.setenv("GITHUB_EVENT_PATH", str(_event(tmp_path, "no pair yet")))
+    assert mod.main(["--ledger", str(ledger)]) == 1
+    live = tmp_path / "body.md"
+    live.write_text("UD-PAIR: D-sorganization/UpstreamDrift#42", encoding="utf-8")
+    assert mod.main(["--ledger", str(ledger), "--body-file", str(live)]) == 0
+
+
+def test_failure_message_says_to_rerun_after_editing_the_body() -> None:
+    code, lines = mod.gate(_ledger([_row()]), ["src/shared/python/ai/x.py"], "")
+    assert code == 1
+    assert any("re-run" in line for line in lines), lines
+
+
+def test_workflow_gate_reads_the_live_pr_body() -> None:
+    yaml = pytest.importorskip("yaml")
+    workflow = yaml.safe_load(_WORKFLOW.read_text(encoding="utf-8"))
+    job = workflow["jobs"]["divergence-ledger-gate"]
+    assert job["permissions"] == {"contents": "read", "pull-requests": "read"}
+    script = "\n".join(step.get("run", "") for step in job["steps"])
+    assert "gh api" in script and "/pulls/" in script
+    assert "--body-file" in script
