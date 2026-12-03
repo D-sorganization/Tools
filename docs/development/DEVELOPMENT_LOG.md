@@ -1580,10 +1580,10 @@ reachable from any live state and `abandoned` from `parked`.
 - **Owner:** unassigned
 - **Issue:** #6224
 - **Branch:** merged via #6226
-- **PR:** #6226
+- **PR:** #6226, #6225
 - **Paths:** see #6226
 - **Started:** 2026-12-03
-- **Last verified:** 2026-12-03 (`557ace82`; collated from changes/6224-rusqlite-rustsec-2026-0459.md)
+- **Last verified:** 2026-12-03 (`a6825f91`; collated from changes/6224-ai-backend-bump-rusqlite-0-40-0-41-so-li.md)
 - **Summary:** Bump rusqlite 0.40 -> 0.41 in ai_backend to clear RUSTSEC-2026-0459 (libsqlite3-sys >= 0.39)
 - **Next step:** Shipped in PR #6226.
 
