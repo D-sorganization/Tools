@@ -35,13 +35,15 @@ class TestPhysicsValidator:
             origin_rpy=(0, 0, 0),
         )
 
-    def test_validate_inertia_valid(self, validator, mock_link) -> Any:
+    def test_validate_inertia_valid(self, validator: Any, mock_link: Any) -> Any:
         # Default inertia is valid (sphere approximation)
         result = validator.validate_inertia(mock_link)
         assert result.is_valid
         assert not result.messages
 
-    def test_validate_inertia_not_symmetric(self, validator, mock_link) -> Any:
+    def test_validate_inertia_not_symmetric(
+        self, validator: Any, mock_link: Any
+    ) -> Any:
         # Manually set invalid inertia
         inertia_mat = np.eye(3)
         inertia_mat[0, 1] = 0.5  # Asymmetric
@@ -56,13 +58,17 @@ class TestPhysicsValidator:
 
         # Let's skip asymmetry test or mock as_matrix
 
-    def test_validate_inertia_not_positive_definite(self, validator, mock_link) -> Any:
+    def test_validate_inertia_not_positive_definite(
+        self, validator: Any, mock_link: Any
+    ) -> Any:
         mock_link.inertia.ixx = -1.0  # Invalid
         result = validator.validate_inertia(mock_link)
         assert not result.is_valid
         assert "positive definite" in result.messages[0]
 
-    def test_validate_inertia_triangle_inequality(self, validator, mock_link) -> Any:
+    def test_validate_inertia_triangle_inequality(
+        self, validator: Any, mock_link: Any
+    ) -> Any:
         # Ixx + Iyy < Izz
         # e.g. 1 + 1 < 3
         mock_link.inertia.ixx = 1.0
@@ -75,7 +81,7 @@ class TestPhysicsValidator:
         assert any("triangle inequality" in msg for msg in result.messages)
 
     def test_principal_moment_triangle_violation_is_invalid(
-        self, validator, mock_link
+        self, validator: Any, mock_link: Any
     ) -> Any:
         # Diagonal (1, 1.45, 1.45) passes the diagonal check, but the
         # principal moments are (0.9, 1.0, 2.0) and 0.9 + 1.0 < 2.0.
@@ -88,7 +94,7 @@ class TestPhysicsValidator:
         assert not result.is_valid
         assert any("principal moments" in msg for msg in result.messages)
 
-    def test_thin_rod_equality_is_valid(self, validator, mock_link) -> Any:
+    def test_thin_rod_equality_is_valid(self, validator: Any, mock_link: Any) -> Any:
         mock_link.inertia.ixx = 1.0
         mock_link.inertia.iyy = 1.0
         mock_link.inertia.izz = 2.0
@@ -96,14 +102,16 @@ class TestPhysicsValidator:
         assert validator.validate_inertia(mock_link).is_valid
 
     @pytest.mark.parametrize("value", [float("nan"), float("inf")])
-    def test_non_finite_inertia_is_invalid(self, validator, mock_link, value) -> Any:
+    def test_non_finite_inertia_is_invalid(
+        self, validator: Any, mock_link: Any, value: float
+    ) -> Any:
         mock_link.inertia.ixy = value
 
         result = validator.validate_inertia(mock_link)
         assert not result.is_valid
         assert result.messages == ["ERROR: Inertia components must be finite"]
 
-    def test_static_stability_stable(self, validator) -> Any:
+    def test_static_stability_stable(self, validator: Any) -> Any:
         # Create a model with COM inside support
         # Two feet at (-1, 0, 0) and (1, 0, 0)
         # Root (pelvis) at (0, 0, 1)
@@ -168,7 +176,7 @@ class TestPhysicsValidator:
         assert result.is_stable
         assert result.margin > 0
 
-    def test_static_stability_unstable(self, validator) -> Any:
+    def test_static_stability_unstable(self, validator: Any) -> Any:
         # COM far outside
         # Pelvis at (10, 0, 1) relative to feet? No, feet relative to pelvis.
         # If I move pelvis origin, but joints are relative.
@@ -219,7 +227,7 @@ class TestPhysicsValidator:
         result = validator.check_static_stability(model)
         assert not result.is_stable
 
-    def test_collision_detected(self, validator) -> Any:
+    def test_collision_detected(self, validator: Any) -> Any:
         # Two boxes overlapping
         link1 = GeneratedLink(
             "link1",
