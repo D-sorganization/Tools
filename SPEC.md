@@ -5947,6 +5947,9 @@ Rows are keyed by pull request, not by a serial spec version: `| YYYY-MM-DD | #<
 
 | Date       | PR         | Changes    |
 | ---------- | ---------- | ---------- |
+| 2026-12-03 | #6244 | swing_sim ImpactParameters rejects NaN/Inf, COR outside [0,1], non-positive contact duration or stiffness, and negative damping, friction or CG depth at construction |
+| 2026-12-03 | #6216 | Humanoid model rejects non-tree joint graphs instead of hanging, and support polygons reject non-finite points and vertices instead of reporting infinite stability margin |
+| 2026-12-03 | #6235 | calc_backend: MCP validation problems render non-JSON pydantic ctx values (model_validator exceptions) as text, so invalid inputs such as backward thermal-profile times return a structured FAILED envelope instead of a stdio serialization error; Ledger: calc_backend/agent_api.py gets a verified tools-only row, since it has never existed in UpstreamDrift |
 | 2026-12-03 | #6241 | divergence-ledger-gate reads the live PR body, so a UD-PAIR added after the last push clears it on re-run |
 | 2026-12-03 | #6228 | model_generation: inertia triangle inequality now checks principal moments (eigenvalues) with a shared relative tolerance, and PhysicsValidator treats a violation as an error |
 | 2026-12-03 | #6237 | calc_backend: every calculator request rejects NaN/Infinity through a shared FiniteRequest base (MCP FAILED, REST 422), and REST validation errors stay JSON-safe instead of returning HTTP 500 for non-finite input |
