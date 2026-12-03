@@ -1574,6 +1574,19 @@ reachable from any live state and `abandoned` from `parked`.
 
 ## Shipped (Last 90 Days)
 
+### DL-#6210 · Polynomial Triple-Pendulum Runs Integrate in One GIL-Free Py_Simulate_Triple Call (20-36X Faster) With Python Fallback for Limits, Clamps and Coulomb Friction
+
+- **State:** shipped
+- **Owner:** unassigned
+- **Issue:** #6210
+- **Branch:** merged via #6214
+- **PR:** #6214
+- **Paths:** see #6214
+- **Started:** 2026-12-03
+- **Last verified:** 2026-12-03 (`cf5a3d87`; collated from changes/6210-polynomial-triple-pendulum-runs-integrat.md)
+- **Summary:** Polynomial triple-pendulum runs integrate in one GIL-free py_simulate_triple call (20-36x faster) with Python fallback for limits, clamps and Coulomb friction
+- **Next step:** Shipped in PR #6214.
+
 ### DL-#6224 · Bump Rusqlite 0.40 -> 0.41 in Ai_Backend to Clear RUSTSEC-2026-0459 (Libsqlite3-Sys >= 0.39)
 
 - **State:** shipped
