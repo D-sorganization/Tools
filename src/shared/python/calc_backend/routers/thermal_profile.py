@@ -66,13 +66,12 @@ def _solve_thermal_profile(
     step_time_s: float = request.step_time_s
 
     def power_func(t: float) -> float:
-        if profile == "constant":
-            return power_w
+        # ``profile`` was checked against POWER_PROFILES above.
         if profile == "linear_ramp":
             return power_w + ramp_rate_w_per_s * t
         if profile == "step":
             return power_w if t < step_time_s else 0.0
-        raise ValueError(f"unknown power_profile {profile!r}")
+        return power_w
 
     # ODE: dT/dt = (Q_in - h*(T - T_amb)) / C_th
     thermal_mass: float = request.thermal_mass_j_per_k
