@@ -464,3 +464,22 @@ def test_rows_from_an_undeclared_source_are_refused(tmp_path: Path) -> None:
 
     with pytest.raises(ValueError, match="source IDs do not match"):
         load_private_corpus(root=checkout)
+
+
+def test_rows_without_a_source_id_are_refused(tmp_path: Path) -> None:
+    rows = _rows()
+    checkout = _write_corpus(
+        tmp_path / "checkout",
+        {"synthetic_trackman": rows.iloc[:1], "synthetic_mevo": rows.iloc[:0]},
+        manifest={
+            "schema_version": 1,
+            "sources": {"synthetic_trackman": {}, "synthetic_mevo": {}},
+            "total_rows": 2,
+        },
+    )
+    rows.iloc[1:].to_parquet(
+        checkout / CORPUS_RELATIVE_PATH / "stray.parquet", index=False
+    )
+
+    with pytest.raises(ValueError, match="without a source_id"):
+        load_private_corpus(root=checkout)
