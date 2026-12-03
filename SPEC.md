@@ -5947,6 +5947,7 @@ Rows are keyed by pull request, not by a serial spec version: `| YYYY-MM-DD | #<
 
 | Date       | PR         | Changes    |
 | ---------- | ---------- | ---------- |
+| 2026-12-03 | #6214 | Polynomial triple-pendulum runs integrate in one GIL-free py_simulate_triple call (20-36x faster) with Python fallback for limits, clamps and Coulomb friction |
 | 2026-12-03 | #6225 | ai_backend: bump rusqlite 0.40 -> 0.41 so libsqlite3-sys resolves to 0.39.x, clearing RUSTSEC-2026-0459 in cargo audit |
 | 2026-12-03 | #6226 | Bump rusqlite 0.40 -> 0.41 in ai_backend to clear RUSTSEC-2026-0459 (libsqlite3-sys >= 0.39) |
 | 2026-12-03 | #6219 | launch_monitor corpus: manifest source gate checks the source_id values rows carry, refusing undeclared or missing sources (helper in launch_monitor/_source_gate.py keeps corpus.py within the 500-LOC budget) |
