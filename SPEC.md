@@ -5947,6 +5947,10 @@ Rows are keyed by pull request, not by a serial spec version: `| YYYY-MM-DD | #<
 
 | Date       | PR         | Changes    |
 | ---------- | ---------- | ---------- |
+| 2026-12-03 | #6236 | Contract helpers reject non-finite inputs and honor WARN mode (unblocks UpstreamDrift #16144) |
+| 2026-12-03 | #6246 | WGSReactorEngine rejects negative or non-finite inlet amounts and steam ratio and non-finite temperature instead of returning negative conversion and negative outlet mole percentages |
+| 2026-12-03 | #6217 | Humanoid PhysicsValidator rejects non-finite inertia and principal-moment triangle-inequality violations as errors instead of passing them with a warning |
+| 2026-12-03 | #6239 | thermal-profile fails closed (422 / MCP FAILED) on temperatures below absolute zero or an unknown power_profile instead of integrating them |
 | 2026-12-03 | #6244 | swing_sim ImpactParameters rejects NaN/Inf, COR outside [0,1], non-positive contact duration or stiffness, and negative damping, friction or CG depth at construction |
 | 2026-12-03 | #6216 | Humanoid model rejects non-tree joint graphs instead of hanging, and support polygons reject non-finite points and vertices instead of reporting infinite stability margin |
 | 2026-12-03 | #6235 | calc_backend: MCP validation problems render non-JSON pydantic ctx values (model_validator exceptions) as text, so invalid inputs such as backward thermal-profile times return a structured FAILED envelope instead of a stdio serialization error; Ledger: calc_backend/agent_api.py gets a verified tools-only row, since it has never existed in UpstreamDrift |
