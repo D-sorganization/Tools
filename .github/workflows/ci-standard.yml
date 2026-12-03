@@ -1224,11 +1224,18 @@ jobs:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    # The gate reads the live PR body (a re-run replays the frozen event
+    # payload, so a UD-PAIR line added after the last push was never seen).
+    permissions:
+      contents: read
+      pull-requests: read
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - name: Paired-PR gate for ledgered shadowed modules
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           git fetch --no-tags origin main:refs/remotes/origin/main
           python3 scripts/check_divergence_ledger.py --check

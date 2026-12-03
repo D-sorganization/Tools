@@ -267,10 +267,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 9045,
+      "bytes_lf": 9147,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "932c05152019631deec31aa451b653fc4a0ba35863b4675f74d59173bad36adf",
+      "content_sha256_lf": "8d798f0f2e67d2dc0412ee0140f557b70c5b005142f184ae0c1d4eada818c2e8",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-APP-PY-EA1FF1BC7C57",
       "language": "python",
@@ -344,6 +344,7 @@
           "src/shared/python/calc_backend/tests/test_symbolic_solver.py",
           "tests/calc_backend/test_calc_backend_api.py",
           "tests/calc_backend/test_calc_backend_openapi_stable.py",
+          "tests/calc_backend/test_calc_request_finite_inputs_6019.py",
           "tests/calc_backend/test_calculator_registry_contract.py",
           "tests/calc_backend/test_new_endpoints.py",
           "tests/calc_backend/test_rotation_converter_api.py",
@@ -552,10 +553,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 1798,
+      "bytes_lf": 1835,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "e682a54f598c63b4d23f68bb962096d264319e3b89ebbd97801f76453b36537d",
+      "content_sha256_lf": "8b520146930e78c8b08d690bca355fe0d9ba3585592b4c1798a1d3c2acdecc5a",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-CONTRACTS-ACID-GAS-DEWPOINT-PY-10B1581D9712",
       "language": "python",
@@ -619,10 +620,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 2068,
+      "bytes_lf": 2105,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "039e25a4608294b10cf9bd3a88c081221646a660deb6521e0922ff204983c384",
+      "content_sha256_lf": "9fb401e3ad2668dddf55c1f379dc4c2b49d12f6e58f90adfb9ea00c4edcec059",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-CONTRACTS-BAGHOUSE-PY-FD20232A7B8D",
       "language": "python",
@@ -684,10 +685,64 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 2999,
+      "bytes_lf": 671,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "1dbf571256a7e800813d95625777d866f6eb54b10fe7297fcba01f7ad5b6889f",
+      "content_sha256_lf": "7630f7c788e86dd46c74ac15ef5640492745d74adbd8c5216c512770bb174a08",
+      "family": "shared-tools-non-calculation",
+      "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-CONTRACTS-BASE-PY-589C1CAB6A5F",
+      "language": "python",
+      "maintainer": "Tools module maintainers",
+      "path": "src/shared/python/calc_backend/contracts/base.py",
+      "purpose": "Shared base for calculator request contracts (Tools #6019 / #6206).",
+      "review_status": "inventory-baseline",
+      "risk_tags": [
+        "downstream-consumer-risk",
+        "public-api"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "not-applicable",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "not-applicable",
+        "equation_pathway": "not-applicable",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "not-applicable",
+        "units": "mapped",
+        "validation": "not-applicable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md",
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "class",
+            "name": "FiniteRequest",
+            "signature": null
+          }
+        ],
+        "test_paths": [],
+        "unit_mentions": [
+          "s"
+        ],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "not-applicable",
+      "bytes_lf": 3036,
+      "classification": "non-calculation",
+      "classification_basis": "no-conservative-calculation-signal",
+      "content_sha256_lf": "a6d312506c97dd25bade2d653515d87df0cf8829d9585c4e4e8dc86bb7241953",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-CONTRACTS-FINANCIAL-PY-8FD7DA867771",
       "language": "python",
@@ -746,10 +801,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 1876,
+      "bytes_lf": 1913,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "ec1185a8ab1d0d6a5f368c1e7047bb4886e1cc53fd57a8a23b49aae992f21144",
+      "content_sha256_lf": "6586311db72a1960c4507a5b434697776f86be080542da638e31ac5907c8a8c9",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-CONTRACTS-FLARE-PY-F5FF755C9E6E",
       "language": "python",
@@ -820,10 +875,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 794,
+      "bytes_lf": 831,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "af3134daa4c96705fa5b81911b6f4825decc28e5b40d6641c75366a2271e316f",
+      "content_sha256_lf": "e6152848b095566586288abfbeacf0c476fb5c21e029ae70eec10accd6f25ef4",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-CONTRACTS-FLOW-RATE-PY-C37422945122",
       "language": "python",
@@ -883,10 +938,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 1833,
+      "bytes_lf": 1870,
       "classification": "calculation",
       "classification_basis": "path-marker:solver",
-      "content_sha256_lf": "8702cb108d232c119f8789194e265b550b1795bdc630cb66212af04234addf30",
+      "content_sha256_lf": "f68343390b9292169e9e3ceedd26d0545d0f627678fba115671426453a1a1030",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-CONTRACTS-ODE-SOLVER-PY-57F43494A90E",
       "language": "python",
@@ -959,10 +1014,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 1572,
+      "bytes_lf": 1609,
       "classification": "calculation",
       "classification_basis": "path-marker:pressure_drop",
-      "content_sha256_lf": "1717ff3b4dc5c26ebeaa214e3cfca27f5c9cac215816abe43dcb6b8bc0368542",
+      "content_sha256_lf": "f3d430aeb62498a293c238a0d73b3eda5b04a7f4a4b0cb7c5df24c312d305320",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-CONTRACTS-PRESSURE-DROP-PY-794A8C0E7C9D",
       "language": "python",
@@ -1101,10 +1156,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 6004,
+      "bytes_lf": 6045,
       "classification": "calculation",
       "classification_basis": "path-marker:rotation",
-      "content_sha256_lf": "fea5925d97379aa8c78b280d92762799831b7f7fa60b8601ab491d23569058bd",
+      "content_sha256_lf": "84bca536c6469ddc7e2da7a22636ded9e0e21de8f40af9f5c35ac438cc54c865",
       "family": "rotation-converter-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-CONTRACTS-ROTATION-CONVERTER-PY-3C863CA6FA5E",
       "language": "python",
@@ -1185,10 +1240,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 1650,
+      "bytes_lf": 1687,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "432a5773cf225f26f007649b7ba4a73f6883ccb0bc68c0dd432aace4ef7648f2",
+      "content_sha256_lf": "9de62f2a4563d554b3d9fa0be6f0666c7cb13fc86e9b1aa1ab277f030c4916f0",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-CONTRACTS-SCRUBBER-PY-3B1E6E801213",
       "language": "python",
@@ -1248,10 +1303,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 1686,
+      "bytes_lf": 1731,
       "classification": "calculation",
       "classification_basis": "path-marker:solver",
-      "content_sha256_lf": "4fadbbf80ac40f82422de1c32e1b91a5476687b10150865b4b1e115a3a436bee",
+      "content_sha256_lf": "7fbda40b4c367556de0447cf91e8febac88ded2f62e24902ca6c669d5a5ce010",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-CONTRACTS-SYMBOLIC-SOLVER-PY-3279D3888432",
       "language": "python",
@@ -1337,10 +1392,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 2360,
+      "bytes_lf": 2397,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "952193f1933579e3885dcc92185370470d604ef6eb58cabe70658e2b118bd764",
+      "content_sha256_lf": "ef846c9a50596f501a33133c5d318bbbb8899a3ff8a11be03e0e4ca4ec6341eb",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-CONTRACTS-SYNGAS-WATER-PY-5EEDC8D6194B",
       "language": "python",
@@ -1420,10 +1475,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 2247,
+      "bytes_lf": 2284,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "339ade8d9eac07f40c6f45d859e5e9ac605d33d9d45be0a932ef0809e838c5c4",
+      "content_sha256_lf": "9b90c639994adfda017da8b52c90b1f950cf19db14f3762fbc5d9786e354faf4",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-CONTRACTS-THERMAL-PROFILE-PY-C46BECBBC09E",
       "language": "python",
@@ -1560,10 +1615,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 2141,
+      "bytes_lf": 2178,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "7439830067b0323d2a42eeb45e8c168f106c99c8d5e171b48fce8a6d5aa3dae4",
+      "content_sha256_lf": "526fd0cb968307988283454faa87ab2c3291813581a7d76ac9037bc2b635c956",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-CONTRACTS-WGS-REACTOR-PY-FB98DFF08201",
       "language": "python",
@@ -1847,10 +1902,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 5457,
+      "bytes_lf": 5505,
       "classification": "calculation",
       "classification_basis": "path-marker:pressure_drop",
-      "content_sha256_lf": "479fa850f38545a7c900f102c8a33174ea93d4ed117ad1785552a03af65712d9",
+      "content_sha256_lf": "ed5fdf340263ed880ea942617acb5f6d8eb0825460923af62b4a0f573b787f5d",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-MODELS-PRESSURE-DROP-PY-3A267BB66BF5",
       "language": "python",
@@ -2375,6 +2430,7 @@
         ],
         "test_paths": [
           "tests/calc_backend/test_calc_backend_formula_ids_6019.py",
+          "tests/calc_backend/test_calc_request_finite_inputs_6019.py",
           "tests/calc_backend/test_calculator_registry_contract.py",
           "tests/calc_backend/test_epic_6019_registry_acceptance.py",
           "tests/calc_backend/test_mcp_registry_projection_parity_6019.py",
@@ -3476,6 +3532,74 @@
           "src/shared/python/calc_backend/tests/test_calc_backend_gaps.py"
         ],
         "unit_mentions": [],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "provisional",
+      "bytes_lf": 1380,
+      "classification": "calculation",
+      "classification_basis": "scientific-library-import",
+      "content_sha256_lf": "1c45ebc80dc943b89f4d7cdf918af413c02b1ba6fc679baf3a967e90dffffbe4",
+      "family": "shared-tools-calculation",
+      "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-VALIDATION-ERRORS-PY-74F16C2D70A0",
+      "language": "python",
+      "maintainer": "Tools module maintainers",
+      "path": "src/shared/python/calc_backend/validation_errors.py",
+      "purpose": "JSON-safe 422 responses for calculator request validation (Tools #6019).",
+      "review_status": "review-required",
+      "risk_tags": [
+        "downstream-consumer-risk",
+        "public-api",
+        "scientific-review-required",
+        "source-provenance-unmapped",
+        "test-evidence-unmapped",
+        "unit-contract-review"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "unmapped-pending-TOOLS-D7",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "unavailable",
+        "equation_pathway": "unmapped-pending-TOOLS-D4",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "unavailable",
+        "units": "mapped",
+        "validation": "unavailable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md",
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "constant",
+            "name": "_JSON_SAFE_ENCODERS",
+            "signature": null
+          },
+          {
+            "kind": "function",
+            "name": "install_validation_error_handler",
+            "signature": "app: FastAPI"
+          },
+          {
+            "kind": "function",
+            "name": "json_safe_validation_handler",
+            "signature": "request: Request, exc: Exception"
+          }
+        ],
+        "test_paths": [],
+        "unit_mentions": [
+          "s"
+        ],
         "validation_paths": []
       }
     }
