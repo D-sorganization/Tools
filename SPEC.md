@@ -5947,6 +5947,12 @@ Rows are keyed by pull request, not by a serial spec version: `| YYYY-MM-DD | #<
 
 | Date       | PR         | Changes    |
 | ---------- | ---------- | ---------- |
+| 2026-12-03 | #6226 | Bump rusqlite 0.40 -> 0.41 in ai_backend to clear RUSTSEC-2026-0459 (libsqlite3-sys >= 0.39) |
+| 2026-12-03 | #6219 | launch_monitor corpus: manifest source gate checks the source_id values rows carry, refusing undeclared or missing sources (helper in launch_monitor/_source_gate.py keeps corpus.py within the 500-LOC budget) |
+| 2026-12-03 | #6220 | launch_monitor corpus: unify the Parquet schema across fragments and keep hive source_id partitions as strings (dataset helpers in launch_monitor/_corpus_dataset.py keep corpus.py within the 500-LOC budget) |
+| 2026-12-03 | #6221 | ci(benchmarks): build tools_core in benchmark CI, require native execution and stop masking benchmark failures |
+| 2026-12-03 | #6218 | launch_monitor: canonical longitudinal fit uses player-session cells, so players sharing a session are no longer pooled shot-weighted |
+| 2026-12-03 | #6207 | Skip the sidebar fallback label unless a widgets QApplication is running |
 | 2026-12-03 | #6208 | Reject non-finite height, mass, and scale factors in body validation |
 | 2026-12-02 | #6204 | GitHub CLI provider refuses confirmation-required writes until confirmed=True |
 | 2026-11-29 | #6192 | Center exponential trendlines on calendar years and reject non-finite inputs. |
