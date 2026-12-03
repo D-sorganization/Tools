@@ -243,6 +243,7 @@ def _build_fastmcp():
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Serve the calculators over MCP stdio; return 2 when ``mcp`` is absent."""
     server = _build_fastmcp()
     if server is None:
         sys.stderr.write(
