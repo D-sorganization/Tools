@@ -6019,10 +6019,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 27269,
+      "bytes_lf": 28353,
       "classification": "calculation",
       "classification_basis": "path-marker:calculator",
-      "content_sha256_lf": "25c5816b20715ec72bcfbf4c60b40396112e44090193564029f0b1145bd268ec",
+      "content_sha256_lf": "f31d979abc1a738ecbd4d9d24fe9fb03a65024619134c0e85716789d1cb35f45",
       "family": "process-calculators-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-SIDEKICK-PROCESS-CALCULATORS-WGS-REACTOR-CALCULATOR-PY-94C4B71C226B",
       "language": "python",
@@ -6048,7 +6048,7 @@
         "routes": "not-applicable",
         "tests": "mapped",
         "units": "mapped",
-        "validation": "unavailable"
+        "validation": "mapped"
       },
       "traceability": {
         "adr_paths": [
@@ -6076,6 +6076,7 @@
           "src/shared/python/sidekick/tests/process_calculators/test_wgs_reactor_calculator.py",
           "tests/calc_backend/test_wgs_reactor_headless_import_3317.py",
           "tests/shared/python/process_calculators/test_wave1_process_numerics.py",
+          "tests/shared/python/process_calculators/test_wgs_inlet_contract_6206.py",
           "tests/shared/python/process_calculators/test_wgs_reactor_calculator.py"
         ],
         "unit_mentions": [
@@ -6085,7 +6086,9 @@
           "kg",
           "s"
         ],
-        "validation_paths": []
+        "validation_paths": [
+          "tests/shared/python/process_calculators/test_wgs_inlet_contract_6206.py"
+        ]
       }
     }
   ],
