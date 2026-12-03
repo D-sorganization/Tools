@@ -6255,6 +6255,87 @@
       }
     },
     {
+      "authority_status": "provisional",
+      "bytes_lf": 4793,
+      "classification": "calculation",
+      "classification_basis": "scientific-library-import",
+      "content_sha256_lf": "149d03a487f4ca99875a9700df7bb963736b9ca334b22787968ed9e6106408c4",
+      "family": "data-processing-calculation",
+      "id": "TOOLS-MODULE-SRC-DATA-PROCESSING-DATA-PROCESSOR-PYTHON-DATA-PROCESSOR-TAURI-BRIDGE-PY-5CAB9900C7B0",
+      "language": "python",
+      "maintainer": "Data processing maintainers",
+      "path": "src/data_processing/data_processor/python/data_processor/tauri_bridge.py",
+      "purpose": "Stdin JSON bridge between the Tauri desktop shell and the Python engines.",
+      "review_status": "review-required",
+      "risk_tags": [
+        "public-api",
+        "scientific-review-required",
+        "source-provenance-unmapped",
+        "unit-contract-review"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "unmapped-pending-TOOLS-D7",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "unavailable",
+        "equation_pathway": "unmapped-pending-TOOLS-D4",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "mapped",
+        "units": "unavailable",
+        "validation": "unavailable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md",
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "class",
+            "name": "BridgeRequestError",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "COMMANDS",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "MODULE_NAME",
+            "signature": null
+          },
+          {
+            "kind": "function",
+            "name": "handle",
+            "signature": "request: object"
+          },
+          {
+            "kind": "function",
+            "name": "main",
+            "signature": ""
+          },
+          {
+            "kind": "function",
+            "name": "run",
+            "signature": "stdin: TextIO, stdout: TextIO, stderr: TextIO | None=None"
+          }
+        ],
+        "test_paths": [
+          "tests/data_processor/test_tauri_bridge.py"
+        ],
+        "unit_mentions": [],
+        "validation_paths": []
+      }
+    },
+    {
       "authority_status": "not-applicable",
       "bytes_lf": 714,
       "classification": "non-calculation",
@@ -7876,10 +7957,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 4333,
+      "bytes_lf": 5182,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "f7386ba11484aa9598165b6390198fb68e2c6305693911f5ed6560975ee1e0a1",
+      "content_sha256_lf": "d3ee05a18fd5a842ccda8df22c3255b72faf6edb66152f9c490a47dbbc47ef28",
       "family": "data-processing-non-calculation",
       "id": "TOOLS-MODULE-SRC-DATA-PROCESSING-DATA-PROCESSOR-WEB-SRC-TAURI-SRC-LIB-RS-485662F766FF",
       "language": "rust",
@@ -7922,7 +8003,6 @@
         ],
         "test_paths": [],
         "unit_mentions": [
-          "deg",
           "s"
         ],
         "validation_paths": []

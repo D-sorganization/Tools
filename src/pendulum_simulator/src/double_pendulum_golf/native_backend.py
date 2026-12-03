@@ -715,6 +715,31 @@ def batch_evaluate_double(
         return None
 
 
+def _simulate_polynomial(
+    kernel: str,
+    native_params: Any,
+    q0: list[float],
+    qdot0: list[float],
+    coeffs: list[float],
+    n_coeffs_per_joint: int,
+    t_span: tuple[float, float],
+    max_steps: int,
+) -> tuple[np.ndarray, np.ndarray] | None:
+    """Run one ``pendulum_core`` polynomial-torque RK45 kernel; ``None`` on failure."""
+    func = getattr(_pendulum_core, kernel, None)
+    if func is None:
+        return None
+    try:
+        times, states = func(
+            native_params, q0, qdot0, coeffs, n_coeffs_per_joint, t_span, max_steps
+        )
+        return np.array(times, dtype=float), np.array(states, dtype=float)
+    except (RuntimeError, AttributeError, TypeError) as exc:  # pragma: no cover
+        logger.debug("%s: Rust call failed (%s), falling back", kernel, type(exc).__name__)
+        _warn_once(kernel, exc)
+        return None
+
+
 def simulate_double(
     params: PendulumParams,
     q0: list[float],
@@ -732,24 +757,45 @@ def simulate_double(
     """
     if params is None:
         raise ValueError("params must be provided")
-    if _pendulum_core is None or not hasattr(_pendulum_core, "py_simulate_double"):
+    if _pendulum_core is None:
         return None
+    return _simulate_polynomial(
+        "py_simulate_double",
+        _to_rust_double_params(params),
+        q0,
+        qdot0,
+        coeffs,
+        n_coeffs_per_joint,
+        t_span,
+        max_steps,
+    )
 
-    try:
-        times, states = _pendulum_core.py_simulate_double(
-            _to_rust_double_params(params),
-            q0,
-            qdot0,
-            coeffs,
-            n_coeffs_per_joint,
-            t_span,
-            max_steps,
-        )
-        return np.array(times, dtype=float), np.array(states, dtype=float)
-    except (RuntimeError, AttributeError, TypeError) as exc:  # pragma: no cover
-        logger.debug(
-            "simulate_double: Rust call failed (%s), falling back to Python",
-            type(exc).__name__,
-        )
-        _warn_once("simulate_double", exc)
+
+def simulate_triple(
+    params: TriplePendulumParams,
+    q0: list[float],
+    qdot0: list[float],
+    coeffs: list[float],
+    n_coeffs_per_joint: int,
+    t_span: tuple[float, float],
+    max_steps: int = 100000,
+) -> tuple[np.ndarray, np.ndarray] | None:
+    """Integrate the triple pendulum in one GIL-free Rust call (#6210).
+
+    ``coeffs`` is joint-major, ``n_coeffs_per_joint`` ascending terms per joint.
+    Returns ``(times, states (N, 6))`` on the adaptive grid, or ``None``.
+    """
+    if params is None:
+        raise ValueError("params must be provided")
+    if _pendulum_core is None:
         return None
+    return _simulate_polynomial(
+        "py_simulate_triple",
+        _to_rust_triple_params(params),
+        q0,
+        qdot0,
+        coeffs,
+        n_coeffs_per_joint,
+        t_span,
+        max_steps,
+    )

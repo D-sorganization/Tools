@@ -313,6 +313,7 @@
           "src/pendulum_simulator/tests/test_simulation_golfer_gpu.py",
           "src/pendulum_simulator/tests/test_simulation_panel.py",
           "src/pendulum_simulator/tests/test_simulation_result_base.py",
+          "src/pendulum_simulator/tests/test_simulation_triple_native.py",
           "src/pendulum_simulator/tests/test_torque_widgets.py",
           "src/pid_generator/tests/test_pid_generator_gui.py",
           "src/putting_launch_monitor/tests/test_gspro.py",
