@@ -902,6 +902,65 @@
       }
     },
     {
+      "authority_status": "not-applicable",
+      "bytes_lf": 2123,
+      "classification": "non-calculation",
+      "classification_basis": "no-conservative-calculation-signal",
+      "content_sha256_lf": "0b00960985530a4af154ae819fb59cfa9b8169216d69157a8c51ccc6bffea6b6",
+      "family": "shared-tools-non-calculation",
+      "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-LAUNCH-MONITOR-CORPUS-DATASET-PY-01AC4BFE81C2",
+      "language": "python",
+      "maintainer": "Tools module maintainers",
+      "path": "src/shared/python/launch_monitor/_corpus_dataset.py",
+      "purpose": "Open the hive-partitioned private corpus and filter it by source.",
+      "review_status": "inventory-baseline",
+      "risk_tags": [
+        "downstream-consumer-risk",
+        "public-api"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "not-applicable",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "not-applicable",
+        "equation_pathway": "not-applicable",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "not-applicable",
+        "units": "mapped",
+        "validation": "not-applicable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md",
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "function",
+            "name": "open_corpus_dataset",
+            "signature": "pyarrow_dataset: Any, dataset_dir: Path"
+          },
+          {
+            "kind": "function",
+            "name": "source_filter",
+            "signature": "pyarrow_dataset: Any, available: set[str], sources: list[str] | None"
+          }
+        ],
+        "test_paths": [],
+        "unit_mentions": [
+          "s"
+        ],
+        "validation_paths": []
+      }
+    },
+    {
       "authority_status": "provisional",
       "bytes_lf": 6918,
       "classification": "calculation",
@@ -1309,10 +1368,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 21399,
+      "bytes_lf": 21059,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "8cbb3af03317bbf0eb5ae14817fee498bba57c2fedfff7149d09c3d6bedb0c15",
+      "content_sha256_lf": "b57d3348471eb16f17ab63547e0572902a996144f0866d055f40c9a56ae66df8",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-LAUNCH-MONITOR-CORPUS-PY-3F32E3071587",
       "language": "python",
