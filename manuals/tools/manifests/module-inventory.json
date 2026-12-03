@@ -681,8 +681,8 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-humanoid-character-builder.json"
     },
     {
-      "content_sha256_lf": "6faf2d97d423f803d9c0346a2d5c76a6583e61a6e0d9c90c458b8c7fe024c216",
-      "entry_count": 30,
+      "content_sha256_lf": "9439f38da0a7d9513211284fcc2f68df6ff0e9608e2cded4d1fb93d6df410af5",
+      "entry_count": 31,
       "package": "src/shared/python/launch_monitor",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-launch-monitor.json"
     },
