@@ -2170,10 +2170,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 4010,
+      "bytes_lf": 4200,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "f860f3632b42d103e30534c411732fbf04eb048571931d36243b344431c516b9",
+      "content_sha256_lf": "426cb4673f4333df4a423d452f1379eecaf4db73be5fad93efba9abab546fa72",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-MODEL-GENERATION-CORE-CONSTANTS-PY-8DCFBCC458A8",
       "language": "python",
@@ -2336,6 +2336,11 @@
           {
             "kind": "constant",
             "name": "TISSUE_DENSITY_KG_M3",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "TRIANGLE_INEQUALITY_RTOL",
             "signature": null
           },
           {
@@ -2528,10 +2533,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 19697,
+      "bytes_lf": 19736,
       "classification": "calculation",
       "classification_basis": "path-marker:physics",
-      "content_sha256_lf": "16e76a816c795636175093e260a1c73dc8912ddc470274b75bfc3bbc2133909b",
+      "content_sha256_lf": "786f1ecfe769c7427b2ce6a0330e7033151f7149f92078d1889e468e3ea011c8",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-MODEL-GENERATION-CORE-PHYSICS-VALIDATION-PY-F37EEE99B218",
       "language": "python",
@@ -2597,7 +2602,8 @@
           }
         ],
         "test_paths": [
-          "src/shared/python/model_generation/tests/test_physics_validation.py"
+          "src/shared/python/model_generation/tests/test_physics_validation.py",
+          "tests/shared/python/model_generation/test_inertia_principal_triangle.py"
         ],
         "unit_mentions": [
           "m/s",
@@ -2610,10 +2616,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 23768,
+      "bytes_lf": 23919,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "dd2309372d396b4d8cc4d13fffe8abb900859b29f5a100b0fe959c956367e087",
+      "content_sha256_lf": "1c90e0cd5bf9647e919bda5cc59552f43917e4b0ffdf60851f52bda6a0ffcfe0",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-MODEL-GENERATION-CORE-TYPES-PY-0AD6B3ACC2BF",
       "language": "python",
@@ -2707,6 +2713,7 @@
           "src/shared/python/model_generation/tests/test_unified_loader.py",
           "src/shared/python/model_generation/tests/test_urdf_roundtrip.py",
           "tests/shared/python/model_generation/inertia/test_calculator.py",
+          "tests/shared/python/model_generation/test_inertia_principal_triangle.py",
           "tests/shared/python/model_generation/test_types.py",
           "tests/shared/python/model_generation/test_urdf_parser.py",
           "tests/shared/python/model_generation/test_validation.py",
@@ -2791,6 +2798,7 @@
           "src/shared/python/programmatic_pid/tests/test_validation.py",
           "tests/programmatic_pid/test_validation.py",
           "tests/python/utils/test_validation.py",
+          "tests/shared/python/model_generation/test_inertia_principal_triangle.py",
           "tests/shared/python/model_generation/test_validation.py",
           "tests/test_validation.py"
         ],
