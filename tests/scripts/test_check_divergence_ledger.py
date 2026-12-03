@@ -161,7 +161,8 @@ def test_calc_backend_agent_api_row_is_evidence_bearing() -> None:
     assert isinstance(inventory, dict)
     assert inventory["overlap"] == 0
     notes = str(row["notes"])
-    assert "5cc5a27deb212bbb59f6b8cf65a3136f25b8ce3f" in notes
+    ud_main_sha = "5cc5a27deb212bbb59f6b8cf65a3136f25b8ce3f"  # pragma: allowlist secret
+    assert ud_main_sha in notes
     assert "no commit history" in notes
 
 
