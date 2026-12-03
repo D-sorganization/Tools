@@ -147,7 +147,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-swing-core.json"
     },
     {
-      "content_sha256_lf": "5f7e9fc6701c7d2c7eabf014df8222fc10975d98d87ffeb77cac1bc0d3df3cb6",
+      "content_sha256_lf": "03e068de42ccbadbb992147fe0e6ea79ce797681944240c3b5d66b34cf06c374",
       "entry_count": 38,
       "package": "rust_core/tools-core",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-tools-core.json"
@@ -609,7 +609,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-ai.json"
     },
     {
-      "content_sha256_lf": "925f439b3c368b1b62448655538538f39c10af48f1e68573d0e98059ead4e5b1",
+      "content_sha256_lf": "0b0ac9a8cec11bd6fdf3fd1c3e3d086bcb771ae70940c94eb6944b824ea39584",
       "entry_count": 50,
       "package": "src/shared/python/calc_backend",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-calc-backend.json"
@@ -867,7 +867,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-swing-sim-ground.json"
     },
     {
-      "content_sha256_lf": "e13ce64d29825d001f37f0f556ac81202614a6280d3fd92962d622e1bf85f7cd",
+      "content_sha256_lf": "6451f3c761083e18b036608ca6710d13b18365dffe268a3b102735adacee1786",
       "entry_count": 27,
       "package": "src/shared/python/swing_sim/impact",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-swing-sim-impact.json"
