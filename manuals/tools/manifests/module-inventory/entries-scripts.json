@@ -2002,10 +2002,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 14054,
+      "bytes_lf": 15017,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "d023588c9111147d03794e46577ef2d6b0c0db2a2d6fd278fafc93b22cad73dd",
+      "content_sha256_lf": "1a18884822cd2ea199a0585646b3289e61917f8b6a10d9bfdf05256c883b53b8",
       "family": "repository-tooling-non-calculation",
       "id": "TOOLS-MODULE-SCRIPTS-CHECK-DIVERGENCE-LEDGER-PY-96055F084B5C",
       "language": "python",
@@ -2133,6 +2133,11 @@
             "kind": "function",
             "name": "render",
             "signature": "document: dict[str, object]"
+          },
+          {
+            "kind": "function",
+            "name": "resolve_pr_body",
+            "signature": "body_file: Path | None, event_path: str | None"
           },
           {
             "kind": "function",
