@@ -123,7 +123,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-ai-backend.json"
     },
     {
-      "content_sha256_lf": "7ce843437cf5133a715149b9f3f9c4acc363e7e22214dcf5bb0a6079c050524d",
+      "content_sha256_lf": "016a05394fb66d7fc26bbe27a59c87f2e3177ccb98d5a98d57ac24e522be11ad",
       "entry_count": 5,
       "package": "rust_core/data-processor-core",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-data-processor-core.json"
@@ -147,7 +147,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-swing-core.json"
     },
     {
-      "content_sha256_lf": "d47f89d4929e457be01b30ce32e6e33cb6bff62453bbf4a13393d08aa7c772bf",
+      "content_sha256_lf": "80522fa9be836052848fd449eb12d633f85f21f7d10108f29818701c0370a0ee",
       "entry_count": 38,
       "package": "rust_core/tools-core",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-tools-core.json"
@@ -675,7 +675,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-gui-launcher.json"
     },
     {
-      "content_sha256_lf": "824dbcb4d0951113cbfda6105634b758318ae74357573f1681f1900c262db2bf",
+      "content_sha256_lf": "ff302e67238c42ee89e2e0132a9d225e323c983a15a79a07e9a2a45f53b8d214",
       "entry_count": 30,
       "package": "src/shared/python/humanoid_character_builder",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-humanoid-character-builder.json"
@@ -795,7 +795,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-sidekick-persistence.json"
     },
     {
-      "content_sha256_lf": "c37bd939fff766ff2dccf35bcd7b6cf2799b3758c7d5b4f23b3ee3c1abec1ea9",
+      "content_sha256_lf": "4dc238c2dab0f1cde3b60e4872bef353d0ae8c231c283c4db685fad8f521c268",
       "entry_count": 59,
       "package": "src/shared/python/sidekick/process_calculators",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-sidekick-process-calculators.json"
