@@ -962,10 +962,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 6726,
+      "bytes_lf": 6918,
       "classification": "calculation",
       "classification_basis": "path-marker:statistics",
-      "content_sha256_lf": "d1af19f7d129cee19e11817e7f8d20b69f56be9701aece3903bace5ffe782af7",
+      "content_sha256_lf": "d67a96d00882375e83a6d685a6dce529ed00ae887ddef1daf599dbb6efedb56f",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-LAUNCH-MONITOR-SCORING-STATISTICS-PY-BFA93507E687",
       "language": "python",
