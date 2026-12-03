@@ -111,6 +111,20 @@ def calculation_status(formula_ids: tuple[str, ...]) -> str:
     return "approved"
 
 
+_JSON_SCALARS = (str, int, float, bool, type(None))
+
+
+def _json_safe_context(ctx: dict[str, Any] | None) -> dict[str, Any] | None:
+    """Return pydantic error ``ctx`` with non-JSON values (e.g. the exception a
+    ``model_validator`` raised) rendered as text, so FAILED envelopes serialize."""
+    if ctx is None:
+        return None
+    return {
+        key: value if isinstance(value, _JSON_SCALARS) else str(value)
+        for key, value in ctx.items()
+    }
+
+
 def validation_problems(exc: ValidationError) -> list[dict[str, Any]]:
     problems: list[dict[str, Any]] = []
     for err in exc.errors():
@@ -120,7 +134,7 @@ def validation_problems(exc: ValidationError) -> list[dict[str, Any]]:
             {
                 "field": field,
                 "problem": err.get("msg", "validation error"),
-                "allowed_range": err.get("ctx"),
+                "allowed_range": _json_safe_context(err.get("ctx")),
                 "example": None,
             }
         )
