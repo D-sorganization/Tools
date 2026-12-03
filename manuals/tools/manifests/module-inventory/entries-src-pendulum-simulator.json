@@ -417,6 +417,7 @@
           "src/pendulum_simulator/tests/test_simulation_golfer_gpu.py",
           "src/pendulum_simulator/tests/test_simulation_panel.py",
           "src/pendulum_simulator/tests/test_simulation_result_base.py",
+          "src/pendulum_simulator/tests/test_simulation_triple_native.py",
           "src/pendulum_simulator/tests/test_torque_widgets.py",
           "src/pid_generator/tests/test_pid_generator_gui.py",
           "src/putting_launch_monitor/tests/test_gspro.py",
@@ -510,6 +511,7 @@
           "tests/rate_of_closure/test_web_companion_app.py",
           "tests/rate_of_closure/test_wind_strategy_panel.py",
           "tests/scada/test_historian_compose.py",
+          "tests/scripts/test_check_divergence_ledger.py",
           "tests/shared/python/ai/knowledge/test_hybrid_ranking.py",
           "tests/shared/python/ai/knowledge/test_wizard.py",
           "tests/shared/python/ai/test_ai_hardening_3179.py",
@@ -1135,10 +1137,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 10649,
+      "bytes_lf": 11389,
       "classification": "calculation",
       "classification_basis": "path-marker:pendulum",
-      "content_sha256_lf": "59e4e8a34d5d8bf9539ecac8d45a419cd0e7b5b67041f35a644300c6cbf3e57b",
+      "content_sha256_lf": "4c9f5362098c8a4f894b12966472a14886f37d38ba56d521e27f45fcf5d3b532",
       "family": "pendulum-calculation",
       "id": "TOOLS-MODULE-SRC-PENDULUM-SIMULATOR-PENDULUM-CORE-SRC-BINDINGS-INTEGRATOR-RS-7EB6CD80B2DD",
       "language": "rust",
@@ -8812,10 +8814,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 38735,
+      "bytes_lf": 38767,
       "classification": "calculation",
       "classification_basis": "path-marker:pendulum",
-      "content_sha256_lf": "109eefed206eb3ca47225ee118f611fcf1eeb2d08782ddd271a4a096cda04ce5",
+      "content_sha256_lf": "13eff72f1e6a145de010f5abc8cd8f283fc8f272e0b5bda2ab5f7c8b3f6f019c",
       "family": "pendulum-calculation",
       "id": "TOOLS-MODULE-SRC-PENDULUM-SIMULATOR-SRC-DOUBLE-PENDULUM-GOLF-GUI-PANEL-BUILDERS-PY-5D676BF558A2",
       "language": "python",
@@ -11123,10 +11125,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 23972,
+      "bytes_lf": 25233,
       "classification": "calculation",
       "classification_basis": "path-marker:pendulum",
-      "content_sha256_lf": "d6f0e47e1c60156054f10521c9a1067bcab5f626d50dbcca769f75966dfadec7",
+      "content_sha256_lf": "54b385845bda1bc12a17a289fe109676b974e868141336c283770283b3d97d50",
       "family": "pendulum-calculation",
       "id": "TOOLS-MODULE-SRC-PENDULUM-SIMULATOR-SRC-DOUBLE-PENDULUM-GOLF-NATIVE-BACKEND-PY-4EB161C67BA8",
       "language": "python",
@@ -11278,6 +11280,11 @@
             "kind": "function",
             "name": "simulate_double",
             "signature": "params: PendulumParams, q0: list[float], qdot0: list[float], coeffs: list[float], n_coeffs_per_joint: int, t_span: tuple[float, float], max_steps: int=100000"
+          },
+          {
+            "kind": "function",
+            "name": "simulate_triple",
+            "signature": "params: TriplePendulumParams, q0: list[float], qdot0: list[float], coeffs: list[float], n_coeffs_per_joint: int, t_span: tuple[float, float], max_steps: int=100000"
           },
           {
             "kind": "function",
@@ -12251,10 +12258,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 3164,
+      "bytes_lf": 3364,
       "classification": "calculation",
       "classification_basis": "path-marker:pendulum",
-      "content_sha256_lf": "3ca2ca015e234f394a9b752ffd276a4864fb123a48a825b25f9cbbcea458c30f",
+      "content_sha256_lf": "53eadc2e741cdc3b4322d125ae0a826914213705d4e0675e1e8217935980d36c",
       "family": "pendulum-calculation",
       "id": "TOOLS-MODULE-SRC-PENDULUM-SIMULATOR-SRC-DOUBLE-PENDULUM-GOLF-SIMULATION-CORE-PY-4E4B93D115D3",
       "language": "python",
@@ -12296,6 +12303,11 @@
             "kind": "function",
             "name": "integrate_ode",
             "signature": "ode_rhs: Callable[[float, np.ndarray], np.ndarray], initial_state: np.ndarray, t_end: float, dt: float=0.005, method: str='RK45', rtol: float=1e-08, atol: float=1e-10, max_step: float | None=None"
+          },
+          {
+            "kind": "function",
+            "name": "output_time_grid",
+            "signature": "t_end: float, dt: float"
           }
         ],
         "test_paths": [
@@ -12531,10 +12543,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 7689,
+      "bytes_lf": 11463,
       "classification": "calculation",
       "classification_basis": "path-marker:pendulum",
-      "content_sha256_lf": "bee3a1bded16b2ba6536472600a84735b9788f4455b29dccbf29eb0a68c71ad5",
+      "content_sha256_lf": "b970c2b1f8a96a76120f5d12728b71f0d69417015bdfedec4a8f8eb65d25ccca",
       "family": "pendulum-calculation",
       "id": "TOOLS-MODULE-SRC-PENDULUM-SIMULATOR-SRC-DOUBLE-PENDULUM-GOLF-SIMULATION-TRIPLE-PY-4B1161763F15",
       "language": "python",
@@ -12580,7 +12592,7 @@
           {
             "kind": "function",
             "name": "run_simulation",
-            "signature": "params: TriplePendulumParams, initial_state: State, t_end: float, torque_func: TorqueFunc, dt: float=0.005, method: str='DOP853', rtol: float=1e-06, atol: float=1e-08, torque_limits: np.ndarray | None=None, limits: 'JointLimitsNDOF | None'=None, clamp: np.ndarray | None=None"
+            "signature": "params: TriplePendulumParams, initial_state: State, t_end: float, torque_func: TorqueFunc, dt: float=0.005, method: str='DOP853', rtol: float=1e-06, atol: float=1e-08, torque_limits: np.ndarray | None=None, limits: 'JointLimitsNDOF | None'=None, clamp: np.ndarray | None=None, poly_coeffs: Sequence[Sequence[float]] | None=None"
           }
         ],
         "test_paths": [

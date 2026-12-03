@@ -140,7 +140,7 @@ def _trend(
     values = np.asarray(metric_values, dtype=float)
     estimate = stats.linregress(order, values)
     return LongitudinalSummaryV1(
-        group_dimension=group_dimension,
+        group_dimension=group_dimension,  # type: ignore[arg-type]
         group_value=group_value,
         method=spec.method,
         sample_count=len(order_values),

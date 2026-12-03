@@ -1574,16 +1574,68 @@ reachable from any live state and `abandoned` from `parked`.
 
 ## Shipped (Last 90 Days)
 
+### DL-#6240 · Divergence-Ledger-Gate Reads the Live PR Body, so a UD-PAIR Added After the Last Push Clears It on Re-Run
+
+- **State:** shipped
+- **Owner:** unassigned
+- **Issue:** #6240
+- **Branch:** merged via #6241
+- **PR:** #6241
+- **Paths:** see #6241
+- **Started:** 2026-12-03
+- **Last verified:** 2026-12-03 (`4a9286f3`; collated from changes/6240-divergence-ledger-gate-reads-the-live-pr.md)
+- **Summary:** divergence-ledger-gate reads the live PR body, so a UD-PAIR added after the last push clears it on re-run
+- **Next step:** Shipped in PR #6241.
+
+### DL-#6227 · Model_Generation: Inertia Triangle Inequality Now Checks Principal Moments (Eigenvalues) With a Shared Relative Tolerance, and PhysicsValidator Treats a Violation as an Error
+
+- **State:** shipped
+- **Owner:** unassigned
+- **Issue:** #6227
+- **Branch:** merged via #6228
+- **PR:** #6228
+- **Paths:** see #6228
+- **Started:** 2026-12-03
+- **Last verified:** 2026-12-03 (`4ff53dc0`; collated from changes/6227-model-generation-inertia-triangle-inequa.md)
+- **Summary:** model_generation: inertia triangle inequality now checks principal moments (eigenvalues) with a shared relative tolerance, and PhysicsValidator treats a violation as an error
+- **Next step:** Shipped in PR #6228.
+
+### DL-#6209 · Tauri Data-Processor Shell Passes Python Requests as JSON Over Stdin Instead of Interpolating Them Into Python -C Source
+
+- **State:** shipped
+- **Owner:** unassigned
+- **Issue:** #6209
+- **Branch:** merged via #6213
+- **PR:** #6213
+- **Paths:** see #6213
+- **Started:** 2026-12-03
+- **Last verified:** 2026-12-03 (`9656a7cb`; collated from changes/6209-tauri-data-processor-shell-passes-python.md)
+- **Summary:** Tauri data-processor shell passes Python requests as JSON over stdin instead of interpolating them into python -c source
+- **Next step:** Shipped in PR #6213.
+
+### DL-#6210 · Polynomial Triple-Pendulum Runs Integrate in One GIL-Free Py_Simulate_Triple Call (20-36X Faster) With Python Fallback for Limits, Clamps and Coulomb Friction
+
+- **State:** shipped
+- **Owner:** unassigned
+- **Issue:** #6210
+- **Branch:** merged via #6214
+- **PR:** #6214
+- **Paths:** see #6214
+- **Started:** 2026-12-03
+- **Last verified:** 2026-12-03 (`cf5a3d87`; collated from changes/6210-polynomial-triple-pendulum-runs-integrat.md)
+- **Summary:** Polynomial triple-pendulum runs integrate in one GIL-free py_simulate_triple call (20-36x faster) with Python fallback for limits, clamps and Coulomb friction
+- **Next step:** Shipped in PR #6214.
+
 ### DL-#6224 · Bump Rusqlite 0.40 -> 0.41 in Ai_Backend to Clear RUSTSEC-2026-0459 (Libsqlite3-Sys >= 0.39)
 
 - **State:** shipped
 - **Owner:** unassigned
 - **Issue:** #6224
 - **Branch:** merged via #6226
-- **PR:** #6226
+- **PR:** #6226, #6225
 - **Paths:** see #6226
 - **Started:** 2026-12-03
-- **Last verified:** 2026-12-03 (`557ace82`; collated from changes/6224-rusqlite-rustsec-2026-0459.md)
+- **Last verified:** 2026-12-03 (`a6825f91`; collated from changes/6224-ai-backend-bump-rusqlite-0-40-0-41-so-li.md)
 - **Summary:** Bump rusqlite 0.40 -> 0.41 in ai_backend to clear RUSTSEC-2026-0459 (libsqlite3-sys >= 0.39)
 - **Next step:** Shipped in PR #6226.
 
@@ -2191,10 +2243,10 @@ reachable from any live state and `abandoned` from `parked`.
 - **Owner:** unassigned
 - **Issue:** #6019
 - **Branch:** merged via #6053
-- **PR:** #6053, #6143, #6153, #6152, #6151, #6161, #6165, #6166, #6173, #6184
+- **PR:** #6053, #6143, #6153, #6152, #6151, #6161, #6165, #6166, #6173, #6184, #6237
 - **Paths:** see #6053
 - **Started:** 2026-11-15
-- **Last verified:** 2026-11-26 (`0afb67f1`; collated from changes/6019-syngas-compression-mcp.md)
+- **Last verified:** 2026-12-03 (`728e8c12`; collated from changes/6019-calc-backend-every-calculator-request-re.md)
 - **Summary:** PR #6053 added registry-backed provenance.calculation_status to MCP FAILED envelopes (UD-PAIR UpstreamDrift#14976 for package calc_backend); PR #6143 aligned CalculatorSpec catalog worked examples and units with request contracts.
 - **Next step:** Independent exact-head review of the unarmed PR.
 
