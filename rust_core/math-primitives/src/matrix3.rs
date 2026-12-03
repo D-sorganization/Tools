@@ -363,12 +363,11 @@ mod tests {
     fn test_from_quaternion_identity() {
         let q = Quaternion::identity();
         let m = Matrix3::from_quaternion(&q);
-        for i in 0..9 {
-            let expected = Matrix3::identity().data[i];
-            assert!(
-                (m.data[i] - expected).abs() < 1e-12,
-                "mismatch at index {i}"
-            );
+        let identity = Matrix3::identity();
+        // Both matrices store nine row-major elements; zip would hide a shorter side.
+        assert_eq!(m.data.len(), identity.data.len());
+        for (i, (actual, expected)) in m.data.iter().zip(identity.data.iter()).enumerate() {
+            assert!((actual - expected).abs() < 1e-12, "mismatch at index {i}");
         }
     }
 
