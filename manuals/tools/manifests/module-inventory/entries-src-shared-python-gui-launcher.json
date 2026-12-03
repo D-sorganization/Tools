@@ -676,10 +676,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 10342,
+      "bytes_lf": 10546,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "c1539544c02ab74cb9ffc56ae99d31e5cfe50ea0c1a3d317762c06b94a75c379",
+      "content_sha256_lf": "7af3088c85c49f05ca775d9ee65c9634022ced65b2ad57e85765a75926ac1c4b",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-GUI-LAUNCHER-TOOLS-SIDEBAR-INTEGRATION-PY-2E0B9A6D0340",
       "language": "python",
@@ -738,7 +738,8 @@
         ],
         "test_paths": [
           "tests/rate_of_closure/pyqt_visual_layout_persistence_probe.py",
-          "tests/rate_of_closure/test_sidekick_integration.py"
+          "tests/rate_of_closure/test_sidekick_integration.py",
+          "tests/shared/python/gui_launcher/test_null_sidebar_headless.py"
         ],
         "unit_mentions": [
           "s"

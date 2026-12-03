@@ -135,7 +135,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-file-watcher.json"
     },
     {
-      "content_sha256_lf": "731ab80d3c670ff614282092f6c4f047eafdec956b4ae0f31fe5bdb815d7bf2d",
+      "content_sha256_lf": "4ff4381af711437f02f9c6f4c3b74b471ab02ccfd5fb85fa5405218b2e66174b",
       "entry_count": 9,
       "package": "rust_core/math-primitives",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-math-primitives.json"
@@ -171,7 +171,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-shared-scripts.json"
     },
     {
-      "content_sha256_lf": "b64919c90435bf6dcd5170be867a0ccda6a36565d06fa499a22e863680d3e9b8",
+      "content_sha256_lf": "93df916df0bcf1054e7242ed9adc507494274df945660f33263c222a0d53eac1",
       "entry_count": 1,
       "package": "src",
       "path": "manuals/tools/manifests/module-inventory/entries-src.json"
@@ -387,7 +387,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-optimizer-gui.json"
     },
     {
-      "content_sha256_lf": "b0837baa3f40251a4c7206307ab642b2f45a2ccf387c0825181837eb66e5480a",
+      "content_sha256_lf": "9658be452cf4e496b9c8ad9206f0409b1dae100969e9527c8cd7af2463261df4",
       "entry_count": 264,
       "package": "src/p1am_control_system",
       "path": "manuals/tools/manifests/module-inventory/entries-src-p1am-control-system.json"
@@ -597,13 +597,13 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared.json"
     },
     {
-      "content_sha256_lf": "2c0a0900188960a318db0dc80236fd8b1a838917f75fee03b387fa0c811f329c",
-      "entry_count": 10,
+      "content_sha256_lf": "5a5eb0e492e15db82028dbb0d4238f7af4a2cc9c1cdc1cd8230ee8857c53db74",
+      "entry_count": 11,
       "package": "src/shared/python",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python.json"
     },
     {
-      "content_sha256_lf": "9d4e1d8af7eab02a5f0ec7c8569cfddbffc73a5c5cd45818b3f0aae56fe81641",
+      "content_sha256_lf": "8cbc7abb873d4680455ffb84ad29944f3956140fa9dd85e19af2707faccd8b7d",
       "entry_count": 130,
       "package": "src/shared/python/ai",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-ai.json"
@@ -669,20 +669,20 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-golf-club.json"
     },
     {
-      "content_sha256_lf": "2f5ae95ee72852084994269a1cad2837745b0d9d24ebdc323e2b553239ea25e2",
+      "content_sha256_lf": "361f5e87c3946306fbb223fb0316592d4f0795e8bc66dcb031a84accec075960",
       "entry_count": 8,
       "package": "src/shared/python/gui_launcher",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-gui-launcher.json"
     },
     {
-      "content_sha256_lf": "89f30e333310478803cb50f5ca424d5671bc325a02a3205d86c25d2288d72177",
+      "content_sha256_lf": "824dbcb4d0951113cbfda6105634b758318ae74357573f1681f1900c262db2bf",
       "entry_count": 30,
       "package": "src/shared/python/humanoid_character_builder",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-humanoid-character-builder.json"
     },
     {
-      "content_sha256_lf": "299d024e919774d865652146559cdbb02bdd67685fee264d83e2801e00e56e03",
-      "entry_count": 30,
+      "content_sha256_lf": "d790f9dd684f641d4d605f874a45057562721f894e1eb9f123dea5bc6994e364",
+      "entry_count": 32,
       "package": "src/shared/python/launch_monitor",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-launch-monitor.json"
     },
@@ -705,7 +705,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-notes.json"
     },
     {
-      "content_sha256_lf": "1af82bc7bec470ed817fa7bd9a66df807ff05cdeb2fc78e6d031317854ba2c00",
+      "content_sha256_lf": "f4140c56ac45f06707db103ab65e8a7a263fcf8bb1f4e14c4c3ba4d7ead0cee1",
       "entry_count": 8,
       "package": "src/shared/python/plot_engine",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-plot-engine.json"

@@ -1574,6 +1574,58 @@ reachable from any live state and `abandoned` from `parked`.
 
 ## Shipped (Last 90 Days)
 
+### DL-#6224 · Bump Rusqlite 0.40 -> 0.41 in Ai_Backend to Clear RUSTSEC-2026-0459 (Libsqlite3-Sys >= 0.39)
+
+- **State:** shipped
+- **Owner:** unassigned
+- **Issue:** #6224
+- **Branch:** merged via #6226
+- **PR:** #6226
+- **Paths:** see #6226
+- **Started:** 2026-12-03
+- **Last verified:** 2026-12-03 (`557ace82`; collated from changes/6224-rusqlite-rustsec-2026-0459.md)
+- **Summary:** Bump rusqlite 0.40 -> 0.41 in ai_backend to clear RUSTSEC-2026-0459 (libsqlite3-sys >= 0.39)
+- **Next step:** Shipped in PR #6226.
+
+### DL-#6206 · Reject Non-Finite Height, Mass, and Scale Factors in Body Validation
+
+- **State:** shipped
+- **Owner:** unassigned
+- **Issue:** #6206
+- **Branch:** cursor/tools-6206-nan-body-params
+- **PR:** #6208, #6207, #6218, #6221, #6220, #6219
+- **Paths:** src/shared/python/humanoid_character_builder/core/body_parameters.py
+- **Started:** 2026-12-03
+- **Last verified:** 2026-12-03 (`2bdf8e01`; collated from changes/6206-launch-monitor-corpus-manifest-source-ga.md)
+- **Summary:** Reject non-finite height, mass, and scale factors in body validation
+- **Next step:** Review the unarmed headless-sidebar pull request.
+
+### DL-#6203 · GitHub CLI Provider Refuses Confirmation-Required Writes Until Confirmed=True
+
+- **State:** shipped
+- **Owner:** unassigned
+- **Issue:** #6203
+- **Branch:** cursor/wave-a-rank7-gh-confirm
+- **PR:** #6204
+- **Paths:** see #6204
+- **Started:** 2026-12-02
+- **Last verified:** 2026-12-02 (`aaa4b705`; collated from changes/6203-github-cli-provider-refuses-confirmation.md)
+- **Summary:** GitHub CLI provider refuses confirmation-required writes until confirmed=True
+- **Next step:** Independent review of the unarmed PR.
+
+### DL-#6190 · Mark Divergence-Ledger Rows Retired by UpstreamDrift#9569 as Ud-Copy-Deleted and Require a Citation for That Status
+
+- **State:** shipped
+- **Owner:** qwen-og-tools-ad
+- **Issue:** #6190
+- **Branch:** qwen-og-ad/ledger-ud-copy-deleted
+- **PR:** #6198, #6192
+- **Paths:** see #6198
+- **Started:** 2026-11-29
+- **Last verified:** 2026-11-29 (`ce71d471`; collated from changes/6190-center-exponential-trendlines-on-calenda.md)
+- **Summary:** Mark divergence-ledger rows retired by UpstreamDrift#9569 as ud-copy-deleted and require a citation for that status
+- **Next step:** Shipped in PR #6198.
+
 ### DL-#6189 · Convert the Request's Isentropic Efficiency to the Mode-Native Polytropic Efficiency for Polytropic and Isothermal Compression, Tabulate a Cited H2S Heat-Capacity Ratio, and Ledger the REST Router as a Tools-Only Path so It Needs No Paired UpstreamDrift PR
 
 - **State:** shipped

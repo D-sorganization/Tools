@@ -210,6 +210,24 @@ def detect_gh_intent(message: str) -> GhIntent | None:
     return None
 
 
+_UNCONFIRMED_EXIT_CODE = 3
+
+
+def _require_confirmed_flag(confirmed: bool) -> None:
+    """Reject a non-bool confirmation flag at the provider boundary."""
+    if not isinstance(confirmed, bool):
+        raise TypeError("confirmed must be a bool")
+
+
+def _unconfirmed_message(intent: GhIntent) -> str:
+    """Tell the caller which write was refused and how to approve it."""
+    command = " ".join(intent.args)
+    return (
+        f"Confirmation required before `gh {command}` runs. "
+        "Retry with confirmed=True only after approval."
+    )
+
+
 SUPPORTED_INTENTS_HELP = (
     "I can run gh commands. Supported intents:\n"
     "  - list issues / list my issues / view issue #N\n"
@@ -328,19 +346,23 @@ class GitHubCliProvider(BaseAgentAdapter):
         lambda self, message: bool(message and message.strip()),
         "message must not be empty or blank",
     )
-    def send(self, message: str) -> GitHubCliResult:
+    def send(self, message: str, *, confirmed: bool = False) -> GitHubCliResult:
         """Translate a chat message into a single ``gh`` invocation.
 
-        Precondition: :meth:`is_available` must be ``True``.
+        Precondition: :meth:`is_available` must be ``True``. A write whose
+        intent sets ``requires_confirmation`` runs only when ``confirmed``
+        is ``True``; otherwise no process is started.
 
         Args:
             message: Natural-language user message.
+            confirmed: Caller has approval for a confirmation-required write.
 
         Returns:
             :class:`GitHubCliResult` capturing stdout/stderr/exit_code. If
             no intent is recognized, exit_code is non-zero and stderr
             contains the supported-intent help text.
         """
+        _require_confirmed_flag(confirmed)
         if not self.is_available():
             raise RuntimeError(
                 "GitHubCliProvider not available — gh missing or not authenticated."
@@ -354,7 +376,17 @@ class GitHubCliProvider(BaseAgentAdapter):
                 exit_code=2,
                 args=[],
             )
+        if intent.requires_confirmation and not confirmed:
+            return GitHubCliResult(
+                stdout="",
+                stderr=_unconfirmed_message(intent),
+                exit_code=_UNCONFIRMED_EXIT_CODE,
+                args=[],
+            )
+        return self._invoke(intent)
 
+    def _invoke(self, intent: GhIntent) -> GitHubCliResult:
+        """Run one intent that is already allowed to touch ``gh``."""
         args = [GH_EXECUTABLE, *intent.args]
         try:
             cp = subprocess.run(  # noqa: S603 - args constructed from validated intent
@@ -379,19 +411,23 @@ class GitHubCliProvider(BaseAgentAdapter):
             args=intent.args,
         )
 
-    def stream(self, message: str) -> Iterator[AgentChunk]:
+    def stream(self, message: str, *, confirmed: bool = False) -> Iterator[AgentChunk]:
         """Stream ``gh`` stdout lines as :class:`AgentChunk` instances.
 
         Always emits a final chunk with ``is_final=True``. If no intent is
-        recognized the help text is yielded as a single final chunk.
+        recognized the help text is yielded as a single final chunk. A write
+        whose intent sets ``requires_confirmation`` yields that refusal and
+        starts no process unless ``confirmed`` is ``True``.
 
         Args:
             message: Natural-language user message.
+            confirmed: Caller has approval for a confirmation-required write.
 
         Yields:
             :class:`AgentChunk` per stdout line (final chunk closes
             the stream).
         """
+        _require_confirmed_flag(confirmed)
         if not self.is_available():
             yield AgentChunk(
                 content=(
@@ -407,6 +443,13 @@ class GitHubCliProvider(BaseAgentAdapter):
         if intent is None:
             yield AgentChunk(
                 content=SUPPORTED_INTENTS_HELP,
+                is_final=True,
+                index=0,
+            )
+            return
+        if intent.requires_confirmation and not confirmed:
+            yield AgentChunk(
+                content=_unconfirmed_message(intent),
                 is_final=True,
                 index=0,
             )
