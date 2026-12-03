@@ -469,3 +469,14 @@ def test_numeric_looking_source_ids_stay_distinct_strings(tmp_path: Path) -> Non
 
     assert sorted(frame["session_id"]) == ["001", "1"]
     assert frame["shot_id"].is_unique
+
+
+def test_fragments_with_irreconcilable_column_types_are_refused(tmp_path: Path) -> None:
+    rows = _rows()
+    checkout = _write_corpus(
+        tmp_path / "checkout",
+        {"a_source": rows.iloc[:1], "b_source": rows.iloc[1:].assign(club=[7])},
+    )
+
+    with pytest.raises(ValueError, match="conflicting schemas"):
+        load_private_corpus(root=checkout)

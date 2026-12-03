@@ -314,6 +314,38 @@ def _partition_source_ids(dataset_dir: Path) -> set[str]:
     }
 
 
+def _open_dataset(pyarrow_dataset: Any, dataset_dir: Path) -> Any:
+    """Open the hive corpus with string partitions and a fragment-unified schema.
+
+    pyarrow's defaults take the schema from the first fragment only, so a
+    metric that appears in a later fragment would be silently dropped, and
+    they infer partition types, so ``source_id=001`` and ``source_id=1`` would
+    both become the integer ``1``. The ``source_id`` partition is pinned to a
+    string and the schema is unified across every fragment; fragments whose
+    column types cannot be reconciled are refused.
+    """
+    import pyarrow as pa
+
+    partitioning = pyarrow_dataset.partitioning(
+        pa.schema([("source_id", pa.string())]), flavor="hive"
+    )
+    discovered = pyarrow_dataset.dataset(
+        dataset_dir, format="parquet", partitioning=partitioning
+    )
+    schemas = [fragment.physical_schema for fragment in discovered.get_fragments()]
+    try:
+        unified = pa.unify_schemas(
+            [*schemas, partitioning.schema], promote_options="permissive"
+        )
+    except (pa.ArrowInvalid, pa.ArrowTypeError) as exc:
+        raise ValueError(
+            f"Private corpus fragments have conflicting schemas: {exc}"
+        ) from exc
+    return pyarrow_dataset.dataset(
+        dataset_dir, format="parquet", partitioning=partitioning, schema=unified
+    )
+
+
 def _selected_column_map(metrics: list[str] | None) -> dict[str, tuple[str, str]]:
     """Narrow the corpus column map to an optional canonical-metric allowlist."""
     if metrics is None:
@@ -417,9 +449,7 @@ def load_private_corpus_with_provenance(
     dataset_dir = resolve_private_corpus_path(root)
     manifest = read_corpus_manifest(dataset_dir)
 
-    dataset = pyarrow_dataset.dataset(
-        dataset_dir, format="parquet", partitioning="hive"
-    )
+    dataset = _open_dataset(pyarrow_dataset, dataset_dir)
     available_sources = _partition_source_ids(dataset_dir)
     validate_corpus_manifest(
         manifest,
