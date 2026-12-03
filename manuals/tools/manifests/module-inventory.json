@@ -243,8 +243,8 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-data-explorer.json"
     },
     {
-      "content_sha256_lf": "e417ed1d1cc8bd4dd5e471e3e89d23a89e6497896bd0b3ed0c22e8e468aa2086",
-      "entry_count": 137,
+      "content_sha256_lf": "d035c75f4a99371c1486b8c1663ae56f6b089e1df1a212016e1e81d42d3cfeef",
+      "entry_count": 138,
       "package": "src/data_processing",
       "path": "manuals/tools/manifests/module-inventory/entries-src-data-processing.json"
     },
