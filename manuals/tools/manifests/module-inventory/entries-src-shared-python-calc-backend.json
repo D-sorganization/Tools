@@ -358,6 +358,7 @@
           "tests/calc_backend/test_syngas_compression_api.py",
           "tests/calc_backend/test_syngas_compression_efficiency_6189.py",
           "tests/calc_backend/test_syngas_water_unknown_preset_6019.py",
+          "tests/calc_backend/test_thermal_profile_physical_guards_6019.py",
           "tests/calc_backend/test_water_vapor_pressure_api.py",
           "tests/unit/test_syngas_water_nonfinite_oracle6.py"
         ],
@@ -1843,6 +1844,7 @@
           "tests/calc_backend/mcp_probe.py",
           "tests/calc_backend/test_syngas_compression_api.py",
           "tests/calc_backend/test_syngas_water_unknown_preset_6019.py",
+          "tests/calc_backend/test_thermal_profile_physical_guards_6019.py",
           "tests/calc_backend/test_water_vapor_pressure_api.py",
           "tests/calc_backend/thermal_profile_mcp_probe.py"
         ],
@@ -3387,10 +3389,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 4180,
+      "bytes_lf": 5186,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "df9975f8201716a0b82ec1c7a2dcf5b5ff346ae3fa76f9445861f3ddc6036105",
+      "content_sha256_lf": "216d2a289e8e36e819ef50921c1022757023ba79d10560dffeda19da196fafb0",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-ROUTERS-THERMAL-PROFILE-PY-69E799313D16",
       "language": "python",
@@ -3429,6 +3431,16 @@
         "equation_refs": [],
         "public_routes": [],
         "public_surfaces": [
+          {
+            "kind": "constant",
+            "name": "ABSOLUTE_ZERO_C",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "POWER_PROFILES",
+            "signature": null
+          },
           {
             "kind": "function",
             "name": "predict_thermal_profile",
