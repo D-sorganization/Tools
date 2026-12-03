@@ -1574,6 +1574,19 @@ reachable from any live state and `abandoned` from `parked`.
 
 ## Shipped (Last 90 Days)
 
+### DL-#6224 · Bump Rusqlite 0.40 -> 0.41 in Ai_Backend to Clear RUSTSEC-2026-0459 (Libsqlite3-Sys >= 0.39)
+
+- **State:** shipped
+- **Owner:** unassigned
+- **Issue:** #6224
+- **Branch:** merged via #6226
+- **PR:** #6226
+- **Paths:** see #6226
+- **Started:** 2026-12-03
+- **Last verified:** 2026-12-03 (`557ace82`; collated from changes/6224-rusqlite-rustsec-2026-0459.md)
+- **Summary:** Bump rusqlite 0.40 -> 0.41 in ai_backend to clear RUSTSEC-2026-0459 (libsqlite3-sys >= 0.39)
+- **Next step:** Shipped in PR #6226.
+
 ### DL-#6206 · Reject Non-Finite Height, Mass, and Scale Factors in Body Validation
 
 - **State:** shipped
