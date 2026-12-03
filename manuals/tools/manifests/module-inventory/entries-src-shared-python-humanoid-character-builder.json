@@ -635,10 +635,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 11227,
+      "bytes_lf": 12071,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "b9f5344833f04da1ab1cddfa0eda938d72114e7229977a8bca43cf1324eca7d9",
+      "content_sha256_lf": "21214dc5b47ea5aadf52a5a196430ed51905d72cb3df7be0d3bd03a09c616eae",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-HUMANOID-CHARACTER-BUILDER-CORE-MODEL-PY-439400A2300A",
       "language": "python",
@@ -699,6 +699,7 @@
           }
         ],
         "test_paths": [
+          "src/shared/python/humanoid_character_builder/tests/test_model_graph_and_support_contracts.py",
           "src/shared/python/humanoid_character_builder/tests/test_physics_validator.py",
           "tests/rate_of_closure/test_model.py"
         ],
@@ -706,6 +707,7 @@
           "s"
         ],
         "validation_paths": [
+          "src/shared/python/humanoid_character_builder/tests/test_model_graph_and_support_contracts.py",
           "src/shared/python/humanoid_character_builder/tests/test_physics_validator.py"
         ]
       }
@@ -1976,6 +1978,7 @@
         ],
         "test_paths": [
           "src/shared/python/humanoid_character_builder/tests/test_inertia_calculator.py",
+          "src/shared/python/humanoid_character_builder/tests/test_model_graph_and_support_contracts.py",
           "src/shared/python/humanoid_character_builder/tests/test_physics_validator.py",
           "src/shared/python/humanoid_character_builder/tests/test_urdf_inertia_export.py",
           "tests/shared/python/humanoid/test_primitive_inertia.py"
@@ -1986,6 +1989,7 @@
           "s"
         ],
         "validation_paths": [
+          "src/shared/python/humanoid_character_builder/tests/test_model_graph_and_support_contracts.py",
           "src/shared/python/humanoid_character_builder/tests/test_physics_validator.py"
         ]
       }
@@ -2420,10 +2424,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 8525,
+      "bytes_lf": 8977,
       "classification": "calculation",
       "classification_basis": "path-marker:physics",
-      "content_sha256_lf": "bf0e043913b11577badfa3c46d1a03021dc8f04893418a62b6c56e790b2d299f",
+      "content_sha256_lf": "2aefd82a9d9a8053cba8c7af7b60ced50dc3c6dfa8213bad8551ca207f8bce7d",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-HUMANOID-CHARACTER-BUILDER-VALIDATION-PHYSICS-VALIDATOR-PY-C118646D656B",
       "language": "python",
@@ -2479,12 +2483,14 @@
           }
         ],
         "test_paths": [
+          "src/shared/python/humanoid_character_builder/tests/test_model_graph_and_support_contracts.py",
           "src/shared/python/humanoid_character_builder/tests/test_physics_validator.py"
         ],
         "unit_mentions": [
           "s"
         ],
         "validation_paths": [
+          "src/shared/python/humanoid_character_builder/tests/test_model_graph_and_support_contracts.py",
           "src/shared/python/humanoid_character_builder/tests/test_physics_validator.py"
         ]
       }
