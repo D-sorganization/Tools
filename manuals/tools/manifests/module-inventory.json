@@ -135,7 +135,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-file-watcher.json"
     },
     {
-      "content_sha256_lf": "a1360e41faefbb9c150b63889798b1c7ed92e4b7d4811fe3b5ff031d98ead24d",
+      "content_sha256_lf": "0ae0fd3aaab50686c1746eb1a552ac851ea22cbb10a0ae9c27f6f93394e38f04",
       "entry_count": 9,
       "package": "rust_core/math-primitives",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-math-primitives.json"
