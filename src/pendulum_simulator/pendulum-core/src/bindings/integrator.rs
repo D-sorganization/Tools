@@ -91,11 +91,15 @@ pub mod python {
 
     /// Simulate the triple pendulum with polynomial torque profiles.
     ///
-    /// Runs the full RK45 integration loop in Rust. Returns (times, states)
-    /// where states is a list of 6-element vectors [q1, q2, q3, qdot1, qdot2, qdot3].
+    /// Runs the full RK45 integration loop in Rust with the GIL released, so
+    /// concurrent Python threads can integrate in parallel (#6210). Returns
+    /// (times, states) where states is a list of 6-element vectors
+    /// [q1, q2, q3, qdot1, qdot2, qdot3].
     #[pyfunction]
     #[pyo3(signature = (params, q0, qdot0, coeffs, n_coeffs_per_joint, t_span, max_steps=100000))]
+    #[allow(clippy::too_many_arguments)]
     pub fn py_simulate_triple(
+        py: Python<'_>,
         params: &PyTriplePendulumParams,
         q0: Vec<f64>,
         qdot0: Vec<f64>,
@@ -109,13 +113,19 @@ pub mod python {
                 "q0 and qdot0 must have length 3",
             ));
         }
-        if coeffs.len() != n_coeffs_per_joint * 3 {
+        if n_coeffs_per_joint == 0 || coeffs.len() != n_coeffs_per_joint * 3 {
             return Err(pyo3::exceptions::PyValueError::new_err(
-                "coeffs must have length equal to n_coeffs_per_joint * 3",
+                "coeffs must have length equal to n_coeffs_per_joint * 3 (n >= 1)",
+            ));
+        }
+        if !(t_span.0.is_finite() && t_span.1.is_finite() && t_span.1 > t_span.0) {
+            return Err(pyo3::exceptions::PyValueError::new_err(
+                "t_span must be finite with t_span[1] > t_span[0]",
             ));
         }
 
         let joint_coeffs: Vec<&[f64]> = coeffs.chunks(n_coeffs_per_joint).collect();
+        let inner = params.inner;
 
         let config = crate::integrator::RK45Config {
             h0: 0.005,
@@ -128,28 +138,32 @@ pub mod python {
 
         let y0 = [q0[0], q0[1], q0[2], qdot0[0], qdot0[1], qdot0[2]];
 
-        let result = crate::integrator::integrate_rk45(
-            |t, y| {
-                let q = [y[0], y[1], y[2]];
-                let qd = [y[3], y[4], y[5]];
+        // Only plain Rust data crosses into the closure, so the integration
+        // loop holds no Python references while the GIL is released.
+        let result = py.allow_threads(|| {
+            crate::integrator::integrate_rk45(
+                |t, y| {
+                    let q = [y[0], y[1], y[2]];
+                    let qd = [y[3], y[4], y[5]];
 
-                let mut tau = [0.0; 3];
-                for (j, tau_j) in tau.iter_mut().enumerate() {
-                    *tau_j = joint_coeffs[j]
-                        .iter()
-                        .enumerate()
-                        .map(|(i, c)| c * t.powi(i as i32))
-                        .sum();
-                }
+                    let mut tau = [0.0; 3];
+                    for (j, tau_j) in tau.iter_mut().enumerate() {
+                        *tau_j = joint_coeffs[j]
+                            .iter()
+                            .enumerate()
+                            .map(|(i, c)| c * t.powi(i as i32))
+                            .sum();
+                    }
 
-                let qddot = triple_equations_of_motion(&q, &qd, &tau, &params.inner);
-                [qd[0], qd[1], qd[2], qddot[0], qddot[1], qddot[2]]
-            },
-            t_span.0,
-            t_span.1,
-            y0,
-            config,
-        );
+                    let qddot = triple_equations_of_motion(&q, &qd, &tau, &inner);
+                    [qd[0], qd[1], qd[2], qddot[0], qddot[1], qddot[2]]
+                },
+                t_span.0,
+                t_span.1,
+                y0,
+                config,
+            )
+        });
 
         let times: Vec<f64> = result.iter().map(|s| s.t).collect();
         let states: Vec<Vec<f64>> = result.iter().map(|s| s.y.to_vec()).collect();

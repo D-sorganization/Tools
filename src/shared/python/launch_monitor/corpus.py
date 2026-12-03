@@ -140,6 +140,7 @@ from typing import Any
 
 import pandas as pd
 
+from shared.python.launch_monitor._source_gate import row_source_ids
 from shared.python.launch_monitor.importer import _convert
 
 PRIVATE_DATA_ENV = "LAUNCH_MONITOR_DATA_ROOT"
@@ -328,18 +329,6 @@ def _selected_column_map(metrics: list[str] | None) -> dict[str, tuple[str, str]
     }
 
 
-def _source_filter(
-    pyarrow_dataset: Any, available: set[str], sources: list[str] | None
-) -> Any:
-    """Build the partition filter for a ``source_id`` allowlist, if any."""
-    if sources is None:
-        return None
-    unknown = set(sources) - available
-    if unknown:
-        raise ValueError(f"Unknown corpus sources requested: {sorted(unknown)}")
-    return pyarrow_dataset.field("source_id").isin(sources)
-
-
 def _canonicalize_metrics(
     frame: pd.DataFrame, selected_map: dict[str, tuple[str, str]]
 ) -> pd.DataFrame:
@@ -406,6 +395,11 @@ def load_private_corpus_with_provenance(
             was requested.
         ImportError: ``pyarrow`` is not installed.
     """
+    from shared.python.launch_monitor._corpus_dataset import (
+        open_corpus_dataset,
+        source_filter,
+    )
+
     try:
         import pyarrow.dataset as pyarrow_dataset
     except ImportError as exc:  # pragma: no cover - environment-dependent
@@ -417,14 +411,12 @@ def load_private_corpus_with_provenance(
     dataset_dir = resolve_private_corpus_path(root)
     manifest = read_corpus_manifest(dataset_dir)
 
-    dataset = pyarrow_dataset.dataset(
-        dataset_dir, format="parquet", partitioning="hive"
-    )
+    dataset = open_corpus_dataset(pyarrow_dataset, dataset_dir)
     available_sources = _partition_source_ids(dataset_dir)
     validate_corpus_manifest(
         manifest,
         observed_rows=dataset.count_rows(),
-        observed_sources=available_sources,
+        observed_sources=available_sources | row_source_ids(dataset),
     )
 
     selected_map = _selected_column_map(metrics)
@@ -442,7 +434,7 @@ def load_private_corpus_with_provenance(
     ]
     table = dataset.to_table(
         columns=[name for name in requested if name in available_columns],
-        filter=_source_filter(pyarrow_dataset, available_sources, sources),
+        filter=source_filter(pyarrow_dataset, available_sources, sources),
     )
 
     frame = _canonicalize_metrics(table.to_pandas(), selected_map)

@@ -193,6 +193,7 @@ def _wire_triple_perturbation(
             torque_func=torque_func,  # type: ignore[arg-type]
             limits=limits,
             clamp=clamp,
+            poly_coeffs=coeffs,
         )
 
     def _triple_extract_fn(result: object) -> dict:

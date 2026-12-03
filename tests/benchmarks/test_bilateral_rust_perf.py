@@ -10,8 +10,9 @@ the pure-Python reference at two signal sizes:
 
 Each run uses a deterministic ``np.random.default_rng(42).normal`` so
 results are reproducible and per-run jitter only comes from the
-benchmark harness itself. Skips silently if the Rust wheel is not
-present.
+benchmark harness itself. Skips if the Rust wheel is not present, except
+in benchmark CI, where ``TOOLS_CORE_REQUIRED=1`` turns a missing wheel into
+a hard failure (#6206).
 """
 
 from __future__ import annotations
@@ -21,10 +22,9 @@ import pytest
 from signal_toolkit.core import Signal
 from signal_toolkit.filters import apply_bilateral_filter
 
-pytest.importorskip(
-    "tools_core",
-    reason="Rust tools_core wheel not installed on this interpreter",
-)
+from tests.rust_bindings._tools_core_import import import_required_tools_core
+
+import_required_tools_core()
 # Imported after the skip so collection works on wheel-less machines.
 from signal_toolkit.bilateral_rust import apply_bilateral_filter_rust  # noqa: E402
 
