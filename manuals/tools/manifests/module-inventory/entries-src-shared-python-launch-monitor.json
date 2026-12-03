@@ -1030,6 +1030,58 @@
       }
     },
     {
+      "authority_status": "not-applicable",
+      "bytes_lf": 938,
+      "classification": "non-calculation",
+      "classification_basis": "no-conservative-calculation-signal",
+      "content_sha256_lf": "9d9545bc1590b54328215ba20aae35a0ab70e700fb3a63fa65691938543440ce",
+      "family": "shared-tools-non-calculation",
+      "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-LAUNCH-MONITOR-SOURCE-GATE-PY-5DCB990DB1D9",
+      "language": "python",
+      "maintainer": "Tools module maintainers",
+      "path": "src/shared/python/launch_monitor/_source_gate.py",
+      "purpose": "Source identities observed in the private corpus rows themselves.",
+      "review_status": "inventory-baseline",
+      "risk_tags": [
+        "downstream-consumer-risk",
+        "public-api"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "not-applicable",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "not-applicable",
+        "equation_pathway": "not-applicable",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "not-applicable",
+        "units": "not-applicable",
+        "validation": "not-applicable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md",
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "function",
+            "name": "row_source_ids",
+            "signature": "dataset: Any"
+          }
+        ],
+        "test_paths": [],
+        "unit_mentions": [],
+        "validation_paths": []
+      }
+    },
+    {
       "authority_status": "provisional",
       "bytes_lf": 6910,
       "classification": "calculation",
@@ -1368,10 +1420,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 21059,
+      "bytes_lf": 21154,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "b57d3348471eb16f17ab63547e0572902a996144f0866d055f40c9a56ae66df8",
+      "content_sha256_lf": "a504d00748e4aff3c31c232294d7b947f0cf12832bf4e0f5fe6f180495be6da7",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-LAUNCH-MONITOR-CORPUS-PY-3F32E3071587",
       "language": "python",

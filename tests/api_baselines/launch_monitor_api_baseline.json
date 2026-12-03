@@ -2358,6 +2358,28 @@
       }
     }
   },
+  "_source_gate.py": {
+    "__all__": [
+      "row_source_ids"
+    ],
+    "explicit_all": true,
+    "symbols": {
+      "row_source_ids": {
+        "signature": {
+          "args": [
+            {
+              "annotation": "Any",
+              "default": null,
+              "kind": "arg",
+              "name": "dataset"
+            }
+          ],
+          "returns": "set[str]"
+        },
+        "type": "function"
+      }
+    }
+  },
   "comparison.py": {
     "__all__": [
       "MonitorComparisonResult",

@@ -140,6 +140,7 @@ from typing import Any
 
 import pandas as pd
 
+from shared.python.launch_monitor._source_gate import row_source_ids
 from shared.python.launch_monitor.importer import _convert
 
 PRIVATE_DATA_ENV = "LAUNCH_MONITOR_DATA_ROOT"
@@ -415,7 +416,7 @@ def load_private_corpus_with_provenance(
     validate_corpus_manifest(
         manifest,
         observed_rows=dataset.count_rows(),
-        observed_sources=available_sources,
+        observed_sources=available_sources | row_source_ids(dataset),
     )
 
     selected_map = _selected_column_map(metrics)
