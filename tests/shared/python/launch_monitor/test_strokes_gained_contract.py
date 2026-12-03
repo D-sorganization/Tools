@@ -37,6 +37,7 @@ from pathlib import Path
 import pandas as pd
 import pytest
 from pydantic import ValidationError
+from scipy import stats
 
 from rate_of_closure.launch_monitor_performance import (
     TargetErrorRequest,
@@ -584,6 +585,63 @@ def test_unequal_session_weights_collapse_before_the_slope_is_fitted() -> None:
     assert session_cell.longitudinal_summaries[0].slope != pytest.approx(
         shot_level.longitudinal_summaries[0].slope, rel=1e-9
     )
+
+
+def test_canonical_cells_never_merge_two_players_sharing_a_session() -> None:
+    """G1-D2: the canonical unit is the player-session cell, not the session.
+
+    Player A takes four shots per session and player B one. Pooling both into a
+    session cell would weight A four times as heavily as B; each player-session
+    cell must instead be its own equal-weight observation.
+    """
+    sessions = [1, 2, 3]
+    players = (["player-a"] * 4 + ["player-b"]) * 3
+    frame = pd.DataFrame(
+        {
+            "shot_id": [f"shot-{index}" for index in range(15)],
+            "player_id": players,
+            "session_id": [f"s{s}" for s in sessions for _ in range(5)],
+            "session_order": [s for s in sessions for _ in range(5)],
+            "club": ["7i"] * 15,
+            "start_lie": ["fairway"] * 15,
+            "start_context": ["standard"] * 15,
+            "target": ["hole-1"] * 15,
+            "start_distance": [150.0] * 15,
+            "finish_lie": ["green"] * 15,
+            "finish_context": ["standard"] * 15,
+            "finish_distance_m": [4.572] * 4
+            + [18.288]
+            + [9.144] * 4
+            + [13.716]
+            + [13.716] * 4
+            + [9.144],
+        }
+    )
+    request = _request().model_copy(
+        update={
+            "longitudinal": LongitudinalDimensionV1(
+                order_column="session_order",
+                order_unit="session",
+                group_column="club",
+                group_dimension="club",
+                trust_level="explicit_user_attested",
+                evidence="Attested club labels and chronological session order.",
+            ),
+        }
+    )
+
+    result = analyze_source_backed_strokes_gained(frame, _baseline(), request)
+
+    cells: dict[tuple[str, float], list[float]] = {}
+    for row in result.row_results:
+        key = (row.groups["player"], float(row.longitudinal_order or 0.0))
+        cells.setdefault(key, []).append(row.strokes_gained)
+    order = [key[1] for key in sorted(cells)]
+    means = [sum(cells[key]) / len(cells[key]) for key in sorted(cells)]
+    expected = stats.linregress(order, means)
+    (summary,) = result.longitudinal_summaries
+    assert summary.sample_count == 6
+    assert summary.slope == pytest.approx(float(expected.slope), rel=1e-9)
 
 
 # ── P13: the new target-error gate the plan requires ─────────────────────
