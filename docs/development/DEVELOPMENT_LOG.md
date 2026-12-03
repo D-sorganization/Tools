@@ -1580,10 +1580,10 @@ reachable from any live state and `abandoned` from `parked`.
 - **Owner:** unassigned
 - **Issue:** #6206
 - **Branch:** cursor/tools-6206-nan-body-params
-- **PR:** #6208, #6207
+- **PR:** #6208, #6207, #6218
 - **Paths:** src/shared/python/humanoid_character_builder/core/body_parameters.py
 - **Started:** 2026-12-03
-- **Last verified:** 2026-12-03 (`0f1996cb`; collated from changes/6206-skip-the-sidebar-fallback-label-unless-a.md)
+- **Last verified:** 2026-12-03 (`5efe7013`; collated from changes/6206-launch-monitor-canonical-longitudinal-fi.md)
 - **Summary:** Reject non-finite height, mass, and scale factors in body validation
 - **Next step:** Review the unarmed headless-sidebar pull request.
 

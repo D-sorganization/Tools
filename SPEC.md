@@ -5947,6 +5947,7 @@ Rows are keyed by pull request, not by a serial spec version: `| YYYY-MM-DD | #<
 
 | Date       | PR         | Changes    |
 | ---------- | ---------- | ---------- |
+| 2026-12-03 | #6218 | launch_monitor: canonical longitudinal fit uses player-session cells, so players sharing a session are no longer pooled shot-weighted |
 | 2026-12-03 | #6207 | Skip the sidebar fallback label unless a widgets QApplication is running |
 | 2026-12-03 | #6208 | Reject non-finite height, mass, and scale factors in body validation |
 | 2026-12-02 | #6204 | GitHub CLI provider refuses confirmation-required writes until confirmed=True |
