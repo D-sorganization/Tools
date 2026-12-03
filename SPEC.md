@@ -5947,6 +5947,9 @@ Rows are keyed by pull request, not by a serial spec version: `| YYYY-MM-DD | #<
 
 | Date       | PR         | Changes    |
 | ---------- | ---------- | ---------- |
+| 2026-12-03 | #6241 | divergence-ledger-gate reads the live PR body, so a UD-PAIR added after the last push clears it on re-run |
+| 2026-12-03 | #6228 | model_generation: inertia triangle inequality now checks principal moments (eigenvalues) with a shared relative tolerance, and PhysicsValidator treats a violation as an error |
+| 2026-12-03 | #6237 | calc_backend: every calculator request rejects NaN/Infinity through a shared FiniteRequest base (MCP FAILED, REST 422), and REST validation errors stay JSON-safe instead of returning HTTP 500 for non-finite input |
 | 2026-12-03 | #6213 | Tauri data-processor shell passes Python requests as JSON over stdin instead of interpolating them into python -c source |
 | 2026-12-03 | #6214 | Polynomial triple-pendulum runs integrate in one GIL-free py_simulate_triple call (20-36x faster) with Python fallback for limits, clamps and Coulomb friction |
 | 2026-12-03 | #6225 | ai_backend: bump rusqlite 0.40 -> 0.41 so libsqlite3-sys resolves to 0.39.x, clearing RUSTSEC-2026-0459 in cargo audit |

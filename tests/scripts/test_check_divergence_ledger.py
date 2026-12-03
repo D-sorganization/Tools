@@ -92,12 +92,14 @@ def test_gate_accepts_pair_reference() -> None:
 
 
 def test_calc_backend_mcp_paths_require_ud_pair_in_pr_body() -> None:
-    """package:calc_backend is deferred; MCP/agent_api edits need UD-PAIR (#6053)."""
+    """package:calc_backend is deferred; MCP edits need UD-PAIR (#6053).
+
+    ``agent_api.py`` left this test when it gained its own tools-only row
+    (it has never existed in UpstreamDrift); ``mcp_server.py`` still falls
+    back to the deferred package row.
+    """
     document = mod.load_ledger()
-    touched = [
-        "src/shared/python/calc_backend/agent_api.py",
-        "src/shared/python/calc_backend/mcp_server.py",
-    ]
+    touched = ["src/shared/python/calc_backend/mcp_server.py"]
     code, lines = mod.gate(document, touched, body="")
     assert code == 1
     assert any("package:calc_backend" in line for line in lines)
@@ -115,10 +117,10 @@ def test_calc_backend_syngas_compression_router_needs_no_ud_pair() -> None:
     code, _lines = mod.gate(document, [router], body="")
     assert code == 0
     code, lines = mod.gate(
-        document, [router, "src/shared/python/calc_backend/agent_api.py"], body=""
+        document, [router, "src/shared/python/calc_backend/app.py"], body=""
     )
     assert code == 1
-    assert any("agent_api.py" in line for line in lines)
+    assert any("app.py" in line for line in lines)
     assert not any("syngas_compression.py" in line for line in lines)
 
 
@@ -132,6 +134,36 @@ def test_calc_backend_syngas_compression_router_row_is_evidence_bearing() -> Non
     assert isinstance(inventory, dict)
     assert inventory["overlap"] == 0
     assert "UpstreamDrift" in str(row["notes"])
+
+
+def test_calc_backend_agent_api_needs_no_ud_pair() -> None:
+    """#6235 edits agent_api.py, which has no UpstreamDrift copy or history, so
+    no paired UpstreamDrift PR can carry the change; the file-level row says so
+    without weakening the deferred package row."""
+    document = mod.load_ledger()
+    agent_api = "src/shared/python/calc_backend/agent_api.py"
+    code, lines = mod.gate(document, [agent_api], body="")
+    assert code == 0, lines
+    code, lines = mod.gate(
+        document, [agent_api, "src/shared/python/calc_backend/app.py"], body=""
+    )
+    assert code == 1
+    assert not any("agent_api.py" in line for line in lines)
+
+
+def test_calc_backend_agent_api_row_is_evidence_bearing() -> None:
+    rows = {row["module"]: row for row in mod.rows_of(mod.load_ledger())}
+    row = rows["calc_backend/agent_api.py"]
+    assert row["ud_path"] is None
+    assert row["ruling"] == "tools-canonical"
+    assert row["status"] == "tools-only"
+    inventory = row["inventory"]
+    assert isinstance(inventory, dict)
+    assert inventory["overlap"] == 0
+    notes = str(row["notes"])
+    ud_main_sha = "5cc5a27deb212bbb59f6b8cf65a3136f25b8ce3f"  # pragma: allowlist secret
+    assert ud_main_sha in notes
+    assert "no commit history" in notes
 
 
 @pytest.mark.parametrize(
@@ -235,3 +267,141 @@ def test_pr_body_from_event(tmp_path: Path) -> None:
     assert mod.pr_body_from_event(None) is None
     event.write_text(json.dumps({"ref": "refs/heads/main"}))
     assert mod.pr_body_from_event(str(event)) is None
+
+
+# --- Live PR body (re-runs replay a frozen event payload) ----------------------
+#
+# GitHub re-runs a pull_request job with the payload captured when the run was
+# first triggered, and this workflow does not trigger on ``edited``. A body that
+# gained a genuine ``UD-PAIR:`` line after the last push therefore failed the
+# gate forever (observed on Tools #6236). The gate now reads the live body.
+
+
+def _pr_event(tmp_path: Path, body: str | None, number: int = 6236) -> str:
+    event = tmp_path / "event.json"
+    event.write_text(
+        json.dumps({"pull_request": {"number": number, "body": body}}),
+        encoding="utf-8",
+    )
+    return str(event)
+
+
+_LIVE_ENV = {
+    "GITHUB_REPOSITORY": "D-sorganization/Tools",
+    "GITHUB_TOKEN": "t",
+}
+
+
+def test_resolve_pr_body_prefers_live_body_over_stale_payload(tmp_path: Path) -> None:
+    calls: list[tuple[str, int]] = []
+
+    def fetch(repository: str, number: int, token: str, api_url: str) -> str | None:
+        calls.append((repository, number))
+        return "UD-PAIR: D-sorganization/UpstreamDrift#16144"
+
+    body = mod.resolve_pr_body(_pr_event(tmp_path, "stale"), _LIVE_ENV, fetch)
+    assert body == "UD-PAIR: D-sorganization/UpstreamDrift#16144"
+    assert calls == [("D-sorganization/Tools", 6236)]
+
+
+def test_resolve_pr_body_falls_back_to_payload_when_live_read_fails(
+    tmp_path: Path,
+) -> None:
+    def fetch(repository: str, number: int, token: str, api_url: str) -> str | None:
+        return None
+
+    body = mod.resolve_pr_body(_pr_event(tmp_path, "payload"), _LIVE_ENV, fetch)
+    assert body == "payload"
+
+
+def test_resolve_pr_body_uses_payload_without_token(tmp_path: Path) -> None:
+    def fetch(repository: str, number: int, token: str, api_url: str) -> str | None:
+        raise AssertionError("must not call the API without a token")
+
+    env = {"GITHUB_REPOSITORY": "D-sorganization/Tools"}
+    assert mod.resolve_pr_body(_pr_event(tmp_path, "payload"), env, fetch) == "payload"
+
+
+def test_resolve_pr_body_is_none_outside_pull_requests(tmp_path: Path) -> None:
+    event = tmp_path / "event.json"
+    event.write_text(json.dumps({"ref": "refs/heads/main"}), encoding="utf-8")
+
+    def fetch(repository: str, number: int, token: str, api_url: str) -> str | None:
+        raise AssertionError("not a pull request")
+
+    assert mod.resolve_pr_body(str(event), _LIVE_ENV, fetch) is None
+    assert mod.resolve_pr_body(None, _LIVE_ENV, fetch) is None
+
+
+def test_live_body_turns_a_rerun_green(tmp_path: Path) -> None:
+    """End to end on the real ledger: the #6236 shape (contracts.py, deferred)."""
+    document = mod.load_ledger()
+
+    def fetch(repository: str, number: int, token: str, api_url: str) -> str | None:
+        return "UD-PAIR: D-sorganization/UpstreamDrift#16144\n"
+
+    body = mod.resolve_pr_body(_pr_event(tmp_path, "no pair yet"), _LIVE_ENV, fetch)
+    code, lines = mod.gate(document, ["src/shared/python/contracts.py"], body)
+    assert code == 0, lines
+
+
+class _Response:
+    def __init__(self, payload: bytes) -> None:
+        self._payload = payload
+
+    def __enter__(self) -> _Response:
+        return self
+
+    def __exit__(self, *_exc: object) -> None:
+        return None
+
+    def read(self) -> bytes:
+        return self._payload
+
+
+def test_fetch_live_pr_body_reads_body_and_sends_token(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    seen: dict[str, object] = {}
+
+    def fake_urlopen(request: object, timeout: float) -> _Response:
+        seen["url"] = request.full_url  # type: ignore[attr-defined]
+        seen["auth"] = request.get_header("Authorization")  # type: ignore[attr-defined]
+        return _Response(json.dumps({"body": "live"}).encode())
+
+    monkeypatch.setattr(mod.urllib.request, "urlopen", fake_urlopen)
+    body = mod.fetch_live_pr_body("o/r", 7, "tok", "https://api.github.com")
+    assert body == "live"
+    assert seen["url"] == "https://api.github.com/repos/o/r/pulls/7"
+    assert seen["auth"] == "Bearer tok"
+
+
+def test_fetch_live_pr_body_maps_null_body_to_empty(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(
+        mod.urllib.request,
+        "urlopen",
+        lambda request, timeout: _Response(b'{"body": null}'),
+    )
+    assert mod.fetch_live_pr_body("o/r", 7, "tok", "https://api.github.com") == ""
+
+
+def test_fetch_live_pr_body_returns_none_on_error(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def boom(request: object, timeout: float) -> _Response:
+        raise mod.urllib.error.URLError("offline")
+
+    monkeypatch.setattr(mod.urllib.request, "urlopen", boom)
+    assert mod.fetch_live_pr_body("o/r", 7, "tok", "https://api.github.com") is None
+
+
+def test_ci_gate_job_grants_token_for_live_body() -> None:
+    workflow = (ROOT / ".github" / "workflows" / "ci-standard.yml").read_text(
+        encoding="utf-8"
+    )
+    job = workflow.split("  divergence-ledger-gate:", 1)[1].split("\n  ", 1)[1]
+    job = job.split("\n  # ", 1)[0]
+    assert "pull-requests: read" in job
+    assert "GITHUB_TOKEN: ${{ github.token }}" in job

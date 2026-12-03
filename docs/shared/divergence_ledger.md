@@ -2,11 +2,11 @@
 
 Generated from `docs/shared/divergence_ledger.v1.json` by `python scripts/check_divergence_ledger.py --render`; do not edit by hand.
 
-- Updated: 2026-11-28
+- Updated: 2026-12-03
 - Pins: Tools `c0a395d5` / UpstreamDrift `27b6eeadbbd970bebb8926a3c83aeaea1f6ee4da`
-- Rows: 79
-- Rulings: deferred 24, split 7, tools-canonical 46, ud-canonical 2
-- Statuses: in-sync 10, paired-open 3, pending-inventory 18, pinned 4, ported 29, tools-only 6, ud-copy-deleted 9
+- Rows: 80
+- Rulings: deferred 24, split 7, tools-canonical 47, ud-canonical 2
+- Statuses: in-sync 10, paired-open 3, pending-inventory 18, pinned 4, ported 29, tools-only 7, ud-copy-deleted 9
 
 ## Gate
 
@@ -102,3 +102,4 @@ A PR touching a ledgered tools_path must carry 'UD-PAIR: D-sorganization/Upstrea
 | `ai/tools/sidekick_analytics.py` | `src/shared/python/ai/tools/sidekick_analytics.py` | `src/shared/python/ai/tools/sidekick_analytics.py` | ud-canonical | ported |  | seam epic UpstreamDrift#9406 | UpstreamDrift#9474 |  |  | Authored in UpstreamDrift for #5464; Tools had NO counterpart while UD's copy carried the Tools child-copy header, so the header asserted an ownership that did not exist. Upstreamed into Tools under the ai/tools subpackage ruling (tools-canonical destination). UD's copy stays until the #9406 cleanup deletes it; the header is now accurate. |
 | `package:ui/function_generator_widget.py` | `src/shared/python/ui/function_generator_widget.py` | — | tools-canonical | tools-only |  | Tools shared-layer maintainers | Tools#3993 | Tools#5110 | 0/0/0/1 | Tools-only widget moved from function_generator app to shared.python.ui (#3993). |
 | `calc_backend/routers/syngas_compression.py` | `src/shared/python/calc_backend/routers/syngas_compression.py` | — | tools-canonical | tools-only |  | Tools shared-layer maintainers | Tools#6189 | Tools#6195 | 0/0/0/1 | Tools-only REST adapter; the shared engine it calls already sits under the tools-canonical package:sidekick row. Verified absent from UpstreamDrift main 77d50856503566375fa58e1b2f77097d1a804ce4 (recursive tree, not truncated): src/shared/python/calc_backend/routers holds 13 routers and none is syngas_compression.py, and the path has no commit history in UpstreamDrift, so no paired UpstreamDrift PR can carry this change. The package:calc_backend row above still governs every other path under that package. |
+| `calc_backend/agent_api.py` | `src/shared/python/calc_backend/agent_api.py` | — | tools-canonical | tools-only |  | Tools shared-layer maintainers | Tools#6019 | Tools#6235 | 0/0/0/1 | Tools-only MCP agent adapter (validation_problems / FAILED envelopes). UpstreamDrift's only copy is inside its vendor/ud-tools submodule (Tools pinned at f468d80f), and UpstreamDrift's own docs/shared_tools/divergence_inventory.v2.jsonl classifies calc_backend/agent_api.py as tools-only. Verified absent from UpstreamDrift main 5cc5a27deb212bbb59f6b8cf65a3136f25b8ce3f (recursive tree, not truncated): src/shared/python/calc_backend holds API_STANDARDIZATION.md, __init__.py, app.py, health.py and protocols.py at its top level and no agent_api.py, and the path has no commit history in UpstreamDrift, so no paired UpstreamDrift PR can carry this change. The package:calc_backend row above still governs every other path under that package. |
