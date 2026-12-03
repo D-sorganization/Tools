@@ -349,6 +349,7 @@
           "tests/calc_backend/test_rotation_converter_api.py",
           "tests/calc_backend/test_syngas_compression_api.py",
           "tests/calc_backend/test_syngas_compression_efficiency_6189.py",
+          "tests/calc_backend/test_syngas_water_unknown_preset_6019.py",
           "tests/calc_backend/test_water_vapor_pressure_api.py",
           "tests/unit/test_syngas_water_nonfinite_oracle6.py"
         ],
@@ -1779,6 +1780,7 @@
           "tests/calc_backend/flare_mcp_probe.py",
           "tests/calc_backend/mcp_probe.py",
           "tests/calc_backend/test_syngas_compression_api.py",
+          "tests/calc_backend/test_syngas_water_unknown_preset_6019.py",
           "tests/calc_backend/test_water_vapor_pressure_api.py",
           "tests/calc_backend/thermal_profile_mcp_probe.py"
         ],
@@ -3251,10 +3253,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 6620,
+      "bytes_lf": 7754,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "d4c44dc20818ad97aed1d405104db4c7b39b72db1840dbec42e7ec8fd4f58cf1",
+      "content_sha256_lf": "85e561a53380e8cbe75abfa1206a003c2c1d8220f08913f559fba7873b9d961d",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-ROUTERS-SYNGAS-WATER-PY-C52D9CF2DC26",
       "language": "python",
@@ -3293,6 +3295,16 @@
         "equation_refs": [],
         "public_routes": [],
         "public_surfaces": [
+          {
+            "kind": "constant",
+            "name": "COMPOSITION_KEYS",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "METHODS",
+            "signature": null
+          },
           {
             "kind": "function",
             "name": "calculate_syngas_water",
