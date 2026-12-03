@@ -498,10 +498,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 15621,
+      "bytes_lf": 18045,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "0271cad7ddb54a75aee7fddeed89e361dd16d10e7e7b6f02889ab33a781997a3",
+      "content_sha256_lf": "197e3dc62fa32ba86fdf7e33a4989aa75aebfb87d6c1dab70d4c84bd7185eef8",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-HUMANOID-CHARACTER-BUILDER-CORE-BODY-PARAMETERS-PY-4BA02FE99606",
       "language": "python",
@@ -598,6 +598,11 @@
             "signature": null
           },
           {
+            "kind": "constant",
+            "name": "_SEGMENT_FIELDS",
+            "signature": null
+          },
+          {
             "kind": "function",
             "name": "create_athletic_body",
             "signature": "height_m: float=1.8, mass_kg: float=80.0"
@@ -620,12 +625,14 @@
           "src/shared/python/humanoid_character_builder/tests/test_urdf_generator.py",
           "tests/shared/python/humanoid/test_mesh_generator_submodules.py",
           "tests/test_body_parameters_non_finite.py",
+          "tests/test_body_parameters_override_serialization.py",
           "tests/test_body_parameters_strict_validation.py",
           "tests/test_review_fixes_2026_03_09.py"
         ],
         "unit_mentions": [
           "g",
-          "kg"
+          "kg",
+          "s"
         ],
         "validation_paths": [
           "src/shared/python/humanoid_character_builder/tests/test_urdf_contracts_integration.py",
@@ -2366,7 +2373,8 @@
         ],
         "test_paths": [
           "src/shared/python/humanoid_character_builder/tests/test_api.py",
-          "src/shared/python/humanoid_character_builder/tests/test_builder_assembly.py"
+          "src/shared/python/humanoid_character_builder/tests/test_builder_assembly.py",
+          "tests/test_body_parameters_override_serialization.py"
         ],
         "unit_mentions": [
           "s"

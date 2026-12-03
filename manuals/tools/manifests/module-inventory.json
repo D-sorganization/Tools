@@ -171,7 +171,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-shared-scripts.json"
     },
     {
-      "content_sha256_lf": "93df916df0bcf1054e7242ed9adc507494274df945660f33263c222a0d53eac1",
+      "content_sha256_lf": "03950a244fee8b71c5bbf76b4f053613a759254c27e55d80e7183ee206dac8f6",
       "entry_count": 1,
       "package": "src",
       "path": "manuals/tools/manifests/module-inventory/entries-src.json"
@@ -597,7 +597,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared.json"
     },
     {
-      "content_sha256_lf": "5a5eb0e492e15db82028dbb0d4238f7af4a2cc9c1cdc1cd8230ee8857c53db74",
+      "content_sha256_lf": "d8c04e960a5f265c6a18650f6da41ed79acfa006c26a88cfaf17ed4bbf6a7936",
       "entry_count": 11,
       "package": "src/shared/python",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python.json"
@@ -675,7 +675,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-gui-launcher.json"
     },
     {
-      "content_sha256_lf": "824dbcb4d0951113cbfda6105634b758318ae74357573f1681f1900c262db2bf",
+      "content_sha256_lf": "7dbc0f9bb4302188353ada75fc3937b02191285815157f8a749e9a1e78396b31",
       "entry_count": 30,
       "package": "src/shared/python/humanoid_character_builder",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-humanoid-character-builder.json"
