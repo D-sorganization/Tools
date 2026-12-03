@@ -92,12 +92,14 @@ def test_gate_accepts_pair_reference() -> None:
 
 
 def test_calc_backend_mcp_paths_require_ud_pair_in_pr_body() -> None:
-    """package:calc_backend is deferred; MCP/agent_api edits need UD-PAIR (#6053)."""
+    """package:calc_backend is deferred; MCP edits need UD-PAIR (#6053).
+
+    ``agent_api.py`` left this test when it gained its own tools-only row
+    (it has never existed in UpstreamDrift); ``mcp_server.py`` still falls
+    back to the deferred package row.
+    """
     document = mod.load_ledger()
-    touched = [
-        "src/shared/python/calc_backend/agent_api.py",
-        "src/shared/python/calc_backend/mcp_server.py",
-    ]
+    touched = ["src/shared/python/calc_backend/mcp_server.py"]
     code, lines = mod.gate(document, touched, body="")
     assert code == 1
     assert any("package:calc_backend" in line for line in lines)
@@ -115,10 +117,10 @@ def test_calc_backend_syngas_compression_router_needs_no_ud_pair() -> None:
     code, _lines = mod.gate(document, [router], body="")
     assert code == 0
     code, lines = mod.gate(
-        document, [router, "src/shared/python/calc_backend/agent_api.py"], body=""
+        document, [router, "src/shared/python/calc_backend/app.py"], body=""
     )
     assert code == 1
-    assert any("agent_api.py" in line for line in lines)
+    assert any("app.py" in line for line in lines)
     assert not any("syngas_compression.py" in line for line in lines)
 
 
@@ -132,6 +134,36 @@ def test_calc_backend_syngas_compression_router_row_is_evidence_bearing() -> Non
     assert isinstance(inventory, dict)
     assert inventory["overlap"] == 0
     assert "UpstreamDrift" in str(row["notes"])
+
+
+def test_calc_backend_agent_api_needs_no_ud_pair() -> None:
+    """#6235 edits agent_api.py, which has no UpstreamDrift copy or history, so
+    no paired UpstreamDrift PR can carry the change; the file-level row says so
+    without weakening the deferred package row."""
+    document = mod.load_ledger()
+    agent_api = "src/shared/python/calc_backend/agent_api.py"
+    code, lines = mod.gate(document, [agent_api], body="")
+    assert code == 0, lines
+    code, lines = mod.gate(
+        document, [agent_api, "src/shared/python/calc_backend/app.py"], body=""
+    )
+    assert code == 1
+    assert not any("agent_api.py" in line for line in lines)
+
+
+def test_calc_backend_agent_api_row_is_evidence_bearing() -> None:
+    rows = {row["module"]: row for row in mod.rows_of(mod.load_ledger())}
+    row = rows["calc_backend/agent_api.py"]
+    assert row["ud_path"] is None
+    assert row["ruling"] == "tools-canonical"
+    assert row["status"] == "tools-only"
+    inventory = row["inventory"]
+    assert isinstance(inventory, dict)
+    assert inventory["overlap"] == 0
+    notes = str(row["notes"])
+    ud_main_sha = "5cc5a27deb212bbb59f6b8cf65a3136f25b8ce3f"  # pragma: allowlist secret
+    assert ud_main_sha in notes
+    assert "no commit history" in notes
 
 
 @pytest.mark.parametrize(
