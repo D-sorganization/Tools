@@ -2424,10 +2424,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 8525,
+      "bytes_lf": 8977,
       "classification": "calculation",
       "classification_basis": "path-marker:physics",
-      "content_sha256_lf": "bf0e043913b11577badfa3c46d1a03021dc8f04893418a62b6c56e790b2d299f",
+      "content_sha256_lf": "2aefd82a9d9a8053cba8c7af7b60ced50dc3c6dfa8213bad8551ca207f8bce7d",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-HUMANOID-CHARACTER-BUILDER-VALIDATION-PHYSICS-VALIDATOR-PY-C118646D656B",
       "language": "python",
