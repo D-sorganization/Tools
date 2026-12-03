@@ -802,6 +802,7 @@
           "tests/shared/python/signal_toolkit/test_import_identity.py",
           "tests/shared/python/test_contracts.py",
           "tests/shared/python/test_cors.py",
+          "tests/test_body_parameters_non_finite.py",
           "tests/test_body_parameters_strict_validation.py",
           "tests/test_cross_repo_import_compatibility.py",
           "tests/test_launch_utils.py",
