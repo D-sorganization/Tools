@@ -609,7 +609,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-ai.json"
     },
     {
-      "content_sha256_lf": "c58f50aa549f8f3cbe45bd1f517bd01ef812c557be60ef60def17bf256d41253",
+      "content_sha256_lf": "f736551f2adce713ef3fa16ba474d6ac2f101d78d36914cb4dbcd79269658b1d",
       "entry_count": 50,
       "package": "src/shared/python/calc_backend",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-calc-backend.json"
@@ -795,7 +795,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-sidekick-persistence.json"
     },
     {
-      "content_sha256_lf": "4dc238c2dab0f1cde3b60e4872bef353d0ae8c231c283c4db685fad8f521c268",
+      "content_sha256_lf": "6a6b68424542c1ea05a02ff7d1dfc47a75f9c0dc52ecb3aca714bb6a619ec28d",
       "entry_count": 59,
       "package": "src/shared/python/sidekick/process_calculators",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-sidekick-process-calculators.json"
