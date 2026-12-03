@@ -23,6 +23,7 @@ simply share one right-handed Cartesian frame. The delivery front-end
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 from enum import Enum, auto
 
@@ -128,6 +129,40 @@ class ImpactParameters:
     contact_damping: float = 1e3  # [N.s/m]
     friction_coefficient: float = 0.4
     cg_depth: float = DRIVER_CG_DEPTH_M
+
+    def __post_init__(self) -> None:
+        """Fail closed on non-physical parameters (DbC, Tools #6206).
+
+        Raises:
+            ValueError: if any field is NaN/+-Inf, ``cor`` is outside
+                [0, 1], ``contact_duration`` or ``contact_stiffness`` is not
+                positive, or ``contact_damping``, ``friction_coefficient`` or
+                ``cg_depth`` is negative.
+        """
+        for name in _IMPACT_PARAMETER_FIELDS:
+            if not math.isfinite(getattr(self, name)):
+                raise ValueError(f"{name} must be finite; got {getattr(self, name)!r}")
+        if not 0.0 <= self.cor <= 1.0:
+            raise ValueError(
+                f"cor (coefficient of restitution) must be within [0, 1]; "
+                f"got {self.cor!r}"
+            )
+        for name in ("contact_duration", "contact_stiffness"):
+            if getattr(self, name) <= 0.0:
+                raise ValueError(f"{name} must be > 0; got {getattr(self, name)!r}")
+        for name in ("contact_damping", "friction_coefficient", "cg_depth"):
+            if getattr(self, name) < 0.0:
+                raise ValueError(f"{name} must be >= 0; got {getattr(self, name)!r}")
+
+
+_IMPACT_PARAMETER_FIELDS = (
+    "cor",
+    "contact_duration",
+    "contact_stiffness",
+    "contact_damping",
+    "friction_coefficient",
+    "cg_depth",
+)
 
 
 @dataclass

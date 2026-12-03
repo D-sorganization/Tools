@@ -59,14 +59,7 @@ def test_thermal_profile_stdio_list_describe_run(repo_root: Path) -> None:
 
 
 @pytest.mark.skipif(_SKIP_NO_MCP, reason="Optional MCP SDK is not installed")
-@pytest.mark.xfail(
-    reason=(
-        "Tools #6019: model_validator ValueError in allowed_range is not "
-        "JSON-serializable over stdio MCP (Unable to serialize unknown type)"
-    ),
-    strict=False,
-)
 def test_thermal_profile_stdio_fail_closed_invalid_input(repo_root: Path) -> None:
-    """Invalid t_end_s should yield FAILED; stdio serialize defect tracked on #6019."""
+    """Invalid t_end_s yields a structured FAILED envelope over stdio MCP (#6019)."""
     result = _run_probe("fail_closed")
     assert result.returncode == 0, result.stdout + result.stderr
