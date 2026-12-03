@@ -439,3 +439,28 @@ def test_corpus_module_does_not_import_rate_of_closure() -> None:
         elif isinstance(node, ast.ImportFrom) and node.module:
             modules.add(node.module)
     assert not any(name.split(".")[0] == "rate_of_closure" for name in modules)
+
+
+def test_rows_from_an_undeclared_source_are_refused(tmp_path: Path) -> None:
+    """The source gate checks the rows themselves, not only partition names.
+
+    A declared partition directory that holds no rows, plus a stray fragment
+    whose rows carry an undeclared ``source_id``, keeps both the directory set
+    and the total row count equal to the manifest's. Those rows must still be
+    refused.
+    """
+    rows = _rows()
+    checkout = _write_corpus(
+        tmp_path / "checkout",
+        {"synthetic_trackman": rows.iloc[:1], "synthetic_mevo": rows.iloc[:0]},
+        manifest={
+            "schema_version": 1,
+            "sources": {"synthetic_trackman": {}, "synthetic_mevo": {}},
+            "total_rows": 2,
+        },
+    )
+    stray = rows.iloc[1:].assign(source_id="undeclared_source")
+    stray.to_parquet(checkout / CORPUS_RELATIVE_PATH / "stray.parquet", index=False)
+
+    with pytest.raises(ValueError, match="source IDs do not match"):
+        load_private_corpus(root=checkout)
