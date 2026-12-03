@@ -5778,6 +5778,7 @@
           "src/shared/python/sidekick/tests/process_calculators/test_syngas_water_calculator.py",
           "src/shared/python/sidekick/tests/test_hypothesis_calculators.py",
           "src/shared/python/sidekick/tests/test_syngas_water_calculator.py",
+          "tests/calc_backend/test_syngas_water_unknown_preset_6019.py",
           "tests/shared/python/process_calculators/test_syngas_water_overflow.py",
           "tests/shared/python/process_calculators/test_water_vapor_pressure_shared.py"
         ],
