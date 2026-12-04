@@ -71,18 +71,51 @@ def _isentropic_exponent(gamma: float) -> float:
     return (gamma - 1.0) / gamma
 
 
-def _polytropic_efficiency(gamma: float) -> float:
+def _polytropic_efficiency(
+    gamma: float,
+    pressure_ratio: float = _PRESSURE_RATIO,
+    isentropic_efficiency: float = _ISENTROPIC_EFFICIENCY,
+) -> float:
     """eta_p implied by eta_s through the shared adiabatic end state.
 
     eta_s = (PR^z - 1) / (PR^(z/eta_p) - 1) with z = (gamma - 1) / gamma,
-    solved for eta_p.
+    solved for eta_p. This conversion belongs to the uncooled polytropic path
+    only (issue #6258).
     """
     exponent = _isentropic_exponent(gamma)
-    numerator = exponent * math.log(_PRESSURE_RATIO)
+    numerator = exponent * math.log(pressure_ratio)
     denominator = math.log(
-        1.0 + (_PRESSURE_RATIO**exponent - 1.0) / _ISENTROPIC_EFFICIENCY
+        1.0 + (pressure_ratio**exponent - 1.0) / isentropic_efficiency
     )
     return numerator / denominator
+
+
+def _isothermal_work(
+    eta_iso: float,
+    pressure_ratio: float = _PRESSURE_RATIO,
+    temperature_k: float = _INLET_TEMPERATURE_K,
+) -> float:
+    """Ideal-gas isothermal shaft work, R*T*ln(P2/P1)/eta_iso [J/mol]."""
+    return _R_J_PER_MOL_K * temperature_k * math.log(pressure_ratio) / eta_iso
+
+
+def _polytropic_reference(gamma: float) -> tuple[float, float]:
+    """Shaft work [J/mol] and discharge temperature [K] on the polytropic path.
+
+    The exponent is (gamma - 1) / (gamma * eta_p). Dividing the polytropic
+    head by eta_p is the shaft work. It is not the isothermal formula.
+    """
+    eta_p = _polytropic_efficiency(gamma)
+    exponent = _isentropic_exponent(gamma) / eta_p
+    temperature_ratio = _PRESSURE_RATIO**exponent
+    work = (
+        _R_J_PER_MOL_K
+        * _INLET_TEMPERATURE_K
+        / exponent
+        * (temperature_ratio - 1.0)
+        / eta_p
+    )
+    return work, _INLET_TEMPERATURE_K * temperature_ratio
 
 
 def _adiabatic_reference(gamma: float) -> tuple[float, float]:
@@ -104,8 +137,11 @@ def _adiabatic_reference(gamma: float) -> tuple[float, float]:
 
 
 def test_polytropic_mode_converts_to_a_polytropic_efficiency() -> None:
-    """Polytropic shaft work must be graded on eta_p, not the raw eta_s."""
-    work, outlet_k = _adiabatic_reference(_GAMMA_DIATOMIC)
+    """Polytropic shaft work follows the eta_p exponent, not raw eta_s."""
+    work, outlet_k = _polytropic_reference(_GAMMA_DIATOMIC)
+    adiabatic_work, adiabatic_outlet = _adiabatic_reference(_GAMMA_DIATOMIC)
+    assert work == pytest.approx(adiabatic_work, rel=1e-12)
+    assert outlet_k == pytest.approx(adiabatic_outlet, rel=1e-12)
     body = _post(_payload("polytropic"))
     assert body["work_actual_j_per_mol"] == pytest.approx(work)
     assert body["outlet_temperature_k"] == pytest.approx(outlet_k)
@@ -125,21 +161,37 @@ def test_polytropic_mode_no_longer_over_predicts_power_by_seven_percent() -> Non
     )
 
 
-def test_isothermal_mode_converts_to_a_polytropic_efficiency() -> None:
-    """An intercooled train is graded against the isothermal ideal on eta_p."""
-    work = (
-        _R_J_PER_MOL_K
-        * _INLET_TEMPERATURE_K
-        * math.log(_PRESSURE_RATIO)
-        / _polytropic_efficiency(_GAMMA_DIATOMIC)
-    )
+def test_isothermal_mode_uses_isothermal_efficiency() -> None:
+    """Cooled work is R*T*ln(PR)/eta_iso, never the adiabatic eta_p (#6258)."""
+    work = _isothermal_work(_ISENTROPIC_EFFICIENCY)
     body = _post(_payload("isothermal"))
     assert body["work_actual_j_per_mol"] == pytest.approx(work)
     assert body["outlet_temperature_k"] == pytest.approx(_INLET_TEMPERATURE_K)
-    raw_work = (
-        _R_J_PER_MOL_K * _INLET_TEMPERATURE_K * math.log(_PRESSURE_RATIO)
-    ) / _ISENTROPIC_EFFICIENCY
-    assert raw_work / work - 1.0 == pytest.approx(0.0572, abs=1e-3)
+    assert body["heat_rise_k"] == pytest.approx(0.0)
+    adiabatic_grade = _isothermal_work(_polytropic_efficiency(_GAMMA_DIATOMIC))
+    assert body["work_actual_j_per_mol"] > adiabatic_grade
+
+
+def test_argon_isothermal_work_matches_rt_ln_over_eta_iso() -> None:
+    """Ar at PR 10 is 7657.90 J/mol, not the adiabatic 6882.12 J/mol (#6258)."""
+    pressure_ratio = 10.0
+    eta_iso = _ISENTROPIC_EFFICIENCY
+    gamma_ar = 1.67
+    work = _isothermal_work(eta_iso, pressure_ratio)
+    assert work == pytest.approx(7657.90, abs=0.01)
+    adiabatic_grade = _isothermal_work(
+        _polytropic_efficiency(gamma_ar, pressure_ratio, eta_iso),
+        pressure_ratio,
+    )
+    assert adiabatic_grade == pytest.approx(6882.12, abs=0.01)
+    assert (adiabatic_grade - work) / work == pytest.approx(-0.1013, abs=1e-4)
+    payload = _payload("isothermal", {"Ar": 1.0})
+    payload["outlet_pressure_bar"] = pressure_ratio
+    body = _post(payload)
+    assert body["heat_capacity_ratio"] == pytest.approx(gamma_ar)
+    assert body["work_actual_j_per_mol"] == pytest.approx(work)
+    assert body["outlet_temperature_k"] == pytest.approx(_INLET_TEMPERATURE_K)
+    assert body["heat_rise_k"] == pytest.approx(0.0)
 
 
 def test_isentropic_mode_still_uses_the_supplied_efficiency_directly() -> None:
