@@ -7,6 +7,7 @@ Core calculation engine for baghouse filter performance, solid removal, and drum
 This is a standalone calculator that operates using ideal gas approximations.
 """
 
+import math
 from dataclasses import dataclass
 from typing import Any
 
@@ -67,6 +68,30 @@ def convert(value: float, from_unit: str, to_unit: str) -> float:
     if from_unit == "C" and to_unit == "K":
         return float(value + CELSIUS_TO_KELVIN_OFFSET)
     return value
+
+
+def _require_nonnegative_finite(value: float, name: str) -> None:
+    """Reject a feed that is not a finite, non-negative real number.
+
+    ``NaN`` comparisons are false, and ``inf > 0`` is true, so a ``> 0``
+    precondition lets both through. Callers then report a successful
+    baghouse result for a feed that is not a physical rate.
+    """
+    if not (math.isfinite(value) and value >= 0.0):
+        raise ValueError(f"{name} must be finite and non-negative, got {value}")
+
+
+def _require_composition_fractions(composition: dict[str, float]) -> None:
+    """Reject negative or non-finite mole fractions.
+
+    A negative fraction pulls the mixture molecular weight the wrong way.
+    When that average is non-positive the engine used to substitute the
+    default molecular weight and still return a result (Tools #6206).
+    """
+    if composition is None:
+        raise ValueError("composition must be provided")
+    for species, fraction in composition.items():
+        _require_nonnegative_finite(fraction, f"composition[{species!r}]")
 
 
 @dataclass
@@ -357,7 +382,18 @@ class BaghouseCalculator:
 
         Returns:
             BaghouseResult object
+
+        Raises:
+            ValueError: If a composition fraction, solid feed, or heat loss
+                is negative or non-finite.
         """
+        # Always-on feed contract. ``require_positive`` is skipped when
+        # contracts are OFF, and it does not cover these fields.
+        _require_composition_fractions(composition)
+        _require_nonnegative_finite(solid_carbon_in_kg_hr, "solid_carbon_in_kg_hr")
+        _require_nonnegative_finite(ash_in_kg_hr, "ash_in_kg_hr")
+        _require_nonnegative_finite(heat_loss_w, "heat_loss_w")
+
         # DbC preconditions on physical quantities
         require_positive(gas_flow_kg_s, "gas_flow_kg_s")
         require_positive(inlet_temp_k, "inlet_temp_k")

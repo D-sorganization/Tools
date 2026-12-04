@@ -795,7 +795,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-sidekick-persistence.json"
     },
     {
-      "content_sha256_lf": "9d70d0fd2e45d9bce104a2d367cfe796a6bbcede79562b72d41d52f358135c71",
+      "content_sha256_lf": "b221cd5be014142500217ae6d67cc4dacda5056c8a37730819cf8acae98874d6",
       "entry_count": 59,
       "package": "src/shared/python/sidekick/process_calculators",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-sidekick-process-calculators.json"
