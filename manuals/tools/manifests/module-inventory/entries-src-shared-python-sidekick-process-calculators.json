@@ -5273,7 +5273,7 @@
         "routes": "not-applicable",
         "tests": "mapped",
         "units": "mapped",
-        "validation": "unavailable"
+        "validation": "mapped"
       },
       "traceability": {
         "adr_paths": [
@@ -5543,6 +5543,7 @@
           "src/shared/python/calc_backend/tests/test_scrubber_convergence_3181.py",
           "src/shared/python/sidekick/tests/process_calculators/test_scrubber_calculator.py",
           "tests/shared/python/process_calculators/test_scrubber_calculator.py",
+          "tests/shared/python/process_calculators/test_scrubber_caustic_contract_6206.py",
           "tests/shared/python/process_calculators/test_scrubber_tools_5805.py"
         ],
         "unit_mentions": [
@@ -5556,7 +5557,9 @@
           "mm",
           "s"
         ],
-        "validation_paths": []
+        "validation_paths": [
+          "tests/shared/python/process_calculators/test_scrubber_caustic_contract_6206.py"
+        ]
       }
     },
     {
