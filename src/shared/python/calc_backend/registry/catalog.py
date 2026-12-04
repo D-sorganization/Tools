@@ -13,6 +13,10 @@ from ..contracts.financial import FinancialRequest, FinancialResponse
 from ..contracts.flare import FlareRequest, FlareResponse
 from ..contracts.flow_rate import FlowRateConvertRequest, FlowRateConvertResponse
 from ..contracts.ode_solver import ODESolverRequest, ODESolverResponse
+from ..contracts.psa_mass_balance import (
+    PSAMassBalanceRequest,
+    PSAMassBalanceResponse,
+)
 from ..contracts.rotation_converter import (
     ReferenceFrameConversionRequest,
     ReferenceFrameConversionResponse,
@@ -203,6 +207,29 @@ CATALOG: dict[str, CatalogEntry] = {
                 "molecular_weight_kg_mol": 28.97,
             },
             response_summary={"status": "success"},
+        ),
+        "route_subpath": "",
+    },
+    "psa-mass-balance": {
+        "id": "psa-mass-balance",
+        "title": "Two-stage PSA mass balance",
+        "category": "process",
+        "request_model": PSAMassBalanceRequest,
+        "response_model": PSAMassBalanceResponse,
+        "maturity": "beta",
+        "formula_ids": (),
+        "units": {
+            "total_feed_scfm": "SCFM",
+            "s2_tail_recycle_frac": "—",
+            "product_recycle_frac": "—",
+        },
+        "worked_example": WorkedExample(
+            request={
+                "total_feed_scfm": 1100.0,
+                "s2_tail_recycle_frac": 1.0,
+                "product_recycle_frac": 0.0,
+            },
+            response_summary={"h2_recovery_pct": "~79.5 (Excel base case)"},
         ),
         "route_subpath": "",
     },

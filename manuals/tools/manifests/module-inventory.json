@@ -609,8 +609,8 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-ai.json"
     },
     {
-      "content_sha256_lf": "bfad3ead622c318b66944ffc13cd646b40600626b9e28d16445c761dbf3eafbc",
-      "entry_count": 50,
+      "content_sha256_lf": "f7f32880409650d24a290db8c776bda71aa7d4828731b3dcec34e8803e1a0501",
+      "entry_count": 52,
       "package": "src/shared/python/calc_backend",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-calc-backend.json"
     },

@@ -20,6 +20,8 @@ from ..routers.ode_solver import router as ode_router
 from ..routers.ode_solver import solve_ode
 from ..routers.pressure_drop import calculate_pressure_drop
 from ..routers.pressure_drop import router as pressure_router
+from ..routers.psa_mass_balance import calculate_psa_mass_balance
+from ..routers.psa_mass_balance import router as psa_router
 from ..routers.rotation_converter import (
     compute_reference_frame_conversion,
     compute_rotation,
@@ -60,6 +62,7 @@ def wire_calculator_registry() -> None:
         ("flow-rate", flow_rate_router, convert_flow_rate),
         ("ode-solver", ode_router, solve_ode),
         ("pressure-drop", pressure_router, calculate_pressure_drop),
+        ("psa-mass-balance", psa_router, calculate_psa_mass_balance),
         ("rotation-converter", rotation_router, compute_rotation),
         (
             "rotation-reference-frame",
