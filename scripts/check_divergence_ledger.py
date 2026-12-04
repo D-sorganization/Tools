@@ -272,7 +272,12 @@ def resolve_pr_body(
 def gate(
     document: dict[str, object], changed: Sequence[str], body: str | None
 ) -> tuple[int, list[str]]:
-    """Evaluate the paired-PR rule; return (exit code, report lines)."""
+    """Evaluate the paired-PR rule; return (exit code, report lines).
+
+    Postcondition: a pull-request body that omits a required pair returns
+    exit code 1 and tells the author to add ``UD-PAIR`` and re-run this job.
+    ``body is None`` means the run is not a pull request and returns 0.
+    """
     hits = touched_rows(document, changed)
     if not hits:
         return 0, ["divergence ledger: no ledgered module touched"]
@@ -295,14 +300,15 @@ def gate(
     lines.append(
         "FAIL: these files belong to ledger rows whose ruling requires a paired "
         "UpstreamDrift PR; add 'UD-PAIR: D-sorganization/UpstreamDrift#N' to the "
-        "PR body (or have the owner rule the row tools-canonical in "
-        "docs/shared/divergence_ledger.v1.json):"
+        "PR body, then re-run this job (or have the owner rule the row "
+        "tools-canonical in docs/shared/divergence_ledger.v1.json):"
     )
     for changed_file, row in sorted(required.items()):
         lines.append(
             f"- {changed_file} -> {row['module']} (ruling={row['ruling']}, "
             f"status={row['status']})"
         )
+    assert any("re-run this job" in line for line in lines)
     return 1, lines
 
 
