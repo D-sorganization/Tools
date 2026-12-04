@@ -5947,6 +5947,7 @@ Rows are keyed by pull request, not by a serial spec version: `| YYYY-MM-DD | #<
 
 | Date       | PR         | Changes    |
 | ---------- | ---------- | ---------- |
+| 2026-12-04 | #6245 | FlareCalculator rejects negative, non-finite, all-zero or unknown-species gas compositions and non-finite flow, temperature or pressure instead of returning a zero-heat-release design |
 | 2026-12-04 | #6200 | Add scripts/qualify_ai_backend_wheel.py so native Windows/macOS ai_backend wheel evidence can be collected on a real host |
 | 2026-12-04 | #6254 | Tell the divergence gate to re-run after a UD-PAIR body edit. |
 | 2026-12-04 | #6248 | calc_backend modules carried by UpstreamDrift document every public function and drop the bare ellipsis and blind except, so UpstreamDrift code-quality and ruff gates pass on the byte-identical copy; conformance install rejects pydantic 2.12.5, which downgrades pydantic-core to 2.41.5; annotate the main tests the merge puts under the pre-push mypy hook |
