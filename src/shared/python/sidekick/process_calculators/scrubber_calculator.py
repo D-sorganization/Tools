@@ -23,6 +23,8 @@ Key Features:
 - Comprehensive packing property database
 """
 
+import math  # noqa: E402
+import numbers  # noqa: E402
 from dataclasses import dataclass  # noqa: E402
 from typing import Final  # noqa: E402
 
@@ -193,6 +195,7 @@ NAOH_STOICH_CO2: Final[float] = 2.0  # CO₂ + 2NaOH → Na₂CO₃ + H₂O
 
 # Excess factor to account for non-ideal mixing and mass transfer limitations
 CAUSTIC_EXCESS_FACTOR: Final[float] = 1.15  # 15% excess typically required
+_MAX_CAUSTIC_WT_PCT: Final[float] = 100.0  # pure NaOH; a wt% above this cannot exist
 
 
 # =============================================================================
@@ -672,6 +675,52 @@ def calculate_required_packed_height(
     return ntu * htu * safety_factor
 
 
+def _as_finite(value: object, label: str) -> float:
+    """Return ``value`` as a finite float, or raise ``ValueError``."""
+    if isinstance(value, bool) or not isinstance(value, numbers.Real):
+        raise ValueError(f"{label} must be a finite number, got {value!r}")
+    number = float(value)
+    if not math.isfinite(number):
+        raise ValueError(f"{label} must be finite, got {number}")
+    return number
+
+
+def _validate_caustic_feed(
+    acid_gas_removed: dict[str, float] | None,
+    caustic_concentration: float,
+    excess_factor: float,
+) -> dict[str, float]:
+    """Reject a caustic feed that cannot exist.
+
+    A negative removal rate used to return negative NaOH and salt, which
+    creates mass instead of consuming it (Tools #6206).
+
+    Returns:
+        The same removal map once every rate is finite and non-negative.
+    """
+    if acid_gas_removed is None:
+        raise ValueError("acid_gas_removed must be provided")
+    for gas_key, mass_removed_kg_hr in acid_gas_removed.items():
+        amount = _as_finite(mass_removed_kg_hr, f"acid_gas_removed[{gas_key!r}]")
+        if amount < 0.0:
+            raise ValueError(
+                f"acid_gas_removed[{gas_key!r}] must be finite and "
+                f"non-negative, got {mass_removed_kg_hr}"
+            )
+    concentration = _as_finite(caustic_concentration, "caustic_concentration")
+    if not 0.0 < concentration <= _MAX_CAUSTIC_WT_PCT:
+        raise ValueError(
+            "caustic_concentration must be a finite weight percent "
+            f"in (0, {_MAX_CAUSTIC_WT_PCT:g}], got {caustic_concentration}"
+        )
+    factor = _as_finite(excess_factor, "excess_factor")
+    if factor <= 0.0:
+        raise ValueError(
+            f"excess_factor must be finite and positive, got {excess_factor}"
+        )
+    return acid_gas_removed
+
+
 def calculate_caustic_requirement(
     acid_gas_removed: dict[str, float],
     caustic_concentration: float,
@@ -698,10 +747,17 @@ def calculate_caustic_requirement(
         - naoh_solution_kg_hr: NaOH solution requirement [kg/hr]
         - naoh_solution_L_hr: NaOH solution volume rate [L/hr]
         - salt_produced_kg_hr: Total salt produced [kg/hr]
+
+    Raises:
+        ValueError: If a removal rate is negative or non-finite, if
+            ``caustic_concentration`` is not a finite weight percent in
+            (0, 100], or if ``excess_factor`` is not finite and positive.
+            An unknown species with a non-negative rate is ignored. A zero
+            rate is valid and adds nothing.
     """
-    # Stoichiometric ratios and molecular weights
-    if acid_gas_removed is None:
-        raise ValueError("acid_gas_removed must be provided")
+    feed = _validate_caustic_feed(
+        acid_gas_removed, caustic_concentration, excess_factor
+    )
     stoich_data = {
         "hcl": (NAOH_STOICH_HCL, MW_HCL, MW_NACL),
         "so2": (NAOH_STOICH_SO2, MW_SO2, MW_NA2SO4),
@@ -713,7 +769,7 @@ def calculate_caustic_requirement(
     naoh_total_kg_hr = 0.0
     salt_total_kg_hr = 0.0
 
-    for gas_key, mass_removed_kg_hr in acid_gas_removed.items():
+    for gas_key, mass_removed_kg_hr in feed.items():
         gas_key_lower = gas_key.lower()
         if gas_key_lower in stoich_data:
             stoich_ratio, mw_gas, mw_salt = stoich_data[gas_key_lower]
@@ -734,18 +790,13 @@ def calculate_caustic_requirement(
             salt_kg_hr = salt_mol_hr * mw_salt / 1000.0
             salt_total_kg_hr += salt_kg_hr
 
-    # Calculate solution requirements
-    if caustic_concentration > 0:
-        naoh_solution_kg_hr = naoh_total_kg_hr / (caustic_concentration / 100.0)
-        # Solution density approximation (increases with concentration)
-        # ρ ≈ 1000 + 10.8 * wt% for NaOH solutions
-        solution_density = (
-            NAOH_DENSITY_INTERCEPT + NAOH_DENSITY_SLOPE * caustic_concentration
-        )  # kg/m³
-        naoh_solution_L_hr = naoh_solution_kg_hr / solution_density * 1000.0
-    else:
-        naoh_solution_kg_hr = 0.0
-        naoh_solution_L_hr = 0.0
+    # Concentration is a positive weight percent; validation rejects 0.
+    # ρ ≈ 1000 + 10.8 * wt% for NaOH solutions.
+    naoh_solution_kg_hr = naoh_total_kg_hr / (caustic_concentration / 100.0)
+    solution_density = (
+        NAOH_DENSITY_INTERCEPT + NAOH_DENSITY_SLOPE * caustic_concentration
+    )
+    naoh_solution_L_hr = naoh_solution_kg_hr / solution_density * 1000.0
 
     return {
         "naoh_pure_kg_hr": naoh_total_kg_hr,
