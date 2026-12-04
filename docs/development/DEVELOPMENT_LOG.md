@@ -2256,10 +2256,10 @@ reachable from any live state and `abandoned` from `parked`.
 - **Owner:** unassigned
 - **Issue:** #5684
 - **Branch:** merged via #6054
-- **PR:** #6054, #6154, #6158, #6036
+- **PR:** #6054, #6154, #6158, #6036, #6200
 - **Paths:** see #6054
 - **Started:** 2026-11-15
-- **Last verified:** 2026-11-26 (`782afea9`; collated from changes/5684-wheel-contract-truth-tests.md)
+- **Last verified:** 2026-12-04 (`89f2632c`; collated from changes/5684-add-scripts-qualify-ai-backend-wheel-py.md)
 - **Summary:** Align ai_backend README and onnx preflight ort pin strings with Cargo.toml
 - **Next step:** Shipped in PR #6054.
 
