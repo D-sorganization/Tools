@@ -1574,6 +1574,19 @@ reachable from any live state and `abandoned` from `parked`.
 
 ## Shipped (Last 90 Days)
 
+### DL-#6234 · Contract Helpers Reject Non-Finite Inputs and Honor WARN Mode (Unblocks UpstreamDrift #16144)
+
+- **State:** shipped
+- **Owner:** unassigned
+- **Issue:** #6234
+- **Branch:** merged via #6236
+- **PR:** #6236
+- **Paths:** see #6236
+- **Started:** 2026-12-03
+- **Last verified:** 2026-12-03 (`0f3c7dc8`; collated from changes/6234-contracts-nonfinite-warn.md)
+- **Summary:** Contract helpers reject non-finite inputs and honor WARN mode (unblocks UpstreamDrift #16144)
+- **Next step:** Shipped in PR #6236.
+
 ### DL-#6240 · Divergence-Ledger-Gate Reads the Live PR Body, so a UD-PAIR Added After the Last Push Clears It on Re-Run
 
 - **State:** shipped
@@ -1645,10 +1658,10 @@ reachable from any live state and `abandoned` from `parked`.
 - **Owner:** unassigned
 - **Issue:** #6206
 - **Branch:** cursor/tools-6206-nan-body-params
-- **PR:** #6208, #6207, #6218, #6221, #6220, #6219
+- **PR:** #6208, #6207, #6218, #6221, #6220, #6219, #6216, #6244, #6217, #6246
 - **Paths:** src/shared/python/humanoid_character_builder/core/body_parameters.py
 - **Started:** 2026-12-03
-- **Last verified:** 2026-12-03 (`2bdf8e01`; collated from changes/6206-launch-monitor-corpus-manifest-source-ga.md)
+- **Last verified:** 2026-12-03 (`3477da22`; collated from changes/6206-wgs-inlet-fail-closed.md)
 - **Summary:** Reject non-finite height, mass, and scale factors in body validation
 - **Next step:** Review the unarmed headless-sidebar pull request.
 
@@ -2243,10 +2256,10 @@ reachable from any live state and `abandoned` from `parked`.
 - **Owner:** unassigned
 - **Issue:** #6019
 - **Branch:** merged via #6053
-- **PR:** #6053, #6143, #6153, #6152, #6151, #6161, #6165, #6166, #6173, #6184, #6237
+- **PR:** #6053, #6143, #6153, #6152, #6151, #6161, #6165, #6166, #6173, #6184, #6237, #6235, #6239
 - **Paths:** see #6053
 - **Started:** 2026-11-15
-- **Last verified:** 2026-12-03 (`728e8c12`; collated from changes/6019-calc-backend-every-calculator-request-re.md)
+- **Last verified:** 2026-12-03 (`a5ffefd1`; collated from changes/6019-thermal-profile-fails-closed-422-mcp-fai.md)
 - **Summary:** PR #6053 added registry-backed provenance.calculation_status to MCP FAILED envelopes (UD-PAIR UpstreamDrift#14976 for package calc_backend); PR #6143 aligned CalculatorSpec catalog worked examples and units with request contracts.
 - **Next step:** Independent exact-head review of the unarmed PR.
 

@@ -444,6 +444,7 @@
           "tests/shared/python/sidekick/calculators/electrical/test_glass_interface.py",
           "tests/shared/python/sidekick/ui/test_tools_sidebar_runtime_tabs.py",
           "tests/shared/python/test_contracts.py",
+          "tests/shared/python/test_contracts_nonfinite.py",
           "tests/shared/python/theme/test_api.py",
           "tests/shared/python/theme/test_colors.py",
           "tests/shared/python/theme/test_icon_utils.py",
@@ -516,6 +517,7 @@
           "tests/folder_tool/test_file_validation.py",
           "tests/shared/python/chat/test_chat_dock_split_contract.py",
           "tests/shared/python/test_contracts.py",
+          "tests/shared/python/test_contracts_nonfinite.py",
           "tests/test_src_package_import_contract.py",
           "tests/unit/test_camera_zoom_validation.py",
           "tests/unit/test_contracts.py"
