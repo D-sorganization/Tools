@@ -58,6 +58,43 @@ GAS_PROPERTIES: Final[dict[str, dict[str, float]]] = {
 }
 
 
+def _require_positive_finite(name: str, value: float) -> None:
+    """Raise ``ValueError`` unless ``value`` is a finite number above zero."""
+    if not (math.isfinite(value) and value > 0):
+        raise ValueError(f"{name} must be positive and finite, got {value}")
+
+
+def _mole_fractions(gas_composition: dict[str, float]) -> dict[str, float]:
+    """Return ``gas_composition`` (mol%) normalised to mole fractions.
+
+    Preconditions (Tools #6206): every species is a key of
+    :data:`GAS_PROPERTIES`, every amount is finite and non-negative, and the
+    total is positive.  A negative amount used to drive the mixture
+    molecular weight negative and yield a zero-heat-release design.
+
+    Raises:
+        ValueError: if any precondition fails.
+    """
+    if not gas_composition:
+        raise ValueError("gas_composition must not be empty")
+    unknown = sorted(set(gas_composition) - set(GAS_PROPERTIES))
+    if unknown:
+        raise ValueError(
+            f"gas_composition has unknown species {unknown}; "
+            f"allowed: {sorted(GAS_PROPERTIES)}"
+        )
+    for gas, amount in gas_composition.items():
+        if not (math.isfinite(amount) and amount >= 0):
+            raise ValueError(
+                f"gas_composition[{gas!r}] must be finite and non-negative, "
+                f"got {amount}"
+            )
+    total = sum(gas_composition.values())
+    if total <= 0:
+        raise ValueError("gas_composition must have a positive total")
+    return {gas: amount / total for gas, amount in gas_composition.items()}
+
+
 @dataclass
 class FlareDesign:
     """Flare design parameters."""
@@ -93,24 +130,19 @@ class FlareCalculator:
 
         Returns:
             FlareDesign object with calculated parameters
+
+        Raises:
+            ValueError: if ``total_flow``, ``temperature`` or ``pressure`` is
+                not finite and positive, or ``gas_composition`` is empty, has
+                an unknown species, a non-finite or negative amount, or a
+                zero total.
         """
         # DbC preconditions — explicit raises (not bare assert, which is
         # stripped under ``python -O``; issue #3103 F4).
-        if not (total_flow > 0):
-            raise ValueError(f"total_flow must be positive, got {total_flow}")
-        if not (temperature > 0):
-            raise ValueError(f"temperature must be positive (K), got {temperature}")
-        if not (pressure > 0):
-            raise ValueError(f"pressure must be positive (bar), got {pressure}")
-        if len(gas_composition) == 0:
-            raise ValueError("gas_composition must not be empty")
-
-        # Normalize composition to fractions
-        total_comp = sum(gas_composition.values())
-        if total_comp == 0:
-            comp_fractions = dict.fromkeys(gas_composition, 0.0)
-        else:
-            comp_fractions = {k: v / total_comp for k, v in gas_composition.items()}
+        _require_positive_finite("total_flow", total_flow)
+        _require_positive_finite("temperature", temperature)
+        _require_positive_finite("pressure", pressure)
+        comp_fractions = _mole_fractions(gas_composition)
 
         # Calculate mixture molecular weight (mole-fraction weighted — correct).
         mix_mw = sum(
@@ -274,19 +306,23 @@ class FlareCalculator:
 
         Returns:
             Combustion efficiency (0-1)
+
+        Raises:
+            ValueError: if ``temperature`` or ``pressure`` is not finite and
+                positive, or ``gas_composition`` violates the same contract
+                as :meth:`calculate_flare_size`.
         """
         # Simplified efficiency calculation
         if gas_composition is None:
             raise ValueError("gas_composition must be provided")
+        _require_positive_finite("temperature", temperature)
+        _require_positive_finite("pressure", pressure)
+        fractions = _mole_fractions(gas_composition)
         efficiency = FLARE_BASE_EFFICIENCY  # Base efficiency
 
-        # Normalize factors
-        total = sum(gas_composition.values()) or 1.0
-
-        # Factors based on mole fractions
-        h2_frac = gas_composition.get("H2", 0) / total
-        co_frac = gas_composition.get("CO", 0) / total
-        h2s_frac = gas_composition.get("H2S", 0) / total
+        h2_frac = fractions.get("H2", 0.0)
+        co_frac = fractions.get("CO", 0.0)
+        h2s_frac = fractions.get("H2S", 0.0)
 
         if h2_frac > FLARE_H2_THRESHOLD:
             efficiency += FLARE_H2_EFFICIENCY_BOOST
