@@ -37,7 +37,7 @@ fastapi>=0.141.1  # High-performance web framework for APIs
 starlette>=0.45.0  # ASGI framework underlying FastAPI
 
 # Data Validation & Serialization
-pydantic>=2.0.0  # Data validation using Python type annotations
+pydantic>=2.14.4  # 2.12.5 requires pydantic-core==2.41.5; the calc-mcp install then downgrades core (Tools #6248)
 pydantic-settings>=2.0.0  # Settings management for Pydantic v2
 filelock>=3.12.0  # File locking mechanism for concurrent state security and authority jobs
 
