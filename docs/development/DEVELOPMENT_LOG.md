@@ -1658,10 +1658,10 @@ reachable from any live state and `abandoned` from `parked`.
 - **Owner:** unassigned
 - **Issue:** #6206
 - **Branch:** cursor/tools-6206-nan-body-params
-- **PR:** #6208, #6207, #6218, #6221, #6220, #6219, #6216, #6244, #6217, #6246
+- **PR:** #6208, #6207, #6218, #6221, #6220, #6219, #6216, #6244, #6217, #6246, #6215
 - **Paths:** src/shared/python/humanoid_character_builder/core/body_parameters.py
 - **Started:** 2026-12-03
-- **Last verified:** 2026-12-03 (`3477da22`; collated from changes/6206-wgs-inlet-fail-closed.md)
+- **Last verified:** 2026-12-04 (`fd19fb38`; collated from changes/6206-unused-group-dimension-ignore.md)
 - **Summary:** Reject non-finite height, mass, and scale factors in body validation
 - **Next step:** Review the unarmed headless-sidebar pull request.
 
@@ -2256,10 +2256,10 @@ reachable from any live state and `abandoned` from `parked`.
 - **Owner:** unassigned
 - **Issue:** #6019
 - **Branch:** merged via #6053
-- **PR:** #6053, #6143, #6153, #6152, #6151, #6161, #6165, #6166, #6173, #6184, #6237, #6235, #6239
+- **PR:** #6053, #6143, #6153, #6152, #6151, #6161, #6165, #6166, #6173, #6184, #6237, #6235, #6239, #6250, #6238, #6248
 - **Paths:** see #6053
 - **Started:** 2026-11-15
-- **Last verified:** 2026-12-03 (`a5ffefd1`; collated from changes/6019-thermal-profile-fails-closed-422-mcp-fai.md)
+- **Last verified:** 2026-12-04 (`db0b8bd3`; collated from changes/6019-pre-push-mypy-test-annotations.md)
 - **Summary:** PR #6053 added registry-backed provenance.calculation_status to MCP FAILED envelopes (UD-PAIR UpstreamDrift#14976 for package calc_backend); PR #6143 aligned CalculatorSpec catalog worked examples and units with request contracts.
 - **Next step:** Independent exact-head review of the unarmed PR.
 
