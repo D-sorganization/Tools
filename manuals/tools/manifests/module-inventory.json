@@ -123,7 +123,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-ai-backend.json"
     },
     {
-      "content_sha256_lf": "b1a3c030a0188129023c4200b26932ab4c95b3e7b1b0f5a953ee935edccadf63",
+      "content_sha256_lf": "3e6546e3b3b4365605e0181243e4b0742baec5e431a73f7ad66df76b74e552b0",
       "entry_count": 5,
       "package": "rust_core/data-processor-core",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-data-processor-core.json"
@@ -147,7 +147,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-swing-core.json"
     },
     {
-      "content_sha256_lf": "bd785c10e52942004b6ce659e39c4b30d8777841fe29933c304a78d6e789c1ab",
+      "content_sha256_lf": "49edde4c06bcc89f8f313bb9dd76dc33cdedd216087cde5095fc002cfa2908b7",
       "entry_count": 38,
       "package": "rust_core/tools-core",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-tools-core.json"
@@ -609,8 +609,8 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-ai.json"
     },
     {
-      "content_sha256_lf": "bfad3ead622c318b66944ffc13cd646b40600626b9e28d16445c761dbf3eafbc",
-      "entry_count": 50,
+      "content_sha256_lf": "2148625d7eebfda736eb9b5271ef4b22a854ffa56dfcb626324e1779af37275f",
+      "entry_count": 52,
       "package": "src/shared/python/calc_backend",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-calc-backend.json"
     },
@@ -795,7 +795,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-sidekick-persistence.json"
     },
     {
-      "content_sha256_lf": "b221cd5be014142500217ae6d67cc4dacda5056c8a37730819cf8acae98874d6",
+      "content_sha256_lf": "34a7be4d92edd32fd569374ad268e6483e9197663c777d000d8cd19adcc56c30",
       "entry_count": 59,
       "package": "src/shared/python/sidekick/process_calculators",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-sidekick-process-calculators.json"

@@ -317,7 +317,7 @@
         "routes": "not-applicable",
         "tests": "mapped",
         "units": "mapped",
-        "validation": "unavailable"
+        "validation": "mapped"
       },
       "traceability": {
         "adr_paths": [
@@ -344,7 +344,8 @@
         "test_paths": [
           "src/shared/python/sidekick/tests/process_calculators/test_baghouse_calculator.py",
           "src/shared/python/sidekick/tests/test_baghouse_calculator.py",
-          "tests/shared/python/process_calculators/test_baghouse_calculator.py"
+          "tests/shared/python/process_calculators/test_baghouse_calculator.py",
+          "tests/shared/python/process_calculators/test_baghouse_feed_contract_6206.py"
         ],
         "unit_mentions": [
           "J",
@@ -353,7 +354,9 @@
           "kg",
           "s"
         ],
-        "validation_paths": []
+        "validation_paths": [
+          "tests/shared/python/process_calculators/test_baghouse_feed_contract_6206.py"
+        ]
       }
     },
     {
