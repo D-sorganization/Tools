@@ -244,6 +244,17 @@ def test_gate_does_not_enforce_outside_pull_requests() -> None:
     assert any("not a pull_request" in line for line in lines)
 
 
+def test_missing_pair_tells_author_to_rerun_after_editing_body() -> None:
+    """A UD-PAIR edit is visible on re-run; the failure must say so (#6242)."""
+    code, lines = mod.gate(
+        _ledger([_row()]), ["src/shared/python/ai/x.py"], body="no pair yet"
+    )
+    assert code == 1
+    report = "\n".join(lines)
+    assert "UD-PAIR: D-sorganization/UpstreamDrift#N" in report
+    assert "re-run this job" in report
+
+
 def test_most_specific_row_governs() -> None:
     rows = [
         _row(),
