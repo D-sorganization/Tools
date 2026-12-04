@@ -171,7 +171,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-shared-scripts.json"
     },
     {
-      "content_sha256_lf": "93df916df0bcf1054e7242ed9adc507494274df945660f33263c222a0d53eac1",
+      "content_sha256_lf": "03950a244fee8b71c5bbf76b4f053613a759254c27e55d80e7183ee206dac8f6",
       "entry_count": 1,
       "package": "src",
       "path": "manuals/tools/manifests/module-inventory/entries-src.json"
@@ -597,7 +597,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared.json"
     },
     {
-      "content_sha256_lf": "c5e927aa8c2cda1944452c028d16b31e999e7289e0ca6f71d03e22abfe947138",
+      "content_sha256_lf": "b32aa7bf0e76327a0a5bf20195c7c8e0c192b5bbf2da16058cc4fcdf65b794ed",
       "entry_count": 11,
       "package": "src/shared/python",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python.json"
@@ -609,7 +609,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-ai.json"
     },
     {
-      "content_sha256_lf": "f79f62718fdeacba173996ad0650f8ec3fe97403daba0672c5a25d0f9720cf80",
+      "content_sha256_lf": "bfad3ead622c318b66944ffc13cd646b40600626b9e28d16445c761dbf3eafbc",
       "entry_count": 50,
       "package": "src/shared/python/calc_backend",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-calc-backend.json"
@@ -675,13 +675,13 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-gui-launcher.json"
     },
     {
-      "content_sha256_lf": "c258a4f502faf308f7ccece3e381508fbd82b1d25d4aef8a50ac57d9344565d7",
-      "entry_count": 30,
+      "content_sha256_lf": "a24488cf1cc8a394ae15fb969dfcb4bd17ee9066efd841e49b6677f2182543ae",
+      "entry_count": 31,
       "package": "src/shared/python/humanoid_character_builder",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-humanoid-character-builder.json"
     },
     {
-      "content_sha256_lf": "d790f9dd684f641d4d605f874a45057562721f894e1eb9f123dea5bc6994e364",
+      "content_sha256_lf": "36f30a63c8a45877ac237b95c5bab51aa25b5626dcdc46a1caa2b07efdc6ec88",
       "entry_count": 32,
       "package": "src/shared/python/launch_monitor",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-launch-monitor.json"
@@ -795,7 +795,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-sidekick-persistence.json"
     },
     {
-      "content_sha256_lf": "4dc238c2dab0f1cde3b60e4872bef353d0ae8c231c283c4db685fad8f521c268",
+      "content_sha256_lf": "6a6b68424542c1ea05a02ff7d1dfc47a75f9c0dc52ecb3aca714bb6a619ec28d",
       "entry_count": 59,
       "package": "src/shared/python/sidekick/process_calculators",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-sidekick-process-calculators.json"
