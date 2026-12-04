@@ -274,10 +274,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 9343,
+      "bytes_lf": 9394,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "e4c248a5db48713be56b354e16eeae2343bc00a46798ba22b838aa7c1b50b384",
+      "content_sha256_lf": "eaa83982052b9643e49ad15e870085b78aafd45333045751acbe6dacbc29a0c3",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-APP-PY-EA1FF1BC7C57",
       "language": "python",
@@ -359,6 +359,7 @@
           "tests/calc_backend/test_flow_rate_overflow_6206.py",
           "tests/calc_backend/test_new_endpoints.py",
           "tests/calc_backend/test_pressure_drop_nonfinite_6206.py",
+          "tests/calc_backend/test_pressure_drop_v2_mcp.py",
           "tests/calc_backend/test_psa_mass_balance_api.py",
           "tests/calc_backend/test_rotation_converter_api.py",
           "tests/calc_backend/test_syngas_compression_api.py",
@@ -1161,10 +1162,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 6111,
+      "bytes_lf": 6148,
       "classification": "calculation",
       "classification_basis": "path-marker:pressure_drop",
-      "content_sha256_lf": "b2fbe37cd70f089c4b2ee14adf826bab466b41b033f307fda3b507d4b33e6fab",
+      "content_sha256_lf": "fa85ad9bc1e07922db243437dacd679df5c4ff8483c283a6b080cf156ec4086e",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-CONTRACTS-PRESSURE-DROP-V2-PY-9976F2F8BBB7",
       "language": "python",
@@ -2047,8 +2048,10 @@
           "tests/calc_backend/baghouse_mcp_probe.py",
           "tests/calc_backend/flare_mcp_probe.py",
           "tests/calc_backend/mcp_probe.py",
+          "tests/calc_backend/pressure_drop_v2_probe.py",
           "tests/calc_backend/test_electrode_advancement_api.py",
           "tests/calc_backend/test_flare_nonfinite_6206.py",
+          "tests/calc_backend/test_pressure_drop_v2_mcp.py",
           "tests/calc_backend/test_psa_mass_balance_api.py",
           "tests/calc_backend/test_syngas_compression_api.py",
           "tests/calc_backend/test_syngas_water_unknown_preset_6019.py",
@@ -2351,10 +2354,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 16672,
+      "bytes_lf": 16856,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "aa2f20507ed5186e341aac2cda867157d93fc5e59df872fe7a04a86e44405618",
+      "content_sha256_lf": "05bb29769a11e47621aa73607a76c0ab51b809a794077a2aa3df9a77c254379b",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-REGISTRY-CATALOG-PY-F93F79962E77",
       "language": "python",
@@ -2411,6 +2414,71 @@
         "validation_paths": [
           "tests/calc_backend/test_calculator_registry_contract.py"
         ]
+      }
+    },
+    {
+      "authority_status": "provisional",
+      "bytes_lf": 1591,
+      "classification": "calculation",
+      "classification_basis": "path-marker:pressure_drop",
+      "content_sha256_lf": "94bf50bd3ebc066b100a60372dc22626ddb64ed3f2b0000d4140e20e5e0510ad",
+      "family": "shared-tools-calculation",
+      "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-REGISTRY-CATALOG-PRESSURE-DROP-V2-PY-DC3555EEBF3F",
+      "language": "python",
+      "maintainer": "Tools module maintainers",
+      "path": "src/shared/python/calc_backend/registry/catalog_pressure_drop_v2.py",
+      "purpose": "Typed pressure-drop-v2 calculator metadata (Refs #6019).",
+      "review_status": "review-required",
+      "risk_tags": [
+        "downstream-consumer-risk",
+        "public-api",
+        "scientific-review-required",
+        "source-provenance-unmapped",
+        "test-evidence-unmapped",
+        "unit-contract-review"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "unmapped-pending-TOOLS-D7",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "unavailable",
+        "equation_pathway": "unmapped-pending-TOOLS-D4",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "unavailable",
+        "units": "mapped",
+        "validation": "unavailable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md",
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "constant",
+            "name": "PRESSURE_DROP_V2",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "PRESSURE_DROP_V2_VALIDATE",
+            "signature": null
+          }
+        ],
+        "test_paths": [],
+        "unit_mentions": [
+          "Pa",
+          "kg",
+          "s"
+        ],
+        "validation_paths": []
       }
     },
     {
@@ -2713,6 +2781,7 @@
           "tests/calc_backend/test_electrode_advancement_api.py",
           "tests/calc_backend/test_epic_6019_registry_acceptance.py",
           "tests/calc_backend/test_mcp_registry_projection_parity_6019.py",
+          "tests/calc_backend/test_pressure_drop_v2_mcp.py",
           "tests/calc_backend/test_psa_mass_balance_api.py",
           "tests/calc_backend/test_syngas_compression_api.py",
           "tests/calc_backend/test_thermo_properties_api.py",
@@ -2728,10 +2797,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 4387,
+      "bytes_lf": 5744,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "21c40cd304faf7af988b79012c166dd7de1acf7ea73961f7779e7d3663a363b3",
+      "content_sha256_lf": "53c9ce64d523ea3bce9606749f55ed17a1b5c1ca713a2fc203f038562cf9435d",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-REGISTRY-WIRE-PY-876DE2B8B559",
       "language": "python",
