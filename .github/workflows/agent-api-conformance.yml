@@ -96,7 +96,26 @@ jobs:
           grep -v -E '^mypy==' requirements.txt > requirements-ci.txt
           python -m pip install --ignore-installed -r requirements-ci.txt
           pip install -e ".[calc-mcp,test]"
-          python -m pip install --force-reinstall "scipy>=1.10.0,<1.18"
+          # SciPy >=1.17 ships _rotation.py. A persistent runner prefix can
+          # keep the older _rotation*.so, which shadows that module and
+          # raises ImportError: cannot import name '_promote'. force-reinstall
+          # does not delete extension files missing from the new RECORD.
+          python - <<'PY'
+          import pathlib
+          import shutil
+          import site
+
+          for root in site.getsitepackages():
+              site_root = pathlib.Path(root)
+              package = site_root / "scipy"
+              if package.is_dir():
+                  shutil.rmtree(package)
+              for dist_info in site_root.glob("scipy-*.dist-info"):
+                  if dist_info.is_dir():
+                      shutil.rmtree(dist_info)
+          PY
+          python -m pip install --no-cache-dir "scipy>=1.10.0,<1.18"
+          python -c "from scipy.spatial.transform import Rotation; Rotation.identity()"
 
       - name: Run Fleet Agent API conformance
         env:
