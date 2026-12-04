@@ -30,6 +30,10 @@ from ..contracts.symbolic_solver import (
 )
 from ..contracts.syngas_water import SyngasWaterRequest, SyngasWaterResponse
 from ..contracts.thermal_profile import ThermalProfileRequest, ThermalProfileResponse
+from ..contracts.thermo_properties import (
+    ThermoPropertiesRequest,
+    ThermoPropertiesResponse,
+)
 from ..contracts.water_vapor_pressure import (
     WaterVaporPressureRequest,
     WaterVaporPressureResponse,
@@ -386,6 +390,29 @@ CATALOG: dict[str, CatalogEntry] = {
                 "t_end_s": 3600.0,
             },
             response_summary={"final_temp_c": "> initial"},
+        ),
+        "route_subpath": "",
+    },
+    "thermo-properties": {
+        "id": "thermo-properties",
+        "title": "Ideal-gas mixture properties",
+        "category": "process",
+        "request_model": ThermoPropertiesRequest,
+        "response_model": ThermoPropertiesResponse,
+        "maturity": "beta",
+        "formula_ids": (),
+        "units": {
+            "temperature_c": "degC",
+            "pressure_kpa": "kPa",
+            "composition": "mol fraction",
+        },
+        "worked_example": WorkedExample(
+            request={
+                "temperature_c": 25.0,
+                "pressure_kpa": 101.325,
+                "composition": {"N2": 0.79, "O2": 0.21},
+            },
+            response_summary={"density_kg_m3": "> 0"},
         ),
         "route_subpath": "",
     },
