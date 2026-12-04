@@ -1574,6 +1574,19 @@ reachable from any live state and `abandoned` from `parked`.
 
 ## Shipped (Last 90 Days)
 
+### DL-#6242 · Tell the Divergence Gate to Re-Run After a UD-PAIR Body Edit.
+
+- **State:** shipped
+- **Owner:** unassigned
+- **Issue:** #6242
+- **Branch:** fix/6242-rerun-after-body-edit
+- **PR:** #6254
+- **Paths:** see #6254
+- **Started:** 2026-12-04
+- **Last verified:** 2026-12-04 (`33801e4c`; collated from changes/6242-tell-the-divergence-gate-to-re-run-after.md)
+- **Summary:** Tell the divergence gate to re-run after a UD-PAIR body edit.
+- **Next step:** Independent exact-head review, then squash-merge.
+
 ### DL-#6234 · Contract Helpers Reject Non-Finite Inputs and Honor WARN Mode (Unblocks UpstreamDrift #16144)
 
 - **State:** shipped
