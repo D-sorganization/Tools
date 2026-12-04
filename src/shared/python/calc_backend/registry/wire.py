@@ -43,6 +43,8 @@ from ..routers.syngas_water import calculate_syngas_water
 from ..routers.syngas_water import router as syngas_router
 from ..routers.thermal_profile import predict_thermal_profile
 from ..routers.thermal_profile import router as thermal_router
+from ..routers.thermo_properties import calculate_thermo_properties
+from ..routers.thermo_properties import router as thermo_router
 from ..routers.water_vapor_pressure import calculate_water_vapor_pressure
 from ..routers.water_vapor_pressure import router as water_vapor_router
 from ..routers.wgs_reactor import calculate_wgs
@@ -77,6 +79,7 @@ def wire_calculator_registry() -> None:
         ),
         ("syngas-water", syngas_router, calculate_syngas_water),
         ("thermal-profile", thermal_router, predict_thermal_profile),
+        ("thermo-properties", thermo_router, calculate_thermo_properties),
         (
             "water-vapor-pressure",
             water_vapor_router,
