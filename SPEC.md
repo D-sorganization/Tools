@@ -5947,6 +5947,7 @@ Rows are keyed by pull request, not by a serial spec version: `| YYYY-MM-DD | #<
 
 | Date       | PR         | Changes    |
 | ---------- | ---------- | ---------- |
+| 2026-12-04 | #6262 | Fail closed on non-physical scrubber caustic feeds |
 | 2026-12-04 | #6263 | Expose ideal-gas mixture properties over REST and MCP from the existing thermo calculator. |
 | 2026-12-04 | #6245 | FlareCalculator rejects negative, non-finite, all-zero or unknown-species gas compositions and non-finite flow, temperature or pressure instead of returning a zero-heat-release design |
 | 2026-12-04 | #6200 | Add scripts/qualify_ai_backend_wheel.py so native Windows/macOS ai_backend wheel evidence can be collected on a real host |
