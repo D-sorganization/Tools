@@ -30,24 +30,24 @@ from fastapi import HTTPException
 
 
 class TestThermalProfileErrorPath:
-    """Cover lines 23-24 (HTTPException from ArithmeticError) and line 43
-    (power_func fallback when profile is not constant/linear_ramp/step).
+    """Cover the HTTPException-from-ArithmeticError path and the fail-closed
+    rejection of a power_profile that is not constant/linear_ramp/step.
     """
 
     def _valid_request(self, **overrides):
         from calc_backend.contracts.thermal_profile import ThermalProfileRequest
 
-        kwargs = dict(
-            initial_temp_c=20.0,
-            ambient_temp_c=20.0,
-            thermal_mass_j_per_k=500.0,
-            heat_loss_coeff_w_per_k=5.0,
-            power_w=1000.0,
-            power_profile="constant",
-            t_start_s=0.0,
-            t_end_s=100.0,
-            num_points=10,
-        )
+        kwargs = {
+            "initial_temp_c": 20.0,
+            "ambient_temp_c": 20.0,
+            "thermal_mass_j_per_k": 500.0,
+            "heat_loss_coeff_w_per_k": 5.0,
+            "power_w": 1000.0,
+            "power_profile": "constant",
+            "t_start_s": 0.0,
+            "t_end_s": 100.0,
+            "num_points": 10,
+        }
         kwargs.update(overrides)
         return ThermalProfileRequest(**kwargs)
 
@@ -68,15 +68,13 @@ class TestThermalProfileErrorPath:
         assert exc_info.value.status_code == 422
         assert "division by zero" in exc_info.value.detail
 
-    def test_power_func_fallback_branch(self):
-        """Cover line 43: power_func returns power_w for unknown profile."""
+    def test_unknown_power_profile_fails_closed(self):
+        """An unknown profile is rejected, not silently treated as constant (#6019)."""
         from calc_backend.routers.thermal_profile import _solve_thermal_profile
 
         req = self._valid_request(power_profile="custom_unknown")
-        # Should not raise; fallback just returns power_w for all t
-        result = _solve_thermal_profile(req)
-        assert result is not None
-        assert len(result.data) == 10
+        with pytest.raises(ValueError, match="power_profile='custom_unknown'"):
+            _solve_thermal_profile(req)
 
 
 # ---------------------------------------------------------------------------
@@ -319,15 +317,15 @@ class TestPressureDropInlineBranches:
     def _req(self, **overrides):
         from calc_backend.contracts.pressure_drop import PressureDropRequest
 
-        kwargs = dict(
-            pipe_diameter_m=0.1,
-            pipe_length_m=100.0,
-            roughness_m=0.000045,
-            flow_rate_kg_s=1.0,
-            temperature_k=300.0,
-            pressure_pa=101325.0,
-            molecular_weight_kg_mol=0.029,
-        )
+        kwargs = {
+            "pipe_diameter_m": 0.1,
+            "pipe_length_m": 100.0,
+            "roughness_m": 0.000045,
+            "flow_rate_kg_s": 1.0,
+            "temperature_k": 300.0,
+            "pressure_pa": 101325.0,
+            "molecular_weight_kg_mol": 0.029,
+        }
         kwargs.update(overrides)
         return PressureDropRequest(**kwargs)
 

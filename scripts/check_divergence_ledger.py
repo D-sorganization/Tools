@@ -15,10 +15,14 @@ Gate rule
 ---------
 A PR whose diff (``git diff --name-only origin/main...HEAD``) touches a
 ledgered ``tools_path`` must carry ``UD-PAIR: D-sorganization/UpstreamDrift#N``
-in its body (read from ``GITHUB_EVENT_PATH``) unless the matching row's
-``ruling`` is ``tools-canonical`` or its ``status`` is ``ud-copy-deleted``.
-Outside a pull_request event (no event file / no PR body) the gate reports and
-exits 0, so ``push`` runs never fail on it. Standard library only.
+in its body unless the matching row's ``ruling`` is ``tools-canonical`` or its
+``status`` is ``ud-copy-deleted``. The body is read live from the GitHub API
+(``GITHUB_TOKEN`` + ``GITHUB_REPOSITORY``) because a re-run replays the frozen
+``GITHUB_EVENT_PATH`` payload, so a ``UD-PAIR:`` line added after the last push
+would otherwise never be seen; the payload body is the fallback when the API
+cannot be read. Outside a pull_request event (no event file / no PR body) the
+gate reports and exits 0, so ``push`` runs never fail on it. Standard library
+only.
 """
 
 from __future__ import annotations
@@ -29,7 +33,9 @@ import os
 import re
 import subprocess
 import sys
-from collections.abc import Iterable, Sequence
+import urllib.error
+import urllib.request
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from pathlib import Path, PurePosixPath
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -66,6 +72,13 @@ ROW_FIELDS = frozenset(
 EXEMPT_RULINGS = frozenset({"tools-canonical"})
 EXEMPT_STATUSES = frozenset({"ud-copy-deleted"})
 PAIR_PATTERN = re.compile(r"UD-PAIR:\s*D-sorganization/UpstreamDrift#(\d+)")
+#: Evidence that a ``ud-copy-deleted`` row really lost its UpstreamDrift copy;
+#: without a citation the status is a self-granted way out of the pair rule.
+RETIREMENT_CITATION = re.compile(r"(?:UpstreamDrift#\d+|ADR-\d+)")
+DEFAULT_API_URL = "https://api.github.com"
+API_TIMEOUT_S = 10.0
+#: ``fetch(repository, number, token, api_url)`` -> live body, or None if unreadable.
+BodyFetcher = Callable[[str, int, str, str], "str | None"]
 
 
 class LedgerError(ValueError):
@@ -108,6 +121,13 @@ def load_ledger(path: Path = LEDGER_PATH) -> dict[str, object]:
             raise LedgerError(f"{module}: ruling {row['ruling']!r} is unsupported")
         if row["status"] not in STATUSES:
             raise LedgerError(f"{module}: status {row['status']!r} is unsupported")
+        if row["status"] == "ud-copy-deleted" and not RETIREMENT_CITATION.search(
+            str(row["notes"] or "")
+        ):
+            raise LedgerError(
+                f"{module}: ud-copy-deleted needs a citation "
+                "(UpstreamDrift#<n> or ADR-<n>) in notes"
+            )
         if not isinstance(row["rulings"], list):
             raise LedgerError(f"{module}: rulings must be a list")
         if row["ud_path"] is not None and not isinstance(row["ud_path"], str):
@@ -190,6 +210,63 @@ def pr_body_from_event(event_path: str | None) -> str | None:
         return None
     body = pull.get("body")
     return body if isinstance(body, str) else ""
+
+
+def _pull_request_number(event_path: str | None) -> int | None:
+    if not event_path or not Path(event_path).is_file():
+        return None
+    try:
+        event = json.loads(Path(event_path).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    pull = event.get("pull_request") if isinstance(event, dict) else None
+    number = pull.get("number") if isinstance(pull, dict) else None
+    return number if isinstance(number, int) and number > 0 else None
+
+
+def fetch_live_pr_body(
+    repository: str, number: int, token: str, api_url: str
+) -> str | None:
+    """Read the current PR body from the GitHub REST API; None on any failure."""
+    request = urllib.request.Request(
+        f"{api_url.rstrip('/')}/repos/{repository}/pulls/{number}",
+        headers={
+            "Accept": "application/vnd.github+json",
+            "Authorization": f"Bearer {token}",
+            "X-GitHub-Api-Version": "2022-11-28",
+        },
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=API_TIMEOUT_S) as response:
+            pull = json.loads(response.read().decode("utf-8"))
+    except (urllib.error.URLError, OSError, ValueError):
+        return None
+    if not isinstance(pull, dict):
+        return None
+    body = pull.get("body")
+    return body if isinstance(body, str) else ""
+
+
+def resolve_pr_body(
+    event_path: str | None,
+    env: Mapping[str, str],
+    fetch: BodyFetcher = fetch_live_pr_body,
+) -> str | None:
+    """Return the PR body the gate should judge: live if readable, else the payload's.
+
+    ``None`` still means "not a pull_request event", so the pair rule stays off
+    for push runs exactly as before.
+    """
+    payload_body = pr_body_from_event(event_path)
+    if payload_body is None:
+        return None
+    number = _pull_request_number(event_path)
+    repository = env.get("GITHUB_REPOSITORY", "")
+    token = env.get("GITHUB_TOKEN", "")
+    if number is None or not repository or not token:
+        return payload_body
+    live = fetch(repository, number, token, env.get("GITHUB_API_URL", DEFAULT_API_URL))
+    return payload_body if live is None else live
 
 
 def gate(
@@ -357,7 +434,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     code, lines = gate(
         document,
         changed_files(args.root, args.base),
-        pr_body_from_event(os.environ.get("GITHUB_EVENT_PATH")),
+        resolve_pr_body(os.environ.get("GITHUB_EVENT_PATH"), os.environ),
     )
     _report(lines)
     return code

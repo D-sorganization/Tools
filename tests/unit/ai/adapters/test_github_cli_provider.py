@@ -361,6 +361,101 @@ class TestSendMessageWithContext:
         assert resp.finish_reason in {"error", "stop"}
 
 
+_UNAPPROVED_WRITES = (
+    'create issue titled "fix the broken thing"',
+    "close issue #7",
+    "merge PR #42",
+    'create pull request titled "ship the fix"',
+)
+
+
+def _available(provider: GitHubCliProvider):
+    """Skip the auth probe so only the command under test can launch."""
+    return patch.object(provider, "is_available", return_value=True)
+
+
+class TestUnapprovedWritesDoNotLaunch:
+    """Confirmation-required gh writes must not start a process."""
+
+    def test_send_unapproved_writes_launch_nothing_and_reads_still_run(self) -> None:
+        provider = GitHubCliProvider()
+        launched: list[list[str]] = []
+
+        def _fake_run(cmd, *args, **kwargs):
+            del args, kwargs
+            launched.append(list(cmd))
+            return _make_completed(stdout="[]")
+
+        with _available(provider), patch("subprocess.run", side_effect=_fake_run):
+            for prompt in _UNAPPROVED_WRITES:
+                result = provider.send(prompt)
+                assert result.exit_code != 0
+            assert launched == []
+            read = provider.send("list my issues")
+
+        assert read.exit_code == 0
+        assert launched == [["gh", "issue", "list", "--me"]]
+
+    def test_stream_unapproved_writes_launch_nothing_and_reads_still_run(self) -> None:
+        provider = GitHubCliProvider()
+        launched: list[list[str]] = []
+        fake_proc = MagicMock()
+        fake_proc.stdout = iter(["ok\n"])
+        fake_proc.stderr = iter([])
+        fake_proc.wait.return_value = 0
+        fake_proc.returncode = 0
+
+        def _fake_popen(cmd, *args, **kwargs):
+            del args, kwargs
+            launched.append(list(cmd))
+            fake_proc.stdout = iter(["ok\n"])
+            return fake_proc
+
+        with (
+            _available(provider),
+            patch("subprocess.Popen", side_effect=_fake_popen),
+            patch("subprocess.run", side_effect=AssertionError("run")),
+        ):
+            for prompt in _UNAPPROVED_WRITES:
+                chunks = list(provider.stream(prompt))
+                assert chunks[-1].is_final is True
+            assert launched == []
+            chunks = list(provider.stream("view issue #2899"))
+
+        assert launched == [["gh", "issue", "view", "2899"]]
+        assert any("ok" in chunk.content for chunk in chunks)
+
+    def test_send_message_unapproved_write_does_not_launch(self) -> None:
+        provider = GitHubCliProvider()
+        launched: list[list[str]] = []
+
+        def _fake_run(cmd, *args, **kwargs):
+            del args, kwargs
+            launched.append(list(cmd))
+            return _make_completed(stdout="merged")
+
+        with _available(provider), patch("subprocess.run", side_effect=_fake_run):
+            response = provider.send_message("merge PR #42", ConversationContext(), [])
+
+        assert launched == []
+        assert response.finish_reason == "error"
+
+    def test_confirmed_write_still_launches(self) -> None:
+        provider = GitHubCliProvider()
+        launched: list[list[str]] = []
+
+        def _fake_run(cmd, *args, **kwargs):
+            del args, kwargs
+            launched.append(list(cmd))
+            return _make_completed(stdout="merged")
+
+        with _available(provider), patch("subprocess.run", side_effect=_fake_run):
+            result = provider.send("merge PR #42", confirmed=True)
+
+        assert result.exit_code == 0
+        assert launched == [["gh", "pr", "merge", "42"]]
+
+
 class TestCapabilitiesAndCatalogue:
     @pytest.mark.xfail(reason="STREAMING capability might be missing in CI")
     def test_capabilities_advertise_streaming(self) -> None:

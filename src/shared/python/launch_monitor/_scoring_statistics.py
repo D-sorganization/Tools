@@ -29,6 +29,7 @@ See :meth:`_trend` and the module note in
 from __future__ import annotations
 
 from math import sqrt
+from typing import Literal
 
 import numpy as np
 from scipy import stats
@@ -103,8 +104,10 @@ def _inference_units(
 ) -> tuple[list[float], list[float]]:
     """Return the (order, value) pairs the requested estimand actually fits.
 
-    G1-D2: the canonical unit is the session cell, so shots sharing an order
-    value collapse to one equal-weight mean before the slope is fitted. The
+    G1-D2: the canonical unit is the player-session cell, so shots sharing a
+    player and an order value collapse to one equal-weight mean before the
+    slope is fitted; two players in one session stay two cells. Rows without a
+    declared player identity share one anonymous player. The
     ``shot-level-sg-trend/1`` variant keeps UpstreamDrift's original behaviour,
     where every shot is its own observation.
     """
@@ -114,19 +117,18 @@ def _inference_units(
             [float(row.longitudinal_order or 0.0) for row in complete],
             [row.strokes_gained for row in complete],
         )
-    cells: dict[float, list[float]] = {}
+    cells: dict[tuple[str, float], list[float]] = {}
     for row in complete:
-        cells.setdefault(float(row.longitudinal_order or 0.0), []).append(
-            row.strokes_gained
-        )
-    order = sorted(cells)
-    return order, [float(np.mean(cells[value])) for value in order]
+        key = (row.groups.get("player", ""), float(row.longitudinal_order or 0.0))
+        cells.setdefault(key, []).append(row.strokes_gained)
+    keys = sorted(cells)
+    return [key[1] for key in keys], [float(np.mean(cells[key])) for key in keys]
 
 
 def _trend(
     rows: list[StrokesGainedRowV1],
     spec: LongitudinalDimensionV1,
-    group_dimension: str,
+    group_dimension: Literal["player", "session", "club", "all"],
     group_value: str,
 ) -> LongitudinalSummaryV1 | None:
     complete = [row for row in rows if row.longitudinal_order is not None]
@@ -139,7 +141,7 @@ def _trend(
     values = np.asarray(metric_values, dtype=float)
     estimate = stats.linregress(order, values)
     return LongitudinalSummaryV1(
-        group_dimension=group_dimension,  # type: ignore[arg-type]
+        group_dimension=group_dimension,
         group_value=group_value,
         method=spec.method,
         sample_count=len(order_values),

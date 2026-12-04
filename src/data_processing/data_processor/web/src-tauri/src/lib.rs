@@ -1,5 +1,7 @@
 use serde::{Deserialize, Serialize};
-use std::process::Command;
+use serde_json::{json, Value};
+use std::io::Write;
+use std::process::{Command, Stdio};
 
 /// Python engine bridge — spawns Python subprocess for compute tasks.
 ///
@@ -24,26 +26,17 @@ struct TrendlineResult {
     r_squared: f64,
 }
 
+/// Python module that reads one JSON request from stdin, so no caller string
+/// is ever spliced into Python source (Tools #6209).
+const BRIDGE_MODULE: &str = "data_processor.tauri_bridge";
+
 /// Compute a plot specification through the Python engine.
 ///
 /// Takes a PlotSpec JSON string, passes it to Python's PlotlyConverter,
 /// and returns the Plotly.js-compatible JSON (data + layout).
 #[tauri::command]
 fn compute_plot(spec_json: String) -> Result<String, String> {
-    let script = format!(
-        r#"
-import json
-from shared.python.plot_engine.plotly_converter import PlotlyConverter
-from shared.python.plot_engine.specs import PlotSpec
-spec = PlotSpec.model_validate_json('{}')
-converter = PlotlyConverter()
-result = converter.convert(spec)
-print(json.dumps(result))
-"#,
-        spec_json.replace('\'', "\\'").replace('\n', "\\n")
-    );
-
-    run_python_script(&script)
+    run_python_bridge("compute_plot", json!({ "spec_json": spec_json }))
 }
 
 /// Compute a trendline through the Python engine.
@@ -57,30 +50,8 @@ fn compute_trendline(
     trend_type: String,
     degree: Option<u32>,
 ) -> Result<String, String> {
-    let x_json = serde_json::to_string(&x).map_err(|e| e.to_string())?;
-    let y_json = serde_json::to_string(&y).map_err(|e| e.to_string())?;
-    let deg = degree.unwrap_or(2);
-
-    let script = format!(
-        r#"
-import json
-import numpy as np
-from shared.python.plot_engine.trendline import compute_trendline
-x = np.array({x_json})
-y = np.array({y_json})
-result = compute_trendline(x, y, "{trend_type}", degree={deg})
-print(json.dumps({{
-    "trend_type": result.trend_type,
-    "coefficients": result.coefficients,
-    "equation": result.equation,
-    "r_squared": result.r_squared,
-    "x_pred": result.x_pred.tolist(),
-    "y_pred": result.y_pred.tolist(),
-}}))
-"#
-    );
-
-    run_python_script(&script)
+    let args = json!({ "x": x, "y": y, "trend_type": trend_type, "degree": degree });
+    run_python_bridge("compute_trendline", args)
 }
 
 /// Apply a filter through the Python engine.
@@ -88,37 +59,51 @@ print(json.dumps({{
 /// Takes data and filter configuration, returns filtered data as JSON.
 #[tauri::command]
 fn apply_filter(data_json: String, filter_config_json: String) -> Result<String, String> {
-    let script = format!(
-        r#"
-import json
-import pandas as pd
-from data_processor.core.signal_processor import SignalProcessor
-data = pd.DataFrame(json.loads('{data_json}'))
-config = json.loads('{filter_config_json}')
-processor = SignalProcessor()
-result = processor.apply_filter(data, config)
-print(result.to_json(orient='records'))
-"#
-    );
-
-    run_python_script(&script)
+    let args = json!({ "data_json": data_json, "filter_config_json": filter_config_json });
+    run_python_bridge("apply_filter", args)
 }
 
-/// Helper: run a Python script and capture stdout.
+/// Serialize one bridge request; every argument stays a JSON value.
+///
+/// Precondition: `command` names a handler in `data_processor.tauri_bridge`;
+/// an unknown command fails closed on the Python side.
+fn bridge_request(command: &str, args: Value) -> Result<Vec<u8>, String> {
+    serde_json::to_vec(&json!({ "command": command, "args": args }))
+        .map_err(|e| format!("Failed to encode bridge request: {}", e))
+}
+
+/// Helper: run one bridge request and capture stdout.
 ///
 /// Sets PYTHONPATH so that imports resolve without sys.path hacks.
 /// Assumes the binary runs from the `src-tauri` directory (4 levels
 /// below `src/`).
-fn run_python_script(script: &str) -> Result<String, String> {
+fn run_python_bridge(command: &str, args: Value) -> Result<String, String> {
+    let request = bridge_request(command, args)?;
     let src_root = "../../../../src";
     let data_proc = "../../../../src/data_processing/data_processor/python";
     let pythonpath = format!("{}:{}", src_root, data_proc);
 
-    let output = Command::new("python")
-        .args(["-c", script])
+    let mut child = Command::new("python")
+        .args(["-m", BRIDGE_MODULE])
         .env("PYTHONPATH", &pythonpath)
-        .output()
+        .env("PYTHONIOENCODING", "utf-8")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
         .map_err(|e| format!("Failed to spawn Python: {}", e))?;
+
+    // Dropping the handle after the write closes stdin, so Python sees EOF.
+    child
+        .stdin
+        .take()
+        .ok_or_else(|| "Python stdin was not captured".to_string())?
+        .write_all(&request)
+        .map_err(|e| format!("Failed to send request to Python: {}", e))?;
+
+    let output = child
+        .wait_with_output()
+        .map_err(|e| format!("Failed to wait for Python: {}", e))?;
 
     if output.status.success() {
         let stdout = String::from_utf8_lossy(&output.stdout).trim().to_string();
@@ -139,4 +124,28 @@ pub fn run() {
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const HOSTILE: [&str; 6] = [
+        "single ' quote",
+        "double \" quote",
+        "back\\slash \\' \\n",
+        "new\nline\r\n",
+        "unicode \u{e9}\u{4e2d}\u{1f3cc}",
+        "'); __import__('os').system('echo pwned'); ('",
+    ];
+
+    #[test]
+    fn bridge_request_round_trips_hostile_strings() {
+        for payload in HOSTILE {
+            let bytes = bridge_request("compute_plot", json!({ "spec_json": payload })).unwrap();
+            let decoded: Value = serde_json::from_slice(&bytes).unwrap();
+            assert_eq!(decoded["command"], "compute_plot");
+            assert_eq!(decoded["args"]["spec_json"], payload);
+        }
+    }
 }
