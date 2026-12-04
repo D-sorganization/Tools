@@ -2256,10 +2256,10 @@ reachable from any live state and `abandoned` from `parked`.
 - **Owner:** unassigned
 - **Issue:** #6019
 - **Branch:** merged via #6053
-- **PR:** #6053, #6143, #6153, #6152, #6151, #6161, #6165, #6166, #6173, #6184, #6237, #6235, #6239, #6250, #6238
+- **PR:** #6053, #6143, #6153, #6152, #6151, #6161, #6165, #6166, #6173, #6184, #6237, #6235, #6239, #6250, #6238, #6248
 - **Paths:** see #6053
 - **Started:** 2026-11-15
-- **Last verified:** 2026-12-04 (`028169b3`; collated from changes/6019-syngas-water-fails-closed-422-mcp-failed.md)
+- **Last verified:** 2026-12-04 (`db0b8bd3`; collated from changes/6019-pre-push-mypy-test-annotations.md)
 - **Summary:** PR #6053 added registry-backed provenance.calculation_status to MCP FAILED envelopes (UD-PAIR UpstreamDrift#14976 for package calc_backend); PR #6143 aligned CalculatorSpec catalog worked examples and units with request contracts.
 - **Next step:** Independent exact-head review of the unarmed PR.
 
