@@ -37,6 +37,7 @@ from .routers import (
     syngas_compression,
     syngas_water,
     thermal_profile,
+    thermo_properties,
     water_vapor_pressure,
     wgs_reactor,
 )
@@ -57,6 +58,7 @@ CALCULATOR_ROUTERS: tuple[APIRouter, ...] = (
     syngas_compression.router,
     syngas_water.router,
     thermal_profile.router,
+    thermo_properties.router,
     water_vapor_pressure.router,
     ode_solver.router,
     rotation_converter.router,
