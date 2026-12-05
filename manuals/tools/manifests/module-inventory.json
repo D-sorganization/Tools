@@ -111,19 +111,19 @@
       "path": "manuals/tools/manifests/module-inventory/entries-matlab.json"
     },
     {
-      "content_sha256_lf": "2b49dbb40848931f5fa043f613b435fc0cebc4727b368b28d65e4e567192a648",
-      "entry_count": 14,
+      "content_sha256_lf": "eabe74a556da41fce2b29ce6a70dd4c21b1964f0f80ae2a040d0ede82dd308cf",
+      "entry_count": 13,
       "package": "root",
       "path": "manuals/tools/manifests/module-inventory/entries-root.json"
     },
     {
-      "content_sha256_lf": "de6d97ebcbdf9a51e8e92e9f0c1358d0abc5987e5beab54a6208372557dea313",
+      "content_sha256_lf": "ac31c55cc37deff6482388e5f641a030c1bf2ffbf046d06c8379eb9d5c155ac5",
       "entry_count": 8,
       "package": "rust_core/ai_backend",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-ai-backend.json"
     },
     {
-      "content_sha256_lf": "c38b4de3d92925798d7681508584f0dd3e39195244a4dac658784101ad8266c9",
+      "content_sha256_lf": "90f3de2489c7607fa6c724ffd5c529983f970b729307f7011e44affa2bed1d24",
       "entry_count": 5,
       "package": "rust_core/data-processor-core",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-data-processor-core.json"
@@ -159,7 +159,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-schemas.json"
     },
     {
-      "content_sha256_lf": "c1b2bb352475e94879aa57cebe0264d43311688158ae378b9267bbee2fbf7c3e",
+      "content_sha256_lf": "d5711a0a2fce2e391c5364b0d5dcbb5af8e55d8a8e66e46e1a37421de79e2cbe",
       "entry_count": 127,
       "package": "scripts",
       "path": "manuals/tools/manifests/module-inventory/entries-scripts.json"
@@ -597,7 +597,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared.json"
     },
     {
-      "content_sha256_lf": "b32aa7bf0e76327a0a5bf20195c7c8e0c192b5bbf2da16058cc4fcdf65b794ed",
+      "content_sha256_lf": "f129b0870d770737e7166e44d56b3f1a28eb14615da6f852e1d82ddd9d0218e2",
       "entry_count": 11,
       "package": "src/shared/python",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python.json"
