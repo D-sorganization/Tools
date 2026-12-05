@@ -1574,6 +1574,58 @@ reachable from any live state and `abandoned` from `parked`.
 
 ## Shipped (Last 90 Days)
 
+### DL-#6267 · ADR-0051 Adopts Forma V0.4.5 Out-of-Process and Adds a GPL-3.0 Distribution Guard
+
+- **State:** shipped
+- **Owner:** unassigned
+- **Issue:** #6267
+- **Branch:** merged via #6268
+- **PR:** #6268
+- **Paths:** see #6268
+- **Started:** 2026-12-05
+- **Last verified:** 2026-12-05 (`dcb48615`; collated from changes/6267-adr-0051-adopts-forma-v0-4-5-out-of-proc.md)
+- **Summary:** ADR-0051 adopts Forma v0.4.5 out-of-process and adds a GPL-3.0 distribution guard
+- **Next step:** Shipped in PR #6268.
+
+### DL-#6263 · Pin Opentelemetry-Api<1.46 so FastAPI Telemetry Works Again (Get_Logger Became Keyword-Only)
+
+- **State:** shipped
+- **Owner:** unassigned
+- **Issue:** #6263
+- **Branch:** merged via #6264
+- **PR:** #6264
+- **Paths:** see #6264
+- **Started:** 2026-12-05
+- **Last verified:** 2026-12-05 (`fa612573`; collated from changes/6263-pin-opentelemetry-api-1-46-so-fastapi-te.md)
+- **Summary:** Pin opentelemetry-api<1.46 so FastAPI telemetry works again (get_logger became keyword-only)
+- **Next step:** Shipped in PR #6264.
+
+### DL-#6258 · Grade Isothermal Syngas Compression on Eta_Iso Instead of Adiabatic Eta_P
+
+- **State:** shipped
+- **Owner:** unassigned
+- **Issue:** #6258
+- **Branch:** grok/tools-6258
+- **PR:** #6259
+- **Paths:** see #6259
+- **Started:** 2026-12-05
+- **Last verified:** 2026-12-05 (`ad18a712`; collated from changes/6258-grade-isothermal-syngas-compression-on-e.md)
+- **Summary:** Grade isothermal syngas compression on eta_iso instead of adiabatic eta_p
+- **Next step:** Confirm CI is green for the isothermal efficiency fix.
+
+### DL-#6242 · Tell the Divergence Gate to Re-Run After a UD-PAIR Body Edit.
+
+- **State:** shipped
+- **Owner:** unassigned
+- **Issue:** #6242
+- **Branch:** fix/6242-rerun-after-body-edit
+- **PR:** #6254
+- **Paths:** see #6254
+- **Started:** 2026-12-04
+- **Last verified:** 2026-12-04 (`33801e4c`; collated from changes/6242-tell-the-divergence-gate-to-re-run-after.md)
+- **Summary:** Tell the divergence gate to re-run after a UD-PAIR body edit.
+- **Next step:** Independent exact-head review, then squash-merge.
+
 ### DL-#6234 · Contract Helpers Reject Non-Finite Inputs and Honor WARN Mode (Unblocks UpstreamDrift #16144)
 
 - **State:** shipped
@@ -1658,12 +1710,12 @@ reachable from any live state and `abandoned` from `parked`.
 - **Owner:** unassigned
 - **Issue:** #6206
 - **Branch:** cursor/tools-6206-nan-body-params
-- **PR:** #6208, #6207, #6218, #6221, #6220, #6219, #6216, #6244, #6217, #6246
+- **PR:** #6208, #6207, #6218, #6221, #6220, #6219, #6216, #6244, #6217, #6246, #6215, #6245, #6262, #6261
 - **Paths:** src/shared/python/humanoid_character_builder/core/body_parameters.py
 - **Started:** 2026-12-03
-- **Last verified:** 2026-12-03 (`3477da22`; collated from changes/6206-wgs-inlet-fail-closed.md)
+- **Last verified:** 2026-12-05 (`4ebfedeb`; collated from changes/6206-baghouse-feed-contract.md)
 - **Summary:** Reject non-finite height, mass, and scale factors in body validation
-- **Next step:** Review the unarmed headless-sidebar pull request.
+- **Next step:** Independent review of the baghouse feed contract.
 
 ### DL-#6203 · GitHub CLI Provider Refuses Confirmation-Required Writes Until Confirmed=True
 
@@ -2243,10 +2295,10 @@ reachable from any live state and `abandoned` from `parked`.
 - **Owner:** unassigned
 - **Issue:** #5684
 - **Branch:** merged via #6054
-- **PR:** #6054, #6154, #6158, #6036
+- **PR:** #6054, #6154, #6158, #6036, #6200
 - **Paths:** see #6054
 - **Started:** 2026-11-15
-- **Last verified:** 2026-11-26 (`782afea9`; collated from changes/5684-wheel-contract-truth-tests.md)
+- **Last verified:** 2026-12-04 (`89f2632c`; collated from changes/5684-add-scripts-qualify-ai-backend-wheel-py.md)
 - **Summary:** Align ai_backend README and onnx preflight ort pin strings with Cargo.toml
 - **Next step:** Shipped in PR #6054.
 
@@ -2256,12 +2308,12 @@ reachable from any live state and `abandoned` from `parked`.
 - **Owner:** unassigned
 - **Issue:** #6019
 - **Branch:** merged via #6053
-- **PR:** #6053, #6143, #6153, #6152, #6151, #6161, #6165, #6166, #6173, #6184, #6237, #6235, #6239
+- **PR:** #6053, #6143, #6153, #6152, #6151, #6161, #6165, #6166, #6173, #6184, #6237, #6235, #6239, #6250, #6238, #6248, #6263, #6260
 - **Paths:** see #6053
 - **Started:** 2026-11-15
-- **Last verified:** 2026-12-03 (`a5ffefd1`; collated from changes/6019-thermal-profile-fails-closed-422-mcp-fai.md)
+- **Last verified:** 2026-12-05 (`1bab4950`; collated from changes/6019-psa-mass-balance.md)
 - **Summary:** PR #6053 added registry-backed provenance.calculation_status to MCP FAILED envelopes (UD-PAIR UpstreamDrift#14976 for package calc_backend); PR #6143 aligned CalculatorSpec catalog worked examples and units with request contracts.
-- **Next step:** Independent exact-head review of the unarmed PR.
+- **Next step:** Wait for CI on the PSA mass-balance PR.
 
 ### DL-#6045 · Stabilize CLI Subprocess Timeout Tree-Kill Oracle and Windows Test Portability
 

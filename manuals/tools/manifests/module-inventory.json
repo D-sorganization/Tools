@@ -123,19 +123,19 @@
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-ai-backend.json"
     },
     {
-      "content_sha256_lf": "016a05394fb66d7fc26bbe27a59c87f2e3177ccb98d5a98d57ac24e522be11ad",
+      "content_sha256_lf": "c38b4de3d92925798d7681508584f0dd3e39195244a4dac658784101ad8266c9",
       "entry_count": 5,
       "package": "rust_core/data-processor-core",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-data-processor-core.json"
     },
     {
-      "content_sha256_lf": "2389132471060b0bf6bf2afeb1472a8e9ef05f7b797e13641d7fb1b3975e3e25",
+      "content_sha256_lf": "e4e5876f5b3a3828a8b176bfb28b644b25789809e6d823e8a6060dad1f9c215b",
       "entry_count": 5,
       "package": "rust_core/file_watcher",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-file-watcher.json"
     },
     {
-      "content_sha256_lf": "46dc2c87269a0a6eea94a330f2b2ec73ead7e2eae3e43770c20ce7f34f9b6e25",
+      "content_sha256_lf": "bfe13ea36d996766c06e264bea439d8229221028d3a15022e85aba169006c4a2",
       "entry_count": 9,
       "package": "rust_core/math-primitives",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-math-primitives.json"
@@ -147,7 +147,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-swing-core.json"
     },
     {
-      "content_sha256_lf": "80522fa9be836052848fd449eb12d633f85f21f7d10108f29818701c0370a0ee",
+      "content_sha256_lf": "e16b5e53ecd98a90076d4b583b7367049e6c5f065204ddb0775d8d97aec36297",
       "entry_count": 38,
       "package": "rust_core/tools-core",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-tools-core.json"
@@ -159,8 +159,8 @@
       "path": "manuals/tools/manifests/module-inventory/entries-schemas.json"
     },
     {
-      "content_sha256_lf": "cd802afd796dc68add8a9d130c6813b7c0c441162186c8f5ca9bd3d3f69b25df",
-      "entry_count": 125,
+      "content_sha256_lf": "c1b2bb352475e94879aa57cebe0264d43311688158ae378b9267bbee2fbf7c3e",
+      "entry_count": 127,
       "package": "scripts",
       "path": "manuals/tools/manifests/module-inventory/entries-scripts.json"
     },
@@ -609,8 +609,8 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-ai.json"
     },
     {
-      "content_sha256_lf": "ba7fd7a54870ab6aa5deb5e2d3138526c5914d8dfcae238f6fc1214f1d55f862",
-      "entry_count": 52,
+      "content_sha256_lf": "c2882ed83b4669ffd71ff0c5e5b2c8a9d5332e0c468b961e9fad40ccffb2397f",
+      "entry_count": 56,
       "package": "src/shared/python/calc_backend",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-calc-backend.json"
     },
@@ -795,7 +795,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-sidekick-persistence.json"
     },
     {
-      "content_sha256_lf": "6a6b68424542c1ea05a02ff7d1dfc47a75f9c0dc52ecb3aca714bb6a619ec28d",
+      "content_sha256_lf": "521fbc71ece4262b4539c27827109a6da1965df87101ec8df91fbd470a0334cd",
       "entry_count": 59,
       "package": "src/shared/python/sidekick/process_calculators",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-sidekick-process-calculators.json"

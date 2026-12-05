@@ -1,0 +1,476 @@
+"""Contracts for scripts/qualify_ai_backend_wheel.py (Tools #5684).
+
+Headless: no Rust, no maturin, no network. These pin the anti-fake-pass rule of
+#5684 -- "a Linux wheel built under a Windows/macOS job name is not native
+qualification" -- as code the harness must obey, and the reporting rule that a
+system without real native evidence stays an OPEN blocker instead of dropping off.
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import json
+import sys
+from collections.abc import Callable
+from pathlib import Path
+from types import SimpleNamespace
+from typing import Any
+
+import pytest
+import yaml
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+SCRIPT = REPO_ROOT / "scripts" / "qualify_ai_backend_wheel.py"
+WORKFLOW = REPO_ROOT / ".github" / "workflows" / "maturin-ai-backend.yml"
+WIN_WHEEL = "ai_backend-2.1.0-cp312-cp312-win_amd64.whl"
+
+pytestmark = [pytest.mark.unit, pytest.mark.headless_safe]
+
+
+def _load() -> Any:
+    spec = importlib.util.spec_from_file_location("qualify_ai_backend_wheel", SCRIPT)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+def _pass(module: Any, **overrides: str) -> dict[str, str]:
+    return {key: "PASS" for key in module.ORACLE_IDS} | overrides
+
+
+def _facts(module: Any, **overrides: Any) -> dict[str, Any]:
+    """What the clean-venv probe prints for a native Windows 3.12 build."""
+    facts = {
+        "runner_os": "Windows",
+        "runner_arch": "AMD64",
+        "machine": "AMD64",
+        "python_executable": "C:/Python312/python.exe",
+        "python_version": "3.12.10",
+        "wheel_file": WIN_WHEEL,
+        "wheel_tags": ["cp312", "win_amd64"],
+        "compatible_tags": ["cp312-cp312-win_amd64"],
+    }
+    facts.update(overrides)
+    assert set(facts) >= module.CI_COMPATIBLE_EVIDENCE_KEYS
+    return facts
+
+
+def _record(
+    module: Any,
+    *,
+    version: str = "3.12",
+    oracles: dict[str, str] | None = None,
+    **fact_overrides: Any,
+) -> dict[str, Any]:
+    record: dict[str, Any] = module.evidence_record(
+        _facts(module, **fact_overrides),
+        python_requested=version,
+        oracles=oracles or _pass(module),
+    )
+    return record
+
+
+def _win_wheel(version: str) -> str:
+    """Wheel basename a native Windows build of ``version`` produces."""
+    tag = f"cp{version.replace('.', '')}"
+    return f"ai_backend-2.1.0-{tag}-{tag}-win_amd64.whl"
+
+
+def _windows(
+    module: Any, versions: tuple[str, ...] = ("3.12",), **kwargs: Any
+) -> list[dict[str, Any]]:
+    """Records shaped like a real native build of each requested version."""
+    return [
+        _record(module, version=v, wheel_file=_win_wheel(v), **kwargs) for v in versions
+    ]
+
+
+def _os(name: str) -> Any:
+    """os seam so a test can choose the host shape instead of inheriting it."""
+    return SimpleNamespace(name=name, pathsep=";" if name == "nt" else ":", environ={})
+
+
+def _shutil(found: dict[str, str] | None = None) -> Any:
+    """shutil seam: PATH hits answered from ``found``, rmtree is a recorded no-op."""
+    table = found or {}
+    removed: list[str] = []
+    return SimpleNamespace(
+        which=lambda name: table.get(name),
+        rmtree=lambda path, ignore_errors=False: removed.append(str(path)),
+        removed=removed,
+    )
+
+
+def _process(returncode: int, stdout: str = "", stderr: str = "") -> Any:
+    return SimpleNamespace(returncode=returncode, stdout=stdout, stderr=stderr)
+
+
+def _runner(
+    rules: list[tuple[str, Any]], effects: dict[str, Callable[[], None]] | None = None
+) -> Any:
+    """Stand in for ``_run`` so the whole harness stays headless.
+
+    ``rules`` are (needle, process) matched in order, so a needle has to be
+    unique enough not to swallow an earlier command. An unmatched command
+    raises: the tests then fail loudly when the harness changes shape instead of
+    quietly passing on a command it no longer runs. ``run.cmds`` records them.
+    """
+    calls: list[str] = []
+    hooks = effects or {}
+
+    def run(cmd: list[Any], **kwargs: Any) -> Any:
+        joined = " ".join(str(part) for part in cmd)
+        calls.append(joined)
+        for needle, proc in rules:
+            if needle in joined:
+                hook = hooks.get(needle)
+                if hook is not None:
+                    hook()
+                return proc
+        raise AssertionError(f"unexpected command: {joined}")
+
+    run.cmds = calls  # type: ignore[attr-defined]
+    return run
+
+
+def test_wheel_platform_tags_reads_every_pep427_field() -> None:
+    module = _load()
+    assert module.wheel_platform_tags(WIN_WHEEL) == ("win_amd64",)
+    universal = "ai_backend-2.1.0-cp311-cp311-macosx_11_0_arm64.macosx_13_0_x86_64.whl"
+    assert module.wheel_platform_tags(universal) == (
+        "macosx_11_0_arm64",
+        "macosx_13_0_x86_64",
+    )
+    for bad in ("ai_backend-2.1.0-cp312-win_amd64.whl", "x.zip"):
+        with pytest.raises(ValueError):
+            module.wheel_platform_tags(bad)
+
+
+def test_native_prefixes_are_declared_per_system_and_fail_closed_otherwise() -> None:
+    """Guessing tags for an unlisted OS would manufacture a native verdict."""
+    module = _load()
+    assert set(module.WHEEL_OS_TAG_PREFIXES) == set(module.DOCUMENTED_SYSTEMS)
+    with pytest.raises(ValueError):
+        module.native_platform_prefixes("FreeBSD")
+
+
+@pytest.mark.parametrize(
+    ("tag", "system", "expected"),
+    [
+        ("win_amd64", "Windows", True),
+        ("manylinux_2_28_x86_64", "Windows", False),
+        ("macosx_11_0_arm64", "Windows", False),
+        ("macosx_11_0_arm64", "Darwin", True),
+        ("manylinux_2_28_x86_64", "Linux", True),
+        ("any", "Windows", False),
+    ],
+)
+def test_wheel_is_native_only_for_its_own_platform_tags(
+    tag: str, system: str, expected: bool
+) -> None:
+    module = _load()
+    assert (
+        module.wheel_is_native(f"ai_backend-2.1.0-cp312-cp312-{tag}.whl", system)
+        is expected
+    )
+
+
+def test_evidence_record_refuses_a_foreign_wheel_under_a_native_label() -> None:
+    """The #5684 fake pass: a manylinux wheel filed as a Windows build."""
+    module = _load()
+    for foreign in ("manylinux_2_28_x86_64", "any"):
+        with pytest.raises(module.NativeMismatchError):
+            _record(module, wheel_file=f"ai_backend-2.1.0-cp312-cp312-{foreign}.whl")
+
+
+def test_evidence_record_enforces_its_preconditions_and_strict_pass() -> None:
+    module = _load()
+    facts = _facts(module)
+    del facts["compatible_tags"]
+    with pytest.raises(ValueError):
+        module.evidence_record(facts, python_requested="3.12", oracles=_pass(module))
+    record = _record(module)
+    assert module.CI_COMPATIBLE_EVIDENCE_KEYS <= set(record)
+    assert (record["native"], record["qualified"]) == (True, True)
+    assert record["artifact_name"] == "wheel-Windows-AMD64-py3.12"
+    broken = _record(module, oracles=_pass(module, **{"2_install": "FAIL"}))
+    assert broken["qualified"] is False and broken["failed_oracles"] == ["2_install"]
+
+
+def test_ci_keys_do_not_drift_from_the_workflow_step_they_mirror() -> None:
+    """A silent rename in CI would let local evidence lose a provenance field."""
+    module = _load()
+    workflow = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
+    step = next(
+        s["run"]
+        for s in workflow["jobs"]["build-wheels"]["steps"]
+        if s["name"] == "Record native wheel evidence"
+    )
+    for key in module.CI_COMPATIBLE_EVIDENCE_KEYS:
+        assert f'"{key}"' in step, f"CI evidence step no longer writes {key}"
+
+
+def test_wheel_gate_reused_for_exports_and_rust_path_still_exists() -> None:
+    """Oracles 4 and 5 run the repo's own gate; it must stay that contract."""
+    module = _load()
+    smoke = (REPO_ROOT / module.WHEEL_SMOKE).read_text(encoding="utf-8")
+    for marker in ("ai_backend_available", "RustAgentAdapter", "validate_connection"):
+        assert marker in smoke, f"wheel gate no longer checks {marker}"
+
+
+def test_verdicts_stay_open_without_full_native_coverage() -> None:
+    module = _load()
+    verdicts = module.platform_verdicts(_windows(module))
+    assert verdicts["Darwin"].startswith("OPEN") and verdicts["Linux"].startswith(
+        "OPEN"
+    )
+    # One interpreter is not the documented four, so Windows cannot qualify.
+    assert verdicts["Windows"].startswith("OPEN") and "3.13" in verdicts["Windows"]
+
+
+def test_verdict_is_open_when_an_oracle_did_not_pass() -> None:
+    """NOT_RUN is not a pass: a skipped oracle never qualifies a wheel."""
+    module = _load()
+    oracles = _pass(module, **{"5_rust_path": "NOT_RUN (offline)"})
+    records = _windows(module, versions=module.DOCUMENTED_PYTHONS, oracles=oracles)
+    verdict = module.platform_verdicts(records)["Windows"]
+    assert verdict.startswith("OPEN") and "5_rust_path" in verdict
+
+
+def test_verdict_qualifies_windows_without_implying_the_other_systems() -> None:
+    """Real Windows evidence must never read as three-OS acceptance."""
+    module = _load()
+    verdicts = module.platform_verdicts(
+        _windows(module, versions=module.DOCUMENTED_PYTHONS)
+    )
+    assert verdicts["Windows"] == "QUALIFIED"
+    assert all(verdicts[s].startswith("OPEN") for s in ("Darwin", "Linux"))
+
+
+def test_summary_points_the_native_blocker_at_the_harness() -> None:
+    """There is no native fleet runner, so the row must name the real route."""
+    workflow = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
+    report = next(
+        s["run"]
+        for s in workflow["jobs"]["summary"]["steps"]
+        if s["name"] == "Report results"
+    )
+    assert report.count("qualify_ai_backend_wheel.py") >= 2
+
+
+def test_main_reports_the_blockers_this_host_cannot_close(tmp_path: Path) -> None:
+    """No requested interpreter means no evidence: exit 1 and every row OPEN."""
+    module = _load()
+    assert module.main(["--python-versions", "", "--outdir", str(tmp_path)]) == 1
+    payload = json.loads(
+        (tmp_path / "native-wheel-evidence.json").read_text(encoding="utf-8")
+    )
+    assert payload["records"] == []
+    assert all(v.startswith("OPEN") for v in payload["verdicts"].values())
+
+
+# --- review item 2: a POSIX host with a plain CPython found no interpreter ---
+
+
+def test_resolve_interpreter_accepts_a_versioned_name_on_path(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """python.org/Homebrew CPython has neither uv nor the Windows py launcher."""
+    module = _load()
+    exe = tmp_path / "python3.12"
+    exe.write_text("", encoding="utf-8")
+    monkeypatch.setattr(module, "os", _os("posix"))
+    monkeypatch.setattr(module, "shutil", _shutil({"python3.12": str(exe)}))
+    monkeypatch.setattr(
+        module,
+        "_run",
+        _runner(
+            [
+                ("version_info", _process(0, "3.12")),
+                ("sys.executable", _process(0, str(exe))),
+            ]
+        ),
+    )
+    assert module.resolve_interpreter("3.12") == str(exe)
+
+
+def test_resolve_interpreter_keeps_uv_as_the_preferred_source(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """uv wins when present; the _work/_tool interpreters are the reason."""
+    module = _load()
+    uv = tmp_path / "uv"
+    uv.write_text("", encoding="utf-8")
+    managed = tmp_path / "cpython-3.12" / "bin" / "python3"
+    managed.parent.mkdir(parents=True)
+    managed.write_text("", encoding="utf-8")
+    pathed = tmp_path / "python3.12"
+    pathed.write_text("", encoding="utf-8")
+    monkeypatch.setattr(module, "os", _os("posix"))
+    monkeypatch.setattr(
+        module, "shutil", _shutil({"uv": str(uv), "python3.12": str(pathed)})
+    )
+    runner = _runner(
+        [
+            ("version_info", _process(0, "3.12")),
+            ("find 3.12", _process(0, str(managed))),
+            ("sys.executable", _process(0, str(pathed))),
+        ]
+    )
+    monkeypatch.setattr(module, "_run", runner)
+    assert module.resolve_interpreter("3.12") == str(managed)
+    assert not any("sys.executable" in cmd for cmd in runner.cmds)
+
+
+def test_resolve_interpreter_does_not_invent_an_unknown_name(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A version that is not on the host must not be probed, let alone claimed."""
+    module = _load()
+    monkeypatch.setattr(module, "os", _os("posix"))
+    monkeypatch.setattr(module, "shutil", _shutil({}))
+    runner = _runner([])
+    monkeypatch.setattr(module, "_run", runner)
+    assert module.resolve_interpreter("3.99") is None
+    assert runner.cmds == []
+
+
+def test_resolve_interpreter_rejects_a_path_hit_that_reports_another_version(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """python3.12 on PATH that is really 3.11 cannot be filed as 3.12 coverage."""
+    module = _load()
+    exe = tmp_path / "python3.12"
+    exe.write_text("", encoding="utf-8")
+    monkeypatch.setattr(module, "os", _os("posix"))
+    monkeypatch.setattr(module, "shutil", _shutil({"python3.12": str(exe)}))
+    monkeypatch.setattr(
+        module,
+        "_run",
+        _runner(
+            [
+                ("version_info", _process(0, "3.11")),
+                ("sys.executable", _process(0, str(exe))),
+            ]
+        ),
+    )
+    assert module.resolve_interpreter("3.12") is None
+
+
+# --- review item 1: any non-zero pip exit used to prove the mismatch oracle ---
+
+
+def test_mismatch_oracle_passes_only_on_pips_unsupported_wheel_refusal() -> None:
+    module = _load()
+    refusal = (
+        "ERROR: ai_backend-2.1.0-cp312-cp312-win_amd64.whl is not a supported "
+        "wheel on this platform."
+    )
+    assert (
+        module.mismatch_verdict(
+            exit_code=1, pip_text=refusal, other_version="3.13", version="3.12"
+        )
+        == "PASS"
+    )
+
+
+def test_mismatch_oracle_does_not_pass_when_pip_never_ran() -> None:
+    """The fail-open: a missing pip module exits non-zero without proving tags."""
+    module = _load()
+    for code, text in (
+        (1, "/usr/bin/python3.13: No module named pip"),
+        (2, "no such option: --dry-run"),
+        (1, ""),
+    ):
+        verdict = module.mismatch_verdict(
+            exit_code=code, pip_text=text, other_version="3.13", version="3.12"
+        )
+        assert verdict.startswith("NOT_RUN"), verdict
+
+
+def test_mismatch_oracle_fails_when_the_other_interpreter_took_the_wheel() -> None:
+    module = _load()
+    verdict = module.mismatch_verdict(
+        exit_code=0,
+        pip_text="Would install ai_backend-2.1.0",
+        other_version="3.13",
+        version="3.12",
+    )
+    assert verdict == "FAIL (3.13 took 3.12 wheel)"
+
+
+def _qualify_setup(
+    module: Any, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, mismatch: Any
+) -> tuple[Any, Path]:
+    """Wire qualify_interpreter for a Windows 3.12 build with one probe answer."""
+    monkeypatch.setattr(module, "os", _os("nt"))
+    monkeypatch.setattr(
+        module, "resolve_interpreter", lambda version: f"/opt/cpython-{version}/bin/itp"
+    )
+    dist = tmp_path / "dist" / "3.12"
+    wheel = dist / _win_wheel("3.12")
+    venv_exe = tmp_path / "venv" / "3.12" / "Scripts" / "python.exe"
+
+    def emit_wheel() -> None:
+        dist.mkdir(parents=True, exist_ok=True)
+        wheel.write_bytes(b"")
+
+    def emit_venv() -> None:
+        venv_exe.parent.mkdir(parents=True, exist_ok=True)
+        venv_exe.write_text("", encoding="utf-8")
+
+    facts = _facts(module, wheel_file=wheel.name)
+    runner = _runner(
+        [
+            ("-m maturin", _process(0)),
+            ("-m venv", _process(0)),
+            ("install --no-index", _process(0, "Successfully installed")),
+            ("import json, platform, sys", _process(0, json.dumps(facts))),
+            ("install -q pytest", _process(0)),
+            ("-m pytest", _process(0, "5 passed")),
+            ("--no-deps --dry-run", mismatch),
+        ],
+        effects={"-m maturin": emit_wheel, "-m venv": emit_venv},
+    )
+    monkeypatch.setattr(module, "_run", runner)
+    return runner, wheel
+
+
+def test_qualify_interpreter_refuses_to_claim_a_mismatch_it_never_observed(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """Missing pip in the second interpreter leaves 7_mismatch NOT_RUN, not PASS."""
+    module = _load()
+    runner, _ = _qualify_setup(
+        module,
+        monkeypatch,
+        tmp_path,
+        _process(1, "", "No module named pip"),
+    )
+    record, gaps = module.qualify_interpreter("3.12", tmp_path, other_version="3.13")
+    assert record is not None and runner.cmds
+    assert record["oracles"]["7_mismatch"].startswith("NOT_RUN")
+    assert record["qualified"] is False
+    assert record["failed_oracles"] == ["7_mismatch"]
+    assert gaps == ["Python 3.12: 7_mismatch"]
+
+
+def test_qualify_interpreter_qualifies_on_pips_real_tag_refusal(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """The honest pass: pip named the platform refusal, so every oracle holds."""
+    module = _load()
+    _qualify_setup(
+        module,
+        monkeypatch,
+        tmp_path,
+        _process(
+            1, "", f"{_win_wheel('3.12')} is not a supported wheel on this platform."
+        ),
+    )
+    record, gaps = module.qualify_interpreter("3.12", tmp_path, other_version="3.13")
+    assert record is not None
+    assert record["oracles"]["7_mismatch"] == "PASS"
+    assert record["qualified"] is True and gaps == []

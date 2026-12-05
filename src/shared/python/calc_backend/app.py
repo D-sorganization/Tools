@@ -31,12 +31,14 @@ from .routers import (
     flow_rate,
     ode_solver,
     pressure_drop,
+    psa_mass_balance,
     rotation_converter,
     scrubber,
     symbolic_solver,
     syngas_compression,
     syngas_water,
     thermal_profile,
+    thermo_properties,
     water_vapor_pressure,
     wgs_reactor,
 )
@@ -53,10 +55,12 @@ CALCULATOR_ROUTERS: tuple[APIRouter, ...] = (
     financial.router,
     acid_gas_dewpoint.router,
     pressure_drop.router,
+    psa_mass_balance.router,
     flow_rate.router,
     syngas_compression.router,
     syngas_water.router,
     thermal_profile.router,
+    thermo_properties.router,
     water_vapor_pressure.router,
     ode_solver.router,
     rotation_converter.router,
@@ -139,7 +143,7 @@ async def api_ready() -> dict[str, str | dict[str, object] | bool]:
             "checks": {
                 "python_runtime": {"status": "ok", "details": {...}},
                 "dependencies": {"status": "ok", "details": {...}},
-                ...
+                "<other_check>": {"status": "ok", "details": {...}}
             }
         }
 
@@ -300,7 +304,7 @@ def _ensure_calculator_routes_registered(
 def _join_route_prefix(prefix: str, path: str) -> str:
     if not prefix:
         return path
-    if path.startswith(prefix) or path.startswith("/api/calc/"):
+    if path.startswith((prefix, "/api/calc/")):
         return path
     if not path or path == "/":
         return prefix

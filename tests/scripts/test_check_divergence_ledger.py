@@ -166,6 +166,53 @@ def test_calc_backend_agent_api_row_is_evidence_bearing() -> None:
     assert "no commit history" in notes
 
 
+_ELECTRODE_PATHS = (
+    "src/shared/python/calc_backend/contracts/electrode_advancement.py",
+    "src/shared/python/calc_backend/routers/electrode_advancement.py",
+)
+
+
+def test_calc_backend_electrode_paths_need_no_ud_pair() -> None:
+    """#6160 adds electrode files that have no UpstreamDrift copy or history.
+
+    A stale historical UD-PAIR must not be what exempts them. The file-level
+    rows do, and they leave app.py on the deferred package row.
+    """
+    document = mod.load_ledger()
+    code, lines = mod.gate(document, list(_ELECTRODE_PATHS), body="")
+    assert code == 0, lines
+    code, lines = mod.gate(
+        document,
+        [*_ELECTRODE_PATHS, "src/shared/python/calc_backend/app.py"],
+        body="",
+    )
+    assert code == 1
+    joined = "\n".join(lines)
+    assert "app.py" in joined
+    assert "electrode_advancement.py" not in joined
+
+
+def test_calc_backend_electrode_rows_cite_current_upstreamdrift_tree() -> None:
+    rows = {row["module"]: row for row in mod.rows_of(mod.load_ledger())}
+    ud_main_sha = "e16ed5bbcf50d9a2b706d1e98fc5a7d0addab796"  # pragma: allowlist secret
+    for module in (
+        "calc_backend/contracts/electrode_advancement.py",
+        "calc_backend/routers/electrode_advancement.py",
+    ):
+        row = rows[module]
+        assert row["ud_path"] is None
+        assert row["ruling"] == "tools-canonical"
+        assert row["status"] == "tools-only"
+        inventory = row["inventory"]
+        assert isinstance(inventory, dict)
+        assert inventory["overlap"] == 0
+        assert inventory["tools_only"] == 1
+        notes = str(row["notes"])
+        assert ud_main_sha in notes
+        assert "no commit history" in notes
+        assert "14976" not in notes
+
+
 @pytest.mark.parametrize(
     "overrides",
     [{"ruling": "tools-canonical"}, {"status": "ud-copy-deleted"}],
@@ -242,6 +289,17 @@ def test_gate_does_not_enforce_outside_pull_requests() -> None:
     code, lines = mod.gate(_ledger([_row()]), ["src/shared/python/ai/x.py"], None)
     assert code == 0
     assert any("not a pull_request" in line for line in lines)
+
+
+def test_missing_pair_tells_author_to_rerun_after_editing_body() -> None:
+    """A UD-PAIR edit is visible on re-run; the failure must say so (#6242)."""
+    code, lines = mod.gate(
+        _ledger([_row()]), ["src/shared/python/ai/x.py"], body="no pair yet"
+    )
+    assert code == 1
+    report = "\n".join(lines)
+    assert "UD-PAIR: D-sorganization/UpstreamDrift#N" in report
+    assert "re-run this job" in report
 
 
 def test_most_specific_row_governs() -> None:

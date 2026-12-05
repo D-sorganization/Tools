@@ -24,6 +24,10 @@ _TESTS = (
 # Test modules the UpstreamDrift pairs carry verbatim (UpstreamDrift#16204).
 _CARRIED = ("test_calc_backend_gaps.py",)
 
+# Production modules the current port carries (UpstreamDrift#16206).
+_CARRIED_PRODUCTION = ("registry/catalog.py",)
+_CALC_BACKEND = _TESTS.parent
+
 
 def _dict_keyword_calls(source: str) -> list[int]:
     """Return line numbers of ``dict(...)`` calls that C408 rejects."""
@@ -46,4 +50,12 @@ def test_detector_flags_keyword_dict_call() -> None:
 @pytest.mark.parametrize("name", _CARRIED)
 def test_carried_test_module_has_no_dict_keyword_calls(name: str) -> None:
     source = (_TESTS / name).read_text(encoding="utf-8")
+    assert _dict_keyword_calls(source) == []
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("relative", _CARRIED_PRODUCTION)
+def test_carried_production_module_has_no_dict_keyword_calls(relative: str) -> None:
+    """UpstreamDrift#16206 copies catalog.py and rejects keyword dict() calls."""
+    source = (_CALC_BACKEND / relative).read_text(encoding="utf-8")
     assert _dict_keyword_calls(source) == []

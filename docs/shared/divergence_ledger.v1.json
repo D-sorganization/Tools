@@ -2,7 +2,7 @@
   "schema_version": "divergence-ledger/1.0.0",
   "authority": "D-sorganization/Tools",
   "title": "Shadowed-module divergence ledger",
-  "updated": "2026-12-03",
+  "updated": "2026-12-05",
   "pins": {
     "tools": "c0a395d5",
     "upstreamdrift": "27b6eeadbbd970bebb8926a3c83aeaea1f6ee4da"
@@ -1335,6 +1335,44 @@
         "overlap": 0
       },
       "notes": "Tools-only MCP agent adapter (validation_problems / FAILED envelopes). UpstreamDrift's only copy is inside its vendor/ud-tools submodule (Tools pinned at f468d80f), and UpstreamDrift's own docs/shared_tools/divergence_inventory.v2.jsonl classifies calc_backend/agent_api.py as tools-only. Verified absent from UpstreamDrift main 5cc5a27deb212bbb59f6b8cf65a3136f25b8ce3f (recursive tree, not truncated): src/shared/python/calc_backend holds API_STANDARDIZATION.md, __init__.py, app.py, health.py and protocols.py at its top level and no agent_api.py, and the path has no commit history in UpstreamDrift, so no paired UpstreamDrift PR can carry this change. The package:calc_backend row above still governs every other path under that package."
+    },
+    {
+      "module": "calc_backend/contracts/electrode_advancement.py",
+      "tools_path": "src/shared/python/calc_backend/contracts/electrode_advancement.py",
+      "ud_path": null,
+      "ruling": "tools-canonical",
+      "owner": "Tools shared-layer maintainers",
+      "source_issue": "Tools#6019",
+      "target_pr": "Tools#6160",
+      "status": "tools-only",
+      "rulings": [],
+      "inventory": {
+        "identical": 0,
+        "diverged": 0,
+        "ud_only": 0,
+        "tools_only": 1,
+        "overlap": 0
+      },
+      "notes": "Tools-only typed contract for the electrode REST/MCP adapter. Verified absent from UpstreamDrift main e16ed5bbcf50d9a2b706d1e98fc5a7d0addab796 (directory listing of src/shared/python/calc_backend/contracts): no electrode_advancement.py, and that path has no commit history in UpstreamDrift, so no paired UpstreamDrift PR can carry this file. app.py, registry/catalog.py, and registry/wire.py stay on the deferred package row; the child-copy port that carries those files is UpstreamDrift#16206."
+    },
+    {
+      "module": "calc_backend/routers/electrode_advancement.py",
+      "tools_path": "src/shared/python/calc_backend/routers/electrode_advancement.py",
+      "ud_path": null,
+      "ruling": "tools-canonical",
+      "owner": "Tools shared-layer maintainers",
+      "source_issue": "Tools#6019",
+      "target_pr": "Tools#6160",
+      "status": "tools-only",
+      "rulings": [],
+      "inventory": {
+        "identical": 0,
+        "diverged": 0,
+        "ud_only": 0,
+        "tools_only": 1,
+        "overlap": 0
+      },
+      "notes": "Tools-only REST adapter for the existing linear electrode consumption engine. Verified absent from UpstreamDrift main e16ed5bbcf50d9a2b706d1e98fc5a7d0addab796 (directory listing of src/shared/python/calc_backend/routers): no electrode_advancement.py, and that path has no commit history in UpstreamDrift, so no paired UpstreamDrift PR can carry this file. The package:calc_backend row still governs every other path under that package. The child-copy port that carries app.py, registry/catalog.py, and registry/wire.py is UpstreamDrift#16206."
     }
   ]
 }
