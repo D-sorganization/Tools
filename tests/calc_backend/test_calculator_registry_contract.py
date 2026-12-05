@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import inspect
+from pathlib import Path
 from typing import Any, get_args, get_origin
 
 import pytest
@@ -10,6 +11,7 @@ import pytest
 pytest.importorskip("fastapi")
 pytest.importorskip("calc_backend")
 
+import calc_backend.registry.catalog as catalog_module
 from calc_backend.app import app
 from calc_backend.registry.catalog import CATALOG
 from calc_backend.registry.store import (
@@ -20,6 +22,7 @@ from calc_backend.registry.store import (
 )
 
 _BOOL_LIKE_DEFAULT_TRUE = (True, "true", "True")
+_FILE_SIZE_BUDGET_LOC = 500
 
 
 def _resolve_ref(schema: dict[str, Any], root: dict[str, Any]) -> dict[str, Any]:
@@ -144,3 +147,37 @@ def test_registry_covers_every_calculator_post_route() -> None:
     }
     registered_paths = {http_path_for(spec.id) for spec in registered_calculators()}
     assert registered_paths == post_paths
+
+
+def _source_loc(path: Path) -> int:
+    with path.open(encoding="utf-8") as handle:
+        return sum(1 for _ in handle)
+
+
+def test_registry_catalog_stays_within_file_size_budget() -> None:
+    """catalog.py and the electrode slice must pass the 500 LOC CI budget."""
+    catalog_source = Path(catalog_module.__file__)
+    sources = (
+        catalog_source,
+        catalog_source.with_name("electrode_catalog.py"),
+    )
+    for source in sources:
+        assert source.is_file(), f"missing {source.name}"
+        loc = _source_loc(source)
+        assert loc <= _FILE_SIZE_BUDGET_LOC, f"{source.name} is {loc} LOC"
+
+
+def test_electrode_entry_is_registered_from_its_catalog_module() -> None:
+    """The registry record is the electrode module's checked entry."""
+    from calc_backend.registry.electrode_catalog import ELECTRODE_ADVANCEMENT_ENTRY
+
+    entry_id = ELECTRODE_ADVANCEMENT_ENTRY["id"]
+    assert entry_id == "electrode-advancement"
+    assert CATALOG[entry_id] is ELECTRODE_ADVANCEMENT_ENTRY
+    example = ELECTRODE_ADVANCEMENT_ENTRY["worked_example"]
+    assert example.request == {
+        "consumption_rate_in_per_kah": 0.5,
+        "current_ka": 20.0,
+        "time_hrs": 2.0,
+    }
+    assert example.response_summary == {"consumption_in": 20.0}
