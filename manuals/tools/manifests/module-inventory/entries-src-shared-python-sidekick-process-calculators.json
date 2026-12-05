@@ -288,10 +288,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 14242,
+      "bytes_lf": 15840,
       "classification": "calculation",
       "classification_basis": "path-marker:calculator",
-      "content_sha256_lf": "3fa11703c76254f20871a5b037b7f8fe7e29a3916aee05585c5d5ee1f1b65977",
+      "content_sha256_lf": "bc1dfad8599da6b19973180d62c767ad1f9f3f7938fbfdbe40662475702c8189",
       "family": "process-calculators-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-SIDEKICK-PROCESS-CALCULATORS-BAGHOUSE-CALCULATOR-PY-EDA6EF2542C4",
       "language": "python",
@@ -317,7 +317,7 @@
         "routes": "not-applicable",
         "tests": "mapped",
         "units": "mapped",
-        "validation": "unavailable"
+        "validation": "mapped"
       },
       "traceability": {
         "adr_paths": [
@@ -344,7 +344,8 @@
         "test_paths": [
           "src/shared/python/sidekick/tests/process_calculators/test_baghouse_calculator.py",
           "src/shared/python/sidekick/tests/test_baghouse_calculator.py",
-          "tests/shared/python/process_calculators/test_baghouse_calculator.py"
+          "tests/shared/python/process_calculators/test_baghouse_calculator.py",
+          "tests/shared/python/process_calculators/test_baghouse_feed_contract_6206.py"
         ],
         "unit_mentions": [
           "J",
@@ -353,7 +354,9 @@
           "kg",
           "s"
         ],
-        "validation_paths": []
+        "validation_paths": [
+          "tests/shared/python/process_calculators/test_baghouse_feed_contract_6206.py"
+        ]
       }
     },
     {

@@ -123,7 +123,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-ai-backend.json"
     },
     {
-      "content_sha256_lf": "042d11ff8b99a6d9abc5042d273cc710979b6a4cd45a0b8059394f5415b8f56a",
+      "content_sha256_lf": "c38b4de3d92925798d7681508584f0dd3e39195244a4dac658784101ad8266c9",
       "entry_count": 5,
       "package": "rust_core/data-processor-core",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-data-processor-core.json"
@@ -147,7 +147,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-swing-core.json"
     },
     {
-      "content_sha256_lf": "7f6378cfa6d1a8be54761b5987862dbff959875b81e3955bc0cd76ffea00a5c4",
+      "content_sha256_lf": "e16b5e53ecd98a90076d4b583b7367049e6c5f065204ddb0775d8d97aec36297",
       "entry_count": 38,
       "package": "rust_core/tools-core",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-tools-core.json"
@@ -159,8 +159,8 @@
       "path": "manuals/tools/manifests/module-inventory/entries-schemas.json"
     },
     {
-      "content_sha256_lf": "a8452574d6ddac9111704b37cf198d53063d7c9a9a84f560ff1843171139ca55",
-      "entry_count": 126,
+      "content_sha256_lf": "c1b2bb352475e94879aa57cebe0264d43311688158ae378b9267bbee2fbf7c3e",
+      "entry_count": 127,
       "package": "scripts",
       "path": "manuals/tools/manifests/module-inventory/entries-scripts.json"
     },
@@ -609,7 +609,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-ai.json"
     },
     {
-      "content_sha256_lf": "2148625d7eebfda736eb9b5271ef4b22a854ffa56dfcb626324e1779af37275f",
+      "content_sha256_lf": "bf26cf4b40f61bc62ddabf533f9119c584ae854e697e898e910927d049f527b6",
       "entry_count": 52,
       "package": "src/shared/python/calc_backend",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-calc-backend.json"
@@ -795,7 +795,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-sidekick-persistence.json"
     },
     {
-      "content_sha256_lf": "2fda298d969640bc62d98f53f7e3f93b20cf6e520fd32d3ab4603785885cec43",
+      "content_sha256_lf": "521fbc71ece4262b4539c27827109a6da1965df87101ec8df91fbd470a0334cd",
       "entry_count": 59,
       "package": "src/shared/python/sidekick/process_calculators",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-sidekick-process-calculators.json"
