@@ -1385,6 +1385,25 @@
       "notes": "Tools-only REST adapter for the existing linear electrode consumption engine. Verified absent from UpstreamDrift main e16ed5bbcf50d9a2b706d1e98fc5a7d0addab796 (directory listing of src/shared/python/calc_backend/routers): no electrode_advancement.py, and that path has no commit history in UpstreamDrift, so no paired UpstreamDrift PR can carry this file. The package:calc_backend row still governs every other path under that package. The child-copy port that carries app.py, registry/catalog.py, and registry/wire.py is UpstreamDrift#16206."
     },
     {
+      "module": "calc_backend/registry/catalog_pressure_drop_v2.py",
+      "tools_path": "src/shared/python/calc_backend/registry/catalog_pressure_drop_v2.py",
+      "ud_path": null,
+      "ruling": "tools-canonical",
+      "owner": "Tools shared-layer maintainers",
+      "source_issue": "Tools#6019",
+      "target_pr": "Tools#6159",
+      "status": "tools-only",
+      "rulings": [],
+      "inventory": {
+        "identical": 0,
+        "diverged": 0,
+        "ud_only": 0,
+        "tools_only": 1,
+        "overlap": 0
+      },
+      "notes": "Tools-only CalculatorSpec metadata for pressure-drop-v2. Verified absent from UpstreamDrift main 3123d4af21582b39a4d1b858cc73d8e374815b31 (recursive tree, not truncated): src/shared/python/calc_backend/registry holds __init__.py, catalog.py, formula_linkage.py, spec.py, store.py and wire.py, and none is catalog_pressure_drop_v2.py. The path has no commit history in UpstreamDrift, so no paired UpstreamDrift PR can carry this file. The package:calc_backend row above still governs every other path under that package, including app.py, registry/catalog.py, registry/wire.py and contracts/pressure_drop_v2.py."
+    },
+    {
       "module": "package:realtime",
       "tools_path": "src/shared/python/realtime",
       "ud_path": "src/shared/python/realtime",
