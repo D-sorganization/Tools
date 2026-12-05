@@ -33,7 +33,6 @@ from shared.python.ai.gui.assistant_widgets import StreamWorker
 from shared.python.ai.types import ConversationContext
 from shared.python.lifecycle import LifecycleSnapshot, LifecycleStatus
 from tests.unit.ai.adapters.test_cli_subprocess_runner_oracles import (
-    _proc_alive,
     _wait_proc_dead,
     install_fake_cli,
 )
@@ -77,8 +76,11 @@ def test_oracle_02_cancel_live_cli_kills_tree_within_2s(
     assert adapter.last_turn_lifecycle is not None
     assert adapter.last_turn_lifecycle.status is LifecycleStatus.CANCELLED
     parent_pid, child_pid = (int(line) for line in pid_file.read_text().splitlines())
-    assert not _proc_alive(parent_pid)
-    assert not _proc_alive(child_pid)
+    # Signal delivery and reaping are not instantaneous. The oracle allows the
+    # tree until two seconds after cancel(), matching oracle 1's poll.
+    remaining_sec = 2.0 - elapsed
+    assert _wait_proc_dead(parent_pid, timeout_sec=remaining_sec)
+    assert _wait_proc_dead(child_pid, timeout_sec=remaining_sec)
 
 
 def test_oracle_03_pre_cancel_double_cancel_and_stream_worker_cancel(
