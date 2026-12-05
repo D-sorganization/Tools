@@ -87,12 +87,11 @@ def polytropic_efficiency_from_isentropic(
 ) -> float:
     """Convert a nameplate isentropic efficiency into a polytropic one.
 
-    ``CompressionStage.efficiency`` is the mode-native efficiency: the engine's
+    ``CompressionStage.efficiency`` is the mode-native efficiency. The engine's
     ``polytropic`` branch uses the exponent ``(gamma - 1) / (gamma * eta_p)``
-    (F-TL-010) and its ``isothermal`` branch models a perfectly intercooled
-    train. Both expect ``eta_p``. Handing them ``eta_s`` instead over-states
-    shaft power by 7.37 % at pressure ratio 4, gamma 1.40 and ``eta_s`` 0.75
-    (Tools issue #6189).
+    (F-TL-010). Handing that branch ``eta_s`` instead over-states shaft power
+    by 7.37 % at pressure ratio 4, gamma 1.40 and ``eta_s`` 0.75 (Tools issue
+    #6189). The isothermal branch does not use this conversion (issue #6258).
 
     Both definitions share one adiabatic end state, so
 
@@ -153,19 +152,21 @@ def _pressure_ratio(request: SyngasCompressionRequest) -> float:
 def _stage_efficiency(
     request: SyngasCompressionRequest, heat_capacity_ratio: float
 ) -> float:
-    """Precondition: the request's efficiency is isentropic, the stage's is not.
+    """Return the efficiency the selected engine branch divides by.
 
-    ``CompressionStage.efficiency`` is the mode-native efficiency, so an
-    isentropic value only belongs there unchanged in isentropic mode. The other
-    two modes need the equivalent small-stage efficiency (Tools issue #6189).
+    Isentropic mode uses ``eta_s`` unchanged. Polytropic mode needs the
+    adiabatic small-stage efficiency (issue #6189). Isothermal mode is a cooled
+    machine: shaft work is ``R T ln(PR) / eta_iso``, and the request efficiency
+    is that ``eta_iso``. Grading it with the uncooled polytropic conversion
+    under-predicts argon work by 10.13 % at pressure ratio 10 (issue #6258).
     """
-    if request.compression_type == "isentropic":
-        return request.isentropic_efficiency
-    return polytropic_efficiency_from_isentropic(
-        heat_capacity_ratio,
-        _pressure_ratio(request),
-        request.isentropic_efficiency,
-    )
+    if request.compression_type == "polytropic":
+        return polytropic_efficiency_from_isentropic(
+            heat_capacity_ratio,
+            _pressure_ratio(request),
+            request.isentropic_efficiency,
+        )
+    return request.isentropic_efficiency
 
 
 def _reject_unknown_species(
