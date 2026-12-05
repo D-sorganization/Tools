@@ -4,9 +4,9 @@ Generated from `docs/shared/divergence_ledger.v1.json` by `python scripts/check_
 
 - Updated: 2026-12-03
 - Pins: Tools `c0a395d5` / UpstreamDrift `27b6eeadbbd970bebb8926a3c83aeaea1f6ee4da`
-- Rows: 80
-- Rulings: deferred 24, split 7, tools-canonical 47, ud-canonical 2
-- Statuses: in-sync 10, paired-open 3, pending-inventory 18, pinned 4, ported 29, tools-only 7, ud-copy-deleted 9
+- Rows: 81
+- Rulings: deferred 24, split 7, tools-canonical 48, ud-canonical 2
+- Statuses: in-sync 10, paired-open 3, pending-inventory 18, pinned 4, ported 29, tools-only 8, ud-copy-deleted 9
 
 ## Gate
 
@@ -103,3 +103,4 @@ A PR touching a ledgered tools_path must carry 'UD-PAIR: D-sorganization/Upstrea
 | `package:ui/function_generator_widget.py` | `src/shared/python/ui/function_generator_widget.py` | — | tools-canonical | tools-only |  | Tools shared-layer maintainers | Tools#3993 | Tools#5110 | 0/0/0/1 | Tools-only widget moved from function_generator app to shared.python.ui (#3993). |
 | `calc_backend/routers/syngas_compression.py` | `src/shared/python/calc_backend/routers/syngas_compression.py` | — | tools-canonical | tools-only |  | Tools shared-layer maintainers | Tools#6189 | Tools#6195 | 0/0/0/1 | Tools-only REST adapter; the shared engine it calls already sits under the tools-canonical package:sidekick row. Verified absent from UpstreamDrift main 77d50856503566375fa58e1b2f77097d1a804ce4 (recursive tree, not truncated): src/shared/python/calc_backend/routers holds 13 routers and none is syngas_compression.py, and the path has no commit history in UpstreamDrift, so no paired UpstreamDrift PR can carry this change. The package:calc_backend row above still governs every other path under that package. |
 | `calc_backend/agent_api.py` | `src/shared/python/calc_backend/agent_api.py` | — | tools-canonical | tools-only |  | Tools shared-layer maintainers | Tools#6019 | Tools#6235 | 0/0/0/1 | Tools-only MCP agent adapter (validation_problems / FAILED envelopes). UpstreamDrift's only copy is inside its vendor/ud-tools submodule (Tools pinned at f468d80f), and UpstreamDrift's own docs/shared_tools/divergence_inventory.v2.jsonl classifies calc_backend/agent_api.py as tools-only. Verified absent from UpstreamDrift main 5cc5a27deb212bbb59f6b8cf65a3136f25b8ce3f (recursive tree, not truncated): src/shared/python/calc_backend holds API_STANDARDIZATION.md, __init__.py, app.py, health.py and protocols.py at its top level and no agent_api.py, and the path has no commit history in UpstreamDrift, so no paired UpstreamDrift PR can carry this change. The package:calc_backend row above still governs every other path under that package. |
+| `calc_backend/registry/catalog_pressure_drop_v2.py` | `src/shared/python/calc_backend/registry/catalog_pressure_drop_v2.py` | — | tools-canonical | tools-only |  | Tools shared-layer maintainers | Tools#6019 | Tools#6159 | 0/0/0/1 | Tools-only CalculatorSpec metadata for pressure-drop-v2. Verified absent from UpstreamDrift main 3123d4af21582b39a4d1b858cc73d8e374815b31 (recursive tree, not truncated): src/shared/python/calc_backend/registry holds __init__.py, catalog.py, formula_linkage.py, spec.py, store.py and wire.py, and none is catalog_pressure_drop_v2.py. The path has no commit history in UpstreamDrift, so no paired UpstreamDrift PR can carry this file. The package:calc_backend row above still governs every other path under that package, including app.py, registry/catalog.py, registry/wire.py and contracts/pressure_drop_v2.py. |
