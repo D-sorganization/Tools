@@ -2002,10 +2002,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 13536,
+      "bytes_lf": 17042,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "1d429d5f5fb2fb6eb51ee6dc84c7a6f3d74b4c6295999933552e21d1421055ac",
+      "content_sha256_lf": "976c93b7abfc7b60aca6422a5efa66c70cb7c9e80839f21245911708a6e24519",
       "family": "repository-tooling-non-calculation",
       "id": "TOOLS-MODULE-SCRIPTS-CHECK-DIVERGENCE-LEDGER-PY-96055F084B5C",
       "language": "python",
@@ -2020,7 +2020,7 @@
         "adrs": "mapped",
         "artifacts": "not-applicable",
         "chapters": "unmapped-pending-TOOLS-D4",
-        "citations": "not-applicable",
+        "citations": "mapped",
         "equation_pathway": "not-applicable",
         "public_surfaces": "mapped",
         "publication": "blocked",
@@ -2035,13 +2035,25 @@
         ],
         "artifact_sha256": [],
         "chapter_paths": [],
-        "citation_refs": [],
+        "citation_refs": [
+          "https://api.github.com"
+        ],
         "equation_refs": [],
         "public_routes": [],
         "public_surfaces": [
           {
             "kind": "class",
             "name": "LedgerError",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "API_TIMEOUT_S",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "DEFAULT_API_URL",
             "signature": null
           },
           {
@@ -2067,6 +2079,11 @@
           {
             "kind": "constant",
             "name": "RENDER_PATH",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "RETIREMENT_CITATION",
             "signature": null
           },
           {
@@ -2101,6 +2118,11 @@
           },
           {
             "kind": "function",
+            "name": "fetch_live_pr_body",
+            "signature": "repository: str, number: int, token: str, api_url: str"
+          },
+          {
+            "kind": "function",
             "name": "gate",
             "signature": "document: dict[str, object], changed: Sequence[str], body: str | None"
           },
@@ -2128,6 +2150,11 @@
             "kind": "function",
             "name": "render",
             "signature": "document: dict[str, object]"
+          },
+          {
+            "kind": "function",
+            "name": "resolve_pr_body",
+            "signature": "event_path: str | None, env: Mapping[str, str], fetch: BodyFetcher=fetch_live_pr_body"
           },
           {
             "kind": "function",
@@ -2335,6 +2362,79 @@
             "kind": "function",
             "name": "should_skip",
             "signature": "path: Path"
+          }
+        ],
+        "test_paths": [],
+        "unit_mentions": [
+          "s"
+        ],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "not-applicable",
+      "bytes_lf": 6292,
+      "classification": "non-calculation",
+      "classification_basis": "no-conservative-calculation-signal",
+      "content_sha256_lf": "c251f27ac8e8246489bcf267179992cc2374b6d75da995e48c0104183a8b0307",
+      "family": "repository-tooling-non-calculation",
+      "id": "TOOLS-MODULE-SCRIPTS-CHECK-FORMA-DISTRIBUTION-GUARD-PY-D9B6C611D3EB",
+      "language": "python",
+      "maintainer": "Repository tooling maintainers",
+      "path": "scripts/check_forma_distribution_guard.py",
+      "purpose": "Fail if GPL-3.0 Forma artifacts appear in the repository or packaging trees.",
+      "review_status": "inventory-baseline",
+      "risk_tags": [
+        "public-api"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "not-applicable",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "not-applicable",
+        "equation_pathway": "not-applicable",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "not-applicable",
+        "units": "mapped",
+        "validation": "not-applicable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-003-api-stability-policy.md",
+          "docs/adr/ADR-0051-forma-out-of-process-cad-generator.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "class",
+            "name": "Violation",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "ALLOWLIST",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "PINNED_SHA256",
+            "signature": null
+          },
+          {
+            "kind": "function",
+            "name": "main",
+            "signature": "argv: Sequence[str] | None=None"
+          },
+          {
+            "kind": "function",
+            "name": "scan",
+            "signature": "root: Path, blocked_sha256: Iterable[str]=PINNED_SHA256"
           }
         ],
         "test_paths": [],
@@ -7858,6 +7958,160 @@
         ],
         "test_paths": [
           "tests/scripts/test_pre_pr.py"
+        ],
+        "unit_mentions": [
+          "s"
+        ],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "not-applicable",
+      "bytes_lf": 16457,
+      "classification": "non-calculation",
+      "classification_basis": "no-conservative-calculation-signal",
+      "content_sha256_lf": "aff855a7872dbb9f4197bcee6b22e2e339580ebc20d22ae4a1469b0424e01926",
+      "family": "repository-tooling-non-calculation",
+      "id": "TOOLS-MODULE-SCRIPTS-QUALIFY-AI-BACKEND-WHEEL-PY-DE55E8688E53",
+      "language": "python",
+      "maintainer": "Repository tooling maintainers",
+      "path": "scripts/qualify_ai_backend_wheel.py",
+      "purpose": "Qualify ``ai_backend`` wheels on the native OS this script runs on (Tools #5684).",
+      "review_status": "inventory-baseline",
+      "risk_tags": [
+        "public-api"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "not-applicable",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "not-applicable",
+        "equation_pathway": "not-applicable",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "mapped",
+        "units": "mapped",
+        "validation": "not-applicable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "class",
+            "name": "NativeMismatchError",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "CI_COMPATIBLE_EVIDENCE_KEYS",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "CRATE_DIR",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "DOCUMENTED_PYTHONS",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "DOCUMENTED_SYSTEMS",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "INCOMPATIBLE_WHEEL_MARKERS",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "ORACLE_IDS",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "REPO_ROOT",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "WHEEL_OS_TAG_PREFIXES",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "WHEEL_SMOKE",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_IDENTITY_PROBE",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_VERSION_PROBE",
+            "signature": null
+          },
+          {
+            "kind": "function",
+            "name": "evidence_record",
+            "signature": "facts: dict[str, Any], *, python_requested: str, oracles: dict[str, str], notes: str=''"
+          },
+          {
+            "kind": "function",
+            "name": "main",
+            "signature": "argv: list[str] | None=None"
+          },
+          {
+            "kind": "function",
+            "name": "mismatch_verdict",
+            "signature": "*, exit_code: int, pip_text: str, other_version: str, version: str"
+          },
+          {
+            "kind": "function",
+            "name": "native_platform_prefixes",
+            "signature": "system: str"
+          },
+          {
+            "kind": "function",
+            "name": "platform_verdicts",
+            "signature": "records: list[dict[str, Any]], systems: tuple[str, ...]=DOCUMENTED_SYSTEMS, python_versions: tuple[str, ...]=DOCUMENTED_PYTHONS"
+          },
+          {
+            "kind": "function",
+            "name": "qualify_interpreter",
+            "signature": "version: str, outdir: Path, *, other_version: str"
+          },
+          {
+            "kind": "function",
+            "name": "resolve_interpreter",
+            "signature": "version: str"
+          },
+          {
+            "kind": "function",
+            "name": "wheel_is_native",
+            "signature": "wheel_file: str, system: str"
+          },
+          {
+            "kind": "function",
+            "name": "wheel_platform_tags",
+            "signature": "wheel_file: str"
+          }
+        ],
+        "test_paths": [
+          "tests/scripts/test_qualify_ai_backend_wheel.py"
         ],
         "unit_mentions": [
           "s"

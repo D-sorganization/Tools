@@ -26,6 +26,15 @@ from scipy.integrate import solve_ivp
 logger = logging.getLogger(__name__)
 
 
+def output_time_grid(t_end: float, dt: float) -> np.ndarray:
+    """Uniform output grid ``0, dt, 2*dt, ...`` that always ends exactly at ``t_end``."""
+    t_eval = np.arange(0.0, t_end, dt)
+    if len(t_eval) > 0 and np.isclose(t_eval[-1], t_end, atol=1e-12):
+        t_eval[-1] = t_end
+        return t_eval
+    return np.append(t_eval, t_end)
+
+
 def integrate_ode(
     ode_rhs: Callable[[float, np.ndarray], np.ndarray],
     initial_state: np.ndarray,
@@ -77,11 +86,7 @@ def integrate_ode(
     if not (0 < dt < t_end):
         raise ValueError(f"dt must be in (0, t_end), got {dt}")
 
-    t_eval = np.arange(0.0, t_end, dt)
-    if len(t_eval) > 0 and np.isclose(t_eval[-1], t_end, atol=1e-12):
-        t_eval[-1] = t_end
-    else:
-        t_eval = np.append(t_eval, t_end)
+    t_eval = output_time_grid(t_end, dt)
 
     kwargs: dict = {
         "t_span": (0.0, t_end),

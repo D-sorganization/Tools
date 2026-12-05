@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import errno
 import os
 import re
 import stat
@@ -48,6 +49,15 @@ def install_fake_cli(tmp_path: Path, name: str = "claude") -> Path:
     return dest
 
 
+def _stat_text_is_zombie(raw: str) -> bool:
+    """Return True when a Linux ``stat`` line reports zombie state."""
+    rparen = raw.rfind(")")
+    if rparen == -1:
+        return False
+    rest = raw[rparen + 1 :].lstrip()
+    return rest.startswith("Z")
+
+
 def _is_zombie_proc(pid: int, *, proc_root: Path = Path("/proc")) -> bool:
     """Return True when Linux ``<proc_root>/<pid>/stat`` reports zombie state."""
     stat_path = proc_root / str(pid) / "stat"
@@ -55,11 +65,34 @@ def _is_zombie_proc(pid: int, *, proc_root: Path = Path("/proc")) -> bool:
         raw = stat_path.read_text(encoding="utf-8", errors="ignore")
     except OSError:
         return False
-    rparen = raw.rfind(")")
-    if rparen == -1:
+    return _stat_text_is_zombie(raw)
+
+
+def _kill_probe_alive(pid: int) -> bool:
+    try:
+        os.kill(pid, 0)
+    except OSError:
         return False
-    rest = raw[rparen + 1 :].lstrip()
-    return rest.startswith("Z")
+    return True
+
+
+def _posix_proc_alive(pid: int, *, proc_root: Path = Path("/proc")) -> bool:
+    """Return True only when ``pid`` is a live, non-zombie POSIX process.
+
+    ``kill(pid, 0)`` succeeds for zombies and in the window where ``/proc/<pid>``
+    disappears after the probe. A missing stat entry means the process was
+    reaped and is not alive.
+    """
+    if not proc_root.is_dir():
+        return _kill_probe_alive(pid)
+    stat_path = proc_root / str(pid) / "stat"
+    try:
+        raw = stat_path.read_text(encoding="utf-8", errors="ignore")
+    except OSError as exc:
+        if exc.errno == errno.ENOENT:
+            return False
+        return _kill_probe_alive(pid)
+    return not _stat_text_is_zombie(raw)
 
 
 def _windows_proc_alive(pid: int) -> bool:
@@ -90,11 +123,7 @@ def _proc_alive(pid: int) -> bool:
         return False
     if sys.platform == "win32":
         return _windows_proc_alive(pid)
-    try:
-        os.kill(pid, 0)
-    except OSError:
-        return False
-    return not _is_zombie_proc(pid)
+    return _posix_proc_alive(pid)
 
 
 def _wait_proc_dead(pid: int, timeout_sec: float = 3.0) -> bool:
@@ -105,6 +134,35 @@ def _wait_proc_dead(pid: int, timeout_sec: float = 3.0) -> bool:
             return False
         time.sleep(0.02)
     return True
+
+
+def test_reaped_pid_with_missing_proc_stat_is_not_alive(tmp_path: Path) -> None:
+    """A pid whose /proc stat vanished between probe and read is not alive.
+
+    Merge-queue run 47483068042 failed oracle 2 because the liveness probe
+    reported pid 4883 alive after that proc entry was already gone.
+    """
+    proc_root = tmp_path / "proc"
+    (proc_root / "4883").mkdir(parents=True)
+    assert _posix_proc_alive(4883, proc_root=proc_root) is False
+
+
+def test_zombie_proc_stat_is_not_alive(tmp_path: Path) -> None:
+    """A zombie stat line is not a live process."""
+    proc_root = tmp_path / "proc"
+    stat_dir = proc_root / "4883"
+    stat_dir.mkdir(parents=True)
+    (stat_dir / "stat").write_text("4883 (python) Z 1 1\n", encoding="utf-8")
+    assert _posix_proc_alive(4883, proc_root=proc_root) is False
+
+
+def test_sleeping_proc_stat_is_alive(tmp_path: Path) -> None:
+    """A non-zombie stat line, including a comm with parentheses, is alive."""
+    proc_root = tmp_path / "proc"
+    stat_dir = proc_root / "4883"
+    stat_dir.mkdir(parents=True)
+    (stat_dir / "stat").write_text("4883 (py (thon)) S 1 1\n", encoding="utf-8")
+    assert _posix_proc_alive(4883, proc_root=proc_root) is True
 
 
 @pytest.fixture

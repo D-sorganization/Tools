@@ -241,6 +241,47 @@ def test_corpus_predating_the_new_columns_still_loads(tmp_path: Path) -> None:
 # ── the merge: D30's governance hole, closed ─────────────────────────────
 
 
+def test_metrics_present_only_in_a_later_fragment_are_loaded(tmp_path: Path) -> None:
+    """The dataset schema is unified across every fragment, not taken from the first."""
+    rows = _rows()
+    checkout = _write_corpus(
+        tmp_path / "checkout",
+        {
+            "a_source": rows.iloc[:1].drop(columns=["descent_angle_deg"]),
+            "b_source": rows.iloc[1:],
+        },
+    )
+
+    frame = load_private_corpus(root=checkout)
+
+    later = frame.loc[frame["session_id"] == "b_source", "descent_angle"]
+    assert later.tolist() == pytest.approx([math.radians(45.0)])
+
+
+def test_numeric_looking_source_ids_stay_distinct_strings(tmp_path: Path) -> None:
+    """Hive partition values are strings: ``001`` and ``1`` are two sources."""
+    rows = _rows().assign(file="same.csv", row_index=0)
+    checkout = _write_corpus(
+        tmp_path / "checkout", {"001": rows.iloc[:1], "1": rows.iloc[1:]}
+    )
+
+    frame = load_private_corpus(root=checkout)
+
+    assert sorted(frame["session_id"]) == ["001", "1"]
+    assert frame["shot_id"].is_unique
+
+
+def test_fragments_with_irreconcilable_column_types_are_refused(tmp_path: Path) -> None:
+    rows = _rows()
+    checkout = _write_corpus(
+        tmp_path / "checkout",
+        {"a_source": rows.iloc[:1], "b_source": rows.iloc[1:].assign(club=[7])},
+    )
+
+    with pytest.raises(ValueError, match="conflicting schemas"):
+        load_private_corpus(root=checkout)
+
+
 def test_merge_d30_a_corpus_with_no_manifest_is_now_refused(tmp_path: Path) -> None:
     """The headline behaviour change: UpstreamDrift loaded this; canonical does not."""
     checkout = _synthetic_checkout(tmp_path, write_manifest=False)
@@ -439,3 +480,47 @@ def test_corpus_module_does_not_import_rate_of_closure() -> None:
         elif isinstance(node, ast.ImportFrom) and node.module:
             modules.add(node.module)
     assert not any(name.split(".")[0] == "rate_of_closure" for name in modules)
+
+
+def test_rows_from_an_undeclared_source_are_refused(tmp_path: Path) -> None:
+    """The source gate checks the rows themselves, not only partition names.
+
+    A declared partition directory that holds no rows, plus a stray fragment
+    whose rows carry an undeclared ``source_id``, keeps both the directory set
+    and the total row count equal to the manifest's. Those rows must still be
+    refused.
+    """
+    rows = _rows()
+    checkout = _write_corpus(
+        tmp_path / "checkout",
+        {"synthetic_trackman": rows.iloc[:1], "synthetic_mevo": rows.iloc[:0]},
+        manifest={
+            "schema_version": 1,
+            "sources": {"synthetic_trackman": {}, "synthetic_mevo": {}},
+            "total_rows": 2,
+        },
+    )
+    stray = rows.iloc[1:].assign(source_id="undeclared_source")
+    stray.to_parquet(checkout / CORPUS_RELATIVE_PATH / "stray.parquet", index=False)
+
+    with pytest.raises(ValueError, match="source IDs do not match"):
+        load_private_corpus(root=checkout)
+
+
+def test_rows_without_a_source_id_are_refused(tmp_path: Path) -> None:
+    rows = _rows()
+    checkout = _write_corpus(
+        tmp_path / "checkout",
+        {"synthetic_trackman": rows.iloc[:1], "synthetic_mevo": rows.iloc[:0]},
+        manifest={
+            "schema_version": 1,
+            "sources": {"synthetic_trackman": {}, "synthetic_mevo": {}},
+            "total_rows": 2,
+        },
+    )
+    rows.iloc[1:].to_parquet(
+        checkout / CORPUS_RELATIVE_PATH / "stray.parquet", index=False
+    )
+
+    with pytest.raises(ValueError, match="without a source_id"):
+        load_private_corpus(root=checkout)

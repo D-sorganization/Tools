@@ -288,10 +288,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 14242,
+      "bytes_lf": 15840,
       "classification": "calculation",
       "classification_basis": "path-marker:calculator",
-      "content_sha256_lf": "3fa11703c76254f20871a5b037b7f8fe7e29a3916aee05585c5d5ee1f1b65977",
+      "content_sha256_lf": "bc1dfad8599da6b19973180d62c767ad1f9f3f7938fbfdbe40662475702c8189",
       "family": "process-calculators-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-SIDEKICK-PROCESS-CALCULATORS-BAGHOUSE-CALCULATOR-PY-EDA6EF2542C4",
       "language": "python",
@@ -317,7 +317,7 @@
         "routes": "not-applicable",
         "tests": "mapped",
         "units": "mapped",
-        "validation": "unavailable"
+        "validation": "mapped"
       },
       "traceability": {
         "adr_paths": [
@@ -344,7 +344,8 @@
         "test_paths": [
           "src/shared/python/sidekick/tests/process_calculators/test_baghouse_calculator.py",
           "src/shared/python/sidekick/tests/test_baghouse_calculator.py",
-          "tests/shared/python/process_calculators/test_baghouse_calculator.py"
+          "tests/shared/python/process_calculators/test_baghouse_calculator.py",
+          "tests/shared/python/process_calculators/test_baghouse_feed_contract_6206.py"
         ],
         "unit_mentions": [
           "J",
@@ -353,15 +354,17 @@
           "kg",
           "s"
         ],
-        "validation_paths": []
+        "validation_paths": [
+          "tests/shared/python/process_calculators/test_baghouse_feed_contract_6206.py"
+        ]
       }
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 27792,
+      "bytes_lf": 28331,
       "classification": "calculation",
       "classification_basis": "path-marker:calculator",
-      "content_sha256_lf": "f4c2c18065cd4d6f934c5e7f7705b6c64b1ef625269dcc895cdf998efe63dcff",
+      "content_sha256_lf": "00b36616119ae96991995d0faa0c2e7a7beedb65b993d2b6c652f6d94f772d99",
       "family": "process-calculators-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-SIDEKICK-PROCESS-CALCULATORS-CONSTANTS-PY-4A2923A7CE8A",
       "language": "python",
@@ -1435,6 +1438,7 @@
           "src/shared/python/calc_backend/tests/test_calc_backend.py",
           "src/shared/python/sidekick/tests/process_calculators/test_mmhg_constant_unified_3676.py",
           "src/shared/python/sidekick/tests/test_process_constants.py",
+          "tests/calc_backend/test_water_vapor_pressure_api.py",
           "tests/shared/python/process_calculators/test_syngas_water_overflow.py",
           "tests/shared/python/process_calculators/test_water_vapor_pressure_shared.py"
         ],
@@ -1576,10 +1580,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 10599,
+      "bytes_lf": 12144,
       "classification": "calculation",
       "classification_basis": "path-marker:calculator",
-      "content_sha256_lf": "46f50b30812adef5ca5adaed1c84262f7206e7a174c69f07e48b01bff0ea9514",
+      "content_sha256_lf": "50bbb47092c2341b23abbc10f767dd21449db17e270cefd44b273b9e3e1dfc6e",
       "family": "process-calculators-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-SIDEKICK-PROCESS-CALCULATORS-FLARE-CALCULATOR-PY-2414BCDB0140",
       "language": "python",
@@ -1605,7 +1609,7 @@
         "routes": "not-applicable",
         "tests": "mapped",
         "units": "mapped",
-        "validation": "unavailable"
+        "validation": "mapped"
       },
       "traceability": {
         "adr_paths": [
@@ -1636,7 +1640,8 @@
         ],
         "test_paths": [
           "src/shared/python/sidekick/tests/process_calculators/test_flare_calculator.py",
-          "tests/shared/python/process_calculators/test_flare_calculator.py"
+          "tests/shared/python/process_calculators/test_flare_calculator.py",
+          "tests/shared/python/process_calculators/test_flare_composition_contract_6206.py"
         ],
         "unit_mentions": [
           "Pa",
@@ -1646,7 +1651,9 @@
           "m/s",
           "s"
         ],
-        "validation_paths": []
+        "validation_paths": [
+          "tests/shared/python/process_calculators/test_flare_composition_contract_6206.py"
+        ]
       }
     },
     {
@@ -5241,10 +5248,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 32220,
+      "bytes_lf": 34294,
       "classification": "calculation",
       "classification_basis": "path-marker:calculator",
-      "content_sha256_lf": "3b2acb56f3284e78a58d236c97d23b6e6f98298c78e14ebedec1d8be4c7d48f4",
+      "content_sha256_lf": "a3fb064e61602c28aac9c1a22976260a9e035cb694e05dcb65575033d37e1232",
       "family": "process-calculators-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-SIDEKICK-PROCESS-CALCULATORS-SCRUBBER-CALCULATOR-PY-70A6AB502C83",
       "language": "python",
@@ -5269,7 +5276,7 @@
         "routes": "not-applicable",
         "tests": "mapped",
         "units": "mapped",
-        "validation": "unavailable"
+        "validation": "mapped"
       },
       "traceability": {
         "adr_paths": [
@@ -5539,6 +5546,7 @@
           "src/shared/python/calc_backend/tests/test_scrubber_convergence_3181.py",
           "src/shared/python/sidekick/tests/process_calculators/test_scrubber_calculator.py",
           "tests/shared/python/process_calculators/test_scrubber_calculator.py",
+          "tests/shared/python/process_calculators/test_scrubber_caustic_contract_6206.py",
           "tests/shared/python/process_calculators/test_scrubber_tools_5805.py"
         ],
         "unit_mentions": [
@@ -5552,7 +5560,9 @@
           "mm",
           "s"
         ],
-        "validation_paths": []
+        "validation_paths": [
+          "tests/shared/python/process_calculators/test_scrubber_caustic_contract_6206.py"
+        ]
       }
     },
     {
@@ -5628,10 +5638,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 18781,
+      "bytes_lf": 18891,
       "classification": "calculation",
       "classification_basis": "path-marker:calculator",
-      "content_sha256_lf": "5be390c6310f80c76727a210108076e0f781a2c5b66dfad229b4b4adc63426de",
+      "content_sha256_lf": "583f562a5cb814a6d9451d20afb808d76742cbc8298092ecf735a03ee9a2a611",
       "family": "process-calculators-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-SIDEKICK-PROCESS-CALCULATORS-SYNGAS-COMPRESSION-ENGINE-PY-C481B6083F52",
       "language": "python",
@@ -5683,6 +5693,7 @@
         ],
         "test_paths": [
           "src/shared/python/sidekick/tests/process_calculators/test_syngas_compression_engine.py",
+          "tests/calc_backend/test_syngas_compression_efficiency_6189.py",
           "tests/shared/python/process_calculators/test_syngas_compression_engine.py"
         ],
         "unit_mentions": [
@@ -5696,10 +5707,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 26423,
+      "bytes_lf": 27244,
       "classification": "calculation",
       "classification_basis": "path-marker:calculator",
-      "content_sha256_lf": "a277a0d363726087b0846bfed9f6a41e51c50a382453dc6ef1c054b4c3bb7035",
+      "content_sha256_lf": "977bcb1fe515666ad28539dac62d6ef534680ef67554a7d4abdbf4ba07484256",
       "family": "process-calculators-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-SIDEKICK-PROCESS-CALCULATORS-SYNGAS-WATER-CALCULATOR-PY-68CB6AC70ACE",
       "language": "python",
@@ -5773,6 +5784,7 @@
           "src/shared/python/sidekick/tests/process_calculators/test_syngas_water_calculator.py",
           "src/shared/python/sidekick/tests/test_hypothesis_calculators.py",
           "src/shared/python/sidekick/tests/test_syngas_water_calculator.py",
+          "tests/calc_backend/test_syngas_water_unknown_preset_6019.py",
           "tests/shared/python/process_calculators/test_syngas_water_overflow.py",
           "tests/shared/python/process_calculators/test_water_vapor_pressure_shared.py"
         ],
@@ -5856,10 +5868,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 7831,
+      "bytes_lf": 8288,
       "classification": "calculation",
       "classification_basis": "path-marker:calculator",
-      "content_sha256_lf": "1e341ebbcc2339648370a712089a4b203e87daabd228e64cf003291156de2eff",
+      "content_sha256_lf": "c8fe882b682df4ff077d547a28c91ee9af9c015f925f0068f890588772bf8125",
       "family": "process-calculators-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-SIDEKICK-PROCESS-CALCULATORS-WATER-VAPOR-PRESSURE-PY-D5FD51A4BC05",
       "language": "python",
@@ -6014,10 +6026,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 27269,
+      "bytes_lf": 28353,
       "classification": "calculation",
       "classification_basis": "path-marker:calculator",
-      "content_sha256_lf": "25c5816b20715ec72bcfbf4c60b40396112e44090193564029f0b1145bd268ec",
+      "content_sha256_lf": "f31d979abc1a738ecbd4d9d24fe9fb03a65024619134c0e85716789d1cb35f45",
       "family": "process-calculators-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-SIDEKICK-PROCESS-CALCULATORS-WGS-REACTOR-CALCULATOR-PY-94C4B71C226B",
       "language": "python",
@@ -6043,7 +6055,7 @@
         "routes": "not-applicable",
         "tests": "mapped",
         "units": "mapped",
-        "validation": "unavailable"
+        "validation": "mapped"
       },
       "traceability": {
         "adr_paths": [
@@ -6071,6 +6083,7 @@
           "src/shared/python/sidekick/tests/process_calculators/test_wgs_reactor_calculator.py",
           "tests/calc_backend/test_wgs_reactor_headless_import_3317.py",
           "tests/shared/python/process_calculators/test_wave1_process_numerics.py",
+          "tests/shared/python/process_calculators/test_wgs_inlet_contract_6206.py",
           "tests/shared/python/process_calculators/test_wgs_reactor_calculator.py"
         ],
         "unit_mentions": [
@@ -6080,7 +6093,9 @@
           "kg",
           "s"
         ],
-        "validation_paths": []
+        "validation_paths": [
+          "tests/shared/python/process_calculators/test_wgs_inlet_contract_6206.py"
+        ]
       }
     }
   ],

@@ -1574,6 +1574,201 @@ reachable from any live state and `abandoned` from `parked`.
 
 ## Shipped (Last 90 Days)
 
+### DL-#6267 · ADR-0051 Adopts Forma V0.4.5 Out-of-Process and Adds a GPL-3.0 Distribution Guard
+
+- **State:** shipped
+- **Owner:** unassigned
+- **Issue:** #6267
+- **Branch:** merged via #6268
+- **PR:** #6268
+- **Paths:** see #6268
+- **Started:** 2026-12-05
+- **Last verified:** 2026-12-05 (`dcb48615`; collated from changes/6267-adr-0051-adopts-forma-v0-4-5-out-of-proc.md)
+- **Summary:** ADR-0051 adopts Forma v0.4.5 out-of-process and adds a GPL-3.0 distribution guard
+- **Next step:** Shipped in PR #6268.
+
+### DL-#6263 · Pin Opentelemetry-Api<1.46 so FastAPI Telemetry Works Again (Get_Logger Became Keyword-Only)
+
+- **State:** shipped
+- **Owner:** unassigned
+- **Issue:** #6263
+- **Branch:** merged via #6264
+- **PR:** #6264
+- **Paths:** see #6264
+- **Started:** 2026-12-05
+- **Last verified:** 2026-12-05 (`fa612573`; collated from changes/6263-pin-opentelemetry-api-1-46-so-fastapi-te.md)
+- **Summary:** Pin opentelemetry-api<1.46 so FastAPI telemetry works again (get_logger became keyword-only)
+- **Next step:** Shipped in PR #6264.
+
+### DL-#6258 · Grade Isothermal Syngas Compression on Eta_Iso Instead of Adiabatic Eta_P
+
+- **State:** shipped
+- **Owner:** unassigned
+- **Issue:** #6258
+- **Branch:** grok/tools-6258
+- **PR:** #6259
+- **Paths:** see #6259
+- **Started:** 2026-12-05
+- **Last verified:** 2026-12-05 (`ad18a712`; collated from changes/6258-grade-isothermal-syngas-compression-on-e.md)
+- **Summary:** Grade isothermal syngas compression on eta_iso instead of adiabatic eta_p
+- **Next step:** Confirm CI is green for the isothermal efficiency fix.
+
+### DL-#6242 · Tell the Divergence Gate to Re-Run After a UD-PAIR Body Edit.
+
+- **State:** shipped
+- **Owner:** unassigned
+- **Issue:** #6242
+- **Branch:** fix/6242-rerun-after-body-edit
+- **PR:** #6254
+- **Paths:** see #6254
+- **Started:** 2026-12-04
+- **Last verified:** 2026-12-04 (`33801e4c`; collated from changes/6242-tell-the-divergence-gate-to-re-run-after.md)
+- **Summary:** Tell the divergence gate to re-run after a UD-PAIR body edit.
+- **Next step:** Independent exact-head review, then squash-merge.
+
+### DL-#6234 · Contract Helpers Reject Non-Finite Inputs and Honor WARN Mode (Unblocks UpstreamDrift #16144)
+
+- **State:** shipped
+- **Owner:** unassigned
+- **Issue:** #6234
+- **Branch:** merged via #6236
+- **PR:** #6236
+- **Paths:** see #6236
+- **Started:** 2026-12-03
+- **Last verified:** 2026-12-03 (`0f3c7dc8`; collated from changes/6234-contracts-nonfinite-warn.md)
+- **Summary:** Contract helpers reject non-finite inputs and honor WARN mode (unblocks UpstreamDrift #16144)
+- **Next step:** Shipped in PR #6236.
+
+### DL-#6240 · Divergence-Ledger-Gate Reads the Live PR Body, so a UD-PAIR Added After the Last Push Clears It on Re-Run
+
+- **State:** shipped
+- **Owner:** unassigned
+- **Issue:** #6240
+- **Branch:** merged via #6241
+- **PR:** #6241
+- **Paths:** see #6241
+- **Started:** 2026-12-03
+- **Last verified:** 2026-12-03 (`4a9286f3`; collated from changes/6240-divergence-ledger-gate-reads-the-live-pr.md)
+- **Summary:** divergence-ledger-gate reads the live PR body, so a UD-PAIR added after the last push clears it on re-run
+- **Next step:** Shipped in PR #6241.
+
+### DL-#6227 · Model_Generation: Inertia Triangle Inequality Now Checks Principal Moments (Eigenvalues) With a Shared Relative Tolerance, and PhysicsValidator Treats a Violation as an Error
+
+- **State:** shipped
+- **Owner:** unassigned
+- **Issue:** #6227
+- **Branch:** merged via #6228
+- **PR:** #6228
+- **Paths:** see #6228
+- **Started:** 2026-12-03
+- **Last verified:** 2026-12-03 (`4ff53dc0`; collated from changes/6227-model-generation-inertia-triangle-inequa.md)
+- **Summary:** model_generation: inertia triangle inequality now checks principal moments (eigenvalues) with a shared relative tolerance, and PhysicsValidator treats a violation as an error
+- **Next step:** Shipped in PR #6228.
+
+### DL-#6209 · Tauri Data-Processor Shell Passes Python Requests as JSON Over Stdin Instead of Interpolating Them Into Python -C Source
+
+- **State:** shipped
+- **Owner:** unassigned
+- **Issue:** #6209
+- **Branch:** merged via #6213
+- **PR:** #6213
+- **Paths:** see #6213
+- **Started:** 2026-12-03
+- **Last verified:** 2026-12-03 (`9656a7cb`; collated from changes/6209-tauri-data-processor-shell-passes-python.md)
+- **Summary:** Tauri data-processor shell passes Python requests as JSON over stdin instead of interpolating them into python -c source
+- **Next step:** Shipped in PR #6213.
+
+### DL-#6210 · Polynomial Triple-Pendulum Runs Integrate in One GIL-Free Py_Simulate_Triple Call (20-36X Faster) With Python Fallback for Limits, Clamps and Coulomb Friction
+
+- **State:** shipped
+- **Owner:** unassigned
+- **Issue:** #6210
+- **Branch:** merged via #6214
+- **PR:** #6214
+- **Paths:** see #6214
+- **Started:** 2026-12-03
+- **Last verified:** 2026-12-03 (`cf5a3d87`; collated from changes/6210-polynomial-triple-pendulum-runs-integrat.md)
+- **Summary:** Polynomial triple-pendulum runs integrate in one GIL-free py_simulate_triple call (20-36x faster) with Python fallback for limits, clamps and Coulomb friction
+- **Next step:** Shipped in PR #6214.
+
+### DL-#6224 · Bump Rusqlite 0.40 -> 0.41 in Ai_Backend to Clear RUSTSEC-2026-0459 (Libsqlite3-Sys >= 0.39)
+
+- **State:** shipped
+- **Owner:** unassigned
+- **Issue:** #6224
+- **Branch:** merged via #6226
+- **PR:** #6226, #6225
+- **Paths:** see #6226
+- **Started:** 2026-12-03
+- **Last verified:** 2026-12-03 (`a6825f91`; collated from changes/6224-ai-backend-bump-rusqlite-0-40-0-41-so-li.md)
+- **Summary:** Bump rusqlite 0.40 -> 0.41 in ai_backend to clear RUSTSEC-2026-0459 (libsqlite3-sys >= 0.39)
+- **Next step:** Shipped in PR #6226.
+
+### DL-#6206 · Reject Non-Finite Height, Mass, and Scale Factors in Body Validation
+
+- **State:** shipped
+- **Owner:** unassigned
+- **Issue:** #6206
+- **Branch:** cursor/tools-6206-nan-body-params
+- **PR:** #6208, #6207, #6218, #6221, #6220, #6219, #6216, #6244, #6217, #6246, #6215, #6245, #6262, #6261
+- **Paths:** src/shared/python/humanoid_character_builder/core/body_parameters.py
+- **Started:** 2026-12-03
+- **Last verified:** 2026-12-05 (`4ebfedeb`; collated from changes/6206-baghouse-feed-contract.md)
+- **Summary:** Reject non-finite height, mass, and scale factors in body validation
+- **Next step:** Independent review of the baghouse feed contract.
+
+### DL-#6203 · GitHub CLI Provider Refuses Confirmation-Required Writes Until Confirmed=True
+
+- **State:** shipped
+- **Owner:** unassigned
+- **Issue:** #6203
+- **Branch:** cursor/wave-a-rank7-gh-confirm
+- **PR:** #6204
+- **Paths:** see #6204
+- **Started:** 2026-12-02
+- **Last verified:** 2026-12-02 (`aaa4b705`; collated from changes/6203-github-cli-provider-refuses-confirmation.md)
+- **Summary:** GitHub CLI provider refuses confirmation-required writes until confirmed=True
+- **Next step:** Independent review of the unarmed PR.
+
+### DL-#6190 · Mark Divergence-Ledger Rows Retired by UpstreamDrift#9569 as Ud-Copy-Deleted and Require a Citation for That Status
+
+- **State:** shipped
+- **Owner:** qwen-og-tools-ad
+- **Issue:** #6190
+- **Branch:** qwen-og-ad/ledger-ud-copy-deleted
+- **PR:** #6198, #6192
+- **Paths:** see #6198
+- **Started:** 2026-11-29
+- **Last verified:** 2026-11-29 (`ce71d471`; collated from changes/6190-center-exponential-trendlines-on-calenda.md)
+- **Summary:** Mark divergence-ledger rows retired by UpstreamDrift#9569 as ud-copy-deleted and require a citation for that status
+- **Next step:** Shipped in PR #6198.
+
+### DL-#6189 · Convert the Request's Isentropic Efficiency to the Mode-Native Polytropic Efficiency for Polytropic and Isothermal Compression, Tabulate a Cited H2S Heat-Capacity Ratio, and Ledger the REST Router as a Tools-Only Path so It Needs No Paired UpstreamDrift PR
+
+- **State:** shipped
+- **Owner:** unassigned
+- **Issue:** #6189
+- **Branch:** qwen-ct-1/6189-syngas-efficiency
+- **PR:** #6195
+- **Paths:** see #6195
+- **Started:** 2026-11-29
+- **Last verified:** 2026-11-29 (`6e937029`; collated from changes/6189-syngas-compression-efficiency.md)
+- **Summary:** Convert the request's isentropic efficiency to the mode-native polytropic efficiency for polytropic and isothermal compression, tabulate a cited H2S heat-capacity ratio, and ledger the REST router as a Tools-only path so it needs no paired UpstreamDrift PR
+- **Next step:** Independent exact-head review, then arm the merge queue
+
+### DL-#6187 · Gate COM BOS Warnings on the Active Constraint and Reject Non-Finite Iterates Before CubicSpline
+
+- **State:** shipped
+- **Owner:** unassigned
+- **Issue:** #6187
+- **Branch:** cursor-ct-2/6187-bos-warnings
+- **PR:** #6196
+- **Paths:** see #6196
+- **Started:** 2026-11-28
+- **Last verified:** 2026-11-28 (`67a8071d`; collated from changes/6187-gate-com-bos-warnings-on-the-active-cons.md)
+- **Summary:** Gate COM BOS warnings on the active constraint and reject non-finite iterates before CubicSpline
+- **Next step:** Merge the PR.
+
 ### DL-#6168 · Agy Adapter Stops Sending --Skip-Trust (Agy 1.5.15 Exits 2 on It); Discovery Runner Forwards Help_Subcommand
 
 - **State:** shipped
@@ -2100,10 +2295,10 @@ reachable from any live state and `abandoned` from `parked`.
 - **Owner:** unassigned
 - **Issue:** #5684
 - **Branch:** merged via #6054
-- **PR:** #6054, #6154, #6158, #6036
+- **PR:** #6054, #6154, #6158, #6036, #6200
 - **Paths:** see #6054
 - **Started:** 2026-11-15
-- **Last verified:** 2026-11-26 (`782afea9`; collated from changes/5684-wheel-contract-truth-tests.md)
+- **Last verified:** 2026-12-04 (`89f2632c`; collated from changes/5684-add-scripts-qualify-ai-backend-wheel-py.md)
 - **Summary:** Align ai_backend README and onnx preflight ort pin strings with Cargo.toml
 - **Next step:** Shipped in PR #6054.
 
@@ -2113,12 +2308,12 @@ reachable from any live state and `abandoned` from `parked`.
 - **Owner:** unassigned
 - **Issue:** #6019
 - **Branch:** merged via #6053
-- **PR:** #6053, #6143, #6153, #6152, #6151, #6161, #6165, #6166, #6173, #6184
+- **PR:** #6053, #6143, #6153, #6152, #6151, #6161, #6165, #6166, #6173, #6184, #6237, #6235, #6239, #6250, #6238, #6248, #6263, #6260
 - **Paths:** see #6053
 - **Started:** 2026-11-15
-- **Last verified:** 2026-11-26 (`0afb67f1`; collated from changes/6019-syngas-compression-mcp.md)
+- **Last verified:** 2026-12-05 (`1bab4950`; collated from changes/6019-psa-mass-balance.md)
 - **Summary:** PR #6053 added registry-backed provenance.calculation_status to MCP FAILED envelopes (UD-PAIR UpstreamDrift#14976 for package calc_backend); PR #6143 aligned CalculatorSpec catalog worked examples and units with request contracts.
-- **Next step:** Independent exact-head review of the unarmed PR.
+- **Next step:** Wait for CI on the PSA mass-balance PR.
 
 ### DL-#6045 · Stabilize CLI Subprocess Timeout Tree-Kill Oracle and Windows Test Portability
 

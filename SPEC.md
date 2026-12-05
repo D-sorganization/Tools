@@ -5947,6 +5947,45 @@ Rows are keyed by pull request, not by a serial spec version: `| YYYY-MM-DD | #<
 
 | Date       | PR         | Changes    |
 | ---------- | ---------- | ---------- |
+| 2026-12-05 | #6268 | ADR-0051 adopts Forma v0.4.5 out-of-process and adds a GPL-3.0 distribution guard |
+| 2026-12-05 | #6264 | Pin opentelemetry-api<1.46 so FastAPI telemetry works again (get_logger became keyword-only) |
+| 2026-12-05 | #6259 | Grade isothermal syngas compression on eta_iso instead of adiabatic eta_p |
+| 2026-12-05 | #6261 | Fail closed on non-physical baghouse feeds |
+| 2026-12-05 | #6260 | Expose the two-stage PSA mass balance over REST and MCP |
+| 2026-12-04 | #6262 | Fail closed on non-physical scrubber caustic feeds |
+| 2026-12-04 | #6263 | Expose ideal-gas mixture properties over REST and MCP from the existing thermo calculator. |
+| 2026-12-04 | #6245 | FlareCalculator rejects negative, non-finite, all-zero or unknown-species gas compositions and non-finite flow, temperature or pressure instead of returning a zero-heat-release design |
+| 2026-12-04 | #6200 | Add scripts/qualify_ai_backend_wheel.py so native Windows/macOS ai_backend wheel evidence can be collected on a real host |
+| 2026-12-04 | #6254 | Tell the divergence gate to re-run after a UD-PAIR body edit. |
+| 2026-12-04 | #6248 | calc_backend modules carried by UpstreamDrift document every public function and drop the bare ellipsis and blind except, so UpstreamDrift code-quality and ruff gates pass on the byte-identical copy; conformance install rejects pydantic 2.12.5, which downgrades pydantic-core to 2.41.5; annotate the main tests the merge puts under the pre-push mypy hook |
+| 2026-12-04 | #6215 | BodyParameters.to_dict/from_dict round-trip segment overrides (mass, inertia, COM, scale) instead of silently dropping them; malformed overrides fail closed; finite checks move to core/_finite_checks.py to keep body_parameters.py within the 500-LOC budget; Type _trend's group_dimension as the LongitudinalSummaryV1 literal so mypy accepts it without a type ignore under both full and changed-file (follow-imports=silent) checks. |
+| 2026-12-04 | #6238 | syngas-water fails closed (422 / MCP FAILED) on an unknown composition_key or method instead of silently substituting typical_syngas or auto |
+| 2026-12-04 | #6250 | calc_backend gaps test uses dict literals so the UpstreamDrift child copy passes its C408 lint |
+| 2026-12-03 | #6236 | Contract helpers reject non-finite inputs and honor WARN mode (unblocks UpstreamDrift #16144) |
+| 2026-12-03 | #6246 | WGSReactorEngine rejects negative or non-finite inlet amounts and steam ratio and non-finite temperature instead of returning negative conversion and negative outlet mole percentages |
+| 2026-12-03 | #6217 | Humanoid PhysicsValidator rejects non-finite inertia and principal-moment triangle-inequality violations as errors instead of passing them with a warning |
+| 2026-12-03 | #6239 | thermal-profile fails closed (422 / MCP FAILED) on temperatures below absolute zero or an unknown power_profile instead of integrating them |
+| 2026-12-03 | #6244 | swing_sim ImpactParameters rejects NaN/Inf, COR outside [0,1], non-positive contact duration or stiffness, and negative damping, friction or CG depth at construction |
+| 2026-12-03 | #6216 | Humanoid model rejects non-tree joint graphs instead of hanging, and support polygons reject non-finite points and vertices instead of reporting infinite stability margin |
+| 2026-12-03 | #6235 | calc_backend: MCP validation problems render non-JSON pydantic ctx values (model_validator exceptions) as text, so invalid inputs such as backward thermal-profile times return a structured FAILED envelope instead of a stdio serialization error; Ledger: calc_backend/agent_api.py gets a verified tools-only row, since it has never existed in UpstreamDrift |
+| 2026-12-03 | #6241 | divergence-ledger-gate reads the live PR body, so a UD-PAIR added after the last push clears it on re-run |
+| 2026-12-03 | #6228 | model_generation: inertia triangle inequality now checks principal moments (eigenvalues) with a shared relative tolerance, and PhysicsValidator treats a violation as an error |
+| 2026-12-03 | #6237 | calc_backend: every calculator request rejects NaN/Infinity through a shared FiniteRequest base (MCP FAILED, REST 422), and REST validation errors stay JSON-safe instead of returning HTTP 500 for non-finite input |
+| 2026-12-03 | #6213 | Tauri data-processor shell passes Python requests as JSON over stdin instead of interpolating them into python -c source |
+| 2026-12-03 | #6214 | Polynomial triple-pendulum runs integrate in one GIL-free py_simulate_triple call (20-36x faster) with Python fallback for limits, clamps and Coulomb friction |
+| 2026-12-03 | #6225 | ai_backend: bump rusqlite 0.40 -> 0.41 so libsqlite3-sys resolves to 0.39.x, clearing RUSTSEC-2026-0459 in cargo audit |
+| 2026-12-03 | #6226 | Bump rusqlite 0.40 -> 0.41 in ai_backend to clear RUSTSEC-2026-0459 (libsqlite3-sys >= 0.39) |
+| 2026-12-03 | #6219 | launch_monitor corpus: manifest source gate checks the source_id values rows carry, refusing undeclared or missing sources (helper in launch_monitor/_source_gate.py keeps corpus.py within the 500-LOC budget) |
+| 2026-12-03 | #6220 | launch_monitor corpus: unify the Parquet schema across fragments and keep hive source_id partitions as strings (dataset helpers in launch_monitor/_corpus_dataset.py keep corpus.py within the 500-LOC budget) |
+| 2026-12-03 | #6221 | ci(benchmarks): build tools_core in benchmark CI, require native execution and stop masking benchmark failures |
+| 2026-12-03 | #6218 | launch_monitor: canonical longitudinal fit uses player-session cells, so players sharing a session are no longer pooled shot-weighted |
+| 2026-12-03 | #6207 | Skip the sidebar fallback label unless a widgets QApplication is running |
+| 2026-12-03 | #6208 | Reject non-finite height, mass, and scale factors in body validation |
+| 2026-12-02 | #6204 | GitHub CLI provider refuses confirmation-required writes until confirmed=True |
+| 2026-11-29 | #6192 | Center exponential trendlines on calendar years and reject non-finite inputs. |
+| 2026-11-29 | #6198 | Mark divergence-ledger rows retired by UpstreamDrift#9569 as ud-copy-deleted and require a citation for that status |
+| 2026-11-29 | #6195 | Convert the request's isentropic efficiency to the mode-native polytropic efficiency for polytropic and isothermal compression, tabulate a cited H2S heat-capacity ratio, and ledger the REST router as a Tools-only path so it needs no paired UpstreamDrift PR |
+| 2026-11-28 | #6196 | Gate COM BOS warnings on the active constraint and reject non-finite iterates before CubicSpline |
 | 2026-11-26 | #6036 | Add ai_backend wheel contract regression tests for ort doc pins and Linux-only CI truth |
 | 2026-11-26 | #6184 | Expose single-stage syngas compression over REST and MCP |
 | 2026-11-25 | #6173 | Stdio MCP acceptance probe for registered thermal-profile calculator (#6019) |

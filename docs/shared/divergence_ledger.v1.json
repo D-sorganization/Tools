@@ -2,7 +2,7 @@
   "schema_version": "divergence-ledger/1.0.0",
   "authority": "D-sorganization/Tools",
   "title": "Shadowed-module divergence ledger",
-  "updated": "2026-09-03",
+  "updated": "2026-12-03",
   "pins": {
     "tools": "c0a395d5",
     "upstreamdrift": "27b6eeadbbd970bebb8926a3c83aeaea1f6ee4da"
@@ -609,7 +609,7 @@
       "owner": "seam epic UpstreamDrift#9406",
       "source_issue": "UpstreamDrift#9406",
       "target_pr": "UpstreamDrift#9432",
-      "status": "pending-inventory",
+      "status": "ud-copy-deleted",
       "rulings": [],
       "inventory": {
         "identical": 8,
@@ -618,7 +618,7 @@
         "tools_only": 0,
         "overlap": 14
       },
-      "notes": "6 diverged of 14 overlapping; owner ruling pending on the seam epic."
+      "notes": "6 diverged of 14 overlapping; UD copy retired by UpstreamDrift#9569 (seam epic UpstreamDrift#9406), so the pinned Tools tree answers for this module and Tools-side edits need no paired UpstreamDrift PR."
     },
     {
       "module": "package:compatibility.py",
@@ -628,7 +628,7 @@
       "owner": "seam epic UpstreamDrift#9406",
       "source_issue": "UpstreamDrift#9406",
       "target_pr": "UpstreamDrift#9432",
-      "status": "pending-inventory",
+      "status": "ud-copy-deleted",
       "rulings": [],
       "inventory": {
         "identical": 0,
@@ -637,7 +637,7 @@
         "tools_only": 0,
         "overlap": 1
       },
-      "notes": "1 diverged of 1 overlapping; owner ruling pending on the seam epic."
+      "notes": "1 diverged of 1 overlapping; UD copy retired by UpstreamDrift#9569 (seam epic UpstreamDrift#9406), so the pinned Tools tree answers for this module and Tools-side edits need no paired UpstreamDrift PR."
     },
     {
       "module": "package:config",
@@ -685,7 +685,7 @@
       "owner": "seam epic UpstreamDrift#9406",
       "source_issue": "UpstreamDrift#9406",
       "target_pr": "UpstreamDrift#9432",
-      "status": "pending-inventory",
+      "status": "ud-copy-deleted",
       "rulings": [],
       "inventory": {
         "identical": 0,
@@ -694,7 +694,7 @@
         "tools_only": 0,
         "overlap": 1
       },
-      "notes": "1 diverged of 1 overlapping; owner ruling pending on the seam epic."
+      "notes": "1 diverged of 1 overlapping; UD copy retired by UpstreamDrift#9569 (seam epic UpstreamDrift#9406), so the pinned Tools tree answers for this module and Tools-side edits need no paired UpstreamDrift PR."
     },
     {
       "module": "package:data_processing",
@@ -932,7 +932,7 @@
       "owner": "seam epic UpstreamDrift#9406",
       "source_issue": "UpstreamDrift#9406",
       "target_pr": "UpstreamDrift#9432",
-      "status": "pending-inventory",
+      "status": "ud-copy-deleted",
       "rulings": [],
       "inventory": {
         "identical": 10,
@@ -941,7 +941,7 @@
         "tools_only": 1,
         "overlap": 13
       },
-      "notes": "3 diverged of 13 overlapping; owner ruling pending on the seam epic."
+      "notes": "3 diverged of 13 overlapping; UD copy retired by UpstreamDrift#9569 (seam epic UpstreamDrift#9406), so the pinned Tools tree answers for this module and Tools-side edits need no paired UpstreamDrift PR."
     },
     {
       "module": "package:plot_theme",
@@ -989,7 +989,7 @@
       "owner": "seam epic UpstreamDrift#9406",
       "source_issue": "UpstreamDrift#9406",
       "target_pr": "UpstreamDrift#9432",
-      "status": "pending-inventory",
+      "status": "ud-copy-deleted",
       "rulings": [],
       "inventory": {
         "identical": 10,
@@ -998,7 +998,7 @@
         "tools_only": 0,
         "overlap": 24
       },
-      "notes": "14 diverged of 24 overlapping; owner ruling pending on the seam epic."
+      "notes": "14 diverged of 24 overlapping; UD copy retired by UpstreamDrift#9569 (seam epic UpstreamDrift#9406), so the pinned Tools tree answers for this module and Tools-side edits need no paired UpstreamDrift PR."
     },
     {
       "module": "package:reporting",
@@ -1027,7 +1027,7 @@
       "owner": "seam epic UpstreamDrift#9406",
       "source_issue": "UpstreamDrift#9406",
       "target_pr": "UpstreamDrift#9432",
-      "status": "pending-inventory",
+      "status": "ud-copy-deleted",
       "rulings": [],
       "inventory": {
         "identical": 0,
@@ -1036,7 +1036,7 @@
         "tools_only": 0,
         "overlap": 3
       },
-      "notes": "3 diverged of 3 overlapping; owner ruling pending on the seam epic."
+      "notes": "3 diverged of 3 overlapping; UD copy retired by UpstreamDrift#9569 (seam epic UpstreamDrift#9406), so the pinned Tools tree answers for this module and Tools-side edits need no paired UpstreamDrift PR."
     },
     {
       "module": "package:safe_eval.py",
@@ -1160,7 +1160,7 @@
       "owner": "seam epic UpstreamDrift#9406",
       "source_issue": "UpstreamDrift#9406",
       "target_pr": "UpstreamDrift#9432",
-      "status": "pending-inventory",
+      "status": "ud-copy-deleted",
       "rulings": [],
       "inventory": {
         "identical": 1,
@@ -1169,7 +1169,7 @@
         "tools_only": 5,
         "overlap": 1
       },
-      "notes": "Package-local tests: 1 identical, 5 Tools-only."
+      "notes": "Package-local tests: 1 identical, 5 Tools-only. UD copy retired by UpstreamDrift#9569 (seam epic UpstreamDrift#9406), so the pinned Tools tree answers for this module and Tools-side edits need no paired UpstreamDrift PR."
     },
     {
       "module": "package:theme",
@@ -1255,7 +1255,7 @@
       "owner": "seam epic UpstreamDrift#9406",
       "source_issue": "UpstreamDrift#9406",
       "target_pr": "UpstreamDrift#9432",
-      "status": "pending-inventory",
+      "status": "ud-copy-deleted",
       "rulings": [],
       "inventory": {
         "identical": 0,
@@ -1264,7 +1264,7 @@
         "tools_only": 0,
         "overlap": 1
       },
-      "notes": "Compat shim diverged (bootstrap semantics differ between launch.py and UnifiedToolsLauncher consumers). Owner ruling pending."
+      "notes": "Compat shim diverged (bootstrap semantics differ between launch.py and UnifiedToolsLauncher consumers). UD copy retired by UpstreamDrift#9569 (seam epic UpstreamDrift#9406), so the pinned Tools tree answers for this module and Tools-side edits need no paired UpstreamDrift PR."
     },
     {
       "module": "ai/tools/sidekick_analytics.py",
@@ -1297,6 +1297,44 @@
         "overlap": 0
       },
       "notes": "Tools-only widget moved from function_generator app to shared.python.ui (#3993)."
+    },
+    {
+      "module": "calc_backend/routers/syngas_compression.py",
+      "tools_path": "src/shared/python/calc_backend/routers/syngas_compression.py",
+      "ud_path": null,
+      "ruling": "tools-canonical",
+      "owner": "Tools shared-layer maintainers",
+      "source_issue": "Tools#6189",
+      "target_pr": "Tools#6195",
+      "status": "tools-only",
+      "rulings": [],
+      "inventory": {
+        "identical": 0,
+        "diverged": 0,
+        "ud_only": 0,
+        "tools_only": 1,
+        "overlap": 0
+      },
+      "notes": "Tools-only REST adapter; the shared engine it calls already sits under the tools-canonical package:sidekick row. Verified absent from UpstreamDrift main 77d50856503566375fa58e1b2f77097d1a804ce4 (recursive tree, not truncated): src/shared/python/calc_backend/routers holds 13 routers and none is syngas_compression.py, and the path has no commit history in UpstreamDrift, so no paired UpstreamDrift PR can carry this change. The package:calc_backend row above still governs every other path under that package."
+    },
+    {
+      "module": "calc_backend/agent_api.py",
+      "tools_path": "src/shared/python/calc_backend/agent_api.py",
+      "ud_path": null,
+      "ruling": "tools-canonical",
+      "owner": "Tools shared-layer maintainers",
+      "source_issue": "Tools#6019",
+      "target_pr": "Tools#6235",
+      "status": "tools-only",
+      "rulings": [],
+      "inventory": {
+        "identical": 0,
+        "diverged": 0,
+        "ud_only": 0,
+        "tools_only": 1,
+        "overlap": 0
+      },
+      "notes": "Tools-only MCP agent adapter (validation_problems / FAILED envelopes). UpstreamDrift's only copy is inside its vendor/ud-tools submodule (Tools pinned at f468d80f), and UpstreamDrift's own docs/shared_tools/divergence_inventory.v2.jsonl classifies calc_backend/agent_api.py as tools-only. Verified absent from UpstreamDrift main 5cc5a27deb212bbb59f6b8cf65a3136f25b8ce3f (recursive tree, not truncated): src/shared/python/calc_backend holds API_STANDARDIZATION.md, __init__.py, app.py, health.py and protocols.py at its top level and no agent_api.py, and the path has no commit history in UpstreamDrift, so no paired UpstreamDrift PR can carry this change. The package:calc_backend row above still governs every other path under that package."
     }
   ]
 }

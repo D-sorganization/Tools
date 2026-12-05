@@ -13,6 +13,10 @@ from ..contracts.financial import FinancialRequest, FinancialResponse
 from ..contracts.flare import FlareRequest, FlareResponse
 from ..contracts.flow_rate import FlowRateConvertRequest, FlowRateConvertResponse
 from ..contracts.ode_solver import ODESolverRequest, ODESolverResponse
+from ..contracts.psa_mass_balance import (
+    PSAMassBalanceRequest,
+    PSAMassBalanceResponse,
+)
 from ..contracts.rotation_converter import (
     ReferenceFrameConversionRequest,
     ReferenceFrameConversionResponse,
@@ -30,6 +34,10 @@ from ..contracts.symbolic_solver import (
 )
 from ..contracts.syngas_water import SyngasWaterRequest, SyngasWaterResponse
 from ..contracts.thermal_profile import ThermalProfileRequest, ThermalProfileResponse
+from ..contracts.thermo_properties import (
+    ThermoPropertiesRequest,
+    ThermoPropertiesResponse,
+)
 from ..contracts.water_vapor_pressure import (
     WaterVaporPressureRequest,
     WaterVaporPressureResponse,
@@ -203,6 +211,29 @@ CATALOG: dict[str, CatalogEntry] = {
                 "molecular_weight_kg_mol": 28.97,
             },
             response_summary={"status": "success"},
+        ),
+        "route_subpath": "",
+    },
+    "psa-mass-balance": {
+        "id": "psa-mass-balance",
+        "title": "Two-stage PSA mass balance",
+        "category": "process",
+        "request_model": PSAMassBalanceRequest,
+        "response_model": PSAMassBalanceResponse,
+        "maturity": "beta",
+        "formula_ids": (),
+        "units": {
+            "total_feed_scfm": "SCFM",
+            "s2_tail_recycle_frac": "—",
+            "product_recycle_frac": "—",
+        },
+        "worked_example": WorkedExample(
+            request={
+                "total_feed_scfm": 1100.0,
+                "s2_tail_recycle_frac": 1.0,
+                "product_recycle_frac": 0.0,
+            },
+            response_summary={"h2_recovery_pct": "~79.5 (Excel base case)"},
         ),
         "route_subpath": "",
     },
@@ -386,6 +417,29 @@ CATALOG: dict[str, CatalogEntry] = {
                 "t_end_s": 3600.0,
             },
             response_summary={"final_temp_c": "> initial"},
+        ),
+        "route_subpath": "",
+    },
+    "thermo-properties": {
+        "id": "thermo-properties",
+        "title": "Ideal-gas mixture properties",
+        "category": "process",
+        "request_model": ThermoPropertiesRequest,
+        "response_model": ThermoPropertiesResponse,
+        "maturity": "beta",
+        "formula_ids": (),
+        "units": {
+            "temperature_c": "degC",
+            "pressure_kpa": "kPa",
+            "composition": "mol fraction",
+        },
+        "worked_example": WorkedExample(
+            request={
+                "temperature_c": 25.0,
+                "pressure_kpa": 101.325,
+                "composition": {"N2": 0.79, "O2": 0.21},
+            },
+            response_summary={"density_kg_m3": "> 0"},
         ),
         "route_subpath": "",
     },

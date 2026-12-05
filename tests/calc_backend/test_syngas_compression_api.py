@@ -34,6 +34,22 @@ def _power_hp(work_j_per_mol: float) -> float:
     return mol_per_s * work_j_per_mol / _WATTS_PER_HP
 
 
+def _polytropic_efficiency(
+    gamma: float, pressure_ratio: float, isentropic_efficiency: float
+) -> float:
+    """eta_p equivalent to a nameplate eta_s on the uncooled adiabatic path.
+
+    Only the polytropic branch is graded on that small-stage efficiency
+    (issue #6189). Isothermal work uses eta_iso directly (issue #6258).
+    """
+    exponent = (gamma - 1.0) / gamma
+    return (
+        exponent
+        * math.log(pressure_ratio)
+        / math.log(1.0 + (pressure_ratio**exponent - 1.0) / isentropic_efficiency)
+    )
+
+
 def _reference(kind: str, gamma: float) -> tuple[float, float]:
     """Textbook shaft work [J/mol] and discharge temperature [K]."""
     temperature_k = float(_BASE["inlet_temperature_k"])
@@ -43,15 +59,15 @@ def _reference(kind: str, gamma: float) -> tuple[float, float]:
         work = _R_J_PER_MOL_K * temperature_k * math.log(pressure_ratio) / efficiency
         return work, temperature_k
     if kind == "polytropic":
+        efficiency = _polytropic_efficiency(gamma, pressure_ratio, efficiency)
         exponent = (gamma - 1.0) / (gamma * efficiency)
-    else:
-        exponent = (gamma - 1.0) / gamma
-    temperature_ratio = pressure_ratio**exponent
-    if kind == "polytropic":
+        temperature_ratio = pressure_ratio**exponent
         work = (
             _R_J_PER_MOL_K * temperature_k / exponent * (temperature_ratio - 1.0)
         ) / efficiency
         return work, temperature_k * temperature_ratio
+    exponent = (gamma - 1.0) / gamma
+    temperature_ratio = pressure_ratio**exponent
     work_s = (gamma / (gamma - 1.0)) * _R_J_PER_MOL_K * temperature_k
     work = work_s * (temperature_ratio - 1.0) / efficiency
     heat_capacity = _R_J_PER_MOL_K * gamma / (gamma - 1.0)
