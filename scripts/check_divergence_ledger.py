@@ -237,7 +237,9 @@ def fetch_live_pr_body(
         },
     )
     try:
-        with urllib.request.urlopen(request, timeout=API_TIMEOUT_S) as response:
+        with urllib.request.urlopen(  # nosec B310  # GitHub HTTPS API only
+            request, timeout=API_TIMEOUT_S
+        ) as response:
             pull = json.loads(response.read().decode("utf-8"))
     except (urllib.error.URLError, OSError, ValueError):
         return None

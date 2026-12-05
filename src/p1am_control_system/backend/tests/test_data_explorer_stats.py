@@ -128,13 +128,13 @@ def test_correlation_rejects_unequal_lengths() -> None:
 
 def test_correlation_rejects_non_mapping() -> None:
     with pytest.raises(TypeError):
-        correlation_matrix([1, 2, 3], "pearson")  # type: ignore[arg-type]
+        correlation_matrix([1, 2, 3], "pearson")
 
 
 def test_correlation_rejects_method_type() -> None:
     x = np.arange(5, dtype=float)
     with pytest.raises(TypeError):
-        correlation_matrix({"a": x, "b": x}, 3)  # type: ignore[arg-type]
+        correlation_matrix({"a": x, "b": x}, 3)
 
 
 # --------------------------------------------------------------------------- #
@@ -184,7 +184,7 @@ def test_cross_correlation_rejects_unequal_lengths() -> None:
 def test_cross_correlation_rejects_max_lag_type() -> None:
     a = np.arange(10, dtype=float)
     with pytest.raises(TypeError):
-        cross_correlation(a, a, max_lag=2.5)  # type: ignore[arg-type]
+        cross_correlation(a, a, max_lag=2.5)
 
 
 # --------------------------------------------------------------------------- #
@@ -241,7 +241,7 @@ def test_spectrum_rejects_unknown_window() -> None:
 
 def test_spectrum_rejects_detrend_type() -> None:
     with pytest.raises(TypeError):
-        spectrum(np.arange(10, dtype=float), 1.0, "fft", "none", None, "yes")  # type: ignore[arg-type]
+        spectrum(np.arange(10, dtype=float), 1.0, "fft", "none", None, "yes")
 
 
 def test_spectrum_rejects_bad_segment_size() -> None:
@@ -359,7 +359,7 @@ def test_fit_trendline_polynomial_needs_enough_points() -> None:
 def test_fit_trendline_rejects_degree_type() -> None:
     x = np.arange(5, dtype=float)
     with pytest.raises(TypeError):
-        fit_trendline(x, x, "linear", 1.5)  # type: ignore[arg-type]
+        fit_trendline(x, x, "linear", 1.5)
 
 
 # --------------------------------------------------------------------------- #
@@ -430,7 +430,7 @@ def test_pca_rejects_unequal_lengths() -> None:
 
 def test_pca_rejects_non_mapping() -> None:
     with pytest.raises(TypeError):
-        pca([1, 2, 3], standardize=False, n_components=0)  # type: ignore[arg-type]
+        pca([1, 2, 3], standardize=False, n_components=0)
 
 
 # --------------------------------------------------------------------------- #
@@ -480,7 +480,7 @@ def test_histogram_rejects_nan() -> None:
 
 def test_histogram_rejects_bins_type() -> None:
     with pytest.raises(TypeError):
-        histogram(np.arange(10, dtype=float), bins=2.0, density=False)  # type: ignore[arg-type]
+        histogram(np.arange(10, dtype=float), bins=2.0, density=False)
 
 
 # --------------------------------------------------------------------------- #

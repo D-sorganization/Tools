@@ -238,6 +238,7 @@ repos:
             src/legacy/|
             src/experimental/|
             src/pendulum_simulator/|
+            src/shared/python/model_generation/tests/test_physics_validation\.py|
             __pycache__/|
             \.pytest_cache/|
             \.venv/|
