@@ -15,6 +15,7 @@ WORKDIR /app
 # `restart: always` turned that into a silent crash loop (issue #4014).
 RUN pip install --no-cache-dir \
     fastapi==0.141.1 \
+    opentelemetry-api==1.45.3 \
     uvicorn[standard]==0.47.0 \
     pydantic==2.13.4 \
     pydantic-settings==2.14.2 \
