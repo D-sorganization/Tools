@@ -37,11 +37,10 @@ def _power_hp(work_j_per_mol: float) -> float:
 def _polytropic_efficiency(
     gamma: float, pressure_ratio: float, isentropic_efficiency: float
 ) -> float:
-    """eta_p equivalent to a nameplate eta_s.
+    """eta_p equivalent to a nameplate eta_s on the uncooled adiabatic path.
 
-    The engine's polytropic and isothermal branches are graded on the machine's
-    own small-stage efficiency, so this oracle converts instead of reusing
-    eta_s (issue #6189).
+    Only the polytropic branch is graded on that small-stage efficiency
+    (issue #6189). Isothermal work uses eta_iso directly (issue #6258).
     """
     exponent = (gamma - 1.0) / gamma
     return (
@@ -56,21 +55,19 @@ def _reference(kind: str, gamma: float) -> tuple[float, float]:
     temperature_k = float(_BASE["inlet_temperature_k"])
     pressure_ratio = 3.0
     efficiency = float(_BASE["isentropic_efficiency"])
-    if kind != "isentropic":
-        efficiency = _polytropic_efficiency(gamma, pressure_ratio, efficiency)
     if kind == "isothermal":
         work = _R_J_PER_MOL_K * temperature_k * math.log(pressure_ratio) / efficiency
         return work, temperature_k
     if kind == "polytropic":
+        efficiency = _polytropic_efficiency(gamma, pressure_ratio, efficiency)
         exponent = (gamma - 1.0) / (gamma * efficiency)
-    else:
-        exponent = (gamma - 1.0) / gamma
-    temperature_ratio = pressure_ratio**exponent
-    if kind == "polytropic":
+        temperature_ratio = pressure_ratio**exponent
         work = (
             _R_J_PER_MOL_K * temperature_k / exponent * (temperature_ratio - 1.0)
         ) / efficiency
         return work, temperature_k * temperature_ratio
+    exponent = (gamma - 1.0) / gamma
+    temperature_ratio = pressure_ratio**exponent
     work_s = (gamma / (gamma - 1.0)) * _R_J_PER_MOL_K * temperature_k
     work = work_s * (temperature_ratio - 1.0) / efficiency
     heat_capacity = _R_J_PER_MOL_K * gamma / (gamma - 1.0)
