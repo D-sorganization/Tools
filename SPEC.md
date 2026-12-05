@@ -5947,6 +5947,15 @@ Rows are keyed by pull request, not by a serial spec version: `| YYYY-MM-DD | #<
 
 | Date       | PR         | Changes    |
 | ---------- | ---------- | ---------- |
+| 2026-12-05 | #6268 | ADR-0051 adopts Forma v0.4.5 out-of-process and adds a GPL-3.0 distribution guard |
+| 2026-12-05 | #6264 | Pin opentelemetry-api<1.46 so FastAPI telemetry works again (get_logger became keyword-only) |
+| 2026-12-05 | #6259 | Grade isothermal syngas compression on eta_iso instead of adiabatic eta_p |
+| 2026-12-05 | #6261 | Fail closed on non-physical baghouse feeds |
+| 2026-12-05 | #6260 | Expose the two-stage PSA mass balance over REST and MCP |
+| 2026-12-04 | #6262 | Fail closed on non-physical scrubber caustic feeds |
+| 2026-12-04 | #6263 | Expose ideal-gas mixture properties over REST and MCP from the existing thermo calculator. |
+| 2026-12-04 | #6245 | FlareCalculator rejects negative, non-finite, all-zero or unknown-species gas compositions and non-finite flow, temperature or pressure instead of returning a zero-heat-release design |
+| 2026-12-04 | #6200 | Add scripts/qualify_ai_backend_wheel.py so native Windows/macOS ai_backend wheel evidence can be collected on a real host |
 | 2026-12-04 | #6254 | Tell the divergence gate to re-run after a UD-PAIR body edit. |
 | 2026-12-04 | #6248 | calc_backend modules carried by UpstreamDrift document every public function and drop the bare ellipsis and blind except, so UpstreamDrift code-quality and ruff gates pass on the byte-identical copy; conformance install rejects pydantic 2.12.5, which downgrades pydantic-core to 2.41.5; annotate the main tests the merge puts under the pre-push mypy hook |
 | 2026-12-04 | #6215 | BodyParameters.to_dict/from_dict round-trip segment overrides (mass, inertia, COM, scale) instead of silently dropping them; malformed overrides fail closed; finite checks move to core/_finite_checks.py to keep body_parameters.py within the 500-LOC budget; Type _trend's group_dimension as the LongitudinalSummaryV1 literal so mypy accepts it without a type ignore under both full and changed-file (follow-imports=silent) checks. |

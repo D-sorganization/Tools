@@ -34,6 +34,7 @@ PyOpenGL_accelerate>=3.1.10  # Accelerated OpenGL extensions
 flask>=3.0.0  # Web framework for building web applications
 flask-limiter>=3.5.0  # Rate limiting for Flask apps (used by calculator API tests)
 fastapi>=0.141.1  # High-performance web framework for APIs
+opentelemetry-api>=1.44.0,<1.46  # 1.46 made get_logger() keyword-only; FastAPI telemetry still passes positionals
 starlette>=0.45.0  # ASGI framework underlying FastAPI
 
 # Data Validation & Serialization

@@ -26,6 +26,8 @@ from ..routers.pressure_drop import router as pressure_router
 from ..routers.pressure_drop_v2 import calculate_pressure_drop as calculate_pressure_v2
 from ..routers.pressure_drop_v2 import router as pressure_v2_router
 from ..routers.pressure_drop_v2 import validate_request as validate_pressure_v2
+from ..routers.psa_mass_balance import calculate_psa_mass_balance
+from ..routers.psa_mass_balance import router as psa_router
 from ..routers.rotation_converter import (
     compute_reference_frame_conversion,
     compute_rotation,
@@ -49,6 +51,8 @@ from ..routers.syngas_water import calculate_syngas_water
 from ..routers.syngas_water import router as syngas_router
 from ..routers.thermal_profile import predict_thermal_profile
 from ..routers.thermal_profile import router as thermal_router
+from ..routers.thermo_properties import calculate_thermo_properties
+from ..routers.thermo_properties import router as thermo_router
 from ..routers.water_vapor_pressure import calculate_water_vapor_pressure
 from ..routers.water_vapor_pressure import router as water_vapor_router
 from ..routers.wgs_reactor import calculate_wgs
@@ -92,6 +96,7 @@ def wire_calculator_registry() -> None:
             _fail_on_error_envelope(calculate_pressure_v2),
         ),
         ("pressure-drop-v2-validate", pressure_v2_router, validate_pressure_v2),
+        ("psa-mass-balance", psa_router, calculate_psa_mass_balance),
         ("rotation-converter", rotation_router, compute_rotation),
         (
             "rotation-reference-frame",
@@ -109,6 +114,7 @@ def wire_calculator_registry() -> None:
         ),
         ("syngas-water", syngas_router, calculate_syngas_water),
         ("thermal-profile", thermal_router, predict_thermal_profile),
+        ("thermo-properties", thermo_router, calculate_thermo_properties),
         (
             "water-vapor-pressure",
             water_vapor_router,

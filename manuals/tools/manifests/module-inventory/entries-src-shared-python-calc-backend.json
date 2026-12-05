@@ -274,10 +274,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 9229,
+      "bytes_lf": 9333,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "8c21707e4fdada424c8b3b8646b0b6f40151e88443b184cd5f83f8762d3b611b",
+      "content_sha256_lf": "9362228863f94d389e4353343c0a3c02faa0225a5e30b2391fb97097848c8734",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-APP-PY-EA1FF1BC7C57",
       "language": "python",
@@ -355,11 +355,13 @@
           "tests/calc_backend/test_calculator_registry_contract.py",
           "tests/calc_backend/test_new_endpoints.py",
           "tests/calc_backend/test_pressure_drop_v2_mcp.py",
+          "tests/calc_backend/test_psa_mass_balance_api.py",
           "tests/calc_backend/test_rotation_converter_api.py",
           "tests/calc_backend/test_syngas_compression_api.py",
           "tests/calc_backend/test_syngas_compression_efficiency_6189.py",
           "tests/calc_backend/test_syngas_water_unknown_preset_6019.py",
           "tests/calc_backend/test_thermal_profile_physical_guards_6019.py",
+          "tests/calc_backend/test_thermo_properties_api.py",
           "tests/calc_backend/test_water_vapor_pressure_api.py",
           "tests/unit/test_syngas_water_nonfinite_oracle6.py"
         ],
@@ -1165,6 +1167,73 @@
       }
     },
     {
+      "authority_status": "not-applicable",
+      "bytes_lf": 3339,
+      "classification": "non-calculation",
+      "classification_basis": "no-conservative-calculation-signal",
+      "content_sha256_lf": "586b53f3181081258c350c98933659757b22ea9c4d295be6e431c41371edcfe9",
+      "family": "shared-tools-non-calculation",
+      "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-CONTRACTS-PSA-MASS-BALANCE-PY-E83C8CA64E59",
+      "language": "python",
+      "maintainer": "Tools module maintainers",
+      "path": "src/shared/python/calc_backend/contracts/psa_mass_balance.py",
+      "purpose": "Typed two-stage PSA mass-balance contract shared by REST and MCP.",
+      "review_status": "inventory-baseline",
+      "risk_tags": [
+        "downstream-consumer-risk",
+        "public-api"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "not-applicable",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "not-applicable",
+        "equation_pathway": "not-applicable",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "not-applicable",
+        "units": "not-applicable",
+        "validation": "not-applicable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md",
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "class",
+            "name": "PSAComponentInput",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "PSAMassBalanceRequest",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "PSAMassBalanceResponse",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_REQUIRED_SPECIES",
+            "signature": null
+          }
+        ],
+        "test_paths": [],
+        "unit_mentions": [],
+        "validation_paths": []
+      }
+    },
+    {
       "authority_status": "provisional",
       "bytes_lf": 6045,
       "classification": "calculation",
@@ -1558,6 +1627,77 @@
     },
     {
       "authority_status": "not-applicable",
+      "bytes_lf": 3040,
+      "classification": "non-calculation",
+      "classification_basis": "no-conservative-calculation-signal",
+      "content_sha256_lf": "953107933786667b2c9ca6c6424fbac8b237e1b8ea20c11a1ff472c532035d70",
+      "family": "shared-tools-non-calculation",
+      "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-CONTRACTS-THERMO-PROPERTIES-PY-110B8D95DA6C",
+      "language": "python",
+      "maintainer": "Tools module maintainers",
+      "path": "src/shared/python/calc_backend/contracts/thermo_properties.py",
+      "purpose": "Typed ideal-gas mixture property contract shared by REST and MCP.",
+      "review_status": "inventory-baseline",
+      "risk_tags": [
+        "downstream-consumer-risk",
+        "public-api"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "not-applicable",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "not-applicable",
+        "equation_pathway": "not-applicable",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "mapped",
+        "units": "mapped",
+        "validation": "not-applicable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md",
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "class",
+            "name": "ThermoPropertiesRequest",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "ThermoPropertiesResponse",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_ABSOLUTE_ZERO_C",
+            "signature": null
+          }
+        ],
+        "test_paths": [
+          "src/shared/python/sidekick/tests/calculators/test_thermo_properties.py",
+          "tests/shared/python/calculators/thermo/test_thermo_properties.py"
+        ],
+        "unit_mentions": [
+          "J",
+          "Pa",
+          "g",
+          "kPa",
+          "kg"
+        ],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "not-applicable",
       "bytes_lf": 1545,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
@@ -1845,9 +1985,11 @@
           "tests/calc_backend/mcp_probe.py",
           "tests/calc_backend/pressure_drop_v2_probe.py",
           "tests/calc_backend/test_pressure_drop_v2_mcp.py",
+          "tests/calc_backend/test_psa_mass_balance_api.py",
           "tests/calc_backend/test_syngas_compression_api.py",
           "tests/calc_backend/test_syngas_water_unknown_preset_6019.py",
           "tests/calc_backend/test_thermal_profile_physical_guards_6019.py",
+          "tests/calc_backend/test_thermo_properties_api.py",
           "tests/calc_backend/test_water_vapor_pressure_api.py",
           "tests/calc_backend/thermal_profile_mcp_probe.py"
         ],
@@ -2144,10 +2286,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 14992,
+      "bytes_lf": 16739,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "3469cdddb883309cb781012c502582ff0aad4f6a9ce060ddf43db94c61a4ef67",
+      "content_sha256_lf": "fa5433663240670ba6ffaae61cd1dabc7c8d1804529ecd3e725a670748db46f7",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-REGISTRY-CATALOG-PY-F93F79962E77",
       "language": "python",
@@ -2197,6 +2339,7 @@
           "Pa",
           "W",
           "bar",
+          "kPa",
           "kg",
           "s"
         ],
@@ -2514,7 +2657,9 @@
           "tests/calc_backend/test_epic_6019_registry_acceptance.py",
           "tests/calc_backend/test_mcp_registry_projection_parity_6019.py",
           "tests/calc_backend/test_pressure_drop_v2_mcp.py",
+          "tests/calc_backend/test_psa_mass_balance_api.py",
           "tests/calc_backend/test_syngas_compression_api.py",
+          "tests/calc_backend/test_thermo_properties_api.py",
           "tests/calc_backend/test_water_vapor_pressure_api.py"
         ],
         "unit_mentions": [
@@ -2527,10 +2672,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 5108,
+      "bytes_lf": 5511,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "6f06c4e5fc3fbc1d8ccb3bd89658274ddf16f393ea2fd3ba9a7be1aee85d9c09",
+      "content_sha256_lf": "26636d693dfc465cf296f7c8c6a3e83ffa3a5f010fafda374e41b71613c3368c",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-REGISTRY-WIRE-PY-876DE2B8B559",
       "language": "python",
@@ -3082,6 +3227,58 @@
       }
     },
     {
+      "authority_status": "not-applicable",
+      "bytes_lf": 4321,
+      "classification": "non-calculation",
+      "classification_basis": "no-conservative-calculation-signal",
+      "content_sha256_lf": "13854e1bde8ba9e213856339a4076e489c7f34f7305fe3121c86271345803b73",
+      "family": "shared-tools-non-calculation",
+      "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-ROUTERS-PSA-MASS-BALANCE-PY-80018736A784",
+      "language": "python",
+      "maintainer": "Tools module maintainers",
+      "path": "src/shared/python/calc_backend/routers/psa_mass_balance.py",
+      "purpose": "REST adapter for the two-stage PSA algebraic mass balance.",
+      "review_status": "inventory-baseline",
+      "risk_tags": [
+        "downstream-consumer-risk",
+        "public-api"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "not-applicable",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "not-applicable",
+        "equation_pathway": "not-applicable",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "not-applicable",
+        "units": "not-applicable",
+        "validation": "not-applicable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md",
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "function",
+            "name": "calculate_psa_mass_balance",
+            "signature": "request: PSAMassBalanceRequest"
+          }
+        ],
+        "test_paths": [],
+        "unit_mentions": [],
+        "validation_paths": []
+      }
+    },
+    {
       "authority_status": "provisional",
       "bytes_lf": 5174,
       "classification": "calculation",
@@ -3301,10 +3498,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 10028,
+      "bytes_lf": 10164,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "70220de870f2ead2b51341010dbd83986bf3f4a3d40c8e3dc3a7d7424462501b",
+      "content_sha256_lf": "5549d859eabab84bf06a539f3d0f9d1baee7c2edb7d68461b1b69a490d124c07",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-ROUTERS-SYNGAS-COMPRESSION-PY-E4F35D4EAB65",
       "language": "python",
@@ -3519,6 +3716,76 @@
         "test_paths": [
           "src/shared/python/calc_backend/tests/test_calc_backend_gaps.py",
           "tests/shared/python/process_calculators/test_thermal_profile.py"
+        ],
+        "unit_mentions": [],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "not-applicable",
+      "bytes_lf": 3026,
+      "classification": "non-calculation",
+      "classification_basis": "no-conservative-calculation-signal",
+      "content_sha256_lf": "f4efc068fdb8234e747800f92283d0606d86bf336c2e10ab7bbe6f7e20c5c552",
+      "family": "shared-tools-non-calculation",
+      "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-ROUTERS-THERMO-PROPERTIES-PY-9452134A317A",
+      "language": "python",
+      "maintainer": "Tools module maintainers",
+      "path": "src/shared/python/calc_backend/routers/thermo_properties.py",
+      "purpose": "REST adapter for the ideal-gas mixture property calculator.",
+      "review_status": "inventory-baseline",
+      "risk_tags": [
+        "downstream-consumer-risk",
+        "public-api"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "not-applicable",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "not-applicable",
+        "equation_pathway": "not-applicable",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "mapped",
+        "units": "not-applicable",
+        "validation": "not-applicable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md",
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "constant",
+            "name": "_CELSIUS_OFFSET",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_KPA_TO_PA",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_STATE_TOLERANCE",
+            "signature": null
+          },
+          {
+            "kind": "function",
+            "name": "calculate_thermo_properties",
+            "signature": "request: ThermoPropertiesRequest"
+          }
+        ],
+        "test_paths": [
+          "src/shared/python/sidekick/tests/calculators/test_thermo_properties.py",
+          "tests/shared/python/calculators/thermo/test_thermo_properties.py"
         ],
         "unit_mentions": [],
         "validation_paths": []
