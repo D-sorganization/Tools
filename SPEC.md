@@ -5947,6 +5947,11 @@ Rows are keyed by pull request, not by a serial spec version: `| YYYY-MM-DD | #<
 
 | Date       | PR         | Changes    |
 | ---------- | ---------- | ---------- |
+| 2026-12-05 | #6268 | ADR-0051 adopts Forma v0.4.5 out-of-process and adds a GPL-3.0 distribution guard |
+| 2026-12-05 | #6264 | Pin opentelemetry-api<1.46 so FastAPI telemetry works again (get_logger became keyword-only) |
+| 2026-12-05 | #6259 | Grade isothermal syngas compression on eta_iso instead of adiabatic eta_p |
+| 2026-12-05 | #6261 | Fail closed on non-physical baghouse feeds |
+| 2026-12-05 | #6260 | Expose the two-stage PSA mass balance over REST and MCP |
 | 2026-12-04 | #6262 | Fail closed on non-physical scrubber caustic feeds |
 | 2026-12-04 | #6263 | Expose ideal-gas mixture properties over REST and MCP from the existing thermo calculator. |
 | 2026-12-04 | #6245 | FlareCalculator rejects negative, non-finite, all-zero or unknown-species gas compositions and non-finite flow, temperature or pressure instead of returning a zero-heat-release design |
