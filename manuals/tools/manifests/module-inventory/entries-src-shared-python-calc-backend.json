@@ -274,10 +274,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 9231,
+      "bytes_lf": 9282,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "77d2c67697d91546c06069c2ecc621f02a6f69feefaa97928931bf8159a7e7f4",
+      "content_sha256_lf": "9e79cca8040abdb101b3141d38d72cf72e0622d65f10c87fec50075ce709df64",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-APP-PY-EA1FF1BC7C57",
       "language": "python",
@@ -354,6 +354,7 @@
           "tests/calc_backend/test_calc_request_finite_inputs_6019.py",
           "tests/calc_backend/test_calculator_registry_contract.py",
           "tests/calc_backend/test_new_endpoints.py",
+          "tests/calc_backend/test_psa_mass_balance_api.py",
           "tests/calc_backend/test_rotation_converter_api.py",
           "tests/calc_backend/test_syngas_compression_api.py",
           "tests/calc_backend/test_syngas_compression_efficiency_6189.py",
@@ -1165,6 +1166,73 @@
       }
     },
     {
+      "authority_status": "not-applicable",
+      "bytes_lf": 3339,
+      "classification": "non-calculation",
+      "classification_basis": "no-conservative-calculation-signal",
+      "content_sha256_lf": "586b53f3181081258c350c98933659757b22ea9c4d295be6e431c41371edcfe9",
+      "family": "shared-tools-non-calculation",
+      "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-CONTRACTS-PSA-MASS-BALANCE-PY-E83C8CA64E59",
+      "language": "python",
+      "maintainer": "Tools module maintainers",
+      "path": "src/shared/python/calc_backend/contracts/psa_mass_balance.py",
+      "purpose": "Typed two-stage PSA mass-balance contract shared by REST and MCP.",
+      "review_status": "inventory-baseline",
+      "risk_tags": [
+        "downstream-consumer-risk",
+        "public-api"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "not-applicable",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "not-applicable",
+        "equation_pathway": "not-applicable",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "not-applicable",
+        "units": "not-applicable",
+        "validation": "not-applicable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md",
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "class",
+            "name": "PSAComponentInput",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "PSAMassBalanceRequest",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "PSAMassBalanceResponse",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_REQUIRED_SPECIES",
+            "signature": null
+          }
+        ],
+        "test_paths": [],
+        "unit_mentions": [],
+        "validation_paths": []
+      }
+    },
+    {
       "authority_status": "provisional",
       "bytes_lf": 6045,
       "classification": "calculation",
@@ -1914,6 +1982,7 @@
           "tests/calc_backend/baghouse_mcp_probe.py",
           "tests/calc_backend/flare_mcp_probe.py",
           "tests/calc_backend/mcp_probe.py",
+          "tests/calc_backend/test_psa_mass_balance_api.py",
           "tests/calc_backend/test_syngas_compression_api.py",
           "tests/calc_backend/test_syngas_water_unknown_preset_6019.py",
           "tests/calc_backend/test_thermal_profile_physical_guards_6019.py",
@@ -2214,10 +2283,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 15674,
+      "bytes_lf": 16555,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "88f6fbc1f383875e94606edd8bc05d4b92cceb7f91832aa28d350804e115ee12",
+      "content_sha256_lf": "94dd5a5fcea44dc4b2318ca21a009f6ef7f789e6248c6fa3581efd3b542a4c9a",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-REGISTRY-CATALOG-PY-F93F79962E77",
       "language": "python",
@@ -2519,6 +2588,7 @@
           "tests/calc_backend/test_calculator_registry_contract.py",
           "tests/calc_backend/test_epic_6019_registry_acceptance.py",
           "tests/calc_backend/test_mcp_registry_projection_parity_6019.py",
+          "tests/calc_backend/test_psa_mass_balance_api.py",
           "tests/calc_backend/test_syngas_compression_api.py",
           "tests/calc_backend/test_thermo_properties_api.py",
           "tests/calc_backend/test_water_vapor_pressure_api.py"
@@ -2533,10 +2603,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 3958,
+      "bytes_lf": 4154,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "df62c2c3ddd37aa67d5e61a56ccbb85cf185257e2729597eeb989eb94d1c9b35",
+      "content_sha256_lf": "82d8dc9e988adcb78725545a41bb98a69e818a7e4a3c5ac57f4edeec7736cfcd",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-REGISTRY-WIRE-PY-876DE2B8B559",
       "language": "python",
@@ -3084,6 +3154,58 @@
         "unit_mentions": [
           "s"
         ],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "not-applicable",
+      "bytes_lf": 4321,
+      "classification": "non-calculation",
+      "classification_basis": "no-conservative-calculation-signal",
+      "content_sha256_lf": "13854e1bde8ba9e213856339a4076e489c7f34f7305fe3121c86271345803b73",
+      "family": "shared-tools-non-calculation",
+      "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-ROUTERS-PSA-MASS-BALANCE-PY-80018736A784",
+      "language": "python",
+      "maintainer": "Tools module maintainers",
+      "path": "src/shared/python/calc_backend/routers/psa_mass_balance.py",
+      "purpose": "REST adapter for the two-stage PSA algebraic mass balance.",
+      "review_status": "inventory-baseline",
+      "risk_tags": [
+        "downstream-consumer-risk",
+        "public-api"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "not-applicable",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "not-applicable",
+        "equation_pathway": "not-applicable",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "not-applicable",
+        "units": "not-applicable",
+        "validation": "not-applicable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md",
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "function",
+            "name": "calculate_psa_mass_balance",
+            "signature": "request: PSAMassBalanceRequest"
+          }
+        ],
+        "test_paths": [],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
