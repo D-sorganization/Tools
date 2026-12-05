@@ -2,10 +2,15 @@
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 from typing import Any, cast
 
 import yaml
+
+_DEFERRED_PHYSICS_TEST = (
+    "src/shared/python/model_generation/tests/test_physics_validation.py"
+)
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -54,6 +59,17 @@ def test_pre_push_mypy_is_changed_file_delta_scoped() -> None:
     assert hook["files"] == "^src/"
     assert hook.get("pass_filenames", True) is True
     assert "--follow-imports=skip" in hook["args"]
+
+
+def test_pre_push_mypy_skips_deferred_model_generation_physics_test() -> None:
+    """Skip the deferred model_generation physics test in pre-push mypy.
+
+    That package's ledger ruling is deferred, so a mypy-only edit fails
+    divergence-ledger-gate. The hook must leave main's grandfathered file
+    alone.
+    """
+    exclude = str(_mypy_hook().get("exclude", ""))
+    assert re.search(exclude, _DEFERRED_PHYSICS_TEST)
 
 
 def test_pre_push_mypy_version_meets_numpy_compat_floor() -> None:

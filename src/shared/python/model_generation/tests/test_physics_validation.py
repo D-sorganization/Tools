@@ -36,7 +36,7 @@ class MockInertial:
     """Mock inertial for testing."""
 
     mass: float = 1.0
-    origin: MockOrigin | None = None
+    origin: MockOrigin = None
 
     def __post_init__(self) -> None:
         if self.origin is None:
@@ -54,8 +54,8 @@ class MockGeometry:
 class MockCollision:
     """Mock collision for testing."""
 
-    geometry: MockGeometry | None = None
-    origin: MockOrigin | None = None
+    geometry: MockGeometry = None
+    origin: MockOrigin = None
 
     def __post_init__(self) -> None:
         if self.geometry is None:
@@ -69,8 +69,8 @@ class MockLink:
     """Mock link for testing."""
 
     name: str
-    inertial: MockInertial | None = None
-    collision: MockCollision | None = None
+    inertial: MockInertial = None
+    collision: MockCollision = None
 
     def __post_init__(self) -> None:
         if self.inertial is None:
