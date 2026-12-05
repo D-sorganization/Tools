@@ -9,10 +9,6 @@ from ..contracts.acid_gas_dewpoint import (
     AcidGasDewpointResponse,
 )
 from ..contracts.baghouse import BaghouseRequest, BaghouseResponse
-from ..contracts.electrode_advancement import (
-    ElectrodeAdvancementRequest,
-    ElectrodeAdvancementResponse,
-)
 from ..contracts.financial import FinancialRequest, FinancialResponse
 from ..contracts.flare import FlareRequest, FlareResponse
 from ..contracts.flow_rate import FlowRateConvertRequest, FlowRateConvertResponse
@@ -52,6 +48,7 @@ from ..routers.syngas_compression import (
     SyngasCompressionRequest,
     SyngasCompressionResponse,
 )
+from .electrode_catalog import ELECTRODE_ADVANCEMENT_ENTRY
 from .spec import WorkedExample
 
 CatalogEntry = dict[str, Any]
@@ -97,28 +94,7 @@ CATALOG: dict[str, CatalogEntry] = {
         ),
         "route_subpath": "",
     },
-    "electrode-advancement": {
-        "id": "electrode-advancement",
-        "title": "Electrode consumption at constant current",
-        "category": "process",
-        "request_model": ElectrodeAdvancementRequest,
-        "response_model": ElectrodeAdvancementResponse,
-        "maturity": "beta",
-        "formula_ids": (),
-        "units": {
-            "consumption_rate_in_per_kah": "in/(kA*h)",
-            "current_ka": "kA",
-            "time_hrs": "h",
-        },
-        "worked_example": WorkedExample(
-            request={
-                "consumption_rate_in_per_kah": 0.5,
-                "current_ka": 20.0,
-                "time_hrs": 2.0,
-            },
-            response_summary={"consumption_in": 20.0},
-        ),
-    },
+    "electrode-advancement": ELECTRODE_ADVANCEMENT_ENTRY,
     "financial": {
         "id": "financial",
         "title": "Financial analysis",

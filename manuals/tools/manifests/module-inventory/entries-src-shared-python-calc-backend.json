@@ -2344,10 +2344,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 17419,
+      "bytes_lf": 16672,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "9f74b18c9aeeecddee7b054abd52e693775428f5c354d100b9ae626dfbe5be8a",
+      "content_sha256_lf": "aa2f20507ed5186e341aac2cda867157d93fc5e59df872fe7a04a86e44405618",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-REGISTRY-CATALOG-PY-F93F79962E77",
       "language": "python",
@@ -2401,6 +2401,62 @@
           "kg",
           "s"
         ],
+        "validation_paths": [
+          "tests/calc_backend/test_calculator_registry_contract.py"
+        ]
+      }
+    },
+    {
+      "authority_status": "not-applicable",
+      "bytes_lf": 2836,
+      "classification": "non-calculation",
+      "classification_basis": "no-conservative-calculation-signal",
+      "content_sha256_lf": "26ea196842c27ccb356319a93f573c2c97416d8ed0a59a8b1665ecf989d66083",
+      "family": "shared-tools-non-calculation",
+      "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-REGISTRY-ELECTRODE-CATALOG-PY-410DB6FB78FE",
+      "language": "python",
+      "maintainer": "Tools module maintainers",
+      "path": "src/shared/python/calc_backend/registry/electrode_catalog.py",
+      "purpose": "Electrode-advancement catalog metadata.",
+      "review_status": "inventory-baseline",
+      "risk_tags": [
+        "downstream-consumer-risk",
+        "public-api"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "not-applicable",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "not-applicable",
+        "equation_pathway": "not-applicable",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "mapped",
+        "units": "not-applicable",
+        "validation": "mapped"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md",
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "constant",
+            "name": "ELECTRODE_ADVANCEMENT_ENTRY",
+            "signature": null
+          }
+        ],
+        "test_paths": [
+          "tests/calc_backend/test_calculator_registry_contract.py"
+        ],
+        "unit_mentions": [],
         "validation_paths": [
           "tests/calc_backend/test_calculator_registry_contract.py"
         ]
