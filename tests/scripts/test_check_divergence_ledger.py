@@ -151,6 +151,39 @@ def test_calc_backend_agent_api_needs_no_ud_pair() -> None:
     assert not any("agent_api.py" in line for line in lines)
 
 
+def test_calc_backend_pressure_drop_v2_catalog_needs_no_ud_pair() -> None:
+    """#6159 adds catalog metadata that has never existed in UpstreamDrift.
+
+    The file-level row exempts that module only. Edits to app.py still fall
+    through to the deferred package:calc_backend row and need a real pair.
+    """
+    document = mod.load_ledger()
+    catalog = "src/shared/python/calc_backend/registry/catalog_pressure_drop_v2.py"
+    code, lines = mod.gate(document, [catalog], body="")
+    assert code == 0, lines
+    code, lines = mod.gate(
+        document, [catalog, "src/shared/python/calc_backend/app.py"], body=""
+    )
+    assert code == 1
+    assert any("app.py" in line for line in lines)
+    assert not any("catalog_pressure_drop_v2.py" in line for line in lines)
+
+
+def test_calc_backend_pressure_drop_v2_catalog_row_is_evidence_bearing() -> None:
+    rows = {row["module"]: row for row in mod.rows_of(mod.load_ledger())}
+    row = rows["calc_backend/registry/catalog_pressure_drop_v2.py"]
+    assert row["ud_path"] is None
+    assert row["ruling"] == "tools-canonical"
+    assert row["status"] == "tools-only"
+    inventory = row["inventory"]
+    assert isinstance(inventory, dict)
+    assert inventory["overlap"] == 0
+    notes = str(row["notes"])
+    ud_main_sha = "3123d4af21582b39a4d1b858cc73d8e374815b31"  # pragma: allowlist secret
+    assert ud_main_sha in notes
+    assert "no commit history" in notes
+
+
 def test_calc_backend_agent_api_row_is_evidence_bearing() -> None:
     rows = {row["module"]: row for row in mod.rows_of(mod.load_ledger())}
     row = rows["calc_backend/agent_api.py"]
