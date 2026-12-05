@@ -430,7 +430,7 @@ def test_pca_rejects_unequal_lengths() -> None:
 
 def test_pca_rejects_non_mapping() -> None:
     with pytest.raises(TypeError):
-        pca([1, 2, 3], standardize=False, n_components=0)  # type: ignore[arg-type]
+        pca([1, 2, 3], standardize=False, n_components=0)
 
 
 # --------------------------------------------------------------------------- #
@@ -480,7 +480,7 @@ def test_histogram_rejects_nan() -> None:
 
 def test_histogram_rejects_bins_type() -> None:
     with pytest.raises(TypeError):
-        histogram(np.arange(10, dtype=float), bins=2.0, density=False)  # type: ignore[arg-type]
+        histogram(np.arange(10, dtype=float), bins=2.0, density=False)
 
 
 # --------------------------------------------------------------------------- #
