@@ -474,3 +474,112 @@ def test_qualify_interpreter_qualifies_on_pips_real_tag_refusal(
     assert record is not None
     assert record["oracles"]["7_mismatch"] == "PASS"
     assert record["qualified"] is True and gaps == []
+
+
+def _summary_row(text: str, label: str) -> str:
+    rows = [line for line in text.splitlines() if label in line]
+    assert len(rows) == 1, label
+    return rows[0]
+
+
+def _evidence(records: list[dict[str, Any]]) -> dict[str, Any]:
+    return {"records": records}
+
+
+def _open_row(text: str, label: str) -> str:
+    row = _summary_row(text, label)
+    assert "OPEN" in row and "#5684" in row
+    assert "QUALIFIED" not in row
+    return row
+
+
+def test_summary_stays_open_when_native_evidence_is_absent(tmp_path: Path) -> None:
+    """#5684: no file, a corrupt file, and the repo default all stay OPEN."""
+    module = _load()
+    absent = module.render_wheel_summary(
+        "success", "success", tmp_path / "missing.json"
+    )
+    for label in ("Native Windows Python matrix", "Native macOS Python matrix"):
+        row = _open_row(absent, label)
+        assert "success" not in row.lower()
+
+    corrupt = tmp_path / "corrupt.json"
+    corrupt.write_text("{", encoding="utf-8")
+    corrupt_text = module.render_wheel_summary("success", "success", corrupt)
+    _open_row(corrupt_text, "Native Windows Python matrix")
+
+    assert not module.NATIVE_WHEEL_EVIDENCE.is_file()
+    default = module.render_wheel_summary("success", "success")
+    _open_row(default, "Native Windows Python matrix")
+    _open_row(default, "Native macOS Python matrix")
+
+
+def test_summary_retains_partial_borrowed_and_foreign_wheels(tmp_path: Path) -> None:
+    """A short matrix, a reused cp312 wheel, or a manylinux wheel stays OPEN."""
+    module = _load()
+    partial = tmp_path / "partial.json"
+    partial.write_text(
+        json.dumps(_evidence(_windows(module, versions=("3.11", "3.12", "3.13")))),
+        encoding="utf-8",
+    )
+    partial_text = module.render_wheel_summary("success", "success", partial)
+    windows = _open_row(partial_text, "Native Windows Python matrix")
+    assert "3.10" in windows
+    _open_row(partial_text, "Native macOS Python matrix")
+
+    borrowed = [
+        _record(module, version=version, wheel_file=_win_wheel("3.12"))
+        for version in module.DOCUMENTED_PYTHONS
+    ]
+    borrowed_path = tmp_path / "borrowed.json"
+    borrowed_path.write_text(json.dumps(_evidence(borrowed)), encoding="utf-8")
+    borrowed_text = module.render_wheel_summary("success", "success", borrowed_path)
+    _open_row(borrowed_text, "Native Windows Python matrix")
+
+    foreign = []
+    for version in module.DOCUMENTED_PYTHONS:
+        tag = f"cp{version.replace('.', '')}"
+        wheel = f"ai_backend-2.1.0-{tag}-{tag}-manylinux_2_28_x86_64.whl"
+        foreign.append(
+            {
+                "system": "Windows",
+                "runner_os": "Windows",
+                "python_requested": version,
+                "wheel_file": wheel,
+                "qualified": True,
+                "oracles": _pass(module),
+            }
+        )
+    foreign_path = tmp_path / "foreign.json"
+    foreign_path.write_text(json.dumps(_evidence(foreign)), encoding="utf-8")
+    foreign_text = module.render_wheel_summary("success", "success", foreign_path)
+    _open_row(foreign_text, "Native Windows Python matrix")
+
+
+def test_summary_qualifies_only_a_complete_native_platform(tmp_path: Path) -> None:
+    """Four native Windows wheels do not qualify macOS or rewrite the Linux row."""
+    module = _load()
+    complete = tmp_path / "complete.json"
+    complete.write_text(
+        json.dumps(_evidence(_windows(module, versions=module.DOCUMENTED_PYTHONS))),
+        encoding="utf-8",
+    )
+    text = module.render_wheel_summary("failure", "success", complete)
+    qualified = _summary_row(text, "Native Windows Python matrix")
+    assert "QUALIFIED" in qualified and "OPEN" not in qualified
+    assert "success" not in qualified.lower()
+    assert "failure" not in qualified.lower()
+    _open_row(text, "Native macOS Python matrix")
+    assert "| Native Linux Python matrix | failure |" in text
+
+
+def test_summary_job_renders_evidence_instead_of_a_static_pass() -> None:
+    """The workflow must ask the harness, which is what keeps missing wheels OPEN."""
+    workflow = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
+    report = next(
+        step["run"]
+        for step in workflow["jobs"]["summary"]["steps"]
+        if step["name"] == "Report results"
+    )
+    assert "--render-summary" in report
+    assert "qualify_ai_backend_wheel.py" in report

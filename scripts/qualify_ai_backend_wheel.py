@@ -29,6 +29,11 @@ from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 CRATE_DIR = REPO_ROOT / "rust_core" / "ai_backend"
+NATIVE_WHEEL_EVIDENCE = CRATE_DIR / "native-wheel-evidence.json"
+_SUMMARY_ROWS = (
+    ("Windows", "Native Windows Python matrix"),
+    ("Darwin", "Native macOS Python matrix"),
+)
 WHEEL_SMOKE = "tests/shared/python/ai/test_rust_adapter_wheel_smoke.py"
 DOCUMENTED_SYSTEMS = ("Linux", "Windows", "Darwin")
 DOCUMENTED_PYTHONS = ("3.10", "3.11", "3.12", "3.13")
@@ -365,9 +370,106 @@ def qualify_interpreter(
     return record, gaps
 
 
+def _wheel_matches_python(wheel_file: str, version: str) -> bool:
+    """True when the PEP 427 python and abi tags are exactly ``cpXY``."""
+    fields = Path(wheel_file).name.removesuffix(".whl").split("-")
+    tag = "cp" + version.replace(".", "")
+    return len(fields) == 5 and fields[2] == tag and fields[3] == tag
+
+
+def _trusted_native_records(records: list[Any]) -> list[dict[str, Any]]:
+    """Keep records a committed file may use. Ignore a stored qualified flag."""
+    trusted: list[dict[str, Any]] = []
+    for record in records:
+        if not isinstance(record, dict):
+            continue
+        system = str(record.get("system", ""))
+        version = str(record.get("python_requested", ""))
+        wheel = str(record.get("wheel_file", ""))
+        oracles = record.get("oracles")
+        runner_os = record.get("runner_os")
+        if system not in DOCUMENTED_SYSTEMS or version not in DOCUMENTED_PYTHONS:
+            continue
+        if runner_os is not None and str(runner_os) != system:
+            continue
+        if not isinstance(oracles, dict):
+            continue
+        if any(oracles.get(oracle_id) != "PASS" for oracle_id in ORACLE_IDS):
+            continue
+        if not _wheel_matches_python(wheel, version):
+            continue
+        try:
+            native = wheel_is_native(wheel, system)
+        except ValueError:
+            continue
+        if native:
+            trusted.append({**record, "qualified": True, "failed_oracles": []})
+    return trusted
+
+
+def _read_evidence_records(path: Path) -> list[Any]:
+    """Records from ``path``, or none when the file is missing or unreadable."""
+    if not path.is_file():
+        return []
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return []
+    records = payload.get("records") if isinstance(payload, dict) else None
+    return records if isinstance(records, list) else []
+
+
+def _matrix_status(verdict: str) -> str:
+    """OPEN rows name #5684. Only a full native matrix may read QUALIFIED."""
+    if verdict == QUALIFIED:
+        return QUALIFIED
+    text = verdict if verdict.startswith(OPEN) else f"{OPEN} - {verdict}"
+    return f"{text} (issue #5684)"
+
+
+def render_wheel_summary(
+    linux_build: str,
+    linux_qualify: str,
+    evidence_path: Path | None = None,
+) -> str:
+    """Markdown wheel summary. Missing native wheels stay OPEN (#5684)."""
+    path = NATIVE_WHEEL_EVIDENCE if evidence_path is None else evidence_path
+    verdicts = platform_verdicts(_trusted_native_records(_read_evidence_records(path)))
+    rows = [
+        f"| Native Linux Python matrix | {linux_build} |",
+        f"| Linux wheel qualification (clean install / smoke) | {linux_qualify} |",
+    ]
+    for system, label in _SUMMARY_ROWS:
+        rows.append(f"| {label} | {_matrix_status(verdicts[system])} |")
+    lines = [
+        "## Maturin ai_backend Wheel Build",
+        "",
+        "| Platform | Status |",
+        "|----------|--------|",
+        *rows,
+        "",
+        "Missing Windows and macOS wheels stay OPEN until native evidence",
+        "covers Python 3.10, 3.11, 3.12, and 3.13 on that platform (issue #5684).",
+        "A green Linux result does not qualify those platforms.",
+    ]
+    return "\n".join(lines) + "\n"
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description="Qualify ai_backend wheels on this native OS (#5684)"
+    )
+    parser.add_argument(
+        "--render-summary",
+        action="store_true",
+        help="Print the wheel summary from committed evidence and exit",
+    )
+    parser.add_argument("--linux-build", default="skipped")
+    parser.add_argument("--linux-qualify", default="skipped")
+    parser.add_argument(
+        "--evidence",
+        default="",
+        help="Evidence JSON for --render-summary (default: the committed path)",
     )
     parser.add_argument(
         "--python-versions",
@@ -379,6 +481,12 @@ def main(argv: list[str] | None = None) -> int:
         "--outdir", default="dist/native-evidence", help="evidence directory"
     )
     args = parser.parse_args(argv)
+    if args.render_summary:
+        evidence = Path(args.evidence) if args.evidence else None
+        sys.stdout.write(
+            render_wheel_summary(args.linux_build, args.linux_qualify, evidence)
+        )
+        return 0
     outdir = Path(args.outdir).resolve()
     outdir.mkdir(parents=True, exist_ok=True)
     versions = [v for v in args.python_versions if v]

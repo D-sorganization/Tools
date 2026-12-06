@@ -28,6 +28,9 @@ on:
       - "tests/shared/python/ai/test_rust_adapter_wheel_smoke.py"
       - ".github/workflows/maturin-ai-backend.yml"
       - "tests/unit/rust/test_ai_backend_workspace.py"
+      - "scripts/qualify_ai_backend_wheel.py"
+      - "tests/scripts/test_qualify_ai_backend_wheel.py"
+      - "rust_core/ai_backend/native-wheel-evidence.json"
   pull_request:
     paths:
       - "rust_core/ai_backend/**"
@@ -37,6 +40,9 @@ on:
       - "tests/shared/python/ai/test_rust_adapter_wheel_smoke.py"
       - ".github/workflows/maturin-ai-backend.yml"
       - "tests/unit/rust/test_ai_backend_workspace.py"
+      - "scripts/qualify_ai_backend_wheel.py"
+      - "tests/scripts/test_qualify_ai_backend_wheel.py"
+      - "rust_core/ai_backend/native-wheel-evidence.json"
   workflow_dispatch:
 
 concurrency:
@@ -465,20 +471,19 @@ jobs:
       github.event.pull_request.head.repo.full_name == github.repository) &&
       (always())
     steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+
       - name: Report results
         run: |
-          {
-            echo "## Maturin ai_backend Wheel Build"
-            echo ""
-            echo "| Platform | Status |"
-            echo "|----------|--------|"
-            echo "| Native Linux Python matrix | ${{ needs.build-wheels.result }} |"
-            echo "| Linux wheel qualification (clean install / smoke) | ${{ needs.linux-wheel-qualify.result }} |"
-            echo "| Native Windows Python matrix | OPEN - no native wheel evidence recorded; run scripts/qualify_ai_backend_wheel.py on a Windows host (issue #5684) |"
-            echo "| Native macOS Python matrix | OPEN - no native wheel evidence recorded; needs macOS capacity (issue #5684) |"
-            echo ""
-            echo "Native-OS wheel evidence does not require new runner capacity: run scripts/qualify_ai_backend_wheel.py on any real host and attach native-wheel-evidence.json to issue #5684."
-            echo "Python versions: 3.10, 3.11, 3.12, 3.13"
-            echo "Windows/macOS rows are static blockers, not results: a green Linux run does not qualify them."
-            echo "See each build-wheels matrix job summary for observed runner OS, architecture, interpreter, wheel tags, and artifact identity."
-          } >> "$GITHUB_STEP_SUMMARY"
+          # scripts/qualify_ai_backend_wheel.py renders missing Windows/macOS
+          # wheels as OPEN until native evidence covers every documented interpreter.
+          python scripts/qualify_ai_backend_wheel.py --render-summary \
+            --linux-build "${{ needs.build-wheels.result }}" \
+            --linux-qualify "${{ needs.linux-wheel-qualify.result }}" \
+            >> "$GITHUB_STEP_SUMMARY"
