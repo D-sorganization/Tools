@@ -1574,6 +1574,19 @@ reachable from any live state and `abandoned` from `parked`.
 
 ## Shipped (Last 90 Days)
 
+### DL-#6087 · Clear Pre-Push Mypy and Bandit on the Origin/Main Merge
+
+- **State:** shipped
+- **Owner:** unassigned
+- **Issue:** #6087
+- **Branch:** chore/remove-gaai-2725
+- **PR:** #6087
+- **Paths:** see #6087
+- **Started:** 2026-12-05
+- **Last verified:** 2026-12-05 (`bbca0ea4`; collated from changes/6087-remove-vendored-gaai.md)
+- **Summary:** Clear pre-push mypy and bandit on the origin/main merge; Remove the retired vendored GAAI tree, daemon launcher, and slash commands (Repository_Management#2725 and #2727)
+- **Next step:** Independent review and CI verification; armd owns lifecycle actions.
+
 ### DL-#6267 · ADR-0051 Adopts Forma V0.4.5 Out-of-Process and Adds a GPL-3.0 Distribution Guard
 
 - **State:** shipped
