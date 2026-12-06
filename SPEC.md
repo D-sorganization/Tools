@@ -5947,6 +5947,7 @@ Rows are keyed by pull request, not by a serial spec version: `| YYYY-MM-DD | #<
 
 | Date       | PR         | Changes    |
 | ---------- | ---------- | ---------- |
+| 2026-12-06 | #6271 | Keep Windows and macOS ai_backend wheels OPEN until committed native evidence covers Python 3.10 through 3.13. |
 | 2026-12-05 | #6087 | Clear pre-push mypy and bandit on the origin/main merge; Remove the retired vendored GAAI tree, daemon launcher, and slash commands (Repository_Management#2725 and #2727) |
 | 2026-12-05 | #6268 | ADR-0051 adopts Forma v0.4.5 out-of-process and adds a GPL-3.0 distribution guard |
 | 2026-12-05 | #6264 | Pin opentelemetry-api<1.46 so FastAPI telemetry works again (get_logger became keyword-only) |
