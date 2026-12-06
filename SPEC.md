@@ -5947,6 +5947,7 @@ Rows are keyed by pull request, not by a serial spec version: `| YYYY-MM-DD | #<
 
 | Date       | PR         | Changes    |
 | ---------- | ---------- | ---------- |
+| 2026-12-06 | #6160 | Expose the existing electrode consumption engine over REST/MCP with typed units, bounds, and a worked example. |
 | 2026-12-06 | #6275 | GitHubCliProvider now resolves an owner/repo for gh issue/pr create, issue close and pr merge and appends --repo; a write with no resolvable repository starts no process. Adds the provider repository= default and rejects a malformed scope at construction. |
 | 2026-12-06 | #6271 | Keep Windows and macOS ai_backend wheels OPEN until committed native evidence covers Python 3.10 through 3.13. |
 | 2026-12-05 | #6087 | Clear pre-push mypy and bandit on the origin/main merge; Remove the retired vendored GAAI tree, daemon launcher, and slash commands (Repository_Management#2725 and #2727) |
