@@ -27,10 +27,17 @@ Design-by-Contract:
           be ``True``.
         - :meth:`GitHubCliProvider.send_message` requires a non-empty
           message.
+        - ``GitHubCliProvider(repository=...)`` requires an ``owner/repo``
+          scope; anything else raises :class:`ValueError`.
     Postconditions:
         - :meth:`cancel` is idempotent — repeated calls are safe even if no
           process is running.
         - :meth:`stream` always yields a final chunk with ``is_final=True``.
+        - A write (:class:`GhIntent` with ``requires_repository``) reaches
+          ``gh`` only with an explicit ``--repo``; an unresolvable
+          repository starts no process. Writes must not inherit the
+          repository of whichever checkout the process happens to run in
+          (Tools #6274).
 
 Example::
 
@@ -67,6 +74,7 @@ logger = get_logger(__name__)
 
 GH_EXECUTABLE = "gh"
 DEFAULT_TIMEOUT = 120.0  # [s]
+REPOSITORY_FLAG = "--repo"
 
 
 # ---------------------------------------------------------------------------
@@ -82,15 +90,52 @@ class GhIntent:
         args: ``gh`` subcommand arguments (no leading ``gh``).
         requires_confirmation: Destructive intents (create, merge, close,
             delete) carry ``True`` so the chat layer can prompt the user.
+        requires_repository: Write intents carry ``True``: they must run
+            against an explicit repository rather than the checkout the
+            process happens to inherit.
+        repository: The resolved ``owner/repo`` scope, or ``None`` when the
+            message and the provider both failed to name one.
+
+    Invariant:
+        ``repository is not None`` implies :data:`REPOSITORY_FLAG` appears in
+        :attr:`args` — the two are always built together by
+        :func:`_write_intent`.
     """
 
     args: list[str] = field(default_factory=list)
     requires_confirmation: bool = False
+    requires_repository: bool = False
+    repository: str | None = None
 
 
 _TITLE_QUOTED = re.compile(r"""['"]([^'"]+)['"]""")
 _REPO_REF = re.compile(r"\b([A-Za-z0-9][\w.-]*/[A-Za-z0-9][\w.-]*)\b")
 _HASH_NUMBER = re.compile(r"#?(\d+)\b")
+# GitHub account names are <=39 chars of alphanumerics and single hyphens;
+# repository names are <=100 chars of alphanumerics, hyphens, dots, underscores.
+_GITHUB_REPO_SCOPE = re.compile(
+    r"\A[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?"
+    r"/"
+    r"[A-Za-z0-9](?:[A-Za-z0-9._-]{0,98}[A-Za-z0-9])?\Z"
+)
+
+
+def _is_repo_scope(candidate: str) -> bool:
+    """Return ``True`` when *candidate* is a usable ``owner/repo`` scope."""
+    return bool(_GITHUB_REPO_SCOPE.match(candidate))
+
+
+def _continues_path(text: str, match: re.Match[str]) -> bool:
+    """Return ``True`` when *match* is a slice of a longer filesystem path.
+
+    ``_REPO_REF`` cannot see the separators around it, so ``src/shared``
+    inside ``src/shared/python`` looks exactly like ``owner/repo``. Naming a
+    file in a request must not aim a destructive ``gh`` write at a
+    repository called ``src/shared``.
+    """
+    before = text[match.start() - 1] if match.start() > 0 else ""
+    after = text[match.end()] if match.end() < len(text) else ""
+    return before == "/" or after == "/"
 
 
 def _extract_number(message: str) -> str | None:
@@ -104,11 +149,40 @@ def _extract_title(message: str) -> str | None:
 
 
 def _extract_repo(message: str) -> str | None:
-    match = _REPO_REF.search(message)
-    return match.group(1) if match else None
+    """Return the repository scope that *message* targets, or ``None``.
+
+    Quoted spans are stripped first: text inside quotes is the title or body
+    the user wants recorded, never the repository to write to.
+    """
+    unquoted = _TITLE_QUOTED.sub(" ", message)
+    for match in _REPO_REF.finditer(unquoted):
+        if _continues_path(unquoted, match):
+            continue
+        candidate = match.group(1)
+        if _is_repo_scope(candidate):
+            return candidate
+    return None
 
 
-def detect_gh_intent(message: str) -> GhIntent | None:
+def _write_intent(
+    args: list[str], message: str, default_repository: str | None
+) -> GhIntent:
+    """Build the intent for a destructive ``gh`` write.
+
+    The repository named in the message wins over *default_repository* so a
+    provider configured for one project can still be pointed elsewhere.
+    """
+    repository = _extract_repo(message) or default_repository
+    command = [*args, REPOSITORY_FLAG, repository] if repository else list(args)
+    return GhIntent(
+        args=command,
+        requires_confirmation=True,
+        requires_repository=True,
+        repository=repository,
+    )
+
+
+def detect_gh_intent(message: str, repository: str | None = None) -> GhIntent | None:
     """Map a chat-style message to a ``gh`` argument list.
 
     Returns ``None`` when no intent can be confidently recognized so the
@@ -116,6 +190,9 @@ def detect_gh_intent(message: str) -> GhIntent | None:
 
     Args:
         message: User chat message.
+        repository: Fallback ``owner/repo`` scope for writes that the message
+            does not place. A repository named in the message takes
+            precedence.
 
     Returns:
         A :class:`GhIntent` describing the ``gh`` subcommand args, or
@@ -132,14 +209,14 @@ def detect_gh_intent(message: str) -> GhIntent | None:
         args = ["issue", "create"]
         if title:
             args += ["--title", title]
-        return GhIntent(args=args, requires_confirmation=True)
+        return _write_intent(args, message, repository)
 
     if re.search(r"\b(close|closing) (an? )?issue\b", text):
         number = _extract_number(message)
         args = ["issue", "close"]
         if number:
             args.append(number)
-        return GhIntent(args=args, requires_confirmation=True)
+        return _write_intent(args, message, repository)
 
     if re.search(r"\bview (an? )?issue\b", text):
         number = _extract_number(message)
@@ -162,7 +239,7 @@ def detect_gh_intent(message: str) -> GhIntent | None:
         args = ["pr", "merge"]
         if number:
             args.append(number)
-        return GhIntent(args=args, requires_confirmation=True)
+        return _write_intent(args, message, repository)
 
     if re.search(r"\bcreate (a )?pr\b", text) or re.search(
         r"\bcreate pull request\b", text
@@ -171,7 +248,7 @@ def detect_gh_intent(message: str) -> GhIntent | None:
         args = ["pr", "create"]
         if title:
             args += ["--title", title]
-        return GhIntent(args=args, requires_confirmation=True)
+        return _write_intent(args, message, repository)
 
     if re.search(r"\bview (a |the )?pr\b", text) or re.search(
         r"\bview pull request\b", text
@@ -211,6 +288,7 @@ def detect_gh_intent(message: str) -> GhIntent | None:
 
 
 _UNCONFIRMED_EXIT_CODE = 3
+_UNSCOPED_REPOSITORY_EXIT_CODE = 4
 
 
 def _require_confirmed_flag(confirmed: bool) -> None:
@@ -228,6 +306,34 @@ def _unconfirmed_message(intent: GhIntent) -> str:
     )
 
 
+def _unscoped_message(intent: GhIntent) -> str:
+    """Tell the caller that the write names no repository.
+
+    ``gh`` silently targets the repository of the checkout the process
+    inherited, so an unanswered scope must never reach the binary.
+    """
+    command = " ".join(intent.args)
+    return (
+        f"Refusing `gh {command}`: no repository was named, and gh would "
+        "write to whichever checkout this process inherited. Name the target "
+        "as OWNER/NAME in the request, or configure the provider's repository."
+    )
+
+
+def _refusal(intent: GhIntent, confirmed: bool) -> tuple[int, str] | None:
+    """Return ``(exit_code, reason)`` when *intent* may not reach ``gh``.
+
+    Single source of truth for both :meth:`GitHubCliProvider.send` and
+    :meth:`GitHubCliProvider.stream`, so the two paths can never diverge on
+    which writes are allowed.
+    """
+    if intent.requires_confirmation and not confirmed:
+        return _UNCONFIRMED_EXIT_CODE, _unconfirmed_message(intent)
+    if intent.requires_repository and intent.repository is None:
+        return _UNSCOPED_REPOSITORY_EXIT_CODE, _unscoped_message(intent)
+    return None
+
+
 SUPPORTED_INTENTS_HELP = (
     "I can run gh commands. Supported intents:\n"
     "  - list issues / list my issues / view issue #N\n"
@@ -235,6 +341,9 @@ SUPPORTED_INTENTS_HELP = (
     '  - list PRs / view PR #N / create PR titled "..." / merge PR #N\n'
     "  - list repos / view repo OWNER/NAME\n"
     "  - list runs\n"
+    "Writes must name their repository as OWNER/NAME (for example "
+    '"merge PR #42 in D-sorganization/Tools") so they cannot land on an '
+    "inherited checkout.\n"
 )
 
 
@@ -265,17 +374,31 @@ class GitHubCliProvider(BaseAgentAdapter):
 
     Attributes:
         timeout: Per-invocation timeout [s].
+        repository: Default ``owner/repo`` scope for writes whose request does
+            not name one. Left unset, such writes are refused.
     """
 
     _STATIC_MODELS: tuple[str, ...] = ("gh",)
 
-    def __init__(self, timeout: float | None = None) -> None:
+    def __init__(
+        self, timeout: float | None = None, repository: str | None = None
+    ) -> None:
         """Initialize provider.
 
         Args:
             timeout: Per-invocation timeout [s]. Defaults to 120.
+            repository: Default ``owner/repo`` scope for writes.
+
+        Raises:
+            ValueError: If *repository* is neither ``None`` nor a valid
+                ``owner/repo`` scope.
         """
+        if repository is not None and not _is_repo_scope(repository):
+            raise ValueError(
+                f"repository must be an 'owner/repo' scope, got {repository!r}"
+            )
         self._timeout = timeout if timeout is not None else DEFAULT_TIMEOUT
+        self._repository = repository
         self._active_proc: subprocess.Popen[str] | None = None
         logger.info("Initialized GitHubCliProvider (timeout=%.1fs)", self._timeout)
 
@@ -351,7 +474,8 @@ class GitHubCliProvider(BaseAgentAdapter):
 
         Precondition: :meth:`is_available` must be ``True``. A write whose
         intent sets ``requires_confirmation`` runs only when ``confirmed``
-        is ``True``; otherwise no process is started.
+        is ``True``; a write whose intent sets ``requires_repository`` runs
+        only when a repository was resolved. Either refusal starts no process.
 
         Args:
             message: Natural-language user message.
@@ -368,7 +492,7 @@ class GitHubCliProvider(BaseAgentAdapter):
                 "GitHubCliProvider not available — gh missing or not authenticated."
             )
 
-        intent = detect_gh_intent(message)
+        intent = detect_gh_intent(message, repository=self._repository)
         if intent is None:
             return GitHubCliResult(
                 stdout="",
@@ -376,12 +500,11 @@ class GitHubCliProvider(BaseAgentAdapter):
                 exit_code=2,
                 args=[],
             )
-        if intent.requires_confirmation and not confirmed:
+        refusal = _refusal(intent, confirmed)
+        if refusal is not None:
+            exit_code, reason = refusal
             return GitHubCliResult(
-                stdout="",
-                stderr=_unconfirmed_message(intent),
-                exit_code=_UNCONFIRMED_EXIT_CODE,
-                args=[],
+                stdout="", stderr=reason, exit_code=exit_code, args=[]
             )
         return self._invoke(intent)
 
@@ -417,7 +540,9 @@ class GitHubCliProvider(BaseAgentAdapter):
         Always emits a final chunk with ``is_final=True``. If no intent is
         recognized the help text is yielded as a single final chunk. A write
         whose intent sets ``requires_confirmation`` yields that refusal and
-        starts no process unless ``confirmed`` is ``True``.
+        starts no process unless ``confirmed`` is ``True``; a write whose
+        intent sets ``requires_repository`` yields the missing-repository
+        refusal and starts no process.
 
         Args:
             message: Natural-language user message.
@@ -439,7 +564,7 @@ class GitHubCliProvider(BaseAgentAdapter):
             )
             return
 
-        intent = detect_gh_intent(message)
+        intent = detect_gh_intent(message, repository=self._repository)
         if intent is None:
             yield AgentChunk(
                 content=SUPPORTED_INTENTS_HELP,
@@ -447,9 +572,10 @@ class GitHubCliProvider(BaseAgentAdapter):
                 index=0,
             )
             return
-        if intent.requires_confirmation and not confirmed:
+        refusal = _refusal(intent, confirmed)
+        if refusal is not None:
             yield AgentChunk(
-                content=_unconfirmed_message(intent),
+                content=refusal[1],
                 is_final=True,
                 index=0,
             )

@@ -1693,10 +1693,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 20325,
+      "bytes_lf": 25874,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "dbcc0a688e47754a31b4de176421de1002969c9ccd1179bba8301a2d015c4d39",
+      "content_sha256_lf": "67cded5c94ed0c54e60155b413297a75270a7a1c6972a77a98b8f80c53d991b0",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-AI-ADAPTERS-GITHUB-CLI-PROVIDER-PY-037FDEDC5B48",
       "language": "python",
@@ -1761,7 +1761,17 @@
           },
           {
             "kind": "constant",
+            "name": "REPOSITORY_FLAG",
+            "signature": null
+          },
+          {
+            "kind": "constant",
             "name": "SUPPORTED_INTENTS_HELP",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_GITHUB_REPO_SCOPE",
             "signature": null
           },
           {
@@ -1785,9 +1795,14 @@
             "signature": null
           },
           {
+            "kind": "constant",
+            "name": "_UNSCOPED_REPOSITORY_EXIT_CODE",
+            "signature": null
+          },
+          {
             "kind": "function",
             "name": "detect_gh_intent",
-            "signature": "message: str"
+            "signature": "message: str, repository: str | None=None"
           }
         ],
         "test_paths": [

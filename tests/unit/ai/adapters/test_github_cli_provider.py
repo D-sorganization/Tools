@@ -10,6 +10,8 @@ Covers:
   terminating with ``is_final=True``.
 - Error paths: ``gh`` missing, not authenticated, non-zero exit.
 - Unsupported intent: graceful fallback message.
+- Repository scoping (Tools #6274): writes carry an explicit ``--repo`` and
+  an ambiguous repository starts no process.
 
 The tests stub ``subprocess`` so they run without a real ``gh`` binary.
 """
@@ -441,7 +443,7 @@ class TestUnapprovedWritesDoNotLaunch:
         assert response.finish_reason == "error"
 
     def test_confirmed_write_still_launches(self) -> None:
-        provider = GitHubCliProvider()
+        provider = GitHubCliProvider(repository="D-sorganization/Tools")
         launched: list[list[str]] = []
 
         def _fake_run(cmd, *args, **kwargs):
@@ -453,7 +455,183 @@ class TestUnapprovedWritesDoNotLaunch:
             result = provider.send("merge PR #42", confirmed=True)
 
         assert result.exit_code == 0
-        assert launched == [["gh", "pr", "merge", "42"]]
+        assert launched == [
+            ["gh", "pr", "merge", "42", "--repo", "D-sorganization/Tools"]
+        ]
+
+
+# ---------------------------------------------------------------------------
+# Repository scoping of writes (Tools #6274)
+# ---------------------------------------------------------------------------
+
+
+_WRITES = (
+    'create issue titled "crash on boot"',
+    "close issue #7",
+    'create pull request titled "ship the fix"',
+    "merge PR #42",
+)
+
+
+class TestWriteRepositoryScope:
+    """Every ``gh`` write must name its repository instead of inheriting a
+    checkout, and an ambiguous repository must stop the write entirely."""
+
+    @pytest.mark.parametrize(
+        ("prompt", "command"),
+        [
+            (
+                'create issue in D-sorganization/Tools titled "crash on boot"',
+                ["issue", "create"],
+            ),
+            ("close issue #7 in D-sorganization/Tools", ["issue", "close", "7"]),
+            (
+                'create pull request in D-sorganization/Tools titled "ship the fix"',
+                ["pr", "create"],
+            ),
+            ("merge PR #42 in D-sorganization/Tools", ["pr", "merge", "42"]),
+        ],
+    )
+    def test_named_write_carries_explicit_repository(
+        self, prompt: str, command: list[str]
+    ) -> None:
+        intent = detect_gh_intent(prompt)
+        assert intent is not None
+        assert intent.args[: len(command)] == command
+        assert intent.args[-2:] == ["--repo", "D-sorganization/Tools"]
+        assert intent.repository == "D-sorganization/Tools"
+
+    @pytest.mark.parametrize("prompt", _WRITES)
+    def test_unnamed_write_is_flagged_as_ambiguous(self, prompt: str) -> None:
+        intent = detect_gh_intent(prompt)
+        assert intent is not None
+        assert intent.requires_confirmation is True
+        assert intent.requires_repository is True
+        assert intent.repository is None
+        assert "--repo" not in intent.args
+
+    @pytest.mark.parametrize("prompt", _WRITES)
+    def test_ambiguous_write_starts_no_process(self, prompt: str) -> None:
+        provider = GitHubCliProvider()
+        with (
+            _available(provider),
+            patch("subprocess.run", side_effect=AssertionError("gh was invoked")),
+        ):
+            result = provider.send(prompt, confirmed=True)
+        assert result.exit_code != 0
+        assert "repository" in result.stderr.lower()
+
+    def test_send_message_write_launches_nothing_until_confirmed(self) -> None:
+        provider = GitHubCliProvider()
+        with (
+            _available(provider),
+            patch("subprocess.run", side_effect=AssertionError("gh was invoked")),
+        ):
+            response = provider.send_message(
+                'create issue in D-sorganization/Tools titled "crash on boot"',
+                ConversationContext(),
+                [],
+            )
+        assert response.finish_reason == "error"
+
+    def test_ambiguous_write_starts_no_process_when_streamed(self) -> None:
+        provider = GitHubCliProvider()
+        with (
+            _available(provider),
+            patch("subprocess.Popen", side_effect=AssertionError("gh was spawned")),
+        ):
+            chunks = list(provider.stream("merge PR #42", confirmed=True))
+        assert chunks[-1].is_final is True
+        assert "repository" in "".join(c.content for c in chunks).lower()
+
+    def test_unscoped_write_is_not_reported_as_a_confirmation_gap(self) -> None:
+        """``confirmed=True`` cannot unlock a write with no repository."""
+        provider = GitHubCliProvider()
+        with (
+            _available(provider),
+            patch("subprocess.run", return_value=_make_completed(stdout="merged")),
+        ):
+            result = provider.send("merge PR #42", confirmed=True)
+        assert "confirmation required" not in result.stderr.lower()
+
+    def test_provider_repository_scopes_an_unnamed_write(self) -> None:
+        provider = GitHubCliProvider(repository="D-sorganization/Tools")
+        launched: list[list[str]] = []
+
+        def _fake_run(cmd, *args, **kwargs):
+            del args, kwargs
+            launched.append(list(cmd))
+            return _make_completed(stdout="created")
+
+        with _available(provider), patch("subprocess.run", side_effect=_fake_run):
+            result = provider.send(
+                'create issue titled "crash on boot"', confirmed=True
+            )
+
+        assert result.exit_code == 0
+        assert launched == [
+            [
+                "gh",
+                "issue",
+                "create",
+                "--title",
+                "crash on boot",
+                "--repo",
+                "D-sorganization/Tools",
+            ]
+        ]
+
+    def test_named_write_overrides_provider_repository(self) -> None:
+        provider = GitHubCliProvider(repository="D-sorganization/Tools")
+        launched: list[list[str]] = []
+
+        def _fake_run(cmd, *args, **kwargs):
+            del args, kwargs
+            launched.append(list(cmd))
+            return _make_completed(stdout="closed")
+
+        with _available(provider), patch("subprocess.run", side_effect=_fake_run):
+            provider.send(
+                "close issue #7 in D-sorganization/UpstreamDrift", confirmed=True
+            )
+
+        assert launched == [
+            ["gh", "issue", "close", "7", "--repo", "D-sorganization/UpstreamDrift"]
+        ]
+
+    def test_read_intents_stay_unscoped(self) -> None:
+        for prompt in (
+            "list my issues",
+            "view issue #2899",
+            "list PRs",
+            "view repo D-sorganization/Tools",
+        ):
+            intent = detect_gh_intent(prompt)
+            if intent is None:
+                continue
+            assert intent.requires_repository is False
+            assert "--repo" not in intent.args
+
+    @pytest.mark.parametrize("bad", ["Tools", "not a repo", "a/b/c", "", "D-sorg/"])
+    def test_invalid_provider_repository_is_rejected(self, bad: str) -> None:
+        with pytest.raises(ValueError):
+            GitHubCliProvider(repository=bad)
+
+    def test_provider_repository_accepts_a_valid_scope(self) -> None:
+        assert GitHubCliProvider(repository="D-sorganization/Tools") is not None
+
+    def test_path_fragment_is_not_a_repository(self) -> None:
+        intent = detect_gh_intent("close issue #7 in src/shared/python")
+        assert intent is not None
+        assert intent.repository is None
+
+    def test_path_fragment_inside_title_does_not_shadow_the_repository(self) -> None:
+        intent = detect_gh_intent(
+            'create issue in D-sorganization/Tools titled "fix src/shared/python"'
+        )
+        assert intent is not None
+        assert intent.repository == "D-sorganization/Tools"
+        assert intent.args[-2:] == ["--repo", "D-sorganization/Tools"]
 
 
 class TestCapabilitiesAndCatalogue:
