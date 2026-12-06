@@ -48,6 +48,7 @@ from ..routers.syngas_compression import (
     SyngasCompressionRequest,
     SyngasCompressionResponse,
 )
+from .electrode_catalog import ELECTRODE_ADVANCEMENT_ENTRY
 from .spec import WorkedExample
 
 CatalogEntry = dict[str, Any]
@@ -93,6 +94,7 @@ CATALOG: dict[str, CatalogEntry] = {
         ),
         "route_subpath": "",
     },
+    "electrode-advancement": ELECTRODE_ADVANCEMENT_ENTRY,
     "financial": {
         "id": "financial",
         "title": "Financial analysis",
