@@ -2308,12 +2308,12 @@ reachable from any live state and `abandoned` from `parked`.
 - **Owner:** unassigned
 - **Issue:** #5684
 - **Branch:** merged via #6054
-- **PR:** #6054, #6154, #6158, #6036, #6200
+- **PR:** #6054, #6154, #6158, #6036, #6200, #6271
 - **Paths:** see #6054
 - **Started:** 2026-11-15
-- **Last verified:** 2026-12-04 (`89f2632c`; collated from changes/5684-add-scripts-qualify-ai-backend-wheel-py.md)
+- **Last verified:** 2026-12-06 (`90ac717d`; collated from changes/5684-retain-native-wheels.md)
 - **Summary:** Align ai_backend README and onnx preflight ort pin strings with Cargo.toml
-- **Next step:** Shipped in PR #6054.
+- **Next step:** Collect native Windows 3.10 and macOS wheel evidence before treating issue 5684 as qualified.
 
 ### DL-#6019 · MCP FAILED Envelopes Include Registry-Backed Provenance.Calculation_Status (UD-PAIR UpstreamDrift#14976 for Package Calc_Backend)
 
