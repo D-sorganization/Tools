@@ -92,8 +92,58 @@ def test_v2_validation_is_callable_without_running_calculation() -> None:
     assert result["outputs"]["data"]["valid"] is True
 
 
+def _mcp_stdio_client_available() -> bool:
+    """True only when this interpreter imports what pressure_drop_v2_probe.py needs."""
+    probe = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            "from mcp import ClientSession, StdioServerParameters; "
+            "from mcp.client.stdio import stdio_client",
+        ],
+        capture_output=True,
+        check=False,
+    )
+    return probe.returncode == 0
+
+
+def _write_fake_mcp(root: Path, *, complete: bool) -> None:
+    """Write an importable ``mcp`` stub with or without the stdio client API."""
+    package = root / "mcp"
+    (package / "client").mkdir(parents=True)
+    (package / "__init__.py").write_text(
+        "class ClientSession: pass\nclass StdioServerParameters: pass\n"
+        if complete
+        else "",
+        encoding="utf-8",
+    )
+    (package / "client" / "__init__.py").write_text("", encoding="utf-8")
+    (package / "client" / "stdio.py").write_text(
+        "def stdio_client(*args, **kwargs): pass\n" if complete else "",
+        encoding="utf-8",
+    )
+
+
+def test_guard_reports_incomplete_mcp_as_unavailable(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A stale mcp distribution without the stdio client must skip, not fail."""
+    _write_fake_mcp(tmp_path, complete=False)
+    monkeypatch.setenv("PYTHONPATH", str(tmp_path))
+    assert _mcp_stdio_client_available() is False
+
+
+def test_guard_reports_complete_mcp_as_available(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _write_fake_mcp(tmp_path, complete=True)
+    monkeypatch.setenv("PYTHONPATH", str(tmp_path))
+    assert _mcp_stdio_client_available() is True
+
+
 def test_v2_real_stdio_transport() -> None:
-    pytest.importorskip("mcp")
+    if not _mcp_stdio_client_available():
+        pytest.skip("Optional MCP stdio client SDK is not installed or incompatible")
     root = Path(__file__).resolve().parents[2]
     probe = Path(__file__).with_name("pressure_drop_v2_probe.py")
     result = subprocess.run(
