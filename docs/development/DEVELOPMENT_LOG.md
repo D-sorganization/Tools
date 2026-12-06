@@ -1574,6 +1574,19 @@ reachable from any live state and `abandoned` from `parked`.
 
 ## Shipped (Last 90 Days)
 
+### DL-#6274 · GitHub CLI Writes Carry an Explicit Repository
+
+- **State:** shipped
+- **Owner:** unassigned
+- **Issue:** #6274
+- **Branch:** qwen-desk-4/tools-6274-gh-repo-scope
+- **PR:** #6275
+- **Paths:** src/shared/python/ai/adapters/github_cli_provider.py,tests/unit/ai/adapters/test_github_cli_provider.py
+- **Started:** 2026-12-06
+- **Last verified:** 2026-12-06 (`f83ebd5c`; collated from changes/6274-gh-write-repo-scope.md)
+- **Summary:** GitHubCliProvider now resolves an owner/repo for gh issue/pr create, issue close and pr merge and appends --repo; a write with no resolvable repository starts no process. Adds the provider repository= default and rejects a malformed scope at construction.
+- **Next step:** Independent exact-head review, then merge queue.
+
 ### DL-#6087 · Clear Pre-Push Mypy and Bandit on the Origin/Main Merge
 
 - **State:** shipped
