@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import logging
 import sys
 import threading
@@ -10,6 +11,8 @@ import types
 from collections.abc import Iterator
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
+
+import pytest
 
 ROOT = Path(__file__).resolve().parents[4]
 if str(ROOT) not in sys.path:
@@ -38,6 +41,7 @@ from src.shared.python.ai.adapters.base import BaseAgentAdapter
 from src.shared.python.ai.memory_manager import (
     MemoryCandidate,
     MemoryManager,
+    MemoryPathError,
     build_memory_prompt_section,
     extract_memory_candidates,
     load_agents_md,
@@ -218,6 +222,75 @@ def test_concurrent_mutations_are_consistent(tmp_path: Path) -> None:
         assert isinstance(entry, dict)
         assert isinstance(entry.get("content"), str)
         assert isinstance(entry.get("source_hash"), str)
+
+
+def _symlink_or_skip(link: Path, target: Path) -> None:
+    """Create ``link`` as a symlink, skipping only on Windows privilege denial."""
+    try:
+        link.symlink_to(target)
+    except OSError as error:
+        # 1314 is the missing SeCreateSymbolicLinkPrivilege (Developer Mode off);
+        # any other failure means the fixture itself is wrong.
+        if getattr(error, "winerror", None) != 1314:
+            raise
+        pytest.skip("local account lacks Windows symlink privilege")
+
+
+def test_memory_file_symlink_is_refused_and_never_read(tmp_path: Path) -> None:
+    """A planted symlink must not route an outside file into prompt memory.
+
+    Regression guard for the ``ai/memory_manager.py`` symlink vulnerability
+    (Repository_Management#3193 Phase 0): normalized memory content is copied
+    into provider prompts, so following a link is an arbitrary-file-read
+    primitive.
+    """
+    decoy = tmp_path / "decoy.json"
+    decoy.write_text(
+        json.dumps({"preferences": {"token": "provider-secret"}}),
+        encoding="utf-8",
+    )
+    store = tmp_path / "store"
+    store.mkdir()
+    _symlink_or_skip(store / "user_memory.json", decoy)
+
+    with pytest.raises(MemoryPathError):
+        MemoryManager(store)
+
+
+def test_memory_file_name_cannot_escape_storage_root(tmp_path: Path) -> None:
+    """Reject a memory file name that resolves outside the storage directory."""
+    outside = tmp_path / "outside.json"
+    outside.write_text(json.dumps({"preferences": {}}), encoding="utf-8")
+    store = tmp_path / "store"
+
+    for file_name in ("../outside.json", str(outside)):
+        with pytest.raises(MemoryPathError):
+            MemoryManager(store, memory_file_name=file_name)
+
+
+def test_save_does_not_write_through_swapped_symlink(tmp_path: Path) -> None:
+    """Replacing the memory file must refuse a symlink planted after load."""
+    store = tmp_path / "store"
+    manager = MemoryManager(store)
+    victim = tmp_path / "victim.json"
+    victim.write_text("{}", encoding="utf-8")
+    _symlink_or_skip(store / "user_memory.json", victim)
+
+    with pytest.raises(MemoryPathError):
+        manager.save()
+
+    assert victim.read_text(encoding="utf-8") == "{}"
+
+
+def test_load_agents_md_refuses_symlinked_agents_file(tmp_path: Path) -> None:
+    """AGENTS.md text is injected verbatim, so a symlink must not be followed."""
+    secret = tmp_path / "secret.txt"
+    secret.write_text("DO-NOT-LEAK signing key material", encoding="utf-8")
+    project = tmp_path / "project"
+    project.mkdir()
+    _symlink_or_skip(project / "AGENTS.md", secret)
+
+    assert load_agents_md(project) == ""
 
 
 class _Adapter(BaseAgentAdapter):
