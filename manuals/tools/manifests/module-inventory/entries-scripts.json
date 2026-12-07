@@ -2703,6 +2703,140 @@
     },
     {
       "authority_status": "not-applicable",
+      "bytes_lf": 14791,
+      "classification": "non-calculation",
+      "classification_basis": "no-conservative-calculation-signal",
+      "content_sha256_lf": "3949055a40f698fae76a10cd5125027b5b0226f3938bac95c0cf9c33fd1a883e",
+      "family": "repository-tooling-non-calculation",
+      "id": "TOOLS-MODULE-SCRIPTS-CHECK-LOCKFILE-CONSISTENCY-PY-9DA79589837D",
+      "language": "python",
+      "maintainer": "Repository tooling maintainers",
+      "path": "scripts/check_lockfile_consistency.py",
+      "purpose": "RM#3193 Phase 0 lockfile dependency audit for the MIT core.",
+      "review_status": "inventory-baseline",
+      "risk_tags": [
+        "public-api"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "not-applicable",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "not-applicable",
+        "equation_pathway": "not-applicable",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "mapped",
+        "units": "mapped",
+        "validation": "not-applicable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "class",
+            "name": "LockfileAuditError",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "Violation",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "DECLARED_RELPATH",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "EXACT_PIN_FILES",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "HEAVY_RELPATH",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "LOCKFILE_RELPATH",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "MANIFEST_RELPATH",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "NON_REGISTRY_SOURCE_KEYS",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "RATE_PYQT_RELPATH",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "REPO_ROOT",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "REQUIREMENTS_FILES",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "SPECIFIER_REQUIRED_FILES",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "UV_LOCK_RELPATH",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "VCS_SCHEMES",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_NOT_REGISTRY",
+            "signature": null
+          },
+          {
+            "kind": "function",
+            "name": "main",
+            "signature": "argv: Sequence[str] | None=None"
+          },
+          {
+            "kind": "function",
+            "name": "run_audit",
+            "signature": "root: Path"
+          }
+        ],
+        "test_paths": [
+          "tests/scripts/test_check_lockfile_consistency.py"
+        ],
+        "unit_mentions": [
+          "s"
+        ],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "not-applicable",
       "bytes_lf": 4752,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",

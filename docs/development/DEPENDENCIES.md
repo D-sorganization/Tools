@@ -107,8 +107,13 @@ exact pinning of dev tools can create friction without meaningful stability bene
 
 ## Policy Compliance
 
-New dependencies added to any requirements file MUST include a version specifier.
-CI enforces this via the `ruff check` and manifest validation steps.
+New dependencies added to any requirements file MUST include a version
+specifier and MUST stay registry-sourced (no VCS, direct URL or editable
+refs). CI enforces this via the `ruff check` and manifest validation steps,
+plus `python scripts/check_lockfile_consistency.py`, which also audits that
+the pin files agree with each other and that `uv.lock` root metadata stays in
+sync with `pyproject.toml` (regenerate with `uv lock` after any manifest
+change).
 
 Completely unpinned packages (e.g., `fastapi` with no version) are not permitted.
 Use at minimum `fastapi>=0.100.0` or the version you've tested against.
