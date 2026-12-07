@@ -1580,10 +1580,10 @@ reachable from any live state and `abandoned` from `parked`.
 - **Owner:** unassigned
 - **Issue:** #3193
 - **Branch:** qwen-og-3/p2-seam-ssot
-- **PR:** #6281
+- **PR:** #6281, #6284
 - **Paths:** see #6281
 - **Started:** 2026-12-07
-- **Last verified:** 2026-12-07 (`c7bc3b48`; collated from changes/3193-seam-ssot-ledger-sync.md)
+- **Last verified:** 2026-12-07 (`50dab087`; collated from changes/3193-lockfile-consistency.md)
 - **Summary:** Sync the divergence ledger with the seam-rulings SSOT and block CI on drift
 - **Next step:** Independent exact-head review, then arm through the merge queue.
 
