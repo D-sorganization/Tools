@@ -1574,6 +1574,19 @@ reachable from any live state and `abandoned` from `parked`.
 
 ## Shipped (Last 90 Days)
 
+### DL-#6279 · Harden AI Memory Manager Against Symlink Escapes
+
+- **State:** shipped
+- **Owner:** qwen-desk-4
+- **Issue:** #6279
+- **Branch:** qwen-desk-4/tools-memory-symlink-hardening
+- **PR:** #6280
+- **Paths:** `src/shared/python/ai/memory_manager.py`, `tests/shared/python/chat/test_ai_memory_manager.py`, `manuals/tools/manifests/module-inventory/entries-src-shared-python-ai.json`, `manuals/tools/manifests/module-inventory.json`
+- **Started:** 2026-12-07
+- **Last verified:** 2026-12-07 (`06bf1510`; collated from changes/6279-memory-symlink-hardening.md)
+- **Summary:** Anchor every AI memory read and write on the canonical storage root and refuse symlinked or escaping paths in `ai/memory_manager.py` (RM#3193 Phase 0).
+- **Next step:** Independent exact-head review of the symlink guards, then arm via automerge_guard.py.
+
 ### DL-#6274 · GitHub CLI Writes Carry an Explicit Repository
 
 - **State:** shipped

@@ -5947,6 +5947,7 @@ Rows are keyed by pull request, not by a serial spec version: `| YYYY-MM-DD | #<
 
 | Date       | PR         | Changes    |
 | ---------- | ---------- | ---------- |
+| 2026-12-07 | #6280 | Anchor every AI memory read and write on the canonical storage root and refuse symlinked or escaping paths in `ai/memory_manager.py` (RM#3193 Phase 0). |
 | 2026-12-06 | #6160 | Expose the existing electrode consumption engine over REST/MCP with typed units, bounds, and a worked example. |
 | 2026-12-06 | #6275 | GitHubCliProvider now resolves an owner/repo for gh issue/pr create, issue close and pr merge and appends --repo; a write with no resolvable repository starts no process. Adds the provider repository= default and rejects a malformed scope at construction. |
 | 2026-12-06 | #6271 | Keep Windows and macOS ai_backend wheels OPEN until committed native evidence covers Python 3.10 through 3.13. |
