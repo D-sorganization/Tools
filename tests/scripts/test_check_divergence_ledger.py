@@ -92,11 +92,11 @@ def test_gate_accepts_pair_reference() -> None:
 
 
 def test_calc_backend_mcp_paths_require_ud_pair_in_pr_body() -> None:
-    """package:calc_backend is deferred; MCP edits need UD-PAIR (#6053).
+    """package:calc_backend is ruled split; MCP edits need UD-PAIR (#6053).
 
     ``agent_api.py`` left this test when it gained its own tools-only row
     (it has never existed in UpstreamDrift); ``mcp_server.py`` still falls
-    back to the deferred package row.
+    back to the split package row.
     """
     document = mod.load_ledger()
     touched = ["src/shared/python/calc_backend/mcp_server.py"]
@@ -111,7 +111,7 @@ def test_calc_backend_mcp_paths_require_ud_pair_in_pr_body() -> None:
 
 def test_calc_backend_syngas_compression_router_needs_no_ud_pair() -> None:
     """#6189 edits a REST router that has never existed in UpstreamDrift; the
-    file-level row exempts it without weakening the deferred package row."""
+    file-level row exempts it without weakening the split package row."""
     document = mod.load_ledger()
     router = "src/shared/python/calc_backend/routers/syngas_compression.py"
     code, _lines = mod.gate(document, [router], body="")
@@ -139,7 +139,7 @@ def test_calc_backend_syngas_compression_router_row_is_evidence_bearing() -> Non
 def test_calc_backend_agent_api_needs_no_ud_pair() -> None:
     """#6235 edits agent_api.py, which has no UpstreamDrift copy or history, so
     no paired UpstreamDrift PR can carry the change; the file-level row says so
-    without weakening the deferred package row."""
+    without weakening the split package row."""
     document = mod.load_ledger()
     agent_api = "src/shared/python/calc_backend/agent_api.py"
     code, lines = mod.gate(document, [agent_api], body="")
@@ -176,7 +176,7 @@ def test_calc_backend_electrode_paths_need_no_ud_pair() -> None:
     """#6160 adds electrode files that have no UpstreamDrift copy or history.
 
     A stale historical UD-PAIR must not be what exempts them. The file-level
-    rows do, and they leave app.py on the deferred package row.
+    rows do, and they leave app.py on the split package row.
     """
     document = mod.load_ledger()
     code, lines = mod.gate(document, list(_ELECTRODE_PATHS), body="")
@@ -392,14 +392,17 @@ def test_resolve_pr_body_is_none_outside_pull_requests(tmp_path: Path) -> None:
 
 
 def test_live_body_turns_a_rerun_green(tmp_path: Path) -> None:
-    """End to end on the real ledger: the #6236 shape (contracts.py, deferred)."""
+    """End to end on the real ledger: a paired PR still gates a split row (#6236)."""
     document = mod.load_ledger()
+    touched = ["src/shared/python/calc_backend/app.py"]
 
     def fetch(repository: str, number: int, token: str, api_url: str) -> str | None:
         return "UD-PAIR: D-sorganization/UpstreamDrift#16144\n"
 
+    stale = mod.resolve_pr_body(_pr_event(tmp_path, "no pair yet"), {}, fetch)
+    assert mod.gate(document, touched, stale)[0] == 1
     body = mod.resolve_pr_body(_pr_event(tmp_path, "no pair yet"), _LIVE_ENV, fetch)
-    code, lines = mod.gate(document, ["src/shared/python/contracts.py"], body)
+    code, lines = mod.gate(document, touched, body)
     assert code == 0, lines
 
 

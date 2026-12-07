@@ -2002,10 +2002,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 17103,
+      "bytes_lf": 17282,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "35fdb4febf484d4767e6044738fb6ee5e4dfbf7ea78cef10a00af1ea4ce7cf34",
+      "content_sha256_lf": "c57c4d550fff7b36940f6617cdc60259db461d5b769b8a12993754199eec4358",
       "family": "repository-tooling-non-calculation",
       "id": "TOOLS-MODULE-SCRIPTS-CHECK-DIVERGENCE-LEDGER-PY-96055F084B5C",
       "language": "python",
@@ -2130,6 +2130,11 @@
             "kind": "function",
             "name": "load_ledger",
             "signature": "path: Path=LEDGER_PATH"
+          },
+          {
+            "kind": "function",
+            "name": "load_ledger_text",
+            "signature": "text: str"
           },
           {
             "kind": "function",
@@ -3712,6 +3717,155 @@
         "test_paths": [],
         "unit_mentions": [
           "g"
+        ],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "not-applicable",
+      "bytes_lf": 12527,
+      "classification": "non-calculation",
+      "classification_basis": "no-conservative-calculation-signal",
+      "content_sha256_lf": "f0aa10eb5fcc9f2635a4a0791e162c74a5ee199c46a2991ca58d740f64f392ac",
+      "family": "repository-tooling-non-calculation",
+      "id": "TOOLS-MODULE-SCRIPTS-CHECK-SEAM-SSOT-PY-98BBA2B5D07D",
+      "language": "python",
+      "maintainer": "Repository tooling maintainers",
+      "path": "scripts/check_seam_ssot.py",
+      "purpose": "Consistency gate between the seam-rulings SSOT and the Tools divergence ledger.",
+      "review_status": "inventory-baseline",
+      "risk_tags": [
+        "public-api"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "not-applicable",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "not-applicable",
+        "equation_pathway": "not-applicable",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "mapped",
+        "units": "mapped",
+        "validation": "not-applicable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "class",
+            "name": "SeamSsotError",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "MODULE_PREFIX",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "ROOT",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "RULINGS",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "SCHEMA_VERSION",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "SHARED_ROOT",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "SSOT_PATH",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "STATUSES",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "VENDORED_PATH",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_MODULE_LINE",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_NOTES_LINE",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_PENDING_CLAUSE",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_RULING_LINE",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_SSOT_CLAUSE",
+            "signature": null
+          },
+          {
+            "kind": "function",
+            "name": "check",
+            "signature": "ledger_document: Mapping[str, object], entries: Mapping[str, Mapping[str, object]], *, ssot_sha256: str, root: Path=ROOT"
+          },
+          {
+            "kind": "function",
+            "name": "load_ssot",
+            "signature": "path: Path=SSOT_PATH"
+          },
+          {
+            "kind": "function",
+            "name": "main",
+            "signature": "argv: Sequence[str] | None=None"
+          },
+          {
+            "kind": "function",
+            "name": "pair_rule_applies",
+            "signature": "entry: Mapping[str, object]"
+          },
+          {
+            "kind": "function",
+            "name": "ssot_sha256",
+            "signature": "path: Path=SSOT_PATH"
+          },
+          {
+            "kind": "function",
+            "name": "sync_ledger_text",
+            "signature": "text: str, entries: Mapping[str, Mapping[str, object]]"
+          }
+        ],
+        "test_paths": [
+          "tests/scripts/test_check_seam_ssot.py"
+        ],
+        "unit_mentions": [
+          "s"
         ],
         "validation_paths": []
       }

@@ -249,6 +249,7 @@
           "tests/rust_bindings/test_math_primitives_bindings.py",
           "tests/scientific_modeling/test_star_wars_rrt_perf.py",
           "tests/scripts/test_check_root_allowlist.py",
+          "tests/scripts/test_check_seam_ssot.py",
           "tests/scripts/test_check_sidekick_coverage_gate.py",
           "tests/scripts/test_check_test_assertions.py",
           "tests/scripts/test_check_tracked_text_normalization.py",
