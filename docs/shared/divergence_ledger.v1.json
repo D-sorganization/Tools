@@ -2,15 +2,24 @@
   "schema_version": "divergence-ledger/1.0.0",
   "authority": "D-sorganization/Tools",
   "title": "Shadowed-module divergence ledger",
-  "updated": "2026-12-05",
+  "updated": "2026-12-06",
   "pins": {
     "tools": "c0a395d5",
     "upstreamdrift": "27b6eeadbbd970bebb8926a3c83aeaea1f6ee4da"
   },
+  "ssot": {
+    "repo": "D-sorganization/UpstreamDrift",
+    "path": "docs/shared_tools/seam_rulings.v1.json",
+    "commit": "7352bbe88e8c36561051896e64c5c30f861e7026",
+    "local_copy": "docs/shared/seam_rulings.v1.json",
+    "sha256": "fbb2283b500c844704731aa3cc89a257d3bb48752341933e775655198ed3d988",
+    "vendored": "2026-12-06"
+  },
   "sources": [
     "AGENT_HANDOFF.md row #4583 (D1-D30 rulings, formerly line 39)",
     "docs/adr/ADR-0048-launch-monitor-port-plan.md (module table, G1-D1..G1-D4)",
-    "UpstreamDrift divergence inventory v1 (UpstreamDrift#9432, comment on Tools#4915)"
+    "UpstreamDrift divergence inventory v1 (UpstreamDrift#9432, comment on Tools#4915)",
+    "UpstreamDrift seam rulings SSOT (docs/shared/seam_rulings.v1.json, synced by scripts/check_seam_ssot.py)"
   ],
   "rulings": {
     "tools-canonical": "Tools is the source; UD consumes (vendor pin / wheel). Tools-only PRs allowed.",
@@ -29,7 +38,8 @@
   ],
   "gate": {
     "script": "scripts/check_divergence_ledger.py",
-    "rule": "A PR touching a ledgered tools_path must carry 'UD-PAIR: D-sorganization/UpstreamDrift#N' in its body unless the row's ruling is tools-canonical or its status is ud-copy-deleted."
+    "ssot_script": "scripts/check_seam_ssot.py",
+    "rule": "A PR touching a ledgered tools_path must carry 'UD-PAIR: D-sorganization/UpstreamDrift#N' in its body unless the row's ruling is tools-canonical or its status is ud-copy-deleted. Package rulings are synced from the seam-rulings SSOT and scripts/check_seam_ssot.py fails CI on any drift."
   },
   "rows": [
     {
@@ -529,7 +539,7 @@
       "module": "package:ai",
       "tools_path": "src/shared/python/ai",
       "ud_path": "src/shared/python/ai",
-      "ruling": "deferred",
+      "ruling": "split",
       "owner": "seam epic UpstreamDrift#9406",
       "source_issue": "UpstreamDrift#9406",
       "target_pr": "UpstreamDrift#9432",
@@ -542,13 +552,13 @@
         "tools_only": 0,
         "overlap": 117
       },
-      "notes": "70 of 117 overlapping files diverged, 21 UD-only. Named in the readiness evaluation; owner ruling pending on the seam epic."
+      "notes": "70 of 117 overlapping files diverged, 21 UD-only. Named in the readiness evaluation; owner ruling recorded in the seam SSOT."
     },
     {
       "module": "package:calc_backend",
       "tools_path": "src/shared/python/calc_backend",
       "ud_path": "src/shared/python/calc_backend",
-      "ruling": "deferred",
+      "ruling": "split",
       "owner": "seam epic UpstreamDrift#9406",
       "source_issue": "UpstreamDrift#9406",
       "target_pr": "UpstreamDrift#9432",
@@ -561,13 +571,13 @@
         "tools_only": 0,
         "overlap": 45
       },
-      "notes": "14 diverged of 45 overlapping; owner ruling pending on the seam epic."
+      "notes": "14 diverged of 45 overlapping; owner ruling recorded in the seam SSOT."
     },
     {
       "module": "package:chat",
       "tools_path": "src/shared/python/chat",
       "ud_path": "src/shared/python/chat",
-      "ruling": "deferred",
+      "ruling": "tools-canonical",
       "owner": "seam epic UpstreamDrift#9406",
       "source_issue": "UpstreamDrift#9406",
       "target_pr": "UpstreamDrift#9432",
@@ -580,7 +590,7 @@
         "tools_only": 0,
         "overlap": 57
       },
-      "notes": "17 diverged of 57 overlapping; owner ruling pending on the seam epic."
+      "notes": "17 diverged of 57 overlapping; owner ruling recorded in the seam SSOT."
     },
     {
       "module": "package:chat_contracts",
@@ -605,7 +615,7 @@
       "module": "package:codemap",
       "tools_path": "src/shared/python/codemap",
       "ud_path": "src/shared/python/codemap",
-      "ruling": "deferred",
+      "ruling": "tools-canonical",
       "owner": "seam epic UpstreamDrift#9406",
       "source_issue": "UpstreamDrift#9406",
       "target_pr": "UpstreamDrift#9432",
@@ -624,7 +634,7 @@
       "module": "package:compatibility.py",
       "tools_path": "src/shared/python/compatibility.py",
       "ud_path": "src/shared/python/compatibility.py",
-      "ruling": "deferred",
+      "ruling": "tools-canonical",
       "owner": "seam epic UpstreamDrift#9406",
       "source_issue": "UpstreamDrift#9406",
       "target_pr": "UpstreamDrift#9432",
@@ -662,7 +672,7 @@
       "module": "package:contracts.py",
       "tools_path": "src/shared/python/contracts.py",
       "ud_path": "src/shared/python/contracts.py",
-      "ruling": "deferred",
+      "ruling": "tools-canonical",
       "owner": "seam epic UpstreamDrift#9406",
       "source_issue": "UpstreamDrift#9406",
       "target_pr": "UpstreamDrift#9432",
@@ -675,13 +685,13 @@
         "tools_only": 0,
         "overlap": 1
       },
-      "notes": "753-line DbC module, diverged; named in the readiness evaluation; owner ruling pending."
+      "notes": "753-line DbC module, diverged; named in the readiness evaluation; owner ruling recorded in the seam SSOT."
     },
     {
       "module": "package:cors.py",
       "tools_path": "src/shared/python/cors.py",
       "ud_path": "src/shared/python/cors.py",
-      "ruling": "deferred",
+      "ruling": "tools-canonical",
       "owner": "seam epic UpstreamDrift#9406",
       "source_issue": "UpstreamDrift#9406",
       "target_pr": "UpstreamDrift#9432",
@@ -700,7 +710,7 @@
       "module": "package:data_processing",
       "tools_path": "src/shared/python/data_processing",
       "ud_path": "src/shared/python/data_processing",
-      "ruling": "deferred",
+      "ruling": "tools-canonical",
       "owner": "seam epic UpstreamDrift#9406",
       "source_issue": "UpstreamDrift#9406",
       "target_pr": "UpstreamDrift#9432",
@@ -713,13 +723,13 @@
         "tools_only": 0,
         "overlap": 4
       },
-      "notes": "1 diverged of 4 overlapping; owner ruling pending on the seam epic."
+      "notes": "1 diverged of 4 overlapping; owner ruling recorded in the seam SSOT."
     },
     {
       "module": "package:data_processor_io",
       "tools_path": "src/shared/python/data_processor_io",
       "ud_path": "src/shared/python/data_processor_io",
-      "ruling": "deferred",
+      "ruling": "tools-canonical",
       "owner": "seam epic UpstreamDrift#9406",
       "source_issue": "UpstreamDrift#9406",
       "target_pr": "UpstreamDrift#9432",
@@ -732,7 +742,7 @@
         "tools_only": 0,
         "overlap": 3
       },
-      "notes": "1 diverged of 3 overlapping; owner ruling pending on the seam epic."
+      "notes": "1 diverged of 3 overlapping; owner ruling recorded in the seam SSOT."
     },
     {
       "module": "package:deprecation.py",
@@ -814,7 +824,7 @@
       "module": "package:humanoid_character_builder",
       "tools_path": "src/shared/python/humanoid_character_builder",
       "ud_path": "src/shared/python/humanoid_character_builder",
-      "ruling": "deferred",
+      "ruling": "ud-canonical",
       "owner": "seam epic UpstreamDrift#9406",
       "source_issue": "UpstreamDrift#9406",
       "target_pr": "UpstreamDrift#9432",
@@ -827,13 +837,13 @@
         "tools_only": 0,
         "overlap": 40
       },
-      "notes": "24 of 40 diverged, 27 UD-only; no attribution header in Tools. Owner ruling pending."
+      "notes": "24 of 40 diverged, 27 UD-only; no attribution header in Tools. Owner ruling recorded in the seam SSOT."
     },
     {
       "module": "package:import_aliases.py",
       "tools_path": "src/shared/python/import_aliases.py",
       "ud_path": "src/shared/python/import_aliases.py",
-      "ruling": "deferred",
+      "ruling": "tools-canonical",
       "owner": "seam epic UpstreamDrift#9406",
       "source_issue": "UpstreamDrift#9406",
       "target_pr": "UpstreamDrift#9432",
@@ -846,7 +856,7 @@
         "tools_only": 0,
         "overlap": 1
       },
-      "notes": "Single-file divergence named in the readiness evaluation; owner ruling pending."
+      "notes": "Single-file divergence named in the readiness evaluation; owner ruling recorded in the seam SSOT."
     },
     {
       "module": "package:launch_monitor",
@@ -890,7 +900,7 @@
       "module": "package:model_generation",
       "tools_path": "src/shared/python/model_generation",
       "ud_path": "src/shared/python/model_generation",
-      "ruling": "deferred",
+      "ruling": "ud-canonical",
       "owner": "seam epic UpstreamDrift#9406",
       "source_issue": "UpstreamDrift#9406",
       "target_pr": "UpstreamDrift#9432",
@@ -903,7 +913,7 @@
         "tools_only": 0,
         "overlap": 80
       },
-      "notes": "49 of 80 overlapping files diverged, 18 UD-only; no attribution header in Tools (evaluation section 2). Owner ruling pending."
+      "notes": "49 of 80 overlapping files diverged, 18 UD-only; no attribution header in Tools (evaluation section 2). Owner ruling recorded in the seam SSOT."
     },
     {
       "module": "package:notes",
@@ -928,7 +938,7 @@
       "module": "package:plot_engine",
       "tools_path": "src/shared/python/plot_engine",
       "ud_path": "src/shared/python/plot_engine",
-      "ruling": "deferred",
+      "ruling": "tools-canonical",
       "owner": "seam epic UpstreamDrift#9406",
       "source_issue": "UpstreamDrift#9406",
       "target_pr": "UpstreamDrift#9432",
@@ -966,7 +976,7 @@
       "module": "package:plotting",
       "tools_path": "src/shared/python/plotting",
       "ud_path": "src/shared/python/plotting",
-      "ruling": "deferred",
+      "ruling": "ud-canonical",
       "owner": "seam epic UpstreamDrift#9406",
       "source_issue": "UpstreamDrift#9406",
       "target_pr": "UpstreamDrift#9432",
@@ -985,7 +995,7 @@
       "module": "package:programmatic_pid",
       "tools_path": "src/shared/python/programmatic_pid",
       "ud_path": "src/shared/python/programmatic_pid",
-      "ruling": "deferred",
+      "ruling": "tools-canonical",
       "owner": "seam epic UpstreamDrift#9406",
       "source_issue": "UpstreamDrift#9406",
       "target_pr": "UpstreamDrift#9432",
@@ -1023,7 +1033,7 @@
       "module": "package:rotation_transforms",
       "tools_path": "src/shared/python/rotation_transforms",
       "ud_path": "src/shared/python/rotation_transforms",
-      "ruling": "deferred",
+      "ruling": "tools-canonical",
       "owner": "seam epic UpstreamDrift#9406",
       "source_issue": "UpstreamDrift#9406",
       "target_pr": "UpstreamDrift#9432",
@@ -1099,7 +1109,7 @@
       "module": "package:sidekick",
       "tools_path": "src/shared/python/sidekick",
       "ud_path": "src/shared/python/sidekick",
-      "ruling": "tools-canonical",
+      "ruling": "split",
       "owner": "Tools shared-layer maintainers",
       "source_issue": "UpstreamDrift#9406",
       "target_pr": "UpstreamDrift#9432",
@@ -1118,7 +1128,7 @@
       "module": "package:signal_toolkit",
       "tools_path": "src/shared/python/signal_toolkit",
       "ud_path": "src/shared/python/signal_toolkit",
-      "ruling": "deferred",
+      "ruling": "split",
       "owner": "seam epic UpstreamDrift#9406",
       "source_issue": "UpstreamDrift#9406",
       "target_pr": "UpstreamDrift#9432",
@@ -1131,7 +1141,7 @@
         "tools_only": 0,
         "overlap": 27
       },
-      "notes": "6 diverged of 27 overlapping; owner ruling pending on the seam epic."
+      "notes": "6 diverged of 27 overlapping; owner ruling recorded in the seam SSOT."
     },
     {
       "module": "package:swing_sim",
@@ -1156,7 +1166,7 @@
       "module": "package:tests",
       "tools_path": "src/shared/python/tests",
       "ud_path": "src/shared/python/tests",
-      "ruling": "deferred",
+      "ruling": "tools-canonical",
       "owner": "seam epic UpstreamDrift#9406",
       "source_issue": "UpstreamDrift#9406",
       "target_pr": "UpstreamDrift#9432",
@@ -1175,7 +1185,7 @@
       "module": "package:theme",
       "tools_path": "src/shared/python/theme",
       "ud_path": "src/shared/python/theme",
-      "ruling": "deferred",
+      "ruling": "split",
       "owner": "seam epic UpstreamDrift#9406",
       "source_issue": "UpstreamDrift#9406",
       "target_pr": "UpstreamDrift#9432",
@@ -1188,7 +1198,7 @@
         "tools_only": 0,
         "overlap": 22
       },
-      "notes": "3 of 22 diverged, 4 UD-only. Named in the readiness evaluation; owner ruling pending."
+      "notes": "3 of 22 diverged, 4 UD-only. Named in the readiness evaluation; owner ruling recorded in the seam SSOT."
     },
     {
       "module": "package:trusted_git.py",
@@ -1213,7 +1223,7 @@
       "module": "package:ui",
       "tools_path": "src/shared/python/ui",
       "ud_path": "src/shared/python/ui",
-      "ruling": "ud-canonical",
+      "ruling": "split",
       "owner": "Tools shared-layer maintainers",
       "source_issue": "UpstreamDrift#9406",
       "target_pr": "UpstreamDrift#9432",
@@ -1251,7 +1261,7 @@
       "module": "package:upstream_drift_tools",
       "tools_path": "src/shared/python/upstream_drift_tools",
       "ud_path": "src/shared/python/upstream_drift_tools",
-      "ruling": "deferred",
+      "ruling": "tools-canonical",
       "owner": "seam epic UpstreamDrift#9406",
       "source_issue": "UpstreamDrift#9406",
       "target_pr": "UpstreamDrift#9432",
@@ -1373,6 +1383,19 @@
         "overlap": 0
       },
       "notes": "Tools-only REST adapter for the existing linear electrode consumption engine. Verified absent from UpstreamDrift main e16ed5bbcf50d9a2b706d1e98fc5a7d0addab796 (directory listing of src/shared/python/calc_backend/routers): no electrode_advancement.py, and that path has no commit history in UpstreamDrift, so no paired UpstreamDrift PR can carry this file. The package:calc_backend row still governs every other path under that package. The child-copy port that carries app.py, registry/catalog.py, and registry/wire.py is UpstreamDrift#16206."
+    },
+    {
+      "module": "package:realtime",
+      "tools_path": "src/shared/python/realtime",
+      "ud_path": "src/shared/python/realtime",
+      "ruling": "split",
+      "owner": "seam epic UpstreamDrift#9406",
+      "source_issue": "UpstreamDrift#9406",
+      "target_pr": null,
+      "status": "pending-inventory",
+      "rulings": [],
+      "inventory": null,
+      "notes": "Row added from the seam-rulings SSOT (docs/shared/seam_rulings.v1.json, realtime: split/pending-cleanup): Tools owns standalone FileTransport (Tools#5090, UpstreamDrift#8942) while UpstreamDrift keeps the publish/subscribe facade, channel registry, protocol and WebSocket integration per UpstreamDrift ADR-0061 (UpstreamDrift#12046); the two transport_file.py implementations differ in handle lifetime, polling and incremental reads, so edits to either half are paired cross-repo work. No retirement is claimed."
     }
   ]
 }

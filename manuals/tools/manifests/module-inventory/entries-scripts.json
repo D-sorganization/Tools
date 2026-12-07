@@ -2002,10 +2002,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 17103,
+      "bytes_lf": 17282,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "35fdb4febf484d4767e6044738fb6ee5e4dfbf7ea78cef10a00af1ea4ce7cf34",
+      "content_sha256_lf": "c57c4d550fff7b36940f6617cdc60259db461d5b769b8a12993754199eec4358",
       "family": "repository-tooling-non-calculation",
       "id": "TOOLS-MODULE-SCRIPTS-CHECK-DIVERGENCE-LEDGER-PY-96055F084B5C",
       "language": "python",
@@ -2130,6 +2130,11 @@
             "kind": "function",
             "name": "load_ledger",
             "signature": "path: Path=LEDGER_PATH"
+          },
+          {
+            "kind": "function",
+            "name": "load_ledger_text",
+            "signature": "text: str"
           },
           {
             "kind": "function",

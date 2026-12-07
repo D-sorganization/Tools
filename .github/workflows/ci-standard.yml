@@ -1220,6 +1220,9 @@ jobs:
   # docs/shared/divergence_ledger.v1.json must reference its paired
   # UpstreamDrift PR (UD-PAIR: D-sorganization/UpstreamDrift#N) unless the
   # ledger rules the module tools-canonical. Not a required check.
+  # The ledger copies the owner rulings held in UpstreamDrift's
+  # docs/shared_tools/seam_rulings.v1.json; that copy was never verified, so it
+  # drifted (RM #3193 Phase 0). The vendored copy is now checked first.
   divergence-ledger-gate:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
@@ -1233,6 +1236,8 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+      - name: Ledger must still match the seam-rulings SSOT
+        run: python3 -m scripts.check_seam_ssot
       - name: Paired-PR gate for ledgered shadowed modules
         env:
           GITHUB_TOKEN: ${{ github.token }}

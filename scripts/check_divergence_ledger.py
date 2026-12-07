@@ -87,7 +87,12 @@ class LedgerError(ValueError):
 
 def load_ledger(path: Path = LEDGER_PATH) -> dict[str, object]:
     """Load and validate the ledger document."""
-    document = json.loads(path.read_text(encoding="utf-8"))
+    return load_ledger_text(path.read_text(encoding="utf-8"))
+
+
+def load_ledger_text(text: str) -> dict[str, object]:
+    """Validate a ledger document that is already in memory (used by the sync guard)."""
+    document = json.loads(text)
     if not isinstance(document, dict):
         raise LedgerError("ledger must be a JSON object")
     if document.get("schema_version") != SCHEMA_VERSION:
