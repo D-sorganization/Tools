@@ -10,6 +10,7 @@ import copy
 import hashlib
 import json
 import os
+import stat
 import tempfile
 import threading
 from dataclasses import dataclass
@@ -37,8 +38,9 @@ MEMORY_TRIGGER_PREFIXES = (
     "my preference is ",
 )
 AGENTS_FILE_NAME = "AGENTS.md"
-# os.O_NOFOLLOW is absent on Windows, so the explicit symlink rejection below is
-# the portable half of the guard; this flag only closes the check-to-open race.
+# os.O_NOFOLLOW is absent on Windows, so the explicit regular-file rejection
+# below is the portable half of the guard; this flag only closes the
+# check-to-open race on POSIX.
 _NOFOLLOW_FLAG = getattr(os, "O_NOFOLLOW", 0)
 
 
@@ -49,6 +51,33 @@ class MemoryPathError(ValueError):
     vault sandbox raises the same family of error, so callers that already catch
     input-validation errors keep working.
     """
+
+
+def _require_plain_file(target: Path, label: str) -> None:
+    """Refuse a target that exists but is not a regular file.
+
+    ``Path.is_symlink`` reports a Windows junction as an ordinary directory and
+    ``os.O_NOFOLLOW`` does not exist there, so the link rejection has to read the
+    ``lstat`` mode: ``S_IFLNK`` and ``S_IFDIR`` both fail the regular-file test on
+    every platform, while a cloud placeholder keeps ``S_IFREG`` and stays usable.
+
+    Args:
+        target: Path a caller is about to read or replace.
+        label: Human-readable name of ``target`` used in error messages.
+
+    Raises:
+        MemoryPathError: If ``target`` is a link, a directory, or uninspectable.
+    """
+    try:
+        info = target.lstat()
+    except FileNotFoundError:
+        return
+    except OSError as exc:
+        raise MemoryPathError(f"Cannot inspect {label}: {target} ({exc})") from exc
+    if not stat.S_ISREG(info.st_mode):
+        raise MemoryPathError(
+            f"{label} must be a regular file, not a link or directory: {target}"
+        )
 
 
 def _canonical_root(storage_dir: Path) -> Path:
@@ -83,13 +112,10 @@ def _secure_target(target: Path, root: Path, label: str) -> Path:
         The symlink-free realpath to use for the actual I/O.
 
     Raises:
-        MemoryPathError: If ``target`` is a symlink, or a path whose resolved
-            parent leaves ``root``.
+        MemoryPathError: If ``target`` is not a regular file, or a path whose
+            resolved parent leaves ``root``.
     """
-    if target.is_symlink():
-        raise MemoryPathError(
-            f"{label} must be a regular file, not a symlink: {target}"
-        )
+    _require_plain_file(target, label)
     resolved = target.resolve()
     try:
         resolved.parent.relative_to(root)
@@ -100,15 +126,15 @@ def _secure_target(target: Path, root: Path, label: str) -> Path:
     return resolved
 
 
-def _read_text_no_follow(path: Path) -> str:
-    """Read a UTF-8 file without following a final-component symlink.
+def _read_text_no_follow(path: Path, label: str) -> str:
+    """Read a UTF-8 file without following a final-component link.
 
-    ``os.O_NOFOLLOW`` lets the kernel reject a symlink swapped in between the
-    containment check and the open; it is absent on Windows, where the explicit
-    :meth:`Path.is_symlink` check carries the guard instead.
+    :func:`_require_plain_file` rejects every link type the platform reports in
+    ``lstat``; ``os.O_NOFOLLOW`` then lets the kernel reject a link swapped in
+    between that check and the open. The flag is absent on Windows, where the
+    regular-file check carries the guard alone.
     """
-    if path.is_symlink():
-        raise MemoryPathError(f"Refusing to follow a symlinked file: {path}")
+    _require_plain_file(path, label)
     descriptor = os.open(path, os.O_RDONLY | _NOFOLLOW_FLAG)
     with os.fdopen(descriptor, "r", encoding="utf-8") as handle:
         return handle.read()
@@ -143,8 +169,8 @@ class MemoryManager:
         memory_file_name: Memory JSON filename.
 
     Raises:
-        MemoryPathError: If the memory file is a symlink or resolves outside the
-            canonical ``storage_dir``.
+        MemoryPathError: If the memory file is not a regular file or resolves
+            outside the canonical ``storage_dir``.
     """
 
     def __init__(
@@ -194,7 +220,8 @@ class MemoryManager:
         """Return the guarded canonical path of the memory file.
 
         Raises:
-            MemoryPathError: If the file is a symlink or escapes the storage root.
+            MemoryPathError: If the file is not a regular file or escapes the
+                storage root.
         """
         return _secure_target(self.memory_file, self._storage_root, "AI memory file")
 
@@ -211,7 +238,7 @@ class MemoryManager:
             return self._default_memory()
 
         try:
-            raw = json.loads(_read_text_no_follow(self.memory_file))
+            raw = json.loads(_read_text_no_follow(self.memory_file, "AI memory file"))
         except (OSError, json.JSONDecodeError) as exc:
             logger.warning(
                 "Failed to load AI memory file %s: %s",
@@ -359,8 +386,8 @@ def extract_memory_candidates(context: ConversationContext) -> list[MemoryCandid
 def load_agents_md(project_root: Path | None) -> str:
     """Load AGENTS.md from an explicit project root.
 
-    A symlinked ``AGENTS.md`` is refused instead of followed: its text is
-    injected verbatim into system prompts, so a planted link would publish any
+    A linked ``AGENTS.md`` is refused instead of followed: its text is injected
+    verbatim into system prompts, so a planted link or junction would publish any
     readable file to a model provider.
 
     Returns:
@@ -375,7 +402,7 @@ def load_agents_md(project_root: Path | None) -> str:
         return ""
     try:
         canonical = _secure_target(agents_path, root, AGENTS_FILE_NAME)
-        return _read_text_no_follow(canonical)
+        return _read_text_no_follow(canonical, AGENTS_FILE_NAME)
     except (MemoryPathError, OSError) as exc:
         logger.warning("Failed to read %s: %s", agents_path, exc)
         return ""
