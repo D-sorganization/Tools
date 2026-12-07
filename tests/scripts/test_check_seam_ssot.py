@@ -10,6 +10,7 @@ exempts every shared-module edit from the pair rule.
 
 from __future__ import annotations
 
+import ast
 import json
 from pathlib import Path
 
@@ -492,6 +493,35 @@ def test_live_leaf_carveouts_carry_absence_evidence() -> None:
         if str(row["module"]) in carveouts:
             assert row["ud_path"] is None, row["module"]
             assert row["inventory"], row["module"]
+
+
+# --- CI mypy pin contract ----------------------------------------------------
+
+
+def test_shipped_script_avoids_the_max_default_shape_ci_mypy_rejects() -> None:
+    """quality-gate pins mypy==1.13.0, which infers ``max``'s element type from
+    ``default`` too, so ``max(seq, key=len, default=None)`` fails with
+    [arg-type] there while a newer local typeshed accepts it (seen red at head
+    d3853526). Pin the rejected call shape itself, because a locally green
+    mypy run cannot prove the required check green.
+    """
+    source = (ROOT / "scripts" / "check_seam_ssot.py").read_text(encoding="utf-8")
+    offenders: list[int] = []
+    for node in ast.walk(ast.parse(source)):
+        if not (isinstance(node, ast.Call) and isinstance(node.func, ast.Name)):
+            continue
+        if node.func.id not in {"max", "min"}:
+            continue
+        kwargs = {kw.arg: kw.value for kw in node.keywords if kw.arg is not None}
+        default = kwargs.get("default")
+        optional_default = isinstance(default, ast.Constant) and default.value is None
+        if "key" in kwargs and optional_default:
+            offenders.append(node.lineno)
+    assert offenders == [], (
+        f"scripts/check_seam_ssot.py line(s) {offenders} call max/min with "
+        "key= and default=None, which quality-gate's pinned mypy 1.13.0 "
+        "rejects with [arg-type]"
+    )
 
 
 # --- pin provenance ----------------------------------------------------------

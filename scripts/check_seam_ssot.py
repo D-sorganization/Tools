@@ -150,7 +150,9 @@ def governing_package(
     """
     trees = {key: f"{SHARED_ROOT}/{key}" for key in entries}
     covered = [key for key, tree in trees.items() if ledger._covers(tree, tools_path)]
-    return max(covered, key=len, default=None)
+    if not covered:
+        return None
+    return max(covered, key=len)
 
 
 def _proves_absent_upstream(row: Mapping[str, object]) -> bool:
