@@ -7203,10 +7203,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 10837,
+      "bytes_lf": 14834,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "bd553e7175f460ae7933641ddcc8314015ea72a0ef6c3d076d9af50334a5b6c1",
+      "content_sha256_lf": "3821dd5e47a11fb48fd9a8ec3e8e6ae604db3db2b0e21c09153da4fe01accb77",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-AI-MEMORY-MANAGER-PY-7732428797C2",
       "language": "python",
@@ -7253,6 +7253,16 @@
             "signature": null
           },
           {
+            "kind": "class",
+            "name": "MemoryPathError",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "AGENTS_FILE_NAME",
+            "signature": null
+          },
+          {
             "kind": "constant",
             "name": "DEFAULT_MAX_PROMPT_MEMORIES",
             "signature": null
@@ -7275,6 +7285,11 @@
           {
             "kind": "constant",
             "name": "UTC_TIMEZONE",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_NOFOLLOW_FLAG",
             "signature": null
           },
           {
