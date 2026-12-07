@@ -5947,6 +5947,7 @@ Rows are keyed by pull request, not by a serial spec version: `| YYYY-MM-DD | #<
 
 | Date       | PR         | Changes    |
 | ---------- | ---------- | ---------- |
+| 2026-12-07 | #6281 | Sync the divergence ledger with the seam-rulings SSOT and block CI on drift |
 | 2026-12-07 | #6280 | Anchor every AI memory read and write on the canonical storage root and refuse symlinked or escaping paths in `ai/memory_manager.py` (RM#3193 Phase 0). |
 | 2026-12-06 | #6160 | Expose the existing electrode consumption engine over REST/MCP with typed units, bounds, and a worked example. |
 | 2026-12-06 | #6275 | GitHubCliProvider now resolves an owner/repo for gh issue/pr create, issue close and pr merge and appends --repo; a write with no resolvable repository starts no process. Adds the provider repository= default and rejects a malformed scope at construction. |

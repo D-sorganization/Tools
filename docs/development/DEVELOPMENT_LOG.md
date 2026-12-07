@@ -1574,6 +1574,19 @@ reachable from any live state and `abandoned` from `parked`.
 
 ## Shipped (Last 90 Days)
 
+### DL-#3193 · Sync the Divergence Ledger With the Seam-Rulings SSOT and Block CI on Drift
+
+- **State:** shipped
+- **Owner:** unassigned
+- **Issue:** #3193
+- **Branch:** qwen-og-3/p2-seam-ssot
+- **PR:** #6281
+- **Paths:** see #6281
+- **Started:** 2026-12-07
+- **Last verified:** 2026-12-07 (`c7bc3b48`; collated from changes/3193-seam-ssot-ledger-sync.md)
+- **Summary:** Sync the divergence ledger with the seam-rulings SSOT and block CI on drift
+- **Next step:** Independent exact-head review, then arm through the merge queue.
+
 ### DL-#6279 · Harden AI Memory Manager Against Symlink Escapes
 
 - **State:** shipped
