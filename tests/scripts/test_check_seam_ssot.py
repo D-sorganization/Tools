@@ -421,6 +421,39 @@ def test_check_accepts_a_carveout_whose_ud_copy_was_retired(
     assert findings == []
 
 
+@pytest.mark.parametrize("module", ["calc_backend/routers", "calc_backend"])
+def test_check_reports_a_carveout_that_releases_a_subtree(
+    tmp_path: Path, module: str
+) -> None:
+    """One directory row must not free a whole tree on one file's evidence.
+
+    The pair gate gives the longest ``tools_path`` the governing role, so a row
+    carved at ``calc_backend/routers`` releases every current and future file
+    under it while its inventory counts a single Tools-only file.
+    """
+    findings = _carveout_findings(_carveout(module), tmp_path)
+    assert len(findings) == 1
+    assert "subtree" in findings[0]
+
+
+def test_check_reports_a_retired_copy_row_that_still_names_upstream(
+    tmp_path: Path,
+) -> None:
+    """``ud-copy-deleted`` cannot release a path the row still points at upstream."""
+    findings = _carveout_findings(
+        _carveout(
+            "calc_backend/app.py",
+            status="ud-copy-deleted",
+            inventory=None,
+            ud_path="src/shared/python/calc_backend/app.py",
+            notes="Copy removed in UpstreamDrift#16206.",
+        ),
+        tmp_path,
+    )
+    assert len(findings) == 1
+    assert "ud_path" in findings[0]
+
+
 def test_check_ignores_a_carveout_under_a_released_package(tmp_path: Path) -> None:
     """``ui`` is ruled split but cleaned upstream, so its Tools-side leaves are
     already free of the pair rule and need no evidence."""

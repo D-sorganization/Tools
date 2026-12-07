@@ -30,6 +30,20 @@ SSOT change, which is the same loosening that made `package:sidekick` exempt.
   `ud_only`/`overlap` files and a `tools_only` count, plus an UpstreamDrift
   citation in `notes`. `ud-copy-deleted` stays accepted: that status is already
   citation-gated by `load_ledger`.
+- The repair at head `60563a09` closed two holes that first version left open. A
+  row carved at a *subtree* -- `calc_backend/routers`, or the package root
+  itself -- satisfied the evidence test (extensionless `tools_path`, `ud_path`
+  null, `tools_only: 1`, a note naming a 40-hex commit) and released every
+  current and future file under a tree the SSOT still pairs; the inventory counts
+  one file, so `check_carveouts()` now rejects an extensionless `tools_path`
+  inside a pair-required tree. And `ud-copy-deleted` no longer releases a row that
+  still names an `ud_path`, because that status asserts the UpstreamDrift copy is
+  gone. Reproduced through `main()` plus `check_divergence_ledger.gate()` before
+  the fix: `gate()` went from exit 1 to exit 0 on
+  `src/shared/python/calc_backend/routers/new_unaudited.py` with the guard
+  reporting `seam ssot ok`. Pinned by
+  `test_check_reports_a_carveout_that_releases_a_subtree` and
+  `test_check_reports_a_retired_copy_row_that_still_names_upstream`.
 - The `ssot` provenance block was decorative: `repo`, `path`, `local_copy` and
   `commit` were recorded but never read, and the digest was taken from a constant
   rather than the path the pin names. `check_provenance()` now requires the block
@@ -38,8 +52,8 @@ SSOT change, which is the same loosening that made `package:sidekick` exempt.
   11 notes and the `package:realtime` row landed in #6281), and the four live
   leaf carve-outs under `calc_backend/` already carry absence evidence, so the
   widened check is green on `main` and guards the rows instead of rewriting them.
-- 23 test cases in 11 functions, written failing first against `check()`/`main()`
-  (the file goes 36 -> 59 collected), including
+- 26 test cases in 13 functions, written failing first against `check()`/`main()`
+  (the file goes 36 -> 63 collected), including
   `test_live_leaf_carveouts_carry_absence_evidence`, which pins the four real
   carve-out modules so their evidence cannot quietly decay, and
   `test_governing_package_matches_the_longest_tree`, which pins the

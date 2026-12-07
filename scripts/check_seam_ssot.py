@@ -52,7 +52,7 @@ import json
 import re
 import sys
 from collections.abc import Mapping, Sequence
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 from scripts import check_divergence_ledger as ledger
 
@@ -206,6 +206,10 @@ def check_carveouts(
     one extra ``tools-canonical`` row silently exempts a file the owner still
     requires to be paired. A carve-out survives only on proof that Tools holds the
     only copy -- what the live ``calc_backend/*`` rows already carry.
+
+    That proof is about a file, so a row carved at a subtree is rejected even when
+    its evidence holds, and ``ud-copy-deleted`` may not also name the copy it
+    claims is gone.
     """
     ruled = {f"{MODULE_PREFIX}{key}" for key in entries}
     findings: list[str] = []
@@ -217,9 +221,22 @@ def check_carveouts(
         key = governing_package(tools_path, entries)
         if key is None or not pair_rule_applies(entries[key]):
             continue
-        if row["status"] in ledger.EXEMPT_STATUSES or _proves_absent_upstream(row):
-            continue
         entry = entries[key]
+        if not PurePosixPath(tools_path).suffix:
+            findings.append(
+                f"{module}: {tools_path} names a subtree, not a file, so it releases "
+                f"every file under a tree the seam SSOT rules {entry['ruling']}/"
+                f"{entry['status']}; carve out the file the inventory counted"
+            )
+            continue
+        if row["status"] in ledger.EXEMPT_STATUSES or _proves_absent_upstream(row):
+            if row["ud_path"] is not None:
+                findings.append(
+                    f"{module}: status {row['status']!r} claims the UpstreamDrift copy "
+                    f"is gone while ud_path {row['ud_path']!r} still names it, so it "
+                    f"cannot release {tools_path} from {key}'s pair rule"
+                )
+            continue
         findings.append(
             f"{module}: ruling {row['ruling']!r} exempts {tools_path} from the "
             f"pair rule, but the seam SSOT rules {key} {entry['ruling']}/"
