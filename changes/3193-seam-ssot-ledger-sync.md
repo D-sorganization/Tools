@@ -29,3 +29,14 @@ Tools-side edit to a shared module from the `UD-PAIR` rule.
   SSOT rules it `split`, and no row meant the gate never saw it).
 - Wired `python3 -m scripts.check_seam_ssot` into the `divergence-ledger-gate`
   job as a blocking first step.
+
+CI repair on this lane:
+
+- The module inventory was only partly refreshed for the new gate, so
+  `build_tools_module_inventory --check` stayed stale and failed
+  `docs-governance` and three `tests-shard` unit contracts. Fully regenerated
+  it; the new `scripts/check_seam_ssot.py` module entry and the new test path
+  now appear in every shard that references them.
+- `tests/scripts/test_check_seam_ssot.py` pins a real 40-hex commit, which
+  `detect-secrets` reports as a high-entropy string. Suppressed it with the
+  repo-standard allowlist pragma instead of weakening the fixture.

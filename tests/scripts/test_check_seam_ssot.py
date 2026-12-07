@@ -20,6 +20,9 @@ from scripts import check_seam_ssot as mod
 
 ROOT = Path(__file__).resolve().parents[2]
 DIGEST = "0" * 64
+# Real SSOT pin copied from docs/shared/divergence_ledger.v1.json, so the fixture
+# exercises a genuine 40-hex commit rather than a synthetic one.
+PINNED_COMMIT = "7352bbe88e8c36561051896e64c5c30f861e7026"  # pragma: allowlist secret
 
 
 def _ssot(entries: dict[str, dict[str, object]]) -> dict[str, dict[str, object]]:
@@ -45,7 +48,7 @@ def _ledger(rows: list[dict[str, object]], digest: str = DIGEST) -> dict[str, ob
         "ssot": {
             "repo": "D-sorganization/UpstreamDrift",
             "path": "docs/shared_tools/seam_rulings.v1.json",
-            "commit": "7352bbe88e8c36561051896e64c5c30f861e7026",
+            "commit": PINNED_COMMIT,
             "sha256": digest,
         },
         "rulings": {},
