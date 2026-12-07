@@ -10,9 +10,11 @@ from __future__ import annotations
 import re
 import subprocess
 import sys
+import tomllib
 from pathlib import Path
 
 import pytest
+from packaging.version import Version
 
 from scripts.check_lockfile_consistency import (
     LockfileAuditError,
@@ -159,6 +161,73 @@ def test_shipped_tools_lockfiles_are_consistent() -> None:
     """Regression gate: the real repo must pass its own dependency audit."""
     violations = run_audit(ROOT)
     assert not violations, "\n".join(str(v) for v in violations)
+
+
+# Lowest release that clears every advisory reported against the version this
+# repository locked before RM#3193 Phase 0. Keyed by normalized name.
+_ADVISORY_FLOORS = {
+    "certifi": ("2026.10.18", "CVE-2026-144304"),
+    "filelock": ("4.3.0", "CVE-2026-112940"),
+    "mcp": ("1.30.0", "CVE-2026-115563"),
+    "pillow": ("13.0.0", "CVE-2026-112398"),
+    "pypdf": ("6.21.4", "CVE-2026-119203"),
+    "setuptools": ("84.1.0", "GHSA-xmj3-9gf7-h52w"),
+    "tornado": ("6.6.1", "CVE-2026-126347"),
+}
+_PIN_RE = re.compile(r"^(?P<name>[A-Za-z0-9._-]+)\s*==\s*(?P<version>[^\s;#]+)")
+
+
+def _pins_above_floors(pins: dict[str, str], artifact: str) -> list[str]:
+    """Return ``artifact`` pins that sit below their patched advisory floor."""
+    stale: list[str] = []
+    for name, version in sorted(pins.items()):
+        floor = _ADVISORY_FLOORS.get(name)
+        if floor is None:
+            continue
+        required, advisory = floor
+        if Version(version) < Version(required):
+            stale.append(f"{artifact}: {name}=={version} < {required} ({advisory})")
+    return stale
+
+
+def _requirements_lock_pins() -> dict[str, str]:
+    text = (ROOT / "requirements-lock.txt").read_text(encoding="utf-8")
+    pins: dict[str, str] = {}
+    for raw in text.splitlines():
+        match = _PIN_RE.match(raw.split("#")[0].strip())
+        if match:
+            pins.setdefault(match["name"].lower().replace("_", "-"), match["version"])
+    return pins
+
+
+def _uv_lock_pins() -> dict[str, str]:
+    lock = tomllib.loads((ROOT / "uv.lock").read_text(encoding="utf-8"))
+    pins: dict[str, str] = {}
+    for package in lock["package"]:
+        name = str(package.get("name", "")).lower().replace("_", "-")
+        version = str(package.get("version", ""))
+        if name and version:
+            # Keep the lowest fork: that is the release a resolve may install.
+            known = pins.get(name)
+            if known is None or Version(version) < Version(known):
+                pins[name] = version
+    return pins
+
+
+def test_requirements_lock_meets_advisory_floors() -> None:
+    """CI audits ``requirements.txt`` only, so this exact pin file is unguarded.
+
+    It floated behind the advisory patches while ``pypdf>=6.21.1`` in the
+    declared file already resolved to a patched release.
+    """
+    stale = _pins_above_floors(_requirements_lock_pins(), "requirements-lock.txt")
+    assert not stale, "\n".join(stale)
+
+
+def test_uv_lock_meets_advisory_floors() -> None:
+    """``uv.lock`` is the reproducible install set; none of it may be vulnerable."""
+    stale = _pins_above_floors(_uv_lock_pins(), "uv.lock")
+    assert not stale, "\n".join(stale)
 
 
 _DOC_PATH = ROOT / "docs" / "development" / "DEPENDENCIES.md"

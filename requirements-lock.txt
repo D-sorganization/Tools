@@ -19,7 +19,9 @@ pytest==9.1.1
 pytest-cov==7.1.0
 pytest-timeout==2.4.0
 pytest-benchmark==5.3.0
-pypdf==6.21.1
+# Held at the advisory patches (RM#3193 Phase 0): CI audits requirements.txt
+# only, whose pypdf>=6.21.1 floor already floats past these releases.
+pypdf==6.21.4
 ruff==0.17.0
 mypy==2.4.0
 bandit==1.9.4
@@ -42,5 +44,5 @@ flask==3.1.3
 cryptography==50.0.2
 defusedxml==0.7.1
 PyYAML==6.0.3
-pillow==12.3.0
+pillow==13.0.0
 trimesh==5.1.1
