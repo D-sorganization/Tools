@@ -3857,10 +3857,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 12527,
+      "bytes_lf": 17195,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "f0aa10eb5fcc9f2635a4a0791e162c74a5ee199c46a2991ca58d740f64f392ac",
+      "content_sha256_lf": "bcbf69ed5d0c532af3dc6fdbb5964e4be8f2f87c8a1f381a4f0753b3ebfd6c6a",
       "family": "repository-tooling-non-calculation",
       "id": "TOOLS-MODULE-SCRIPTS-CHECK-SEAM-SSOT-PY-98BBA2B5D07D",
       "language": "python",
@@ -3901,6 +3901,11 @@
           },
           {
             "kind": "constant",
+            "name": "ABSENCE_COMMIT",
+            "signature": null
+          },
+          {
+            "kind": "constant",
             "name": "MODULE_PREFIX",
             "signature": null
           },
@@ -3926,7 +3931,22 @@
           },
           {
             "kind": "constant",
+            "name": "SHARED_UPSTREAM_COUNTS",
+            "signature": null
+          },
+          {
+            "kind": "constant",
             "name": "SSOT_PATH",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "SSOT_REPO",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "SSOT_UPSTREAM_PATH",
             "signature": null
           },
           {
@@ -3937,6 +3957,11 @@
           {
             "kind": "constant",
             "name": "VENDORED_PATH",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_COMMIT",
             "signature": null
           },
           {
@@ -3968,6 +3993,21 @@
             "kind": "function",
             "name": "check",
             "signature": "ledger_document: Mapping[str, object], entries: Mapping[str, Mapping[str, object]], *, ssot_sha256: str, root: Path=ROOT"
+          },
+          {
+            "kind": "function",
+            "name": "check_carveouts",
+            "signature": "rows: Sequence[Mapping[str, object]], entries: Mapping[str, Mapping[str, object]]"
+          },
+          {
+            "kind": "function",
+            "name": "check_provenance",
+            "signature": "block: Mapping[str, object]"
+          },
+          {
+            "kind": "function",
+            "name": "governing_package",
+            "signature": "tools_path: str, entries: Mapping[str, Mapping[str, object]]"
           },
           {
             "kind": "function",

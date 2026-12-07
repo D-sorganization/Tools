@@ -123,7 +123,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-ai-backend.json"
     },
     {
-      "content_sha256_lf": "7f4f8d71f5609a70ed7cfab2a92f1f3b57fe808a94d5f8ac60e4fe583634998a",
+      "content_sha256_lf": "c316a6e1d8d9f510951681f2c3fad83ed8daec18b426de3a75d1e726609be657",
       "entry_count": 5,
       "package": "rust_core/data-processor-core",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-data-processor-core.json"
@@ -159,7 +159,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-schemas.json"
     },
     {
-      "content_sha256_lf": "00ba6530da2d71dcc798dcbe13ce1962ac1e2071b41b87e61f98c3392722bef4",
+      "content_sha256_lf": "719aec2597e73d6090ad732e8d043c2454a5ef917894d04c00d8c96b93c38dfd",
       "entry_count": 129,
       "package": "scripts",
       "path": "manuals/tools/manifests/module-inventory/entries-scripts.json"

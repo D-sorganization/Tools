@@ -18,13 +18,17 @@ such port (the gate never validates the number it is given).
 Fix: a byte-identical copy of the SSOT is vendored at
 ``docs/shared/seam_rulings.v1.json`` and the ledger records its provenance
 (``repo``/``path``/``commit``/``sha256``), so this check runs offline in CI and
-cannot be quietly re-targeted. Two invariants are enforced, both fail-closed:
+cannot be quietly re-targeted. Four invariants are enforced, all fail-closed:
 
+* the provenance block names the origin that was vendored, at a full 40-hex SHA;
 * the vendored copy still hashes to the recorded ``sha256``;
 * for every ruled package, the ledger's ``ruling`` equals the SSOT's, the ledger
   never exempts a path the SSOT still requires to be paired, and a package the
   SSOT requires to be paired has a ledger row whenever Tools actually carries
-  that tree (an unledgered tree cannot be gated at all).
+  that tree (an unledgered tree cannot be gated at all);
+* a row the SSOT does not name (a leaf such as ``calc_backend/agent_api.py``) may
+  not exempt a path inside a package the SSOT still pairs unless it proves that
+  path has no UpstreamDrift copy, since the pair gate matches the longest path.
 
 The ledger is deliberately left stricter than the SSOT where a row is not yet
 marked ``ud-copy-deleted``: stricter costs a paired PR, looser loses one.
@@ -61,10 +65,20 @@ RULINGS = frozenset({"tools-canonical", "ud-canonical", "split", "deferred"})
 STATUSES = frozenset({"pending-cleanup", "cleaned", "n/a"})
 #: Repo-relative location of the vendored copy, quoted in CI output.
 VENDORED_PATH = "docs/shared/seam_rulings.v1.json"
+#: The provenance block must name this exact origin; a pin aimed at another repo,
+#: path or local file makes the recorded ``sha256`` meaningless.
+SSOT_REPO = "D-sorganization/UpstreamDrift"
+SSOT_UPSTREAM_PATH = "docs/shared_tools/seam_rulings.v1.json"
 #: Ledger rows mirror an SSOT package as ``package:<key>``; finer rows
 #: (``launch_monitor/*.py``, ``package:ui/camera_controls``) are Tools-side.
 MODULE_PREFIX = "package:"
 SHARED_ROOT = "src/shared/python"
+#: Counts that must stay zero before a row may claim its tree has no upstream copy.
+SHARED_UPSTREAM_COUNTS = ("identical", "diverged", "ud_only", "overlap")
+#: A 40-hex commit is the strongest absence proof the rows actually carry; an
+#: issue/ADR citation (``ledger.RETIREMENT_CITATION``) is the weaker form.
+ABSENCE_COMMIT = re.compile(r"(?<![0-9a-f])[0-9a-f]{40}(?![0-9a-f])")
+_COMMIT = re.compile(r"^[0-9a-f]{40}$")
 
 _MODULE_LINE = re.compile(r'^(\s*)"module": "(?P<module>[^"]*)",\s*$')
 _RULING_LINE = re.compile(r'^(\s*)"ruling": "(?P<ruling>[^"]*)",\s*$')
@@ -126,6 +140,93 @@ def _requires_pair(row: Mapping[str, object]) -> bool:
     )
 
 
+def governing_package(
+    tools_path: str, entries: Mapping[str, Mapping[str, object]]
+) -> str | None:
+    """Return the deepest SSOT package whose tree covers ``tools_path``.
+
+    The pair gate lets the longest ``tools_path`` win, so a leaf row is only as
+    free as the package that really contains it.
+    """
+    trees = {key: f"{SHARED_ROOT}/{key}" for key in entries}
+    covered = [key for key, tree in trees.items() if ledger._covers(tree, tools_path)]
+    return max(covered, key=len, default=None)
+
+
+def _proves_absent_upstream(row: Mapping[str, object]) -> bool:
+    """True when the row carries evidence that Tools holds the only copy."""
+    inventory = row["inventory"]
+    if row["ud_path"] is not None or not isinstance(inventory, Mapping):
+        return False
+    fields = (*SHARED_UPSTREAM_COUNTS, "tools_only")
+    counts = {field: inventory.get(field) for field in fields}
+    if any(not isinstance(v, int) or v < 0 for v in counts.values()):
+        return False
+    if any(counts[f] for f in SHARED_UPSTREAM_COUNTS) or not counts["tools_only"]:
+        return False
+    notes = str(row["notes"] or "")
+    return bool(
+        ABSENCE_COMMIT.search(notes) or ledger.RETIREMENT_CITATION.search(notes)
+    )
+
+
+def check_provenance(block: Mapping[str, object]) -> list[str]:
+    """Require the provenance block to name the origin this check hashed."""
+    findings: list[str] = []
+    for field, expected in (
+        ("repo", SSOT_REPO),
+        ("path", SSOT_UPSTREAM_PATH),
+        ("local_copy", VENDORED_PATH),
+    ):
+        value = block.get(field)
+        if value != expected:
+            findings.append(
+                f"ssot.{field} {value!r} != {expected!r}; the sha256 is computed over "
+                f"{VENDORED_PATH}, so a pin naming anything else proves nothing"
+            )
+    commit = str(block.get("commit") or "")
+    if not _COMMIT.match(commit):
+        findings.append(
+            f"ssot.commit {commit!r} is not a full 40-hex commit, so the pin "
+            "cannot be re-verified against upstream"
+        )
+    return findings
+
+
+def check_carveouts(
+    rows: Sequence[Mapping[str, object]],
+    entries: Mapping[str, Mapping[str, object]],
+) -> list[str]:
+    """Flag rows the SSOT does not name that drop a paired tree from the gate.
+
+    The main loop walks SSOT keys, so an invented module was never compared with
+    the source of truth, and the pair gate lets the longest ``tools_path`` win:
+    one extra ``tools-canonical`` row silently exempts a file the owner still
+    requires to be paired. A carve-out survives only on proof that Tools holds the
+    only copy -- what the live ``calc_backend/*`` rows already carry.
+    """
+    ruled = {f"{MODULE_PREFIX}{key}" for key in entries}
+    findings: list[str] = []
+    for row in rows:
+        module = str(row["module"])
+        if module in ruled or _requires_pair(row):
+            continue
+        tools_path = str(row["tools_path"])
+        key = governing_package(tools_path, entries)
+        if key is None or not pair_rule_applies(entries[key]):
+            continue
+        if row["status"] in ledger.EXEMPT_STATUSES or _proves_absent_upstream(row):
+            continue
+        entry = entries[key]
+        findings.append(
+            f"{module}: ruling {row['ruling']!r} exempts {tools_path} from the "
+            f"pair rule, but the seam SSOT rules {key} {entry['ruling']}/"
+            f"{entry['status']}; a carve-out needs ud_path null, a tools_only "
+            "inventory and an UpstreamDrift citation"
+        )
+    return findings
+
+
 def check(
     ledger_document: Mapping[str, object],
     entries: Mapping[str, Mapping[str, object]],
@@ -140,14 +241,16 @@ def check(
             "docs/shared/divergence_ledger.v1.json carries no ssot provenance "
             "block; the ledger must name the seam SSOT it was synced from"
         ]
-    findings: list[str] = []
+    findings = check_provenance(block)
     recorded = str(block.get("sha256") or "")
     if recorded != ssot_sha256:
         findings.append(
             f"ssot.sha256 {recorded!r} != vendored copy {ssot_sha256!r}; refresh "
             f"{VENDORED_PATH} from UpstreamDrift or restore it, never edit it by hand"
         )
-    rows = {str(row["module"]): row for row in ledger.rows_of(dict(ledger_document))}
+    ledger_rows = ledger.rows_of(dict(ledger_document))
+    findings.extend(check_carveouts(ledger_rows, entries))
+    rows = {str(row["module"]): row for row in ledger_rows}
     for key in sorted(entries):
         entry = entries[key]
         module = f"{MODULE_PREFIX}{key}"
