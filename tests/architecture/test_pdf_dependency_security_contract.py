@@ -59,7 +59,7 @@ def test_reproducible_lock_pins_the_security_patch_exactly() -> None:
         if line.split("#", maxsplit=1)[0].strip().lower().startswith("pypdf")
     ]
 
-    assert locked == ["pypdf==6.21.1"]
+    assert locked == ["pypdf==6.21.4"]
 
 
 @pytest.mark.integration
