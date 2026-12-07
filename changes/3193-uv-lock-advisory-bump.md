@@ -6,9 +6,11 @@ branch: "qwen/ogl-6-rm3193-advisory-bump"
 ---
 
 **Handoff.** Branch `qwen/ogl-6-rm3193-advisory-bump` off `origin/main`
-`50dab087`. Validation: `pytest tests/scripts/test_check_lockfile_consistency.py`
-14 passed, `python -m scripts.check_lockfile_consistency` clean, `ruff check`,
-`ruff format --check` and `mypy` clean on the touched test, `cargo audit` and
+`50dab087`. Validation: `pytest tests/scripts/test_check_lockfile_consistency.py
+tests/architecture/test_pdf_dependency_security_contract.py` 31 passed,
+`python -m scripts.check_lockfile_consistency` clean,
+`python -m scripts.build_tools_module_inventory --check` clean, `ruff check`,
+`ruff format --check` and `mypy` clean on the touched tests, `cargo audit` and
 `pip-audit` re-run after the bump. No blocker. Next: independent (non-Qwen)
 exact-head review, then arm through the merge queue.
 
@@ -32,6 +34,16 @@ in `requirements-lock.txt` (10 HIGH pypdf, 42 pillow).
 - `tests/scripts/test_check_lockfile_consistency.py` gains two live-repo
   guards keyed to the patched floors, so a lock refreshed against an older
   index cannot roll the vulnerabilities back unnoticed.
+- `tests/architecture/test_pdf_dependency_security_contract.py` asserted
+  `requirements-lock.txt == ["pypdf==6.21.1"]`, so the bump red both
+  `tests-shard (*, tests-unit)` jobs. That exact pin was the defect, not the
+  bump: GHSA-5849-834g-hvw5, GHSA-cggf-277g-3q54 and GHSA-mfr5-77xh-9j7h are all
+  HIGH and first patched in 6.21.4, so 6.21.1 is itself vulnerable and a guard
+  that demands it blocks the fix. The contract now asserts a _floor_ through
+  `_locked_pypdf_version` — exactly one `pypdf==<version>` pin, `>= 6.21.4`,
+  `< 7.0.0` — which is tighter than an equality check (a vulnerable, range-style,
+  duplicated or absent pin all fail it) and keeps the declared `>=6.21.1` floors
+  untouched. Ten new parametrized cases cover each rejection and acceptance.
 - Re-audited after the bump: `pip-audit` reports no known vulnerabilities for
   `requirements.txt`, `uv.lock` (all extras) and `requirements-lock.txt`.
   `cargo audit` on the `rust_core` workspace reports 0 vulnerabilities over
