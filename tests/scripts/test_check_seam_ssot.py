@@ -10,6 +10,7 @@ exempts every shared-module edit from the pair rule.
 
 from __future__ import annotations
 
+import ast
 import json
 from pathlib import Path
 
@@ -20,6 +21,8 @@ from scripts import check_seam_ssot as mod
 
 ROOT = Path(__file__).resolve().parents[2]
 DIGEST = "0" * 64
+SSOT_REPO = "D-sorganization/UpstreamDrift"
+SSOT_UPSTREAM_PATH = "docs/shared_tools/seam_rulings.v1.json"
 # Real SSOT pin copied from docs/shared/divergence_ledger.v1.json, so the fixture
 # exercises a genuine 40-hex commit rather than a synthetic one.
 PINNED_COMMIT = "7352bbe88e8c36561051896e64c5c30f861e7026"  # pragma: allowlist secret
@@ -46,15 +49,38 @@ def _ledger(rows: list[dict[str, object]], digest: str = DIGEST) -> dict[str, ob
         "updated": "2026-12-06",
         "pins": {"tools": "a", "upstreamdrift": "b"},
         "ssot": {
-            "repo": "D-sorganization/UpstreamDrift",
-            "path": "docs/shared_tools/seam_rulings.v1.json",
+            "repo": SSOT_REPO,
+            "path": SSOT_UPSTREAM_PATH,
             "commit": PINNED_COMMIT,
+            "local_copy": mod.VENDORED_PATH,
             "sha256": digest,
         },
         "rulings": {},
         "gate": {"rule": "r"},
         "rows": rows,
     }
+
+
+def _tools_only_inventory() -> dict[str, int]:
+    return {"identical": 0, "diverged": 0, "ud_only": 0, "tools_only": 1, "overlap": 0}
+
+
+def _carveout(module: str, **overrides: object) -> dict[str, object]:
+    """A Tools-side row carved out of a package the SSOT still pairs.
+
+    Mirrors the shape the four live ``calc_backend/*`` rows use: no upstream
+    counterpart, a tools_only inventory and a note naming the UpstreamDrift
+    commit where the absence was verified.
+    """
+    base: dict[str, object] = {
+        "ud_path": None,
+        "ruling": "tools-canonical",
+        "status": "tools-only",
+        "inventory": _tools_only_inventory(),
+        "notes": f"Verified absent from UpstreamDrift main {PINNED_COMMIT}.",
+    }
+    base.update(overrides)
+    return _row(module, **base)
 
 
 def _row(module: str, ruling: str = "split", **overrides: object) -> dict[str, object]:
@@ -287,6 +313,279 @@ def test_check_reports_a_ledger_without_ssot_provenance(tmp_path: Path) -> None:
     assert any("provenance" in line for line in findings)
 
 
+# --- leaf carve-outs: rows the SSOT does not name ----------------------------
+
+
+def _carveout_findings(row: dict[str, object], tmp_path: Path) -> list[str]:
+    """Run the bridge over a governed package plus one unbacked leaf row."""
+    return mod.check(
+        _ledger([_row("package:calc_backend"), row]),
+        _ssot({"calc_backend": _entry()}),
+        ssot_sha256=DIGEST,
+        root=_package(tmp_path, "calc_backend"),
+    )
+
+
+@pytest.mark.parametrize(
+    ("tools_path", "expected"),
+    [
+        ("src/shared/python/calc_backend/agent_api.py", "calc_backend"),
+        ("src/shared/python/calc_backend", "calc_backend"),
+        ("src/shared/python/ui/camera_controls", "ui"),
+        ("src/shared/python/plot_engine.py", None),
+        ("manuals/tools/build.py", None),
+    ],
+)
+def test_governing_package_matches_the_longest_tree(
+    tools_path: str, expected: str | None
+) -> None:
+    """A leaf carve-out is judged against the deepest SSOT tree that covers it."""
+    entries = _ssot(
+        {
+            "calc": _entry(),
+            "calc_backend": _entry(),
+            "ui": _entry(),
+        }
+    )
+    assert mod.governing_package(tools_path, entries) == expected
+
+
+def test_check_reports_an_unbacked_row_that_exempts_a_paired_tree(
+    tmp_path: Path,
+) -> None:
+    """The bypass: a hand-added tools-canonical row deletes a governed file from
+    the pair rule without the owner ever ruling it."""
+    row = _carveout(
+        "calc_backend/agent_api.py",
+        inventory=None,
+        notes="Tools-only adapter.",
+    )
+    findings = _carveout_findings(row, tmp_path)
+    assert findings == [
+        "calc_backend/agent_api.py: ruling 'tools-canonical' exempts "
+        "src/shared/python/calc_backend/agent_api.py from the pair rule, but the "
+        "seam SSOT rules calc_backend split/pending-cleanup; a carve-out needs "
+        "ud_path null, a tools_only inventory and an UpstreamDrift citation"
+    ]
+
+
+def test_check_accepts_a_carveout_backed_by_absence_evidence(
+    tmp_path: Path,
+) -> None:
+    assert _carveout_findings(_carveout("calc_backend/agent_api.py"), tmp_path) == []
+
+
+@pytest.mark.parametrize(
+    ("module", "overrides", "reason"),
+    [
+        (
+            "calc_backend/app.py",
+            {"ud_path": "src/shared/python/calc_backend/app.py"},
+            "ud_path",
+        ),
+        (
+            "calc_backend/app.py",
+            {"inventory": {"tools_only": 1, "ud_only": 3}},
+            "inventory",
+        ),
+        (
+            "calc_backend/app.py",
+            {"inventory": {"tools_only": 1, "diverged": 1}},
+            "inventory",
+        ),
+        ("calc_backend/app.py", {"inventory": None}, "inventory"),
+        ("calc_backend/app.py", {"notes": "Local only."}, "citation"),
+    ],
+)
+def test_check_rejects_a_carveout_whose_evidence_does_not_hold(
+    tmp_path: Path, module: str, overrides: dict[str, object], reason: str
+) -> None:
+    findings = _carveout_findings(_carveout(module, **overrides), tmp_path)
+    assert len(findings) == 1
+    assert reason in findings[0] or "exempts" in findings[0]
+
+
+def test_check_accepts_a_carveout_whose_ud_copy_was_retired(
+    tmp_path: Path,
+) -> None:
+    """``ud-copy-deleted`` is the ledger's own release, already citation-gated."""
+    findings = _carveout_findings(
+        _carveout(
+            "calc_backend/app.py",
+            status="ud-copy-deleted",
+            inventory=None,
+            notes="Copy removed in UpstreamDrift#16206.",
+        ),
+        tmp_path,
+    )
+    assert findings == []
+
+
+@pytest.mark.parametrize("module", ["calc_backend/routers", "calc_backend"])
+def test_check_reports_a_carveout_that_releases_a_subtree(
+    tmp_path: Path, module: str
+) -> None:
+    """One directory row must not free a whole tree on one file's evidence.
+
+    The pair gate gives the longest ``tools_path`` the governing role, so a row
+    carved at ``calc_backend/routers`` releases every current and future file
+    under it while its inventory counts a single Tools-only file.
+    """
+    findings = _carveout_findings(_carveout(module), tmp_path)
+    assert len(findings) == 1
+    assert "subtree" in findings[0]
+
+
+def test_check_reports_a_retired_copy_row_that_still_names_upstream(
+    tmp_path: Path,
+) -> None:
+    """``ud-copy-deleted`` cannot release a path the row still points at upstream."""
+    findings = _carveout_findings(
+        _carveout(
+            "calc_backend/app.py",
+            status="ud-copy-deleted",
+            inventory=None,
+            ud_path="src/shared/python/calc_backend/app.py",
+            notes="Copy removed in UpstreamDrift#16206.",
+        ),
+        tmp_path,
+    )
+    assert len(findings) == 1
+    assert "ud_path" in findings[0]
+
+
+def test_check_ignores_a_carveout_under_a_released_package(tmp_path: Path) -> None:
+    """``ui`` is ruled split but cleaned upstream, so its Tools-side leaves are
+    already free of the pair rule and need no evidence."""
+    findings = mod.check(
+        _ledger(
+            [
+                _row("package:ui", ruling="split", status="ported"),
+                _row(
+                    "package:ui/camera_controls",
+                    ruling="tools-canonical",
+                    status="tools-only",
+                ),
+            ]
+        ),
+        _ssot({"ui": _entry(ruling="split", status="cleaned")}),
+        ssot_sha256=DIGEST,
+        root=_package(tmp_path, "ui"),
+    )
+    assert findings == []
+
+
+def test_check_ignores_an_unbacked_row_that_still_requires_a_pair(
+    tmp_path: Path,
+) -> None:
+    """Stricter-than-the-SSOT rows stay allowed, exactly as for backed rows."""
+    findings = _carveout_findings(
+        _row("calc_backend/new_file.py", ruling="split", status="pending-inventory"),
+        tmp_path,
+    )
+    assert findings == []
+
+
+def test_check_ignores_an_unbacked_row_outside_the_shared_tree(
+    tmp_path: Path,
+) -> None:
+    findings = mod.check(
+        _ledger(
+            [_row("scripts/build.py", ruling="tools-canonical", status="tools-only")]
+        ),
+        _ssot({"build": _entry()}),
+        ssot_sha256=DIGEST,
+        root=tmp_path,
+    )
+    assert findings == []
+
+
+def test_live_leaf_carveouts_carry_absence_evidence() -> None:
+    """Pin the real leaf carve-outs so their evidence cannot decay."""
+    entries = mod.load_ssot()
+    rows = ledger_mod.rows_of(ledger_mod.load_ledger())
+    exempt = ledger_mod.EXEMPT_RULINGS | ledger_mod.EXEMPT_STATUSES
+
+    def is_carveout(row: dict[str, object]) -> bool:
+        module = str(row["module"])
+        if module.startswith("package:"):
+            return False
+        key = mod.governing_package(str(row["tools_path"]), entries)
+        if key is None or not mod.pair_rule_applies(entries[key]):
+            return False
+        return row["ruling"] in exempt or row["status"] in exempt
+
+    carveouts = [str(row["module"]) for row in rows if is_carveout(row)]
+    assert sorted(carveouts) == [
+        "calc_backend/agent_api.py",
+        "calc_backend/contracts/electrode_advancement.py",
+        "calc_backend/routers/electrode_advancement.py",
+        "calc_backend/routers/syngas_compression.py",
+    ]
+    for row in rows:
+        if str(row["module"]) in carveouts:
+            assert row["ud_path"] is None, row["module"]
+            assert row["inventory"], row["module"]
+
+
+# --- CI mypy pin contract ----------------------------------------------------
+
+
+def test_shipped_script_avoids_the_max_default_shape_ci_mypy_rejects() -> None:
+    """quality-gate pins mypy==1.13.0, which infers ``max``'s element type from
+    ``default`` too, so ``max(seq, key=len, default=None)`` fails with
+    [arg-type] there while a newer local typeshed accepts it (seen red at head
+    d3853526). Pin the rejected call shape itself, because a locally green
+    mypy run cannot prove the required check green.
+    """
+    source = (ROOT / "scripts" / "check_seam_ssot.py").read_text(encoding="utf-8")
+    offenders: list[int] = []
+    for node in ast.walk(ast.parse(source)):
+        if not (isinstance(node, ast.Call) and isinstance(node.func, ast.Name)):
+            continue
+        if node.func.id not in {"max", "min"}:
+            continue
+        kwargs = {kw.arg: kw.value for kw in node.keywords if kw.arg is not None}
+        default = kwargs.get("default")
+        optional_default = isinstance(default, ast.Constant) and default.value is None
+        if "key" in kwargs and optional_default:
+            offenders.append(node.lineno)
+    assert offenders == [], (
+        f"scripts/check_seam_ssot.py line(s) {offenders} call max/min with "
+        "key= and default=None, which quality-gate's pinned mypy 1.13.0 "
+        "rejects with [arg-type]"
+    )
+
+
+# --- pin provenance ----------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("commit", "7352bbe"),
+        ("commit", "z" * 40),
+        ("repo", "D-sorganization/Gasification_Model"),
+        ("path", "docs/shared_tools/other.json"),
+        ("local_copy", "docs/shared/renamed.json"),
+    ],
+)
+def test_check_reports_a_pin_that_no_longer_names_the_ssot(
+    field: str, value: str
+) -> None:
+    document = _ledger([])
+    document["ssot"][field] = value  # type: ignore[index]
+    findings = mod.check(document, _ssot({}), ssot_sha256=DIGEST, root=Path("."))
+    assert any(field in line for line in findings)
+
+
+def test_check_reports_a_pin_missing_its_local_copy() -> None:
+    document = _ledger([])
+    del document["ssot"]["local_copy"]  # type: ignore[index]
+    findings = mod.check(document, _ssot({}), ssot_sha256=DIGEST, root=Path("."))
+    assert any("local_copy" in line for line in findings)
+
+
 # --- regeneration ------------------------------------------------------------
 
 
@@ -364,6 +663,7 @@ def test_vendored_ssot_matches_the_recorded_provenance() -> None:
     assert isinstance(block, dict)
     assert block["repo"] == "D-sorganization/UpstreamDrift"
     assert block["path"] == "docs/shared_tools/seam_rulings.v1.json"
+    assert block["local_copy"] == mod.VENDORED_PATH
     assert mod.ssot_sha256() == block["sha256"]
 
 
