@@ -7,6 +7,9 @@ lock, and never name a non-registry (VCS/direct-URL/editable) source.
 
 from __future__ import annotations
 
+import re
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -156,3 +159,30 @@ def test_shipped_tools_lockfiles_are_consistent() -> None:
     """Regression gate: the real repo must pass its own dependency audit."""
     violations = run_audit(ROOT)
     assert not violations, "\n".join(str(v) for v in violations)
+
+
+_DOC_PATH = ROOT / "docs" / "development" / "DEPENDENCIES.md"
+_DOC_COMMAND_RE = re.compile(r"`([^`]+check_lockfile_consistency[^`]*)`")
+
+
+def test_documented_invocation_actually_runs() -> None:
+    """The command DEPENDENCIES.md tells contributors to run must exit 0.
+
+    The audit imports its siblings as ``scripts.*``, so the file form dies on
+    ``ModuleNotFoundError: No module named 'scripts'``; only the ``-m`` form
+    puts the repository root on the import path.
+    """
+    mentioned = _DOC_COMMAND_RE.findall(_DOC_PATH.read_text(encoding="utf-8"))
+    tails = [
+        parts[1:] for parts in (cmd.split() for cmd in mentioned) if len(parts) > 1
+    ]
+    assert tails, "DEPENDENCIES.md no longer documents a runnable audit invocation"
+    for tail in tails:
+        result = subprocess.run(
+            [sys.executable, *tail],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert result.returncode == 0, f"{' '.join(tail)!r} failed:\n{result.stderr}"

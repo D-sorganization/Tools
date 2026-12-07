@@ -28,5 +28,7 @@ source.
   resolved, pydantic 2.14.4 / pydantic-core 2.50.5 / typing-inspection 0.4.5.
 - `tests/scripts/test_check_lockfile_consistency.py` pins each failure mode
   against a fixture repo and gates the shipped repo itself, so the required
-  tests jobs enforce the audit on every PR without a workflow edit.
+  tests jobs enforce the audit on every PR without a workflow edit. The
+  command DEPENDENCIES.md documents is itself executed by that suite, which
+  keeps it in the importable `-m scripts.*` form the checker needs.
 
