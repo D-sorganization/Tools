@@ -10,6 +10,12 @@ import pytest
 
 pytest.importorskip("PyQt6")
 
+pytestmark = [
+    pytest.mark.unit,
+    pytest.mark.headless_safe,
+    pytest.mark.timeout(150),
+]
+
 
 @pytest.mark.parametrize("scale", [1.0, 1.5])
 def test_club_camera_source_states_render_at_supported_dpi(

@@ -13,7 +13,11 @@ import pytest
 
 pytest.importorskip("PyQt6")
 
-pytestmark = [pytest.mark.unit, pytest.mark.headless_safe]
+pytestmark = [
+    pytest.mark.unit,
+    pytest.mark.headless_safe,
+    pytest.mark.timeout(150),
+]
 
 
 def _run_probe(tmp_path: Path, scale: float) -> dict[str, Any]:

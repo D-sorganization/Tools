@@ -21,7 +21,11 @@ from rate_of_closure.visualization_performance_manifest import (
 )
 
 pytest.importorskip("PyQt6")
-pytestmark = [pytest.mark.unit, pytest.mark.headless_safe]
+pytestmark = [
+    pytest.mark.unit,
+    pytest.mark.headless_safe,
+    pytest.mark.timeout(150),
+]
 
 
 def test_initial_morris_result_selectors_are_visible_and_fail_closed(qtbot) -> None:
