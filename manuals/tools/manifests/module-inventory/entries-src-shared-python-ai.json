@@ -3,10 +3,10 @@
   "entries": [
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 5898,
+      "bytes_lf": 6009,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "5fb95b6619519d9a7d819aee8eb14b12223037986c2c3e9e00f430ee0925fa82",
+      "content_sha256_lf": "f378274c6741761992764330e79f20b293f57bfc64522045073edc2020f14152",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-AI-INIT-PY-CE66AF77D5E7",
       "language": "python",
@@ -7203,10 +7203,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 14834,
+      "bytes_lf": 15909,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "3821dd5e47a11fb48fd9a8ec3e8e6ae604db3db2b0e21c09153da4fe01accb77",
+      "content_sha256_lf": "9986f617ee0674fedc85c943db559c33e1f69fddd6bff380e052e67cd506fed7",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-AI-MEMORY-MANAGER-PY-7732428797C2",
       "language": "python",
@@ -7309,6 +7309,7 @@
           }
         ],
         "test_paths": [
+          "tests/shared/python/ai/test_memory_manager_link_guard.py",
           "tests/shared/python/chat/test_ai_memory_manager.py",
           "tests/shared/python/chat/test_assistant_panel_memory_sync.py",
           "tests/unit/chat/test_memory_panel.py"

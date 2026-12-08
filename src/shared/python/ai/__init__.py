@@ -56,6 +56,7 @@ if TYPE_CHECKING:
     from .memory_manager import (
         MemoryCandidate,
         MemoryManager,
+        MemoryPathError,
         build_memory_prompt_section,
         extract_memory_candidates,
         load_agents_md,
@@ -101,6 +102,7 @@ _LAZY: dict[str, tuple[str, str]] = {
     # memory_manager
     "MemoryCandidate": (".memory_manager", "MemoryCandidate"),
     "MemoryManager": (".memory_manager", "MemoryManager"),
+    "MemoryPathError": (".memory_manager", "MemoryPathError"),
     "build_memory_prompt_section": (".memory_manager", "build_memory_prompt_section"),
     "extract_memory_candidates": (".memory_manager", "extract_memory_candidates"),
     "load_agents_md": (".memory_manager", "load_agents_md"),
@@ -173,6 +175,7 @@ __all__ = [
     # Memory
     "MemoryCandidate",
     "MemoryManager",
+    "MemoryPathError",
     "build_memory_prompt_section",
     "extract_memory_candidates",
     "load_agents_md",
