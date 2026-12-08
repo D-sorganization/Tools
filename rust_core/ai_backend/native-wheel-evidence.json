@@ -1,0 +1,139 @@
+{
+  "generated_at": "2026-12-08T13:25:42+00:00",
+  "host": {
+    "system": "Windows",
+    "machine": "AMD64",
+    "orchestrator_python": "python",
+    "notes": "Collected on a real Windows host; workstation paths are redacted from this public artifact. Paths are not needed to trust a record."
+  },
+  "requested_python_versions": [
+    "3.10",
+    "3.11",
+    "3.12",
+    "3.13"
+  ],
+  "records": [
+    {
+      "runner_os": "Windows",
+      "runner_arch": "AMD64",
+      "machine": "AMD64",
+      "python_executable": "venv/Scripts/python.exe",
+      "python_version": "3.10.20",
+      "wheel_file": "ai_backend-2.1.0-cp310-cp310-win_amd64.whl",
+      "wheel_tags": [
+        "cp310-cp310-win_amd64"
+      ],
+      "compatible_tags": [
+        "cp310-cp310-win_amd64"
+      ],
+      "system": "Windows",
+      "python_requested": "3.10",
+      "native": true,
+      "source": "local",
+      "notes": "interpreter and venv paths redacted for this public artifact",
+      "oracles": {
+        "1_native": "PASS",
+        "2_install": "PASS",
+        "4_exports": "PASS",
+        "5_rust_path": "PASS",
+        "7_mismatch": "PASS"
+      },
+      "artifact_name": "wheel-Windows-AMD64-py3.10",
+      "failed_oracles": [],
+      "qualified": true
+    },
+    {
+      "runner_os": "Windows",
+      "runner_arch": "AMD64",
+      "machine": "AMD64",
+      "python_executable": "venv/Scripts/python.exe",
+      "python_version": "3.11.15",
+      "wheel_file": "ai_backend-2.1.0-cp311-cp311-win_amd64.whl",
+      "wheel_tags": [
+        "cp311-cp311-win_amd64"
+      ],
+      "compatible_tags": [
+        "cp311-cp311-win_amd64"
+      ],
+      "system": "Windows",
+      "python_requested": "3.11",
+      "native": true,
+      "source": "local",
+      "notes": "interpreter and venv paths redacted for this public artifact",
+      "oracles": {
+        "1_native": "PASS",
+        "2_install": "PASS",
+        "4_exports": "PASS",
+        "5_rust_path": "PASS",
+        "7_mismatch": "PASS"
+      },
+      "artifact_name": "wheel-Windows-AMD64-py3.11",
+      "failed_oracles": [],
+      "qualified": true
+    },
+    {
+      "runner_os": "Windows",
+      "runner_arch": "AMD64",
+      "machine": "AMD64",
+      "python_executable": "venv/Scripts/python.exe",
+      "python_version": "3.12.10",
+      "wheel_file": "ai_backend-2.1.0-cp312-cp312-win_amd64.whl",
+      "wheel_tags": [
+        "cp312-cp312-win_amd64"
+      ],
+      "compatible_tags": [
+        "cp312-cp312-win_amd64"
+      ],
+      "system": "Windows",
+      "python_requested": "3.12",
+      "native": true,
+      "source": "local",
+      "notes": "interpreter and venv paths redacted for this public artifact",
+      "oracles": {
+        "1_native": "PASS",
+        "2_install": "PASS",
+        "4_exports": "PASS",
+        "5_rust_path": "PASS",
+        "7_mismatch": "PASS"
+      },
+      "artifact_name": "wheel-Windows-AMD64-py3.12",
+      "failed_oracles": [],
+      "qualified": true
+    },
+    {
+      "runner_os": "Windows",
+      "runner_arch": "AMD64",
+      "machine": "AMD64",
+      "python_executable": "venv/Scripts/python.exe",
+      "python_version": "3.13.5",
+      "wheel_file": "ai_backend-2.1.0-cp313-cp313-win_amd64.whl",
+      "wheel_tags": [
+        "cp313-cp313-win_amd64"
+      ],
+      "compatible_tags": [
+        "cp313-cp313-win_amd64"
+      ],
+      "system": "Windows",
+      "python_requested": "3.13",
+      "native": true,
+      "source": "local",
+      "notes": "interpreter and venv paths redacted for this public artifact",
+      "oracles": {
+        "1_native": "PASS",
+        "2_install": "PASS",
+        "4_exports": "PASS",
+        "5_rust_path": "PASS",
+        "7_mismatch": "PASS"
+      },
+      "artifact_name": "wheel-Windows-AMD64-py3.13",
+      "failed_oracles": [],
+      "qualified": true
+    }
+  ],
+  "gaps": [],
+  "verdicts": {
+    "Linux": "OPEN - no native build evidence from this host",
+    "Windows": "QUALIFIED",
+    "Darwin": "OPEN - no native build evidence from this host"
+  }
+}

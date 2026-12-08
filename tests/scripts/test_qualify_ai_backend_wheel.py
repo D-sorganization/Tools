@@ -494,7 +494,7 @@ def _open_row(text: str, label: str) -> str:
 
 
 def test_summary_stays_open_when_native_evidence_is_absent(tmp_path: Path) -> None:
-    """#5684: no file, a corrupt file, and the repo default all stay OPEN."""
+    """#5684: no file and a corrupt file both stay OPEN."""
     module = _load()
     absent = module.render_wheel_summary(
         "success", "success", tmp_path / "missing.json"
@@ -508,10 +508,39 @@ def test_summary_stays_open_when_native_evidence_is_absent(tmp_path: Path) -> No
     corrupt_text = module.render_wheel_summary("success", "success", corrupt)
     _open_row(corrupt_text, "Native Windows Python matrix")
 
-    assert not module.NATIVE_WHEEL_EVIDENCE.is_file()
-    default = module.render_wheel_summary("success", "success")
-    _open_row(default, "Native Windows Python matrix")
-    _open_row(default, "Native macOS Python matrix")
+
+def test_committed_evidence_qualifies_windows_and_keeps_macos_open() -> None:
+    """Retained native Windows evidence must be complete and trustworthy.
+
+    #5684 asks for real wheels, not labels. The committed file may flip Windows
+    to QUALIFIED only because it carries a native ``cpXY-cpXY-win_amd64`` wheel
+    and every oracle PASS for each documented interpreter. macOS has no such
+    evidence yet, so it must stay an OPEN blocker. The file is public, so it
+    must not carry workstation paths either.
+    """
+    module = _load()
+    path = module.NATIVE_WHEEL_EVIDENCE
+    assert path.is_file(), "commit native Windows wheel evidence for #5684"
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    records = payload["records"]
+
+    for version in module.DOCUMENTED_PYTHONS:
+        matching = [r for r in records if r.get("python_requested") == version]
+        assert len(matching) == 1, version
+        record = matching[0]
+        assert record["system"] == "Windows"
+        assert record["runner_os"] == "Windows"
+        assert record["wheel_file"] == _win_wheel(version)
+        assert set(record["oracles"].values()) == {"PASS"}
+        assert "\\" not in str(record.get("python_executable", ""))
+        assert "\\" not in str(record.get("notes", ""))
+
+    assert "\\" not in str(payload["host"].get("orchestrator_python", ""))
+
+    text = module.render_wheel_summary("success", "success")
+    windows = _summary_row(text, "Native Windows Python matrix")
+    assert "QUALIFIED" in windows and "OPEN" not in windows
+    _open_row(text, "Native macOS Python matrix")
 
 
 def test_summary_retains_partial_borrowed_and_foreign_wheels(tmp_path: Path) -> None:

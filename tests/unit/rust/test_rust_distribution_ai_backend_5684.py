@@ -24,11 +24,12 @@ def test_rust_distribution_documents_ai_backend_linux_workflow() -> None:
 
 @pytest.mark.unit
 def test_rust_distribution_does_not_claim_three_os_ai_backend_qualification() -> None:
-    """Must not present hosted three-OS matrices as current ai_backend CI."""
+    """No hosted three-OS matrix; the remaining blocker is named, not implied."""
     lowered = RUST_DIST.read_text(encoding="utf-8").lower()
     for token in ("ubuntu-latest", "windows-latest", "macos-latest"):
         assert token not in lowered, (
             f"{RUST_DIST.name} must not cite {token} as current ai_backend wheel CI"
         )
-    assert "#5684" in lowered or "5684" in lowered
-    assert "windows and macos" in lowered or "windows/mac" in lowered
+    assert "#5684" in lowered
+    assert "macos wheels are not qualified" in lowered
+    assert "native-wheel-evidence.json" in lowered
