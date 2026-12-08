@@ -101,14 +101,17 @@ on every `pip install tools`.
 
 | Crate / package | Workflow | Qualified today |
 | --- | --- | --- |
-| `ai_backend` | `.github/workflows/maturin-ai-backend.yml` | Native **Linux** × Python 3.10–3.13: `build-wheels`, `linux-wheel-qualify` (clean install, auditwheel, Rust-path smoke, cp312/cp313 mismatch guard) |
+| `ai_backend` | `.github/workflows/maturin-ai-backend.yml` | Native **Linux** × Python 3.10–3.13: `build-wheels`, `linux-wheel-qualify` (clean install, auditwheel, Rust-path smoke, cp312/cp313 mismatch guard). Native **Windows** × 3.10–3.13 from committed workstation evidence (`rust_core/ai_backend/native-wheel-evidence.json`) |
 | `tools_core` | `.github/workflows/maturin-tools-core.yml` | Fleet Linux build + import smoke (see workflow) |
 | Other Rust sub-apps | `maturin-*` workflows under `.github/workflows/` | Per-workflow matrices (still Linux fleet unless noted in the workflow) |
 
-**`ai_backend` Windows and macOS wheels are not qualified in CI.** Native
-import evidence for those OSes remains open in issue
-[#5684](https://github.com/D-sorganization/Tools/issues/5684). Do not document or
-imply three-OS `ai_backend` coverage until that issue closes with real evidence.
+**`ai_backend` macOS wheels are not qualified.** Native macOS import evidence
+remains open in issue
+[#5684](https://github.com/D-sorganization/Tools/issues/5684). Windows is
+qualified from evidence collected on a real Windows host and committed to
+`rust_core/ai_backend/native-wheel-evidence.json`; the workflow summary reads
+that file. Do not document or imply three-OS `ai_backend` coverage until #5684
+closes with real macOS evidence.
 
 `CLAUDE.md` matches this contract (Linux fleet runner only for
 `maturin-ai-backend.yml`).

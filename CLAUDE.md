@@ -223,13 +223,15 @@ The workflow `.github/workflows/maturin-ai-backend.yml` builds wheels on the
 native **Linux** fleet runner (`d-sorg-fleet`) only:
 
 - **Qualified today:** native Linux × Python 3.10, 3.11, 3.12, 3.13 (`python`
-  feature; smoke import + wheel-tag evidence per matrix cell).
-- **Not qualified yet:** native Windows and macOS wheels remain open in issue
-  #5684. The wheel-build summary reads
-  `rust_core/ai_backend/native-wheel-evidence.json` and keeps those rows
-  OPEN until that file records a native wheel for Python 3.10, 3.11, 3.12,
-  and 3.13 on each platform. Do not document or imply three-OS CI coverage
-  until that issue closes with real native import evidence.
+  feature; smoke import + wheel-tag evidence per matrix cell). Native Windows ×
+  3.10–3.13 is qualified from committed workstation evidence in
+  `rust_core/ai_backend/native-wheel-evidence.json`.
+- **Not qualified yet:** native macOS wheels remain open in issue #5684. The
+  wheel-build summary reads
+  `rust_core/ai_backend/native-wheel-evidence.json` and keeps a row OPEN until
+  that file records a native wheel for Python 3.10, 3.11, 3.12, and 3.13 on
+  that platform. Do not document or imply three-OS CI coverage until that
+  issue closes with real native import evidence.
 - **Optional manual path:** `workflow_dispatch` job `build-local-embeddings`
   (Linux, `python,local-embeddings` only).
 
