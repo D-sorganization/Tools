@@ -23,9 +23,13 @@ import platform
 import shutil
 import subprocess
 import sys
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+
+# datetime.UTC exists only from 3.11, and 3.10 is one of the interpreter
+# versions this harness qualifies, so the harness itself must also run under it.
+UTC = timezone.utc  # noqa: UP017
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 CRATE_DIR = REPO_ROOT / "rust_core" / "ai_backend"

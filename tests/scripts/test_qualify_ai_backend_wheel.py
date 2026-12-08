@@ -612,3 +612,15 @@ def test_summary_job_renders_evidence_instead_of_a_static_pass() -> None:
     )
     assert "--render-summary" in report
     assert "qualify_ai_backend_wheel.py" in report
+
+
+def test_harness_avoids_python_311_only_datetime_utc_import() -> None:
+    """3.10 is one of the versions qualified, so the harness must run under it.
+
+    ``datetime.UTC`` is a 3.11 alias; importing it makes the harness die with
+    ImportError on a host whose default interpreter is 3.10 -- exactly the
+    platform matrix it is supposed to measure.
+    """
+    source = SCRIPT.read_text(encoding="utf-8")
+    assert "from datetime import UTC" not in source
+    assert "UTC = timezone.utc" in source
