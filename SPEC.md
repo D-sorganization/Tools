@@ -5947,6 +5947,7 @@ Rows are keyed by pull request, not by a serial spec version: `| YYYY-MM-DD | #<
 
 | Date       | PR         | Changes    |
 | ---------- | ---------- | ---------- |
+| 2026-12-08 | #6293 | Night Watch: reconcile stale DL-#5646 entry to shipped (PR #5646 merged 2026-10-16 at 6d094b4b6) |
 | 2026-12-08 | #6288 | Refuse non-regular AI memory paths on Windows and export the guard error |
 | 2026-12-07 | #6286 | Close the unbacked-row bypass in the seam-SSOT ledger gate |
 | 2026-12-07 | #6289 | Move the committed locks past the High/Critical advisories the Phase 0 audit found |

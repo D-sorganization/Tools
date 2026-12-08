@@ -148,19 +148,6 @@ reachable from any live state and `abandoned` from `parked`.
 
 ## Active
 
-### DL-#5646 · Adversarial Review 2026-10-16: 38 Findings With Draft PR Pitches Under Docs/Development/Adversarial-Review/
-
-- **State:** in_review
-- **Owner:** unassigned
-- **Issue:** #5646
-- **Branch:** claude/adversarial-review-2026-10-16
-- **PR:** #5646
-- **Paths:** docs/development/adversarial-review/2026-10-16
-- **Started:** 2026-10-18
-- **Last verified:** 2026-10-18 (`6d094b4b`; collated from changes/5646-adversarial-review-2026-10-16.md)
-- **Summary:** Adversarial review 2026-10-16: 38 findings with draft PR pitches under docs/development/adversarial-review/
-- **Next step:** Triage Critical/High finding pages; each carries a paste-ready PR body.
-
 ### DL-#5547 · \ Deployment Topology With Docker-Compose for TimescaleDB and Grafana on Internal Host\
 
 - **State:** shipped
@@ -1573,6 +1560,19 @@ reachable from any live state and `abandoned` from `parked`.
   definition.
 
 ## Shipped (Last 90 Days)
+
+### DL-#5646 · Adversarial Review 2026-10-16: 38 Findings With Draft PR Pitches Under Docs/Development/Adversarial-Review/
+
+- **State:** shipped
+- **Owner:** unassigned
+- **Issue:** #5646
+- **Branch:** claude/adversarial-review-2026-10-16
+- **PR:** #5646, #6293
+- **Paths:** docs/development/adversarial-review/2026-10-16
+- **Started:** 2026-10-18
+- **Last verified:** 2026-12-08 (`3ba12897`; collated from changes/5646-devlog-shipped-reconcile.md)
+- **Summary:** Adversarial review 2026-10-16: 38 findings with draft PR pitches under docs/development/adversarial-review/
+- **Next step:** Shipped via PR #5646 (merged 2026-10-16).
 
 ### DL-#6287 · Refuse Non-Regular AI Memory Paths on Windows and Export the Guard Error
 
