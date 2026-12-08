@@ -5947,6 +5947,7 @@ Rows are keyed by pull request, not by a serial spec version: `| YYYY-MM-DD | #<
 
 | Date       | PR         | Changes    |
 | ---------- | ---------- | ---------- |
+| 2026-12-08 | #6295 | Commit native Windows ai_backend wheel evidence (3.10-3.13) so the maturin summary reports Windows QUALIFIED while macOS stays OPEN |
 | 2026-12-08 | #6293 | Night Watch: reconcile stale DL-#5646 entry to shipped (PR #5646 merged 2026-10-16 at 6d094b4b6) |
 | 2026-12-08 | #6288 | Refuse non-regular AI memory paths on Windows and export the guard error |
 | 2026-12-07 | #6286 | Close the unbacked-row bypass in the seam-SSOT ledger gate |
