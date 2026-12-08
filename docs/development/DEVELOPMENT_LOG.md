@@ -1574,6 +1574,19 @@ reachable from any live state and `abandoned` from `parked`.
 
 ## Shipped (Last 90 Days)
 
+### DL-#6287 · Refuse Non-Regular AI Memory Paths on Windows and Export the Guard Error
+
+- **State:** shipped
+- **Owner:** unassigned
+- **Issue:** #6287
+- **Branch:** qwen/desk3-rm3193-memory-symlink
+- **PR:** #6288
+- **Paths:** see #6288
+- **Started:** 2026-12-08
+- **Last verified:** 2026-12-08 (`323723c2`; collated from changes/6287-memory-path-link-guard.md)
+- **Summary:** Refuse non-regular AI memory paths on Windows and export the guard error
+- **Next step:** Independent exact-head review, then arm through the merge queue.
+
 ### DL-#3193 · Sync the Divergence Ledger With the Seam-Rulings SSOT and Block CI on Drift
 
 - **State:** shipped
