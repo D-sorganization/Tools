@@ -290,9 +290,9 @@ Once Phase 3 completes:
 
 - [Phase 2 Completion Report](PHASE_2_COMPLETION_REPORT.md)
 - [Adversarial Review Progress](ADVERSARIAL_REVIEW_PROGRESS.md)
-- [CLAUDE.md](CLAUDE.md) - Governance and downstream dependencies
+- [CLAUDE.md](../../CLAUDE.md) - Governance and downstream dependencies
 - [Docker Guide](DOCKER.md)
-- [Performance SLAs](.benchmarks/PERFORMANCE_SLA.md)
+- [Performance SLAs](../../.benchmarks/PERFORMANCE_SLA.md)
 
 ---
 

@@ -1113,10 +1113,10 @@ Tools/
 
 ### C. Related Documents
 
-- [Architecture Documentation](architecture/JULES_ARCHITECTURE.md)
-- [Development Guidelines](development/GUARDRAILS_GUIDELINES.md)
-- [CI/CD Status](ci-cd/CI_CD_STATUS.md)
-- [Enhanced Tools Guide](tools/ENHANCED_TOOLS.md)
+- [Architecture Documentation](../architecture/JULES_ARCHITECTURE.md)
+- [Development Guidelines](GUARDRAILS_GUIDELINES.md)
+- [CI/CD Status](../ci-cd/CI_CD_STATUS.md)
+- [Enhanced Tools Guide](../tools/ENHANCED_TOOLS.md)
 - [Sprint 3 Plan](SPRINT_3_PLAN.md)
 
 ---

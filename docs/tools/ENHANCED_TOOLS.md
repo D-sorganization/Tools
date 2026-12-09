@@ -24,7 +24,7 @@ This document provides an overview of the enhanced professional versions of the 
 - **Smart Organization**: By type, date, or custom logic
 - **Progress with ETA**: Detailed progress tracking
 
-[📖 Full Documentation](python/folder_tool_pro/README.md)
+[📖 Full Documentation](../../src/folder_tool_pro/README.md)
 
 ---
 
@@ -46,7 +46,7 @@ This document provides an overview of the enhanced professional versions of the 
 - **Manifest Generation**: Optional detailed file catalogs
 - **Professional UI**: Tabbed interface with dark/light themes
 
-[📖 Full Documentation](python/folder_packer_pro/README.md)
+[📖 Full Documentation](../../src/folder_packer_pro/README.md)
 
 ---
 
@@ -261,8 +261,8 @@ python build_exe.py
 
 ### Detailed Documentation
 
-- **Folder Fix Pro**: [README.md](python/folder_tool_pro/README.md)
-- **Folder Packer Pro**: [README.md](python/folder_packer_pro/README.md)
+- **Folder Fix Pro**: [README.md](../../src/folder_tool_pro/README.md)
+- **Folder Packer Pro**: [README.md](../../src/folder_packer_pro/README.md)
 
 ### In-App Help
 
