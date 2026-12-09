@@ -364,6 +364,7 @@
           "tests/calc_backend/test_thermal_profile_physical_guards_6019.py",
           "tests/calc_backend/test_thermo_properties_api.py",
           "tests/calc_backend/test_water_vapor_pressure_api.py",
+          "tests/calc_backend/test_wgs_reactor_nonfinite_6206.py",
           "tests/unit/test_syngas_water_nonfinite_oracle6.py"
         ],
         "unit_mentions": [],

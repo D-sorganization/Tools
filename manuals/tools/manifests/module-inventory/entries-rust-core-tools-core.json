@@ -2669,6 +2669,7 @@
           "tests/calc_backend/test_syngas_compression_efficiency_6189.py",
           "tests/calc_backend/test_thermo_properties_api.py",
           "tests/calc_backend/test_water_vapor_pressure_api.py",
+          "tests/calc_backend/test_wgs_reactor_nonfinite_6206.py",
           "tests/helpers/numerical.py",
           "tests/integration/sidekick/test_sidekick_host_integration.py",
           "tests/programmatic_pid/test_geometry_extra.py",
@@ -2874,6 +2875,7 @@
         "test_paths": [
           "src/shared/python/ai/tests/test_rag_context_provider.py",
           "src/shared/python/calc_backend/tests/test_calc_backend.py",
+          "tests/calc_backend/test_wgs_reactor_nonfinite_6206.py",
           "tests/programmatic_pid/test_title_block.py",
           "tests/shared/python/process_calculators/test_wave1_process_numerics.py",
           "tests/shared/python/process_calculators/test_wgs_reactor_engine.py",
