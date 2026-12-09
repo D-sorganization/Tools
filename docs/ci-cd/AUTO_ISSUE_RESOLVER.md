@@ -338,7 +338,6 @@ Planned improvements:
 ## Related Documentation
 
 - [Assessment Framework](../assessments/README.md)
-- [Gap Analysis Process](../assessments/Issue_Gap_Analysis_2026-01-17.md)
 - [CI/CD Pipeline](../architecture/JULES_ARCHITECTURE.md)
 - [Contributing Guidelines](../../CONTRIBUTING.md)
 
