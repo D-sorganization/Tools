@@ -9034,10 +9034,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 4888,
+      "bytes_lf": 6258,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "c9ca9645deae1dc4d4f31e24be5542938ea522a63638a4d2d81623ea8d96b987",
+      "content_sha256_lf": "5c6de8ecff668f5beb578f10990309651d2e3ea4e8388c0a5bdb75e05f4172b0",
       "family": "repository-tooling-non-calculation",
       "id": "TOOLS-MODULE-SCRIPTS-RUN-AGENT-API-CONFORMANCE-PY-0695BD7F5531",
       "language": "python",
@@ -9057,7 +9057,7 @@
         "public_surfaces": "mapped",
         "publication": "blocked",
         "routes": "not-applicable",
-        "tests": "not-applicable",
+        "tests": "mapped",
         "units": "mapped",
         "validation": "not-applicable"
       },
@@ -9080,9 +9080,16 @@
             "kind": "function",
             "name": "main",
             "signature": "argv: list[str] | None=None"
+          },
+          {
+            "kind": "function",
+            "name": "purge_mixed_opentelemetry_logs",
+            "signature": "site_packages: Iterable[str | Path]"
           }
         ],
-        "test_paths": [],
+        "test_paths": [
+          "tests/scripts/test_run_agent_api_conformance.py"
+        ],
         "unit_mentions": [
           "s"
         ],
