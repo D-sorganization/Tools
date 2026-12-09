@@ -261,6 +261,7 @@
           "tests/shared/python/ai/test_rust_adapter_wheel_smoke.py",
           "tests/shared/python/ai/test_shared_dependency_imports.py",
           "tests/shared/python/chat/test_adapter_lifecycle.py",
+          "tests/shared/python/chat/test_adapter_lifecycle_secret_scan.py",
           "tests/shared/python/chat/test_ai_memory_manager.py",
           "tests/shared/python/chat/test_assistant_panel_inline_controls.py",
           "tests/shared/python/chat/test_assistant_panel_memory_sync.py",
