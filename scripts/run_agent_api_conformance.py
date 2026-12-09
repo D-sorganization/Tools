@@ -9,7 +9,10 @@ import asyncio
 import json
 import logging
 import os
+import shutil
+import site
 import sys
+from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
 
@@ -27,6 +30,33 @@ TEMPLATE = (
 def _load_template(path: Path) -> dict[str, Any]:
     with path.open(encoding="utf-8") as handle:
         return json.load(handle)
+
+
+def purge_mixed_opentelemetry_logs(
+    site_packages: Iterable[str | Path],
+) -> list[Path]:
+    """Remove a stale public ``opentelemetry.logs`` tree from a mixed install.
+
+    ``pip install --ignore-installed`` never deletes files absent from the new
+    distribution's RECORD, so a persistent runner can keep the public
+    ``opentelemetry.logs`` package from opentelemetry-api >=1.46 while
+    ``opentelemetry.environment_variables`` comes from the pinned 1.45.x.
+    FastAPI's telemetry probes for the public module, then fails to import
+    ``OTEL_PYTHON_LOGGER_PROVIDER`` from the 1.45.x module. The legacy
+    ``opentelemetry._logs`` tree only exists below 1.46, so the two trees
+    together identify a mixed install; a consistent install of either
+    generation is left alone.
+
+    Returns the removed paths.
+    """
+    removed: list[Path] = []
+    for root in site_packages:
+        namespace = Path(root) / "opentelemetry"
+        public_logs = namespace / "logs"
+        if (namespace / "_logs").is_dir() and public_logs.is_dir():
+            shutil.rmtree(public_logs)
+            removed.append(public_logs)
+    return removed
 
 
 def _assert_payload(assertions: list[str], payload: dict[str, Any]) -> list[str]:
@@ -71,6 +101,9 @@ async def _run_stdio_checks(template: dict[str, Any], repo_root: Path) -> list[s
         from mcp.client.stdio import stdio_client
     except ImportError as exc:
         return [f"MCP SDK not installed: {exc}"]
+
+    for stale_tree in purge_mixed_opentelemetry_logs(site.getsitepackages()):
+        logger.warning("removed stale opentelemetry module tree: %s", stale_tree)
 
     server = StdioServerParameters(
         command=sys.executable,
