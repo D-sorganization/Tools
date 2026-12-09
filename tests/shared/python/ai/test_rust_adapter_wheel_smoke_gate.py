@@ -66,7 +66,9 @@ def test_wheel_smoke_gate_accepts_package_with_compiled_binary(tmp_path: Path) -
 
     env = {
         **os.environ,
-        "PYTHONPATH": os.pathsep.join([str(tmp_path), str(_REPO_ROOT)]),
+        "PYTHONPATH": os.pathsep.join(
+            [str(tmp_path), str(_REPO_ROOT), str(_REPO_ROOT / "src")]
+        ),
         "AI_BACKEND_WHEEL_REQUIRED": "1",
     }
     probe = [
