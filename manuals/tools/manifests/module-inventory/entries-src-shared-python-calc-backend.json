@@ -3905,34 +3905,37 @@
       }
     },
     {
-      "authority_status": "not-applicable",
-      "bytes_lf": 1260,
-      "classification": "non-calculation",
-      "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "d227f2b0758f41ee58865a73a6936bb8a897bd5785ec52c12c6ce4cc4d764ee3",
-      "family": "shared-tools-non-calculation",
+      "authority_status": "provisional",
+      "bytes_lf": 1521,
+      "classification": "calculation",
+      "classification_basis": "scientific-library-import",
+      "content_sha256_lf": "24474bcd9647b9d3a28647f9a32ea2409cf3a14c0f2219771c744a23092d602d",
+      "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-ROUTERS-WATER-VAPOR-PRESSURE-PY-FA62946F2B9A",
       "language": "python",
       "maintainer": "Tools module maintainers",
       "path": "src/shared/python/calc_backend/routers/water_vapor_pressure.py",
       "purpose": "REST adapter for the shared water saturation-pressure correlations.",
-      "review_status": "inventory-baseline",
+      "review_status": "review-required",
       "risk_tags": [
         "downstream-consumer-risk",
-        "public-api"
+        "public-api",
+        "scientific-review-required",
+        "source-provenance-unmapped",
+        "unit-contract-review"
       ],
       "states": {
         "adrs": "mapped",
-        "artifacts": "not-applicable",
+        "artifacts": "unmapped-pending-TOOLS-D7",
         "chapters": "unmapped-pending-TOOLS-D4",
-        "citations": "not-applicable",
-        "equation_pathway": "not-applicable",
+        "citations": "unavailable",
+        "equation_pathway": "unmapped-pending-TOOLS-D4",
         "public_surfaces": "mapped",
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
         "units": "mapped",
-        "validation": "not-applicable"
+        "validation": "unavailable"
       },
       "traceability": {
         "adr_paths": [
@@ -3952,6 +3955,7 @@
           }
         ],
         "test_paths": [
+          "tests/calc_backend/test_water_vapor_pressure_api.py",
           "tests/shared/python/process_calculators/test_water_vapor_pressure.py"
         ],
         "unit_mentions": [
