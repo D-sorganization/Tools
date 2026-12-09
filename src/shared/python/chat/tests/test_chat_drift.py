@@ -32,14 +32,14 @@ TOOLS_BASELINE_HASHES: dict[str, str] = {
     ),
     "src/shared/python/chat/_qt/messaging.py": "".join(
         (
-            "03760877",
-            "980cc37e",
-            "864531f5",
-            "c9421872",
-            "b9666b87",
-            "2581ef07",
-            "89710adf",
-            "4fe64a20",
+            "e6a8bfdf",
+            "9b5f291f",
+            "38dfac47",
+            "bd85bcaa",
+            "6dfb5e66",
+            "f03d09e8",
+            "a01492ff",
+            "5aa5cc68",
         )
     ),
     "src/shared/python/chat/_qt/streaming.py": "".join(
