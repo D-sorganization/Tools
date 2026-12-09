@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import os
 from importlib.machinery import EXTENSION_SUFFIXES
+from pathlib import Path
 
 import pytest
 
@@ -31,11 +32,24 @@ def _is_compiled_extension(module: object) -> bool:
     Other test modules install a fake ``ai_backend`` into ``sys.modules`` to
     exercise the pure-Python fallback. ``importorskip`` alone accepts such a
     stub, which used to let this wheel-present gate run (and fail) in suites
-    that never built the wheel; the ``__file__`` suffix distinguishes the real
-    extension from any Python stub.
+    that never built the wheel; checking ``EXTENSION_SUFFIXES`` on the module
+    file (or inside its package directory for maturin package layouts)
+    distinguishes the real extension from any Python stub.
     """
+    suffixes = tuple(EXTENSION_SUFFIXES)
     module_file = str(getattr(module, "__file__", "") or "")
-    return module_file.endswith(tuple(EXTENSION_SUFFIXES))
+    if module_file.endswith(suffixes):
+        return True
+    module_path = getattr(module, "__path__", None)
+    if module_path:
+        for entry in module_path:
+            pkg_dir = Path(entry)
+            if pkg_dir.is_dir() and any(
+                child.is_file() and child.name.endswith(suffixes)
+                for child in pkg_dir.iterdir()
+            ):
+                return True
+    return False
 
 
 # Hard requirement: this whole module is the wheel-present gate. When the
