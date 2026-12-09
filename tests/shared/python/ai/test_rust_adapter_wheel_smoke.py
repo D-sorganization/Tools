@@ -18,10 +18,39 @@ Run conditions:
 from __future__ import annotations
 
 import os
+from importlib.machinery import EXTENSION_SUFFIXES
+from pathlib import Path
 
 import pytest
 
 _WHEEL_REQUIRED = os.environ.get("AI_BACKEND_WHEEL_REQUIRED") == "1"
+
+
+def _is_compiled_extension(module: object) -> bool:
+    """Return True when ``module`` is the compiled PyO3 extension, not a stub.
+
+    Other test modules install a fake ``ai_backend`` into ``sys.modules`` to
+    exercise the pure-Python fallback. ``importorskip`` alone accepts such a
+    stub, which used to let this wheel-present gate run (and fail) in suites
+    that never built the wheel; checking ``EXTENSION_SUFFIXES`` on the module
+    file (or inside its package directory for maturin package layouts)
+    distinguishes the real extension from any Python stub.
+    """
+    suffixes = tuple(EXTENSION_SUFFIXES)
+    module_file = str(getattr(module, "__file__", "") or "")
+    if module_file.endswith(suffixes):
+        return True
+    module_path = getattr(module, "__path__", None)
+    if module_path:
+        for entry in module_path:
+            pkg_dir = Path(entry)
+            if pkg_dir.is_dir() and any(
+                child.is_file() and child.name.endswith(suffixes)
+                for child in pkg_dir.iterdir()
+            ):
+                return True
+    return False
+
 
 # Hard requirement: this whole module is the wheel-present gate. When the
 # extension is not installed the module is skipped (so it is inert in suites
@@ -32,11 +61,21 @@ if _WHEEL_REQUIRED:
     import importlib
 
     ai_backend = importlib.import_module("ai_backend")
+    if not _is_compiled_extension(ai_backend):
+        raise RuntimeError(
+            "AI_BACKEND_WHEEL_REQUIRED=1 but ai_backend is not the compiled "
+            "Rust extension"
+        )
 else:
     ai_backend = pytest.importorskip(
         "ai_backend",
         reason="ai_backend Rust wheel not installed; built+installed by maturin CI",
     )
+    if not _is_compiled_extension(ai_backend):
+        pytest.skip(
+            "ai_backend resolves to a test stub, not the compiled Rust extension",
+            allow_module_level=True,
+        )
 
 from src.shared.python.ai.adapters.rust_adapter import (  # noqa: E402
     RustAgentAdapter,

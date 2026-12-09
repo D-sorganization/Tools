@@ -49,9 +49,23 @@ def test_succeeded_run_includes_registry_calculation_status() -> None:
 @pytest.mark.unit
 def test_fleet_agent_api_conformance_script_exits_zero() -> None:
     """Vendored RM conformance template must pass in CI and pytest (issue #6022)."""
-    pytest.importorskip("mcp")
     script = _REPO_ROOT / "scripts" / "run_agent_api_conformance.py"
     env = {**os.environ, "PYTHONPATH": str(_REPO_ROOT / "src")}
+    # Probe the SDK in the subprocess environment the script runs in. An
+    # in-process importorskip("mcp") is fooled by tests/unit/ai/mcp being
+    # imported as the top-level ``mcp`` package during the full suite.
+    probe = subprocess.run(
+        [sys.executable, "-c", "import mcp.client.stdio"],
+        cwd=_REPO_ROOT,
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=60,
+        check=False,
+    )
+    if probe.returncode != 0:
+        detail = (probe.stderr.strip().splitlines() or ["MCP SDK not importable"])[-1]
+        pytest.skip(f"Optional MCP SDK is not installed: {detail}")
     result = subprocess.run(
         [sys.executable, str(script)],
         cwd=_REPO_ROOT,
