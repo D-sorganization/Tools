@@ -354,6 +354,7 @@
           "tests/calc_backend/test_calc_request_finite_inputs_6019.py",
           "tests/calc_backend/test_calculator_registry_contract.py",
           "tests/calc_backend/test_electrode_advancement_api.py",
+          "tests/calc_backend/test_flow_rate_overflow_6206.py",
           "tests/calc_backend/test_new_endpoints.py",
           "tests/calc_backend/test_psa_mass_balance_api.py",
           "tests/calc_backend/test_rotation_converter_api.py",
@@ -3094,34 +3095,38 @@
       }
     },
     {
-      "authority_status": "not-applicable",
-      "bytes_lf": 2132,
-      "classification": "non-calculation",
-      "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "c8e961ae7e158608eb9c1f66db6ce8475ff4121ed050f14fee8c81853073bc4b",
-      "family": "shared-tools-non-calculation",
+      "authority_status": "provisional",
+      "bytes_lf": 2598,
+      "classification": "calculation",
+      "classification_basis": "scientific-library-import",
+      "content_sha256_lf": "21308419e14caaae334a65d4e5fdf69208cfe8148089c19e564241e614c43a79",
+      "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-ROUTERS-FLOW-RATE-PY-4F56AE605A79",
       "language": "python",
       "maintainer": "Tools module maintainers",
       "path": "src/shared/python/calc_backend/routers/flow_rate.py",
       "purpose": "Flow rate converter router.  See issue #608.",
-      "review_status": "inventory-baseline",
+      "review_status": "review-required",
       "risk_tags": [
         "downstream-consumer-risk",
-        "public-api"
+        "public-api",
+        "scientific-review-required",
+        "source-provenance-unmapped",
+        "test-evidence-unmapped",
+        "unit-contract-review"
       ],
       "states": {
         "adrs": "mapped",
-        "artifacts": "not-applicable",
+        "artifacts": "unmapped-pending-TOOLS-D7",
         "chapters": "unmapped-pending-TOOLS-D4",
-        "citations": "not-applicable",
-        "equation_pathway": "not-applicable",
+        "citations": "unavailable",
+        "equation_pathway": "unmapped-pending-TOOLS-D4",
         "public_surfaces": "mapped",
         "publication": "blocked",
         "routes": "not-applicable",
-        "tests": "not-applicable",
-        "units": "not-applicable",
-        "validation": "not-applicable"
+        "tests": "unavailable",
+        "units": "unavailable",
+        "validation": "unavailable"
       },
       "traceability": {
         "adr_paths": [
