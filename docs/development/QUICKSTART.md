@@ -219,9 +219,9 @@ backoff so transient rate-limit hits recover automatically.
 
 ## Next Steps
 
-- Read [README.md](README.md) for detailed documentation
-- Check [CONTRIBUTING.md](CONTRIBUTING.md) for development guidelines
-- Review [AGENTS.md](AGENTS.md) for coding standards
+- Read [README.md](../../README.md) for detailed documentation
+- Check [CONTRIBUTING.md](../../CONTRIBUTING.md) for development guidelines
+- Review [AGENTS.md](../../AGENTS.md) for coding standards
 
 ## Getting Help
 

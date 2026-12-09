@@ -87,4 +87,5 @@ dependencies (`scipy`, `PyQt6`, etc.) already installed by `.[all]`.
 | Security audit              | [docs/security-audit.md](security-audit.md)               |
 | Full API reference          | [docs/tutorials/](tutorials/)                             |
 
-For troubleshooting, see the [QUICKSTART.md](../QUICKSTART.md) at the repo root.
+For troubleshooting, see the developer
+[QUICKSTART.md](development/QUICKSTART.md#troubleshooting).

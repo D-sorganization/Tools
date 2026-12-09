@@ -486,7 +486,7 @@ See `requirements.txt` and `pyproject.toml` for complete list.
 
 - **[ONBOARDING.md](ONBOARDING.md)** — Developer setup (< 30 min)
 - **[BUILD_A_TOOL.md](BUILD_A_TOOL.md)** — Create your first tool (1.5 hours)
-- **[QUICKSTART.md](../QUICKSTART.md)** — Quick reference for common commands
+- **[QUICKSTART.md](development/QUICKSTART.md)** — Quick reference for common commands
 
 ### Architecture & Design
 

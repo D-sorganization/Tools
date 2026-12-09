@@ -13,7 +13,7 @@ additive: when absent, pure-Python fallbacks activate automatically and emit a
 To build locally: `pip install maturin && cd rust_core/tools-core && maturin develop
 --features python` (repeat for `rust_core/ai_backend`).
 
-See [docs/development/rust_distribution.md](docs/development/rust_distribution.md) for
+See [docs/development/rust_distribution.md](rust_distribution.md) for
 the full distribution model, the CI gap, and build instructions.
 
 ## Overview

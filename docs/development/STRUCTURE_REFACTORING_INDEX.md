@@ -14,7 +14,7 @@ Phase 2.1 audited the current state and created documentation without making cod
 
 ### Reference Documents (Phase 2.1 Deliverables)
 
-1. **[docs/TOOL_STRUCTURE.md](./docs/TOOL_STRUCTURE.md)** — Canonical Structure Definition
+1. **[docs/TOOL_STRUCTURE.md](../TOOL_STRUCTURE.md)** — Canonical Structure Definition
 
    - Current state overview
    - Canonical directory layout
