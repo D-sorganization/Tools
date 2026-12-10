@@ -10,7 +10,7 @@ endpoint must fail closed with HTTP 422 naming every non-finite field.
 from __future__ import annotations
 
 import math
-from typing import Any
+from typing import Any, cast
 
 import pytest
 
@@ -51,13 +51,15 @@ class TestScrubberAsFloatNonFinite6023:
         with pytest.raises(HTTPException) as exc_info:
             _as_float(float("inf"), "diameter_m")
         assert exc_info.value.status_code == 422
-        assert exc_info.value.detail["non_finite_fields"] == ["diameter_m"]
+        detail = cast(dict[str, Any], exc_info.value.detail)
+        assert detail["non_finite_fields"] == ["diameter_m"]
 
     def test_rejects_nan_string(self) -> None:
         with pytest.raises(HTTPException) as exc_info:
             _as_float("nan", "cross_section_m2")
         assert exc_info.value.status_code == 422
-        assert exc_info.value.detail["non_finite_fields"] == ["cross_section_m2"]
+        detail = cast(dict[str, Any], exc_info.value.detail)
+        assert detail["non_finite_fields"] == ["cross_section_m2"]
 
     def test_accepts_finite_value(self) -> None:
         assert _as_float("2.5", "x") == 2.5

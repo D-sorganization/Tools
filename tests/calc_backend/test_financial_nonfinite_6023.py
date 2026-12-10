@@ -11,7 +11,7 @@ HTTP 422 and name every non-finite field instead.
 from __future__ import annotations
 
 import math
-from typing import Any
+from typing import Any, cast
 
 import pytest
 
@@ -89,7 +89,8 @@ class TestFinancialNonFinite6023:
         with pytest.raises(HTTPException) as exc_info:
             require_finite_outputs(payload)
         assert exc_info.value.status_code == 422
-        assert exc_info.value.detail["non_finite_fields"] == [
+        detail = cast(dict[str, Any], exc_info.value.detail)
+        assert detail["non_finite_fields"] == [
             "projections[0].value",
             "results.bad",
         ]
