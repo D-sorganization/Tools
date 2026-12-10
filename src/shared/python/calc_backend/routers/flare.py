@@ -15,6 +15,30 @@ from ..contracts.flare import (
 
 router = APIRouter(prefix="/api/calc/flare", tags=["flare"])
 
+_STRICTLY_POSITIVE_OUTPUTS = frozenset(
+    {
+        "height_m",
+        "diameter_m",
+        "exit_velocity_m_s",
+        "heat_release_kw",
+        "lethal_m",
+        "damage_m",
+        "safe_m",
+        "comfort_m",
+    }
+)
+
+
+def _is_non_physical(name: str, value: float) -> bool:
+    """Return True when a finite output cannot describe a real flare."""
+    if name in _STRICTLY_POSITIVE_OUTPUTS:
+        return value <= 0
+    if name == "radiation_intensity_kw_m2":
+        return value < 0
+    if name == "combustion_efficiency":
+        return not 0.0 <= value <= 1.0
+    return False
+
 
 @router.post("", response_model=FlareResponse)
 def calculate_flare(request: FlareRequest) -> FlareResponse:
@@ -39,23 +63,30 @@ def calculate_flare(request: FlareRequest) -> FlareResponse:
     except (ValueError, TypeError, KeyError, ArithmeticError) as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
+    values: dict[str, float] = {
+        "height_m": design.height,
+        "diameter_m": design.diameter,
+        "exit_velocity_m_s": design.exit_velocity,
+        "heat_release_kw": design.heat_release,
+        "radiation_intensity_kw_m2": design.radiation_intensity,
+        "combustion_efficiency": efficiency,
+        **{f"{zone}_m": distance for zone, distance in zones.items()},
+    }
     non_finite = sorted(
-        name
-        for name, value in {
-            "height_m": design.height,
-            "diameter_m": design.diameter,
-            "exit_velocity_m_s": design.exit_velocity,
-            "heat_release_kw": design.heat_release,
-            "radiation_intensity_kw_m2": design.radiation_intensity,
-            "combustion_efficiency": efficiency,
-            **{f"{zone}_m": distance for zone, distance in zones.items()},
-        }.items()
-        if not math.isfinite(value)
+        name for name, value in values.items() if not math.isfinite(value)
     )
     if non_finite:
         raise HTTPException(
             status_code=422,
             detail=f"Non-finite flare outputs: {', '.join(non_finite)}",
+        )
+    non_physical = sorted(
+        name for name, value in values.items() if _is_non_physical(name, value)
+    )
+    if non_physical:
+        raise HTTPException(
+            status_code=422,
+            detail=f"Non-physical flare outputs: {', '.join(non_physical)}",
         )
 
     return FlareResponse(

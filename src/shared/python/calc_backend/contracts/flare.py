@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from pydantic import BaseModel, Field
+from pydantic import Field
 
-from .base import FiniteRequest
+from .base import FiniteRequest, FiniteResponse
 
 
 class FlareRequest(FiniteRequest):
@@ -24,7 +24,7 @@ class FlareRequest(FiniteRequest):
     pressure_bar: float = Field(..., gt=0, description="Gas pressure [bar]")
 
 
-class FlareDesignOut(BaseModel):
+class FlareDesignOut(FiniteResponse):
     """Calculated flare design parameters."""
 
     height_m: float = Field(description="Flare stack height [m]")
@@ -36,7 +36,7 @@ class FlareDesignOut(BaseModel):
     )
 
 
-class RadiationZonesOut(BaseModel):
+class RadiationZonesOut(FiniteResponse):
     """Radiation zone distances around the flare."""
 
     lethal_m: float = Field(description="Lethal zone distance (37.5 kW/m2) [m]")
@@ -45,7 +45,7 @@ class RadiationZonesOut(BaseModel):
     comfort_m: float = Field(description="Comfort zone distance (0.5 kW/m2) [m]")
 
 
-class FlareResponse(BaseModel):
+class FlareResponse(FiniteResponse):
     """Response model for flare calculations."""
 
     design: FlareDesignOut
