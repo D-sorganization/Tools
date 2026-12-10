@@ -357,6 +357,7 @@
           "tests/calc_backend/test_calculator_registry_contract.py",
           "tests/calc_backend/test_electrode_advancement_api.py",
           "tests/calc_backend/test_flare_nonfinite_6206.py",
+          "tests/calc_backend/test_flare_nonfinite_6312.py",
           "tests/calc_backend/test_flow_rate_overflow_6206.py",
           "tests/calc_backend/test_new_endpoints.py",
           "tests/calc_backend/test_pressure_drop_nonfinite_6206.py",
@@ -703,10 +704,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 671,
+      "bytes_lf": 990,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "7630f7c788e86dd46c74ac15ef5640492745d74adbd8c5216c512770bb174a08",
+      "content_sha256_lf": "27ab8b54dc4a5d69a95dd434d9a93388e089d025fb00563b4cd1faba8ee84302",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-CONTRACTS-BASE-PY-589C1CAB6A5F",
       "language": "python",
@@ -745,6 +746,11 @@
           {
             "kind": "class",
             "name": "FiniteRequest",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "FiniteResponse",
             "signature": null
           }
         ],
@@ -878,10 +884,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 1913,
+      "bytes_lf": 1933,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "6586311db72a1960c4507a5b434697776f86be080542da638e31ac5907c8a8c9",
+      "content_sha256_lf": "03edc1b550d3d5fd273ba59d1f2290d42616a65fc871da5225214cae4fdd9a7f",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-CONTRACTS-FLARE-PY-F5FF755C9E6E",
       "language": "python",
@@ -940,7 +946,8 @@
         ],
         "test_paths": [
           "src/shared/python/calc_backend/tests/test_calc_backend.py",
-          "src/shared/python/calc_backend/tests/test_calc_backend_gaps.py"
+          "src/shared/python/calc_backend/tests/test_calc_backend_gaps.py",
+          "tests/calc_backend/test_flare_nonfinite_6312.py"
         ],
         "unit_mentions": [
           "bar",
@@ -2051,6 +2058,7 @@
           "tests/calc_backend/test_baghouse_nonfinite_6206.py",
           "tests/calc_backend/test_electrode_advancement_api.py",
           "tests/calc_backend/test_flare_nonfinite_6206.py",
+          "tests/calc_backend/test_flare_nonfinite_6312.py",
           "tests/calc_backend/test_psa_mass_balance_api.py",
           "tests/calc_backend/test_syngas_compression_api.py",
           "tests/calc_backend/test_syngas_water_unknown_preset_6019.py",
@@ -3058,10 +3066,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 2509,
+      "bytes_lf": 3374,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "0fc697f2eb16c817f6ae02395e3e96d813d4b1e69f34e4882455454b8010462b",
+      "content_sha256_lf": "9cd8ac9042a5d24d85ce9acb53c69c020c36844142223b2c61129575fa928591",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-ROUTERS-FLARE-PY-04C6D7A46B4D",
       "language": "python",
@@ -3100,6 +3108,11 @@
         "equation_refs": [],
         "public_routes": [],
         "public_surfaces": [
+          {
+            "kind": "constant",
+            "name": "_STRICTLY_POSITIVE_OUTPUTS",
+            "signature": null
+          },
           {
             "kind": "function",
             "name": "calculate_flare",

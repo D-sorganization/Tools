@@ -18,3 +18,13 @@ class FiniteRequest(BaseModel):
     """
 
     model_config = ConfigDict(allow_inf_nan=False)
+
+
+class FiniteResponse(BaseModel):
+    """Response base that rejects NaN and +/-Infinity in every float field.
+
+    Mirrors ``FiniteRequest`` for outputs: a plain ``BaseModel`` permits
+    inf/NaN, which serialize as ``null`` and silently break the contract.
+    """
+
+    model_config = ConfigDict(allow_inf_nan=False)
