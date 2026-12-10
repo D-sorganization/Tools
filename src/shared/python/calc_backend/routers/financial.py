@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter, HTTPException
 
+from ..contracts.base import require_finite_outputs
 from ..contracts.financial import (
     FinancialRequest,
     FinancialResponse,
@@ -60,7 +61,7 @@ def calculate_financial(request: FinancialRequest) -> FinancialResponse:
         except (ValueError, TypeError, KeyError, ArithmeticError) as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
 
-    return FinancialResponse(
+    response = FinancialResponse(
         results=FinancialResultsOut(
             annual_feedstock_tons=results.annual_feedstock_tons,
             annual_product_tons=results.annual_product_tons,
@@ -78,3 +79,5 @@ def calculate_financial(request: FinancialRequest) -> FinancialResponse:
         ),
         projections=projections,
     )
+    require_finite_outputs(response.model_dump(), context="Financial")
+    return response
