@@ -135,3 +135,22 @@ def test_invalid_inputs_rejected_by_both_projections(inputs: dict[str, object]) 
     result = _run_calculator(CALCULATOR_ID, inputs)
     assert result["status"] == "FAILED"
     assert result["errors"]
+
+
+@pytest.mark.parametrize("bad_pressure", [float("nan"), float("inf"), -1.0])
+def test_non_finite_correlation_output_fails_closed(
+    monkeypatch: pytest.MonkeyPatch, bad_pressure: float
+) -> None:
+    """A non-finite or negative result is a 422, never a silent success."""
+    import calc_backend.routers.water_vapor_pressure as router_module
+
+    monkeypatch.setattr(
+        router_module.SyngasWaterCalculator,
+        "calculate_vapor_pressure",
+        lambda _self, _temperature_c, method: (bad_pressure, method),
+    )
+    response = TestClient(app).post(PATH, json=INPUTS)
+    assert response.status_code == 422, response.text
+    result = _run_calculator(CALCULATOR_ID, INPUTS)
+    assert result["status"] == "FAILED"
+    assert result["errors"]
