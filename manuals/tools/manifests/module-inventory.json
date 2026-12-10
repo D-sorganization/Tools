@@ -147,7 +147,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-swing-core.json"
     },
     {
-      "content_sha256_lf": "6ffc4156e5608a10c27c455a6016c347ed79f5261e0a3a2a3730ffd621d4c415",
+      "content_sha256_lf": "fa96c0c4c76aadc3fef92f3274a8263512dd80fb9b314b43616cebaf72d1aed4",
       "entry_count": 38,
       "package": "rust_core/tools-core",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-tools-core.json"
@@ -609,7 +609,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-ai.json"
     },
     {
-      "content_sha256_lf": "2e269616ca9f3a908fde1eb6fd58ddec23806d1f31753209c8ddbc588bf62998",
+      "content_sha256_lf": "e37f41cad0b44ab4b1d3674970a97ec7bb017894a07c381420b88419204860b7",
       "entry_count": 57,
       "package": "src/shared/python/calc_backend",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-calc-backend.json"

@@ -350,6 +350,7 @@
           "src/shared/python/calc_backend/tests/test_endpoint_inventory.py",
           "src/shared/python/calc_backend/tests/test_symbolic_solver.py",
           "tests/calc_backend/test_acid_gas_dewpoint_nonfinite_6206.py",
+          "tests/calc_backend/test_baghouse_nonfinite_6206.py",
           "tests/calc_backend/test_calc_backend_api.py",
           "tests/calc_backend/test_calc_backend_openapi_stable.py",
           "tests/calc_backend/test_calc_request_finite_inputs_6019.py",
@@ -2047,6 +2048,7 @@
           "tests/calc_backend/baghouse_mcp_probe.py",
           "tests/calc_backend/flare_mcp_probe.py",
           "tests/calc_backend/mcp_probe.py",
+          "tests/calc_backend/test_baghouse_nonfinite_6206.py",
           "tests/calc_backend/test_electrode_advancement_api.py",
           "tests/calc_backend/test_flare_nonfinite_6206.py",
           "tests/calc_backend/test_psa_mass_balance_api.py",
@@ -2887,34 +2889,37 @@
       }
     },
     {
-      "authority_status": "not-applicable",
-      "bytes_lf": 2229,
-      "classification": "non-calculation",
-      "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "83d88bfe257db73edc9583e1921fcfab9c31e5ad49314f39ae1a67edac1131b8",
-      "family": "shared-tools-non-calculation",
+      "authority_status": "provisional",
+      "bytes_lf": 3553,
+      "classification": "calculation",
+      "classification_basis": "scientific-library-import",
+      "content_sha256_lf": "95b2f20d3917772210ba2a9eca60cb08f2368282f4a1abf7d00df8a23cbd598d",
+      "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-ROUTERS-BAGHOUSE-PY-705217A1B530",
       "language": "python",
       "maintainer": "Tools module maintainers",
       "path": "src/shared/python/calc_backend/routers/baghouse.py",
       "purpose": "Baghouse calculator router.  See issue #613.",
-      "review_status": "inventory-baseline",
+      "review_status": "review-required",
       "risk_tags": [
         "downstream-consumer-risk",
-        "public-api"
+        "public-api",
+        "scientific-review-required",
+        "source-provenance-unmapped",
+        "unit-contract-review"
       ],
       "states": {
         "adrs": "mapped",
-        "artifacts": "not-applicable",
+        "artifacts": "unmapped-pending-TOOLS-D7",
         "chapters": "unmapped-pending-TOOLS-D4",
-        "citations": "not-applicable",
-        "equation_pathway": "not-applicable",
+        "citations": "unavailable",
+        "equation_pathway": "unmapped-pending-TOOLS-D4",
         "public_surfaces": "mapped",
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "not-applicable",
-        "validation": "not-applicable"
+        "units": "unavailable",
+        "validation": "unavailable"
       },
       "traceability": {
         "adr_paths": [
