@@ -354,6 +354,7 @@
           "tests/calc_backend/test_calc_request_finite_inputs_6019.py",
           "tests/calc_backend/test_calculator_registry_contract.py",
           "tests/calc_backend/test_electrode_advancement_api.py",
+          "tests/calc_backend/test_flare_nonfinite_6206.py",
           "tests/calc_backend/test_flow_rate_overflow_6206.py",
           "tests/calc_backend/test_new_endpoints.py",
           "tests/calc_backend/test_psa_mass_balance_api.py",
@@ -2045,6 +2046,7 @@
           "tests/calc_backend/flare_mcp_probe.py",
           "tests/calc_backend/mcp_probe.py",
           "tests/calc_backend/test_electrode_advancement_api.py",
+          "tests/calc_backend/test_flare_nonfinite_6206.py",
           "tests/calc_backend/test_psa_mass_balance_api.py",
           "tests/calc_backend/test_syngas_compression_api.py",
           "tests/calc_backend/test_syngas_water_unknown_preset_6019.py",
@@ -3042,34 +3044,37 @@
       }
     },
     {
-      "authority_status": "not-applicable",
-      "bytes_lf": 1826,
-      "classification": "non-calculation",
-      "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "0b5abe791ae8830d9efbab86b0c9d9d0676f14ef1c6538c1fbac80a1ef338329",
-      "family": "shared-tools-non-calculation",
+      "authority_status": "provisional",
+      "bytes_lf": 2509,
+      "classification": "calculation",
+      "classification_basis": "scientific-library-import",
+      "content_sha256_lf": "0fc697f2eb16c817f6ae02395e3e96d813d4b1e69f34e4882455454b8010462b",
+      "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-ROUTERS-FLARE-PY-04C6D7A46B4D",
       "language": "python",
       "maintainer": "Tools module maintainers",
       "path": "src/shared/python/calc_backend/routers/flare.py",
       "purpose": "Flare calculator router.  See issue #613.",
-      "review_status": "inventory-baseline",
+      "review_status": "review-required",
       "risk_tags": [
         "downstream-consumer-risk",
-        "public-api"
+        "public-api",
+        "scientific-review-required",
+        "source-provenance-unmapped",
+        "unit-contract-review"
       ],
       "states": {
         "adrs": "mapped",
-        "artifacts": "not-applicable",
+        "artifacts": "unmapped-pending-TOOLS-D7",
         "chapters": "unmapped-pending-TOOLS-D4",
-        "citations": "not-applicable",
-        "equation_pathway": "not-applicable",
+        "citations": "unavailable",
+        "equation_pathway": "unmapped-pending-TOOLS-D4",
         "public_surfaces": "mapped",
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "not-applicable",
-        "validation": "not-applicable"
+        "units": "unavailable",
+        "validation": "unavailable"
       },
       "traceability": {
         "adr_paths": [
