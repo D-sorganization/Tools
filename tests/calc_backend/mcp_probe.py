@@ -49,6 +49,10 @@ async def exercise(repo_root: Path) -> None:
                     "acid-gas-dewpoint",
                     {"temperature_c": 60.0, "pressure_bar": 1.0, "method": "antoine"},
                 ),
+                (
+                    "temperature-conversion",
+                    {"value": 0.0, "from_unit": "C", "to_unit": "K"},
+                ),
             ):
                 response = await session.call_tool(
                     "run_calculation", {"id": calc_id, "inputs": inputs}
@@ -68,6 +72,19 @@ async def exercise(repo_root: Path) -> None:
             err_payload = json.loads(bad.content[0].text)
             assert err_payload.get("status") == "FAILED"
             assert err_payload.get("errors")
+
+            converted = await session.call_tool(
+                "convert_units",
+                {
+                    "value": 0.0,
+                    "from_unit": "C",
+                    "to_unit": "K",
+                    "category": "temperature",
+                },
+            )
+            assert not converted.isError
+            converted_payload = json.loads(converted.content[0].text)
+            assert converted_payload.get("status") == "SUCCEEDED", converted_payload
 
 
 if __name__ == "__main__":

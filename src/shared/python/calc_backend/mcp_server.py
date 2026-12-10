@@ -23,6 +23,7 @@ logger = logging.getLogger(__name__)
 
 _LIST_DEFAULT_LIMIT = 50
 _CONVERT_UNITS_ID = "flow-rate"
+_TEMPERATURE_CONVERSION_ID = "temperature-conversion"
 
 
 def _ensure_registry() -> None:
@@ -228,7 +229,12 @@ def _build_fastmcp():
         to_unit: str,
         category: str = "mass",
     ) -> dict[str, Any]:
-        """Flow-rate unit conversion via the registered flow-rate calculator."""
+        """Convert between units; temperature uses its registered calculator."""
+        if category == "temperature":
+            return _run_calculator(
+                _TEMPERATURE_CONVERSION_ID,
+                {"value": value, "from_unit": from_unit, "to_unit": to_unit},
+            )
         return _run_calculator(
             _CONVERT_UNITS_ID,
             {

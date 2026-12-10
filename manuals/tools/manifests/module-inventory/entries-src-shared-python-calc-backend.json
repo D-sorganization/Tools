@@ -274,10 +274,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 9343,
+      "bytes_lf": 9406,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "e4c248a5db48713be56b354e16eeae2343bc00a46798ba22b838aa7c1b50b384",
+      "content_sha256_lf": "1a28b5d72285be060b1899fa8d401725a407478a4c239a2035bc58d760806426",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-APP-PY-EA1FF1BC7C57",
       "language": "python",
@@ -1988,10 +1988,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 8114,
+      "bytes_lf": 8378,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "78f0c4dc8138f3c239612982d9e6b193b355c4781c24177e6c5533bfaef63343",
+      "content_sha256_lf": "bbe48b5943bd622c14c6b21a11eeac6df14801eae98b1f1886d4a7ffa37255c6",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-MCP-SERVER-PY-C6975E2D2358",
       "language": "python",
@@ -2035,6 +2035,11 @@
           {
             "kind": "constant",
             "name": "_LIST_DEFAULT_LIMIT",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_TEMPERATURE_CONVERSION_ID",
             "signature": null
           },
           {
@@ -2351,10 +2356,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 16672,
+      "bytes_lf": 16794,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "aa2f20507ed5186e341aac2cda867157d93fc5e59df872fe7a04a86e44405618",
+      "content_sha256_lf": "481ee0fe22b8615ec76cb4f0049d6e24ccbd5165ff0a8445e4890003b21e0223",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-REGISTRY-CATALOG-PY-F93F79962E77",
       "language": "python",
@@ -2728,10 +2733,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 4387,
+      "bytes_lf": 4621,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "21c40cd304faf7af988b79012c166dd7de1acf7ea73961f7779e7d3663a363b3",
+      "content_sha256_lf": "4aca13ff15c89a7439a07812f51dc56f65433bac59fe959c3831ad701ec0204a",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-REGISTRY-WIRE-PY-876DE2B8B559",
       "language": "python",

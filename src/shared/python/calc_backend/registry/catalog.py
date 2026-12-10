@@ -50,6 +50,7 @@ from ..routers.syngas_compression import (
 )
 from .electrode_catalog import ELECTRODE_ADVANCEMENT_ENTRY
 from .spec import WorkedExample
+from .temperature_catalog import TEMPERATURE_CONVERSION_ENTRY
 
 CatalogEntry = dict[str, Any]
 
@@ -395,6 +396,7 @@ CATALOG: dict[str, CatalogEntry] = {
         ),
         "route_subpath": "",
     },
+    "temperature-conversion": TEMPERATURE_CONVERSION_ENTRY,
     "thermal-profile": {
         "id": "thermal-profile",
         "title": "Thermal profile prediction",

@@ -45,6 +45,8 @@ from ..routers.syngas_compression import calculate_syngas_compression
 from ..routers.syngas_compression import router as syngas_compression_router
 from ..routers.syngas_water import calculate_syngas_water
 from ..routers.syngas_water import router as syngas_router
+from ..routers.temperature_conversion import convert_temperature_endpoint
+from ..routers.temperature_conversion import router as temperature_router
 from ..routers.thermal_profile import predict_thermal_profile
 from ..routers.thermal_profile import router as thermal_router
 from ..routers.thermo_properties import calculate_thermo_properties
@@ -84,6 +86,7 @@ def wire_calculator_registry() -> None:
             calculate_syngas_compression,
         ),
         ("syngas-water", syngas_router, calculate_syngas_water),
+        ("temperature-conversion", temperature_router, convert_temperature_endpoint),
         ("thermal-profile", thermal_router, predict_thermal_profile),
         ("thermo-properties", thermo_router, calculate_thermo_properties),
         (
