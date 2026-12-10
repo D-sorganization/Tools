@@ -558,11 +558,11 @@
       "module": "package:calc_backend",
       "tools_path": "src/shared/python/calc_backend",
       "ud_path": "src/shared/python/calc_backend",
-      "ruling": "split",
+      "ruling": "tools-canonical",
       "owner": "seam epic UpstreamDrift#9406",
       "source_issue": "UpstreamDrift#9406",
       "target_pr": "UpstreamDrift#9432",
-      "status": "pending-inventory",
+      "status": "tools-only",
       "rulings": [],
       "inventory": {
         "identical": 31,
@@ -571,7 +571,7 @@
         "tools_only": 0,
         "overlap": 45
       },
-      "notes": "14 diverged of 45 overlapping; owner ruling recorded in the seam SSOT."
+      "notes": "Dieter ruled 2026-12-10 (Tools#6324, UpstreamDrift#16497) that package:calc_backend is permanently tools-canonical in Tools; calc_backend changes need no UD-PAIR. The obsolete UpstreamDrift mirror is stripped under UpstreamDrift#16497. File-level calc_backend/* rows below remain valid as more-specific evidence-bearing rows under this package ruling. Formerly split/pending-inventory: 14 diverged of 45 overlapping."
     },
     {
       "module": "package:chat",

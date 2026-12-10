@@ -5,8 +5,8 @@ Generated from `docs/shared/divergence_ledger.v1.json` by `python scripts/check_
 - Updated: 2026-12-06
 - Pins: Tools `c0a395d5` / UpstreamDrift `27b6eeadbbd970bebb8926a3c83aeaea1f6ee4da`
 - Rows: 83
-- Rulings: deferred 4, split 14, tools-canonical 61, ud-canonical 4
-- Statuses: in-sync 10, paired-open 3, pending-inventory 19, pinned 4, ported 29, tools-only 9, ud-copy-deleted 9
+- Rulings: deferred 4, split 13, tools-canonical 62, ud-canonical 4
+- Statuses: in-sync 10, paired-open 3, pending-inventory 18, pinned 4, ported 29, tools-only 10, ud-copy-deleted 9
 
 ## Gate
 
@@ -61,7 +61,7 @@ A PR touching a ledgered tools_path must carry 'UD-PAIR: D-sorganization/Upstrea
 | `package:README.md` | `src/shared/python/README.md` | `src/shared/python/README.md` | tools-canonical | in-sync |  | Tools shared-layer maintainers | UpstreamDrift#9406 | UpstreamDrift#9432 | 1/0/0/0 | All overlapping files identical at the pins (CRLF/whitespace/DO-NOT-EDIT header ignored). |
 | `package:__init__.py` | `src/shared/python/__init__.py` | `src/shared/python/__init__.py` | deferred | pending-inventory |  | seam epic UpstreamDrift#9406 | UpstreamDrift#9406 | UpstreamDrift#9432 | 0/1/0/0 | 1 diverged of 1 overlapping; owner ruling pending on the seam epic. |
 | `package:ai` | `src/shared/python/ai` | `src/shared/python/ai` | split | pending-inventory |  | seam epic UpstreamDrift#9406 | UpstreamDrift#9406 | UpstreamDrift#9432 | 47/70/21/0 | 70 of 117 overlapping files diverged, 21 UD-only. Named in the readiness evaluation; owner ruling recorded in the seam SSOT. |
-| `package:calc_backend` | `src/shared/python/calc_backend` | `src/shared/python/calc_backend` | split | pending-inventory |  | seam epic UpstreamDrift#9406 | UpstreamDrift#9406 | UpstreamDrift#9432 | 31/14/2/0 | 14 diverged of 45 overlapping; owner ruling recorded in the seam SSOT. |
+| `package:calc_backend` | `src/shared/python/calc_backend` | `src/shared/python/calc_backend` | tools-canonical | tools-only |  | seam epic UpstreamDrift#9406 | UpstreamDrift#9406 | UpstreamDrift#9432 | 31/14/2/0 | Dieter ruled 2026-12-10 (Tools#6324, UpstreamDrift#16497) that package:calc_backend is permanently tools-canonical in Tools; calc_backend changes need no UD-PAIR. The obsolete UpstreamDrift mirror is stripped under UpstreamDrift#16497. File-level calc_backend/* rows below remain valid as more-specific evidence-bearing rows under this package ruling. Formerly split/pending-inventory: 14 diverged of 45 overlapping. |
 | `package:chat` | `src/shared/python/chat` | `src/shared/python/chat` | tools-canonical | pending-inventory |  | seam epic UpstreamDrift#9406 | UpstreamDrift#9406 | UpstreamDrift#9432 | 40/17/1/0 | 17 diverged of 57 overlapping; owner ruling recorded in the seam SSOT. |
 | `package:chat_contracts` | `src/shared/python/chat_contracts` | `src/shared/python/chat_contracts` | tools-canonical | in-sync |  | Tools shared-layer maintainers | UpstreamDrift#9406 | UpstreamDrift#9432 | 4/0/0/0 | All overlapping files identical at the pins (CRLF/whitespace/DO-NOT-EDIT header ignored). |
 | `package:codemap` | `src/shared/python/codemap` | `src/shared/python/codemap` | tools-canonical | ud-copy-deleted |  | seam epic UpstreamDrift#9406 | UpstreamDrift#9406 | UpstreamDrift#9432 | 8/6/0/0 | 6 diverged of 14 overlapping; UD copy retired by UpstreamDrift#9569 (seam epic UpstreamDrift#9406), so the pinned Tools tree answers for this module and Tools-side edits need no paired UpstreamDrift PR. |
