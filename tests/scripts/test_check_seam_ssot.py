@@ -519,6 +519,7 @@ def test_live_leaf_carveouts_carry_absence_evidence() -> None:
     assert sorted(carveouts) == [
         "calc_backend/agent_api.py",
         "calc_backend/contracts/electrode_advancement.py",
+        "calc_backend/registry/catalog_pressure_drop_v2.py",
         "calc_backend/routers/electrode_advancement.py",
         "calc_backend/routers/syngas_compression.py",
     ]
