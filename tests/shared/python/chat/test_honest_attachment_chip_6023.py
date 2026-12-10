@@ -112,6 +112,36 @@ def test_deduplicated_attachment_not_accepted_while_unhandled(tmp_path: Path) ->
         assert not attachment_bubble_implies_accepted(bubble.content)
 
 
+def test_rejected_attachment_is_forgotten_so_retry_resends(tmp_path: Path) -> None:
+    dock = _HonestDock()
+    sample = tmp_path / "notes.txt"
+    sample.write_text("retry after rejection", encoding="utf-8")
+
+    dock._ingest_attachment_path(sample)
+    assert len(dock.sent_ws) == 1
+    assert dock._apply_file_upload_rejection(BACKEND_REJECTION)
+    assert dock.attachment_manifest() == []
+
+    dock._ingest_attachment_path(sample)
+    assert len(dock.sent_ws) == 2
+    assert dock.bubbles[-1].content == format_attachment_pending_bubble("notes.txt")
+
+
+def test_failed_attachment_send_is_not_recorded_in_manifest(tmp_path: Path) -> None:
+    dock = _HonestDock()
+
+    def _closed(_payload: dict[str, Any]) -> None:
+        raise ConnectionError("websocket closed")
+
+    dock._send_ws = _closed  # type: ignore[method-assign]
+    sample = tmp_path / "notes.txt"
+    sample.write_text("send fails", encoding="utf-8")
+
+    with pytest.raises(ConnectionError):
+        dock._ingest_attachment_path(sample)
+    assert dock.attachment_manifest() == []
+
+
 def test_chat_dock_maps_backend_rejection_to_bubble(tmp_path: Path) -> None:
     _ = QApplication.instance() or QApplication([])
 

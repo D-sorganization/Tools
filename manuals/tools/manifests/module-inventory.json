@@ -147,7 +147,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-swing-core.json"
     },
     {
-      "content_sha256_lf": "e16b5e53ecd98a90076d4b583b7367049e6c5f065204ddb0775d8d97aec36297",
+      "content_sha256_lf": "ffb282f21ccbfd7bc7a9e0d19efee195e245d88bd3aee58e81e1532fda518c06",
       "entry_count": 38,
       "package": "rust_core/tools-core",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-tools-core.json"
@@ -609,7 +609,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-ai.json"
     },
     {
-      "content_sha256_lf": "4f8b798ca30ebc7b2dd37e777b5f30fc0fe0623159f81ef739ec7691e9b1f556",
+      "content_sha256_lf": "7e4a3f0df7a53d7b85ee6f0cc59555ed60a9501956f8b3a96d0b3dc53e42fea9",
       "entry_count": 57,
       "package": "src/shared/python/calc_backend",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-calc-backend.json"
@@ -621,7 +621,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-camera.json"
     },
     {
-      "content_sha256_lf": "d4928d36ee8b465608526f7bd4c88aa3168b145edd1f2396959ddd70a15b5b08",
+      "content_sha256_lf": "3ebe1c5f8902dfc4d90ab0676752352af325138f37e08f8a2580244972151e7a",
       "entry_count": 51,
       "package": "src/shared/python/chat",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-chat.json"
