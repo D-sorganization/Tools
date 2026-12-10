@@ -349,6 +349,7 @@
           "src/shared/python/calc_backend/tests/test_calc_backend_properties.py",
           "src/shared/python/calc_backend/tests/test_endpoint_inventory.py",
           "src/shared/python/calc_backend/tests/test_symbolic_solver.py",
+          "tests/calc_backend/test_acid_gas_dewpoint_nonfinite_6206.py",
           "tests/calc_backend/test_calc_backend_api.py",
           "tests/calc_backend/test_calc_backend_openapi_stable.py",
           "tests/calc_backend/test_calc_request_finite_inputs_6019.py",
@@ -2825,10 +2826,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 2896,
+      "bytes_lf": 4284,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "06811b0cfa256b95fbe711d3ad3ee3994ff67fcfab87ab72344f219721f8a730",
+      "content_sha256_lf": "66755c385e229b3273f1ea6e797ee9c175c6db6d2efbb3da7c871cb731a5ffc0",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-ROUTERS-ACID-GAS-DEWPOINT-PY-8C19A6DBE52B",
       "language": "python",
@@ -2867,6 +2868,11 @@
         "equation_refs": [],
         "public_routes": [],
         "public_surfaces": [
+          {
+            "kind": "constant",
+            "name": "_COMPONENT_NAMES",
+            "signature": null
+          },
           {
             "kind": "function",
             "name": "calculate_acid_gas_dewpoint",
