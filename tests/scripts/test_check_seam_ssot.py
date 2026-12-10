@@ -80,7 +80,9 @@ def _carveout(module: str, **overrides: object) -> dict[str, object]:
         "notes": f"Verified absent from UpstreamDrift main {PINNED_COMMIT}.",
     }
     base.update(overrides)
-    return _row(module, **base)
+    ruling = base.pop("ruling")
+    assert isinstance(ruling, str)
+    return _row(module, ruling=ruling, **base)
 
 
 def _row(module: str, ruling: str = "split", **overrides: object) -> dict[str, object]:
@@ -578,7 +580,9 @@ def test_check_reports_a_pin_that_no_longer_names_the_ssot(
 
 def test_check_reports_a_pin_missing_its_local_copy() -> None:
     document = _ledger([])
-    del document["ssot"]["local_copy"]  # type: ignore[index]
+    ssot = document["ssot"]
+    assert isinstance(ssot, dict)
+    del ssot["local_copy"]
     findings = mod.check(document, _ssot({}), ssot_sha256=DIGEST, root=Path("."))
     assert any("local_copy" in line for line in findings)
 
