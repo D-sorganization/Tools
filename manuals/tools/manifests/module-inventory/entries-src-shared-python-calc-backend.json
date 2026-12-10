@@ -356,6 +356,7 @@
           "tests/calc_backend/test_calc_request_finite_inputs_6019.py",
           "tests/calc_backend/test_calculator_registry_contract.py",
           "tests/calc_backend/test_electrode_advancement_api.py",
+          "tests/calc_backend/test_financial_nonfinite_6023.py",
           "tests/calc_backend/test_flare_nonfinite_6206.py",
           "tests/calc_backend/test_flare_nonfinite_6312.py",
           "tests/calc_backend/test_flow_rate_overflow_6206.py",
@@ -364,6 +365,7 @@
           "tests/calc_backend/test_pressure_drop_v2_nonfinite_6206.py",
           "tests/calc_backend/test_psa_mass_balance_api.py",
           "tests/calc_backend/test_rotation_converter_api.py",
+          "tests/calc_backend/test_scrubber_nonfinite_6023.py",
           "tests/calc_backend/test_syngas_compression_api.py",
           "tests/calc_backend/test_syngas_compression_efficiency_6189.py",
           "tests/calc_backend/test_syngas_water_unknown_preset_6019.py",
@@ -704,34 +706,37 @@
       }
     },
     {
-      "authority_status": "not-applicable",
-      "bytes_lf": 990,
-      "classification": "non-calculation",
-      "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "27ab8b54dc4a5d69a95dd434d9a93388e089d025fb00563b4cd1faba8ee84302",
-      "family": "shared-tools-non-calculation",
+      "authority_status": "provisional",
+      "bytes_lf": 3699,
+      "classification": "calculation",
+      "classification_basis": "scientific-library-import",
+      "content_sha256_lf": "cc5ae8b075aa9fee63fc447896c4e38b32d328408ed67ee7e11aca154080af5c",
+      "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-CONTRACTS-BASE-PY-589C1CAB6A5F",
       "language": "python",
       "maintainer": "Tools module maintainers",
       "path": "src/shared/python/calc_backend/contracts/base.py",
-      "purpose": "Shared base for calculator request contracts (Tools #6019 / #6206).",
-      "review_status": "inventory-baseline",
+      "purpose": "Shared base for calculator request contracts (Tools #6019 / #6206 / #6023).",
+      "review_status": "review-required",
       "risk_tags": [
         "downstream-consumer-risk",
-        "public-api"
+        "public-api",
+        "scientific-review-required",
+        "source-provenance-unmapped",
+        "unit-contract-review"
       ],
       "states": {
         "adrs": "mapped",
-        "artifacts": "not-applicable",
+        "artifacts": "unmapped-pending-TOOLS-D7",
         "chapters": "unmapped-pending-TOOLS-D4",
-        "citations": "not-applicable",
-        "equation_pathway": "not-applicable",
+        "citations": "unavailable",
+        "equation_pathway": "unmapped-pending-TOOLS-D4",
         "public_surfaces": "mapped",
         "publication": "blocked",
         "routes": "not-applicable",
-        "tests": "not-applicable",
+        "tests": "mapped",
         "units": "mapped",
-        "validation": "not-applicable"
+        "validation": "unavailable"
       },
       "traceability": {
         "adr_paths": [
@@ -753,9 +758,21 @@
             "kind": "class",
             "name": "FiniteResponse",
             "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "NonFiniteOutputError",
+            "signature": null
+          },
+          {
+            "kind": "function",
+            "name": "require_finite_outputs",
+            "signature": "values: Any, *, context: str='Calculator'"
           }
         ],
-        "test_paths": [],
+        "test_paths": [
+          "tests/calc_backend/test_financial_nonfinite_6023.py"
+        ],
         "unit_mentions": [
           "s"
         ],
@@ -3016,10 +3033,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 3458,
+      "bytes_lf": 3758,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "0aaf5425850604dcbbfaec229ba1ff9c328ddedf722f79d0bebd8010862bc9cd",
+      "content_sha256_lf": "5aa219d7687e187f831d1cd85bd449a35e47b46b66a24fd97f86aac84f33a7d6",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-ROUTERS-FINANCIAL-PY-6B2483F32E96",
       "language": "python",
@@ -3493,10 +3510,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 6393,
+      "bytes_lf": 6963,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "27bc8af4fd759a18b15e575606aaa43fde99b00f9dde2e9b549ab8c374164684",
+      "content_sha256_lf": "01a0b7d507364ac94821a4b7fa9890b4c71708455395377b1ff384247e1472fc",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-ROUTERS-SCRUBBER-PY-121489E149F4",
       "language": "python",
@@ -3556,7 +3573,8 @@
         "test_paths": [
           "src/shared/python/calc_backend/tests/test_calc_backend.py",
           "src/shared/python/calc_backend/tests/test_calc_backend_gaps.py",
-          "src/shared/python/calc_backend/tests/test_scrubber_convergence_3181.py"
+          "src/shared/python/calc_backend/tests/test_scrubber_convergence_3181.py",
+          "tests/calc_backend/test_scrubber_nonfinite_6023.py"
         ],
         "unit_mentions": [
           "g",
