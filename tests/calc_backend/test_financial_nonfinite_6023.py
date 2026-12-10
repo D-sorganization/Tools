@@ -79,18 +79,21 @@ class TestFinancialNonFinite6023:
                 assert math.isfinite(value), name
 
     def test_require_finite_outputs_reports_nested_paths(self) -> None:
-        from calc_backend.contracts.base import require_finite_outputs
-        from fastapi import HTTPException
+        from calc_backend.contracts.base import (
+            NonFiniteOutputError,
+            require_finite_outputs,
+        )
 
         payload = {
             "results": {"ok": 1.0, "bad": float("inf")},
             "projections": [{"year": 1, "value": float("nan")}],
         }
-        with pytest.raises(HTTPException) as exc_info:
+        with pytest.raises(NonFiniteOutputError) as exc_info:
             require_finite_outputs(payload)
-        assert exc_info.value.status_code == 422
-        detail = cast(dict[str, Any], exc_info.value.detail)
-        assert detail["non_finite_fields"] == [
-            "projections[0].value",
-            "results.bad",
-        ]
+        error = cast(NonFiniteOutputError, exc_info.value)
+        expected = ["projections[0].value", "results.bad"]
+        assert error.non_finite_fields == expected
+        detail = cast(dict[str, Any], error.as_detail())
+        assert detail["non_finite_fields"] == expected
+        # The contract layer stays framework-agnostic: a plain ValueError.
+        assert isinstance(error, ValueError)

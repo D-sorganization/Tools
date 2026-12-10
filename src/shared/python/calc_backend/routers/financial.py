@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter, HTTPException
 
-from ..contracts.base import require_finite_outputs
+from ..contracts.base import NonFiniteOutputError, require_finite_outputs
 from ..contracts.financial import (
     FinancialRequest,
     FinancialResponse,
@@ -79,5 +79,8 @@ def calculate_financial(request: FinancialRequest) -> FinancialResponse:
         ),
         projections=projections,
     )
-    require_finite_outputs(response.model_dump(), context="Financial")
+    try:
+        require_finite_outputs(response.model_dump(), context="Financial")
+    except NonFiniteOutputError as exc:
+        raise HTTPException(status_code=422, detail=exc.as_detail()) from exc
     return response

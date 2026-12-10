@@ -11,7 +11,6 @@ from collections.abc import Iterator, Mapping
 from numbers import Real
 from typing import Any
 
-from fastapi import HTTPException
 from pydantic import BaseModel, ConfigDict
 
 
@@ -56,6 +55,36 @@ def _iter_non_finite(value: Any, path: str) -> Iterator[str]:
             yield from _iter_non_finite(item, f"{path}[{index}]")
 
 
+class NonFiniteOutputError(ValueError):
+    """A calculator output contains NaN or +/-Infinity.
+
+    The contract layer is shared by the REST, UI and MCP projections, so it
+    raises this framework-agnostic error; each transport maps it to its own
+    response (the REST routers turn it into HTTP 422).
+
+    Attributes:
+        non_finite_fields: Sorted dotted paths of the offending numbers.
+        context: Calculator name used in the message.
+    """
+
+    def __init__(
+        self, non_finite_fields: list[str], *, context: str = "Calculator"
+    ) -> None:
+        self.non_finite_fields = non_finite_fields
+        self.context = context
+        super().__init__(
+            f"{context} result exceeds the finite numeric range "
+            f"(non-finite: {', '.join(non_finite_fields)})"
+        )
+
+    def as_detail(self) -> dict[str, Any]:
+        """Return a JSON-ready error detail for transport adapters."""
+        return {
+            "message": str(self),
+            "non_finite_fields": self.non_finite_fields,
+        }
+
+
 def require_finite_outputs(values: Any, *, context: str = "Calculator") -> None:
     """DbC postcondition: fail closed when any output number is NaN/Infinity.
 
@@ -68,18 +97,9 @@ def require_finite_outputs(values: Any, *, context: str = "Calculator") -> None:
         context: Calculator name used in the error message.
 
     Raises:
-        HTTPException: 422 whose detail lists every non-finite field path.
+        NonFiniteOutputError: Carries every non-finite field path.
     """
     non_finite = sorted(set(_iter_non_finite(values, "")))
     if not non_finite:
         return
-    raise HTTPException(
-        status_code=422,
-        detail={
-            "message": (
-                f"{context} result exceeds the finite numeric range "
-                f"(non-finite: {', '.join(non_finite)})"
-            ),
-            "non_finite_fields": non_finite,
-        },
-    )
+    raise NonFiniteOutputError(non_finite, context=context)
