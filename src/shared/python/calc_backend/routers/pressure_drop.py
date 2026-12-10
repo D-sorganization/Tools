@@ -88,10 +88,8 @@ def calculate_pressure_drop(
         request: PressureDropRequest with pipe and flow parameters.
 
     Returns:
-        StandardResponse with status="success" and finite calculated values,
-        or status="error" with error details and HTTP 422 status code. A
-        result that overflows to a non-finite number is HTTP 422
-        (``CALCULATION_ERROR``), never a success.
+        StandardResponse with status="success" and calculated values, or
+        status="error" with error details and HTTP 422 status code.
 
     Example request:
         ```json
