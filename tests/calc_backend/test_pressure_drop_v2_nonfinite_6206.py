@@ -5,6 +5,10 @@ overflows inside the Darcy-Weisbach engine (#6314). The v2 router wraps the
 same engine but never checked its outputs, so ``flow_rate_kg_s=1e308`` or
 ``pipe_length_m=1e308`` answered HTTP 200 with ``status="success"`` and
 ``null`` numbers. It must fail closed with HTTP 422 instead.
+
+Paired change: D-sorganization/UpstreamDrift#16495 ports the same guard to
+UpstreamDrift's copy of the v2 router (divergence ledger row
+``package:calc_backend``).
 """
 
 from __future__ import annotations
