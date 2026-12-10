@@ -28,6 +28,8 @@ from shared.python.sidekick.process_calculators.pressure_drop_calculator import 
     PressureDropResult,
 )
 
+from .pressure_drop import _require_finite_outputs
+
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/calc/pressure-drop-v2", tags=["pressure-drop-v2"])
@@ -143,6 +145,10 @@ def calculate_pressure_drop(
         density_kg_m3=result.density,
         viscosity_pa_s=result.viscosity,
     )
+    # Postcondition (#6206): reuse the v1 guard so a finite request that
+    # overflows in the engine fails closed (HTTP 422) instead of answering
+    # success with null numbers.
+    _require_finite_outputs(builder, data.model_dump())
     return cast(dict[str, Any], builder.success(data=data))
 
 

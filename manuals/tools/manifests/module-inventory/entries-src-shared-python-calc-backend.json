@@ -361,6 +361,7 @@
           "tests/calc_backend/test_flow_rate_overflow_6206.py",
           "tests/calc_backend/test_new_endpoints.py",
           "tests/calc_backend/test_pressure_drop_nonfinite_6206.py",
+          "tests/calc_backend/test_pressure_drop_v2_nonfinite_6206.py",
           "tests/calc_backend/test_psa_mass_balance_api.py",
           "tests/calc_backend/test_rotation_converter_api.py",
           "tests/calc_backend/test_syngas_compression_api.py",
@@ -1185,7 +1186,6 @@
         "public-api",
         "scientific-review-required",
         "source-provenance-unmapped",
-        "test-evidence-unmapped",
         "unit-contract-review"
       ],
       "states": {
@@ -1197,7 +1197,7 @@
         "public_surfaces": "mapped",
         "publication": "blocked",
         "routes": "not-applicable",
-        "tests": "unavailable",
+        "tests": "mapped",
         "units": "mapped",
         "validation": "unavailable"
       },
@@ -1228,7 +1228,9 @@
             "signature": null
           }
         ],
-        "test_paths": [],
+        "test_paths": [
+          "tests/calc_backend/test_pressure_drop_v2_nonfinite_6206.py"
+        ],
         "unit_mentions": [
           "Pa",
           "kg",
@@ -3309,10 +3311,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 5784,
+      "bytes_lf": 6073,
       "classification": "calculation",
       "classification_basis": "path-marker:pressure_drop",
-      "content_sha256_lf": "fd62e0a6374ce3567606cb5ebd0af5f3126587a8e89d96c7139e8604195b65dd",
+      "content_sha256_lf": "a64eb82bc2b754c8a9bbbbc961812ef3808e9936f4708273ca44c3a8a0d7f4b9",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-ROUTERS-PRESSURE-DROP-V2-PY-0E8225C13521",
       "language": "python",
@@ -3325,7 +3327,6 @@
         "public-api",
         "scientific-review-required",
         "source-provenance-unmapped",
-        "test-evidence-unmapped",
         "unit-contract-review"
       ],
       "states": {
@@ -3337,7 +3338,7 @@
         "public_surfaces": "mapped",
         "publication": "blocked",
         "routes": "mapped",
-        "tests": "unavailable",
+        "tests": "mapped",
         "units": "mapped",
         "validation": "unavailable"
       },
@@ -3365,7 +3366,9 @@
             "signature": "request: PressureDropRequestV2"
           }
         ],
-        "test_paths": [],
+        "test_paths": [
+          "tests/calc_backend/test_pressure_drop_v2_nonfinite_6206.py"
+        ],
         "unit_mentions": [
           "s"
         ],
