@@ -12,7 +12,7 @@
     "path": "docs/shared_tools/seam_rulings.v1.json",
     "commit": "7352bbe88e8c36561051896e64c5c30f861e7026",
     "local_copy": "docs/shared/seam_rulings.v1.json",
-    "sha256": "fbb2283b500c844704731aa3cc89a257d3bb48752341933e775655198ed3d988",
+    "sha256": "2996328881b23413ef274b85d723ccd480d3ab76909366da18520e56ca152ba6",
     "vendored": "2026-12-06"
   },
   "sources": [

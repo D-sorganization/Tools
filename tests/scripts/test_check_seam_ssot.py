@@ -500,32 +500,29 @@ def test_check_ignores_an_unbacked_row_outside_the_shared_tree(
     assert findings == []
 
 
-def test_live_leaf_carveouts_carry_absence_evidence() -> None:
-    """Pin the real leaf carve-outs so their evidence cannot decay."""
+def test_calc_backend_leaf_rows_carry_absence_evidence() -> None:
+    """Pin the calc_backend leaf rows so their evidence cannot decay.
+
+    They were carve-outs under the former split package ruling; since
+    Tools#6324 the governing SSOT package is tools-canonical, so they are
+    ordinary evidence-bearing rows whose absence proof stays pinned here.
+    """
     entries = mod.load_ssot()
     rows = ledger_mod.rows_of(ledger_mod.load_ledger())
-    exempt = ledger_mod.EXEMPT_RULINGS | ledger_mod.EXEMPT_STATUSES
-
-    def is_carveout(row: dict[str, object]) -> bool:
-        module = str(row["module"])
-        if module.startswith("package:"):
-            return False
-        key = mod.governing_package(str(row["tools_path"]), entries)
-        if key is None or not mod.pair_rule_applies(entries[key]):
-            return False
-        return row["ruling"] in exempt or row["status"] in exempt
-
-    carveouts = [str(row["module"]) for row in rows if is_carveout(row)]
-    assert sorted(carveouts) == [
+    leaves = [
         "calc_backend/agent_api.py",
         "calc_backend/contracts/electrode_advancement.py",
         "calc_backend/routers/electrode_advancement.py",
         "calc_backend/routers/syngas_compression.py",
     ]
-    for row in rows:
-        if str(row["module"]) in carveouts:
-            assert row["ud_path"] is None, row["module"]
-            assert row["inventory"], row["module"]
+    by_module = {str(row["module"]): row for row in rows}
+    for module in leaves:
+        row = by_module[module]
+        assert row["ud_path"] is None, row["module"]
+        assert row["inventory"], row["module"]
+        key = mod.governing_package(str(row["tools_path"]), entries)
+        assert key == "calc_backend", row["module"]
+        assert entries[key]["ruling"] == "tools-canonical", row["module"]
 
 
 # --- CI mypy pin contract ----------------------------------------------------
