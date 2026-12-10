@@ -2666,6 +2666,7 @@
           "tests/calc_backend/test_calc_request_finite_inputs_6019.py",
           "tests/calc_backend/test_flare_nonfinite_6206.py",
           "tests/calc_backend/test_new_endpoints.py",
+          "tests/calc_backend/test_pressure_drop_nonfinite_6206.py",
           "tests/calc_backend/test_syngas_compression_api.py",
           "tests/calc_backend/test_syngas_compression_efficiency_6189.py",
           "tests/calc_backend/test_thermo_properties_api.py",

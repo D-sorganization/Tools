@@ -357,6 +357,7 @@
           "tests/calc_backend/test_flare_nonfinite_6206.py",
           "tests/calc_backend/test_flow_rate_overflow_6206.py",
           "tests/calc_backend/test_new_endpoints.py",
+          "tests/calc_backend/test_pressure_drop_nonfinite_6206.py",
           "tests/calc_backend/test_psa_mass_balance_api.py",
           "tests/calc_backend/test_rotation_converter_api.py",
           "tests/calc_backend/test_syngas_compression_api.py",
@@ -2176,7 +2177,8 @@
         "test_paths": [
           "src/shared/python/calc_backend/tests/test_calc_backend.py",
           "tests/calc_backend/test_pressure_drop_api_standardization.py",
-          "tests/calc_backend/test_pressure_drop_models.py"
+          "tests/calc_backend/test_pressure_drop_models.py",
+          "tests/calc_backend/test_pressure_drop_nonfinite_6206.py"
         ],
         "unit_mentions": [
           "Pa",
@@ -3224,10 +3226,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 4290,
+      "bytes_lf": 5384,
       "classification": "calculation",
       "classification_basis": "path-marker:pressure_drop",
-      "content_sha256_lf": "f3d4290caec401b0955003bcffbb17ba4ff44483e72cfd19352b92bbcda5f57d",
+      "content_sha256_lf": "210f3db590a6c9cc682b9c490c3dfa124d2ec4b5a89355d6569370444e4a2bec",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-ROUTERS-PRESSURE-DROP-PY-C08B6B709F4B",
       "language": "python",
@@ -3274,7 +3276,8 @@
         ],
         "test_paths": [
           "src/shared/python/calc_backend/tests/test_calc_backend.py",
-          "src/shared/python/calc_backend/tests/test_calc_backend_gaps.py"
+          "src/shared/python/calc_backend/tests/test_calc_backend_gaps.py",
+          "tests/calc_backend/test_pressure_drop_nonfinite_6206.py"
         ],
         "unit_mentions": [],
         "validation_paths": []
