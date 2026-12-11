@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pydantic import BaseModel, Field, model_validator
 
-from .base import FiniteRequest
+from .base import FiniteRequest, FiniteResponse
 
 
 class ThermalProfileRequest(FiniteRequest):
@@ -53,7 +53,7 @@ class ThermalProfileDataPoint(BaseModel):
     heat_loss_w: float
 
 
-class ThermalProfileResponse(BaseModel):
+class ThermalProfileResponse(FiniteResponse):
     """Response model for thermal profile prediction."""
 
     data: list[ThermalProfileDataPoint]
