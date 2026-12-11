@@ -28,12 +28,14 @@ See :meth:`_trend` and the module note in
 
 from __future__ import annotations
 
-from math import sqrt
+from collections.abc import Iterable
+from math import isfinite, sqrt
 from typing import Literal
 
 import numpy as np
 from scipy import stats
 
+from shared.python.contracts import PreconditionError
 from shared.python.launch_monitor.strokes_gained_types import (
     ConfidenceIntervalV1,
     EstimateSummaryV1,
@@ -45,11 +47,23 @@ from shared.python.launch_monitor.strokes_gained_types import (
 )
 
 
+def _require_finite(name: str, values: Iterable[float]) -> None:
+    """Reject a non-finite sample before it can poison a mean or an interval.
+
+    ``EstimateSummaryV1`` bounds neither ``mean`` nor the interval endpoints,
+    so a NaN would otherwise be reported as a successful estimate.
+    """
+    for value in values:
+        if not isfinite(value):
+            raise PreconditionError(f"{name} must be finite", value)
+
+
 def estimate_summary(values: list[float], confidence_level: float) -> EstimateSummaryV1:
     """Return a finite descriptive mean and Student-t interval when possible."""
 
     if not values:
         return EstimateSummaryV1(count=0)
+    _require_finite("strokes gained", values)
     vector = np.asarray(values, dtype=float)
     mean = float(np.mean(vector))
     if len(vector) == 1:
