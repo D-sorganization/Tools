@@ -128,8 +128,8 @@ def _solve_thermal_profile(
         # these derived fields; fail closed instead of returning inf.
         if not (math.isfinite(steady_state) and math.isfinite(time_constant)):
             raise ValueError(
-                "Thermal profile steady-state values exceed the finite "
-                "numeric range; reduce the power or heat-loss inputs"
+                "heat_loss_coeff_w_per_k is too small: steady-state temperature "
+                "or time constant exceeds the finite numeric range"
             )
 
     return ThermalProfileResponse(

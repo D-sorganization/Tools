@@ -15,6 +15,7 @@ from .agent_api import (
     serialize_outputs,
     validation_problems,
 )
+from .contracts.base import NonFiniteOutputError, require_finite_outputs
 from .registry.store import CALCULATOR_REGISTRY, registered_calculators
 from .registry.store import describe_calculator as registry_describe
 from .registry.wire import wire_calculator_registry
@@ -159,6 +160,7 @@ def _run_calculator(
         pool.shutdown(wait=not timed_out, cancel_futures=timed_out)
     outputs, warnings = serialize_outputs(raw)
     try:
+        require_finite_outputs(outputs, context=f"calculator {calculator_id!r}")
         return build_result(
             calculator_id=calculator_id,
             formula_ids=spec.formula_ids,
@@ -167,6 +169,20 @@ def _run_calculator(
             units=dict(spec.units),
             status=LifecycleStatus.SUCCEEDED.name,
         )
+    except NonFiniteOutputError as exc:
+        return {
+            "status": LifecycleStatus.FAILED.name,
+            "errors": [
+                {
+                    "field": "outputs",
+                    "problem": str(exc),
+                    "non_finite_fields": exc.non_finite_fields,
+                }
+            ],
+            "provenance": build_provenance(
+                calculator_id=calculator_id, formula_ids=spec.formula_ids
+            ),
+        }
     except ValueError as exc:
         return {
             "status": LifecycleStatus.FAILED.name,
