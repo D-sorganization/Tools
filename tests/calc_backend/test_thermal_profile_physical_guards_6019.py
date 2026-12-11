@@ -42,7 +42,9 @@ def test_rest_rejects_non_physical(
 ) -> None:
     response = client.post("/api/calc/thermal-profile", json={**_BASE, field: value})
     assert response.status_code == 422
-    assert needle in response.json()["detail"]
+    # Preconditions now live in the shared contract (#6206), so FastAPI
+    # reports them as a validation detail list rather than a string.
+    assert needle in response.text
 
 
 @pytest.mark.parametrize(("field", "value", "needle"), _BAD)
