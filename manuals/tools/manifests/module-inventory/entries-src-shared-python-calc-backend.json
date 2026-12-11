@@ -3768,10 +3768,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 9256,
+      "bytes_lf": 9405,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "c769d1cd6c1a2fa5650a277a4a1ac90e01bb0aa7ef57d1b113bb7063d31e596f",
+      "content_sha256_lf": "b5edc7a79c0521c9322baf9551586d47de1a459081ea3b3c2c8ac2aaebe1eea5",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-ROUTERS-SYNGAS-WATER-PY-C52D9CF2DC26",
       "language": "python",
@@ -3813,6 +3813,16 @@
           {
             "kind": "constant",
             "name": "COMPOSITION_KEYS",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "MAGNUS_MAX_TEMPERATURE_C",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "MAGNUS_MIN_TEMPERATURE_C",
             "signature": null
           },
           {

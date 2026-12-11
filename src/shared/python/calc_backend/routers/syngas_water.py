@@ -7,10 +7,6 @@ import math
 from fastapi import APIRouter, HTTPException
 
 from shared.python.lifecycle import LifecycleStatus
-from shared.python.sidekick.process_calculators.constants import (
-    MAGNUS_MAX_TEMPERATURE_C,
-    MAGNUS_MIN_TEMPERATURE_C,
-)
 
 from ..contracts.syngas_water import (
     CondensationRiskOut,
@@ -46,6 +42,12 @@ COMPOSITION_KEYS: frozenset[str] = frozenset(
 )
 #: Vapor-pressure correlations accepted by ``calculate_vapor_pressure``.
 METHODS: frozenset[str] = frozenset({"auto", "antoine", "buck", "iapws", "magnus"})
+
+#: Magnus fit validity window in degC: characterised for liquid water between
+#: freezing and boiling.  Local to the router so the boundary check does not
+#: widen the frozen sidekick constants API.
+MAGNUS_MIN_TEMPERATURE_C: float = 0.0
+MAGNUS_MAX_TEMPERATURE_C: float = 100.0
 
 #: Temperature validity window (min C, max C) of explicit vapor-pressure
 #: methods.  ``auto`` is absent because it already selects an in-window fit.

@@ -37,8 +37,6 @@ from .constants import (
     MAGNUS_A,
     MAGNUS_B,
     MAGNUS_C,
-    MAGNUS_MAX_TEMPERATURE_C,
-    MAGNUS_MIN_TEMPERATURE_C,
     MMHG_TO_PA_CONV,
     WATER_VAPOR_SCHEMA_MAX_C,
     WATER_VAPOR_SCHEMA_MIN_C,
@@ -237,13 +235,9 @@ def magnus_pressure_pa(temperature_c: float) -> float:
     """
     if temperature_c is None:
         raise ValueError("temperature_c must be provided")
-    if (
-        temperature_c < MAGNUS_MIN_TEMPERATURE_C
-        or temperature_c > MAGNUS_MAX_TEMPERATURE_C
-    ):
+    if temperature_c < 0 or temperature_c > 100:
         raise ValueError(
-            f"Magnus equation valid for {MAGNUS_MIN_TEMPERATURE_C:g}°C to "
-            f"{MAGNUS_MAX_TEMPERATURE_C:g}°C, got {temperature_c}°C"
+            f"Magnus equation valid for 0°C to 100°C, got {temperature_c}°C"
         )
     exponent = MAGNUS_B * temperature_c / (temperature_c + MAGNUS_C)
     p_hpa = MAGNUS_A * safe_exp(exponent)
