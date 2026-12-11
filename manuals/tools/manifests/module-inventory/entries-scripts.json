@@ -10062,6 +10062,90 @@
     },
     {
       "authority_status": "not-applicable",
+      "bytes_lf": 4138,
+      "classification": "non-calculation",
+      "classification_basis": "no-conservative-calculation-signal",
+      "content_sha256_lf": "1ecedd101cc1479499070fb58034250e98d961c84680a99d1f4e39d63df3bb77",
+      "family": "repository-tooling-non-calculation",
+      "id": "TOOLS-MODULE-SCRIPTS-TOOLS-CORE-WHEEL-CACHE-PY-3FE6A6C51C91",
+      "language": "python",
+      "maintainer": "Repository tooling maintainers",
+      "path": "scripts/tools_core_wheel_cache.py",
+      "purpose": "Source fingerprint for the cached tools_core wheel.",
+      "review_status": "inventory-baseline",
+      "risk_tags": [
+        "public-api"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "not-applicable",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "not-applicable",
+        "equation_pathway": "not-applicable",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "mapped",
+        "units": "mapped",
+        "validation": "not-applicable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "constant",
+            "name": "FINGERPRINT_FILE",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "INPUT_PATHSPECS",
+            "signature": null
+          },
+          {
+            "kind": "function",
+            "name": "check",
+            "signature": "wheel_dir: Path, root: Path"
+          },
+          {
+            "kind": "function",
+            "name": "fingerprint",
+            "signature": "root: Path"
+          },
+          {
+            "kind": "function",
+            "name": "main",
+            "signature": "argv: Sequence[str] | None=None"
+          },
+          {
+            "kind": "function",
+            "name": "tracked_inputs",
+            "signature": "root: Path"
+          },
+          {
+            "kind": "function",
+            "name": "write",
+            "signature": "wheel_dir: Path, root: Path"
+          }
+        ],
+        "test_paths": [
+          "tests/ops/test_tools_core_wheel_cache.py"
+        ],
+        "unit_mentions": [
+          "s"
+        ],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "not-applicable",
       "bytes_lf": 16173,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
