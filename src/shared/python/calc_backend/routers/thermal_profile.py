@@ -6,22 +6,15 @@ import math  # noqa: E402
 
 from fastapi import APIRouter, HTTPException  # noqa: E402
 
-from shared.python.sidekick.process_calculators.constants import (  # noqa: E402
-    CELSIUS_TO_KELVIN_OFFSET,
-)
-
 from ..contracts.thermal_profile import (  # noqa: E402
+    ABSOLUTE_ZERO_C,
+    POWER_PROFILES,
     ThermalProfileDataPoint,
     ThermalProfileRequest,
     ThermalProfileResponse,
 )
 
 router = APIRouter(prefix="/api/calc/thermal-profile", tags=["thermal-profile"])
-
-#: Power profiles ``power_func`` implements; anything else is rejected.
-POWER_PROFILES: frozenset[str] = frozenset({"constant", "linear_ramp", "step"})
-#: Absolute zero in degrees Celsius.
-ABSOLUTE_ZERO_C: float = -CELSIUS_TO_KELVIN_OFFSET
 
 
 def _require_physical_inputs(request: ThermalProfileRequest) -> None:
@@ -131,6 +124,8 @@ def _solve_thermal_profile(
     if profile == "constant" and h > 0:
         steady_state = round(power_w / h + t_amb, 4)
         time_constant = round(thermal_mass / h, 4)
+        # Postcondition (#6206): a finite profile can still overflow in
+        # these derived fields; fail closed instead of returning inf.
         if not (math.isfinite(steady_state) and math.isfinite(time_constant)):
             raise ValueError(
                 "heat_loss_coeff_w_per_k is too small: steady-state temperature "

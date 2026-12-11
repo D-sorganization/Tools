@@ -2676,6 +2676,7 @@
           "tests/calc_backend/test_scrubber_nonfinite_6023.py",
           "tests/calc_backend/test_syngas_compression_api.py",
           "tests/calc_backend/test_syngas_compression_efficiency_6189.py",
+          "tests/calc_backend/test_thermal_profile_wave2_6206.py",
           "tests/calc_backend/test_thermo_properties_api.py",
           "tests/calc_backend/test_water_vapor_pressure_api.py",
           "tests/calc_backend/test_wgs_reactor_nonfinite_6206.py",

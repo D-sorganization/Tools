@@ -2,9 +2,15 @@
 
 from __future__ import annotations
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import Field, model_validator
 
 from .base import FiniteRequest, FiniteResponse
+
+#: Power profiles the solver implements; anything else fails closed (#6206).
+POWER_PROFILES: frozenset[str] = frozenset({"constant", "linear_ramp", "step"})
+
+#: Absolute zero in degrees Celsius; temperatures must stay at or above it.
+ABSOLUTE_ZERO_C: float = -273.15
 
 
 class ThermalProfileRequest(FiniteRequest):
@@ -43,8 +49,28 @@ class ThermalProfileRequest(FiniteRequest):
             )
         return self
 
+    @model_validator(mode="after")
+    def _validate_physical_inputs(self) -> ThermalProfileRequest:
+        """Fail closed below absolute zero or on an unknown profile (#6206).
 
-class ThermalProfileDataPoint(BaseModel):
+        The contract is the boundary shared by REST, UI, and MCP, so the
+        preconditions live here rather than only in the REST router.
+        """
+        for name in ("initial_temp_c", "ambient_temp_c"):
+            value: float = getattr(self, name)
+            if value < ABSOLUTE_ZERO_C:
+                raise ValueError(
+                    f"{name}={value} is below absolute zero ({ABSOLUTE_ZERO_C} C)"
+                )
+        if self.power_profile not in POWER_PROFILES:
+            raise ValueError(
+                f"power_profile={self.power_profile!r} is not one of "
+                f"{sorted(POWER_PROFILES)}"
+            )
+        return self
+
+
+class ThermalProfileDataPoint(FiniteResponse):
     """Single data point in the temperature profile."""
 
     time_s: float

@@ -236,6 +236,11 @@ class TestCaptureModel:
             0.011457634498570566, rel=1e-12
         )
 
+    # 160 full RK4 putts: ~32s alone under coverage on a fast host and
+    # slower on a contended CI runner, so the default 60s pytest-timeout
+    # deadline killed the xdist worker (PR #6334 merge-group eviction).
+    # Same timeout(180) precedent as the golf_club numerical sweeps.
+    @pytest.mark.timeout(180)
     def test_capture_window_is_nested_within_the_threshold_window(self) -> None:
         """Monotone gate: every effective-model make also makes under
         the (weaker) legacy threshold; the fast edge shrinks."""
@@ -322,7 +327,7 @@ class TestCaptureModel:
                 FLAT,
                 stimp_ft=10.0,
                 hole_distance_m=3.0,
-                capture_model="lip_out",  # type: ignore[arg-type]
+                capture_model="lip_out",
             )
 
     def test_negative_or_non_finite_speed_is_refused(self) -> None:
@@ -372,7 +377,7 @@ class TestSurfaceValidation:
         with pytest.raises(ValueError):
             simulate_putt_on_surface(
                 strike(BLADE, 1.6),
-                GreenConditions(stimp_ft=10.0),  # type: ignore[arg-type]
+                GreenConditions(stimp_ft=10.0),
                 stimp_ft=10.0,
                 hole_distance_m=3.0,
             )

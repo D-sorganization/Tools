@@ -73,7 +73,11 @@ class TestThermalProfileErrorPath:
         """An unknown profile is rejected, not silently treated as constant (#6019)."""
         from calc_backend.routers.thermal_profile import _solve_thermal_profile
 
-        req = self._valid_request(power_profile="custom_unknown")
+        # The contract now rejects an unknown profile at construction (#6206), so
+        # model_copy (which skips validation) exercises the router's own guard.
+        req = self._valid_request().model_copy(
+            update={"power_profile": "custom_unknown"}
+        )
         with pytest.raises(ValueError, match="power_profile='custom_unknown'"):
             _solve_thermal_profile(req)
 
