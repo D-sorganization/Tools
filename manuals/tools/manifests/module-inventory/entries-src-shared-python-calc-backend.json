@@ -360,6 +360,7 @@
           "tests/calc_backend/test_flare_nonfinite_6206.py",
           "tests/calc_backend/test_flare_nonfinite_6312.py",
           "tests/calc_backend/test_flow_rate_overflow_6206.py",
+          "tests/calc_backend/test_mcp_calculator_bounds_6019.py",
           "tests/calc_backend/test_new_endpoints.py",
           "tests/calc_backend/test_pressure_drop_nonfinite_6206.py",
           "tests/calc_backend/test_pressure_drop_v2_nonfinite_6206.py",
@@ -1703,6 +1704,7 @@
         "test_paths": [
           "src/shared/python/calc_backend/tests/test_calc_backend.py",
           "src/shared/python/calc_backend/tests/test_calc_backend_gaps.py",
+          "tests/calc_backend/test_mcp_calculator_bounds_6019.py",
           "tests/contract/test_calc_backend_contract_surface.py",
           "tests/shared/python/process_calculators/test_thermal_profile.py"
         ],
@@ -2741,6 +2743,7 @@
           "tests/calc_backend/test_calculator_registry_contract.py",
           "tests/calc_backend/test_electrode_advancement_api.py",
           "tests/calc_backend/test_epic_6019_registry_acceptance.py",
+          "tests/calc_backend/test_mcp_calculator_bounds_6019.py",
           "tests/calc_backend/test_mcp_registry_projection_parity_6019.py",
           "tests/calc_backend/test_psa_mass_balance_api.py",
           "tests/calc_backend/test_syngas_compression_api.py",
