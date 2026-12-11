@@ -123,13 +123,13 @@
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-ai-backend.json"
     },
     {
-      "content_sha256_lf": "c316a6e1d8d9f510951681f2c3fad83ed8daec18b426de3a75d1e726609be657",
+      "content_sha256_lf": "c84b33a471e42f30d7e3d470486df01ff8025cefae6d75b071ca4ad1d9fef706",
       "entry_count": 5,
       "package": "rust_core/data-processor-core",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-data-processor-core.json"
     },
     {
-      "content_sha256_lf": "abc55064caff88e0cc71ac331bc1f730a1b229939d091171b1006029aef1d4a1",
+      "content_sha256_lf": "302dae5573b44c8ae367f6da840195e78f1999f927b3628c856990a562151002",
       "entry_count": 5,
       "package": "rust_core/file_watcher",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-file-watcher.json"
@@ -159,8 +159,8 @@
       "path": "manuals/tools/manifests/module-inventory/entries-schemas.json"
     },
     {
-      "content_sha256_lf": "149b1fb57a482c5f6347d036840cee4701cc4db21c1a44ef0a70930f84065b32",
-      "entry_count": 129,
+      "content_sha256_lf": "62b447f1f87f8937ecfb3a9a987f6077afbe48bd35e33a33a9124cc072bbd1d4",
+      "entry_count": 130,
       "package": "scripts",
       "path": "manuals/tools/manifests/module-inventory/entries-scripts.json"
     },

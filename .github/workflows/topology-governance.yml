@@ -8,6 +8,7 @@ on:
     paths:
       - "docs/architecture/CANONICAL_TOPOLOGY.md"
       - "scripts/check_repo_topology.py"
+      - "scripts/check_psa_reference_boundary.py"
       - ".github/workflows/topology-governance.yml"
       - "README.md"
       - "src/**"
@@ -18,6 +19,7 @@ on:
     paths:
       - "docs/architecture/CANONICAL_TOPOLOGY.md"
       - "scripts/check_repo_topology.py"
+      - "scripts/check_psa_reference_boundary.py"
       - ".github/workflows/topology-governance.yml"
 
 defaults:
