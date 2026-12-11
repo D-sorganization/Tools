@@ -116,11 +116,11 @@ def test_parse_coverage_matches_source_relative_windows_paths(tmp_path: Path) ->
     assert stats["package_percent"]["src/shared/python/upstream_drift_tools"] == 100.0
 
 
-def test_effective_total_floor_does_not_lower_policy_target() -> None:
-    """We exclude the 60% target from hard gating until reached."""
+def test_effective_total_floor_is_not_lowered_by_baseline() -> None:
+    """A stale baseline below the floor is a config error, not a lower gate."""
     module = _load_coverage_policy_module()
 
-    assert module._effective_total_floor(min_total=60.0, baseline_total=15.0) == 15.0
+    assert module._effective_total_floor(min_total=60.0, baseline_total=15.0) == 60.0
 
 
 def test_total_coverage_is_full_suite_gate_only() -> None:
