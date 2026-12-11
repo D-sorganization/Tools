@@ -182,7 +182,13 @@ def _reject_unknown_species(
 def _response_from_engine(
     request: SyngasCompressionRequest, raw: dict[str, Any], gamma: float
 ) -> SyngasCompressionResponse:
-    """Postcondition: positive finite power and a physical discharge temperature."""
+    """Postcondition: positive finite power and a physical discharge temperature.
+
+    Raises:
+        ValueError: If a postcondition fails (for example a non-finite
+            engine output from an extreme finite request, #6206); the
+            endpoint maps it to HTTP 422 instead of leaking a 500.
+    """
     pressure_ratio = float(raw["pressure_ratio"])
     work = float(raw["work_actual"])
     outlet = float(raw["temp_out_actual"])
@@ -191,19 +197,19 @@ def _response_from_engine(
     expected = _pressure_ratio(request)
     values = (pressure_ratio, work, outlet, power, heat_rise, gamma)
     if not all(_is_finite(value) for value in values):
-        raise RuntimeError("compression result is not finite")
+        raise ValueError("compression result is non-finite")
     tolerance = _PRESSURE_RATIO_TOLERANCE * max(1.0, abs(expected))
     if abs(pressure_ratio - expected) > tolerance:
-        raise RuntimeError("pressure ratio does not match the request")
+        raise ValueError("pressure ratio does not match the request")
     if work <= 0.0 or power <= 0.0 or outlet <= 0.0 or gamma <= 1.0:
-        raise RuntimeError("work, power, temperature, and gamma must be positive")
+        raise ValueError("work, power, temperature, and gamma must be positive")
     isothermal = request.compression_type == "isothermal"
     if isothermal and outlet != request.inlet_temperature_k:
-        raise RuntimeError("isothermal discharge must equal the inlet temperature")
+        raise ValueError("isothermal discharge must equal the inlet temperature")
     if not isothermal and outlet <= request.inlet_temperature_k:
-        raise RuntimeError("discharge temperature must exceed the inlet")
+        raise ValueError("discharge temperature must exceed the inlet")
     if heat_rise < 0.0:
-        raise RuntimeError("heat rise must be non-negative")
+        raise ValueError("heat rise must be non-negative")
     return SyngasCompressionResponse(
         pressure_ratio=pressure_ratio,
         heat_capacity_ratio=gamma,

@@ -162,6 +162,23 @@ def test_invalid_inputs_rejected_by_both_projections(
     assert result["errors"]
 
 
+@pytest.mark.parametrize(
+    "override",
+    [
+        {"inlet_temperature_k": 1e308},
+        {"flow_rate_kmol_h": 1e308},
+    ],
+)
+def test_nonfinite_overflow_fails_closed_6206(override: dict[str, object]) -> None:
+    """Extreme finite inputs overflow the engine; fail closed with 422 (#6206)."""
+    payload = {**_BASE, **override}
+    response = _post(payload)
+    assert response.status_code == 422, response.text
+    assert "non-finite" in response.text
+    result = _run_calculator(CALCULATOR_ID, payload)
+    assert result["status"] == "FAILED"
+
+
 def test_unknown_species_fail_closed() -> None:
     payload = dict(_BASE)
     payload["composition"] = {"Xe": 1.0}
