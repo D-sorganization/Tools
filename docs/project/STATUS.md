@@ -2,66 +2,62 @@
 
 # Tools Project Status
 
-> Updated by Project Steward. Reflects state as of **2026-11-28**.
+> Updated by Project Steward. Reflects state as of **2026-12-11**.
 > This is a current-state snapshot; history lives in git and SPEC.md §12.
 
-## What Moved (since 2026-11-15)
+## What Moved (since 2026-11-28)
 
-94 commits landed on `main` (including fragment collations), all through the merge queue.
+116 commits landed on `main` (including fragment collations), all through the merge queue.
 
-| Area                        | What shipped                                                                                                      | PR/Issue                                |
-| --------------------------- | ----------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
-| Agent API (#6019)           | Registry acceptance contracts, design-manual `formula_ids`, stdio MCP acceptance for flare/baghouse/thermal profile; water vapour pressure and syngas compression exposed over REST/MCP; MCP probes run in the required shard | #6151 / #6152 / #6165 / #6173 / #6161 / #6184 / #6178 |
-| ai_backend wheels (#5684)   | Wheel contract truth locked for slices 1 and 4; Linux `rust_distribution` docs; native Windows/macOS listed as OPEN blockers | #6036 / #6154 / #6158                   |
-| Sidekick CLI bridge (#5727) | Process-group kill on CLI timeout, Windows `taskkill` verification, Codex exec help probe, `agy --skip-trust` removed; request-to-action PRD | #6155 / #6175 / #6162 / #6169 / #6062   |
-| Architecture review (#6003) | Trendline `fit_method` reported instead of hiding a `curve_fit` failure                                           | #6163                                   |
-| Calculation correctness     | Movement optimizer (CONVERGED-only success, feasibility, torque direction, abs joint work), Cook's distance, BCa interval, t/normal quantiles, Welch PSD, IT BTU, SO(3) projection, orbit elements | e.g. #6136 / #6069 / #6072 / #6096 / #6118 / #6125 / #6067 / #6094 |
-| Robustness fixes            | Non-finite input rejection (camera, config, folder tool, formula), UTF-8/CSV fallbacks, file-watcher shutdown, cache pressure | e.g. #6106 / #6083 / #6123 / #6112 / #6082 / #6079 / #6119 |
-| CI                          | `tools_core` wheel cache key fixed                                                                                | #6061                                   |
-| Fleet Critic                | November 2026 calculator Agent API provenance critique filed; follow-ups #6187–#6190                              | #6191                                   |
+| Area                     | What shipped                                                                                                                                                                                                  | PR/Issue                                           |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| Wave-2 hardening (#6206) | Fail-closed handling of non-finite or non-physical outputs across calc-backend (flare, baghouse, scrubber, WGS, pressure drop, acid-gas dewpoint, financial), contracts, swing_sim, humanoid and model_generation | e.g. #6322 / #6316 / #6317 / #6315 / #6244 / #6236 |
+| Agent API (#6019)        | Electrode consumption, two-stage PSA mass balance and ideal-gas mixture properties exposed over REST/MCP; MCP validation envelopes kept JSON-safe                                                              | #6160 / #6260 / #6263 / #6235                      |
+| CI and nightly           | Nightly requires the real MCP SDK and ai_backend wheel; PyQt probe tests survive child timeouts; opentelemetry pin and healing; collate-changes runs weekly; heavy-lane artifact upload best-effort            | #6306 / #6298 / #6264 / #6303 / #6297 / #6333      |
+| ai_backend (#5684)       | Native Windows wheel evidence retained; macOS stays OPEN until four interpreters are recorded; rusqlite bump for RUSTSEC-2026-0459                                                                            | #6295 / #6271 / #6226                              |
+| Governance and security  | Vendored GAAI tree removed (RM #2725); internal PSA reference docs removed from public Tools; lockfile advisories cleared; ledger and seam-SSOT checks                                                         | #6087 / #6329 / #6289 / #6286                      |
+| Sidekick/AI              | Memory-path and GitHub CLI write scoping, retired claude-3 model defaults replaced, rejected chat attachments forgotten                                                                                       | #6280 / #6275 / #6330 / #6310                      |
 
 ## What Is Stuck
 
-| Item                                    | Epic / Issue        | Blocker                                                                                                                                                                                                    |
-| --------------------------------------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Full Test Suite (Nightly) red           | #5684, #6019        | Red 17 nights in a row (2026-11-12 → 2026-11-28); no tracking issue. 2026-11-27 run 45943643343: 3 failed / 25,308 passed (two `test_rust_adapter_wheel_smoke` tests, plus `test_fleet_agent_api_conformance_script_exits_zero` — "MCP SDK not installed"). 2026-11-28 run 46110450179 aborted (`Fatal Python error: Aborted`) at ~15% during `tests/rate_of_closure/test_morris_pyqt_workflow.py` |
-| Physical validation (DV-5068/4729/4267) | #5068, #4729, #4267 | Software epics closed, but the planning catalog records stay parked; issue closure is not physical validation (see Charter Non-Goals)                                                                       |
-| Native Windows/macOS ai_backend wheels  | #5684               | Linux-only qualification today; native wheel evidence outstanding                                                                                                                                          |
+| Item                                    | Epic / Issue        | Blocker                                                                                                                               |
+| --------------------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Physical validation (DV-5068/4729/4267) | #5068, #4729, #4267 | Software epics closed, but the planning catalog records stay parked; issue closure is not physical validation (see Charter Non-Goals) |
+| Native macOS ai_backend wheels          | #5684               | Native Windows evidence is retained; macOS native wheel evidence still outstanding                                                    |
+| Pressure drop v2 over MCP               | #6019               | PR #6159 open since 2026-11-23 with auto-merge not armed                                                                              |
 
 ## What Is Next (Ordered)
 
-1. **Nightly suite back to green** — install the MCP SDK extra (`calc-mcp`) in the nightly job or gate the conformance test on it, rerun the wheel-smoke pair now that #6036 merged, and find the Qt abort in the Morris PyQt workflow tests.
-2. **Land the open Agent API PRs** #6159 and #6160 (#6019), and the trendline follow-up #6192 (#6190).
-3. **Work the Fleet Critic follow-ups** #6187–#6190, the 2026-11-10 backlog plan (#6023) and architecture review wave 1 (#6003).
+1. **Land the open PRs**: #6334 (thermal-profile degenerate inputs), #6335 (non-finite MCP outputs), #6336 (PSA reference boundary guard) and the aged #6159.
+2. **Finish Wave-2 hardening** (#6206), the Agent API epic (#6019) and the PSA move to Tools_Private (#6321).
+3. **Work the backlog plan** (#6023) and the Sidekick CLI bridge epic (#5727).
 4. **Physical validation Board decisions** (DV-5068, DV-4729, DV-4267) — resource allocation still pending.
 
-## CI Health (2026-11-28)
+## CI Health (2026-12-11)
 
-| Workflow                      | Status                                                                                    |
-| ----------------------------- | ----------------------------------------------------------------------------------------- |
-| CI Standard (`tests (3.11)`)  | success — latest `main` push run 45811378943 on sha `782afea9f` (2026-11-26)              |
-| Heavy Integration Tests       | success (2026-11-28 schedule, sha `e08f453d9`)                                            |
-| Cross-Repo Python Integration | success (sha `0afb67f1b`, 2026-11-26)                                                     |
-| Benchmark Suite               | success (sha `0afb67f1b`, 2026-11-26)                                                     |
-| agent-api-conformance         | success (sha `0afb67f1b`, 2026-11-26)                                                     |
-| Maturin — ai_backend Wheels   | success (sha `782afea9f`, 2026-11-26)                                                     |
-| Full Test Suite (Nightly)     | **failure** — every night 2026-11-12 through 2026-11-28 (last green 2026-11-11)           |
-| Merge Hold Guard              | success                                                                                   |
+| Workflow                  | Status                                                                                 |
+| ------------------------- | -------------------------------------------------------------------------------------- |
+| CI Standard (main)        | success (2026-12-11 push run)                                                          |
+| Heavy Integration Tests   | success (2026-12-11)                                                                   |
+| Benchmark Suite           | success (2026-12-11)                                                                   |
+| Docs Governance           | success (2026-12-11)                                                                   |
+| Full Test Suite (Nightly) | **success** 2026-12-10 and 2026-12-11; was red every night 2026-11-12 to 2026-12-09    |
+| Merge Hold Guard          | success                                                                                |
 
-## Open PRs (2026-11-28)
+## Open PRs (2026-12-11)
 
-| PR    | Opened     | Title                                                               | Notes                                    |
-| ----- | ---------- | ------------------------------------------------------------------- | ---------------------------------------- |
-| #6192 | 2026-11-28 | fix(trendline): keep calendar-year exponential fits finite          | #6190; BLOCKED (checks pending)          |
-| #6160 | 2026-11-23 | feat(calc-backend): expose electrode consumption over REST/MCP      | #6019; CLEAN, auto-merge not armed       |
-| #6159 | 2026-11-23 | feat(calc-backend): expose pressure drop v2 over MCP                | #6019; BLOCKED, auto-merge not armed     |
-| #6087 | 2026-11-16 | chore: remove the retired vendored GAAI tree (RM #2725)             | Oldest; CLEAN, auto-merge not armed      |
+| PR    | Opened     | Title                                                               | Notes                       |
+| ----- | ---------- | ------------------------------------------------------------------- | --------------------------- |
+| #6336 | 2026-12-11 | test(topology): guard the PSA reference boundary in public Tools    | #6321                       |
+| #6335 | 2026-12-11 | fix(calc-backend): fail closed on non-finite MCP calculator outputs | #6019                       |
+| #6334 | 2026-12-11 | fix(calc_backend): fail closed on thermal-profile degenerate inputs | #6206                       |
+| #6159 | 2026-11-23 | feat(calc-backend): expose pressure drop v2 over MCP                | #6019; oldest, 18 days open |
 
-Open epics: #6019 (Agent API over MCP), #6003 (adversarial architecture review wave 1), #5727 (Sidekick agentic platform / CLI bridge); plus #5684 and backlog plan #6023. Nine open issues in total.
+Open issues (6): epics #6019, #6206, #5727, #5684; backlog plan #6023; PSA move #6321.
 
 ## Decisions Needed
 
-- **Nightly Full Test Suite red for 17 days (first appeared 2026-11-15).** CI on a `main` workflow has been red for more than a day with no tracking issue; owner or lane assignment needed. The failure mix has shifted (wheel smoke + missing MCP SDK on 2026-11-27, a Qt abort on 2026-11-28). Required PR gates on `main` remain green. Routine CI item, not architectural, so no Board proposal.
+- **Resolved:** the nightly Full Test Suite is green again (2026-12-10, 2026-12-11) after #6306, #6298 and #6303; it was red 28 nights from 2026-11-12. Re-open this item if it turns red again.
 - **Physical validation resource allocation (DV-5068, DV-4729, DV-4267; first appeared 2026-09-23).** The software epics #5068, #4729 and #4267 were closed as completed on 2026-10-14, but the three deferred validation plans in `docs/development/planning/` are unchanged and still need Board approval plus verified equipment and participant access before any physical or acoustic claim can be made.
 - DV-5068: Board decision pending on whether to resource the [Owner Plan](https://github.com/D-sorganization/Tools/blob/main/docs/development/planning/DV-5068.md); accountable owner, access dates, funding and execution capacity are unverified.
 - DV-5068: Decide how to obtain and qualify equipment-specific shaft/head/grip measurements with calibration and operating-strain evidence; prerequisite evidence remains unavailable.
