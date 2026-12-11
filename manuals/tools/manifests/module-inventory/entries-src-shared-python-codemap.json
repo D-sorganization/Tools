@@ -570,6 +570,7 @@
           }
         ],
         "test_paths": [
+          "tests/ops/test_packaging_metadata_6319.py",
           "tests/unit/test_project_metadata_contracts.py"
         ],
         "unit_mentions": [
