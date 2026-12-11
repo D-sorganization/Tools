@@ -7,9 +7,18 @@ import json
 import os
 import sys
 from pathlib import Path
+from typing import Any
 
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
+from mcp.types import TextContent
+
+
+def _json_text(content: object) -> Any:
+    """Return parsed JSON from the single text content block of a result."""
+    block = content[0]  # type: ignore[index]
+    assert isinstance(block, TextContent)
+    return json.loads(block.text)
 
 
 async def exercise(root: Path) -> None:
@@ -24,7 +33,7 @@ async def exercise(root: Path) -> None:
             listed = await session.call_tool(
                 "list_calculators", {"query": "pressure-drop-v2"}
             )
-            page = json.loads(listed.content[0].text)
+            page = _json_text(listed.content)
             assert {item["id"] for item in page["calculators"]} == {
                 "pressure-drop-v2",
                 "pressure-drop-v2-validate",
@@ -32,7 +41,7 @@ async def exercise(root: Path) -> None:
             described = await session.call_tool(
                 "describe_calculator", {"id": "pressure-drop-v2"}
             )
-            description = json.loads(described.content[0].text)
+            description = _json_text(described.content)
             inputs = description["worked_example"]["request"]
             for diameter, status in ((0.1, "SUCCEEDED"), (0.0, "FAILED")):
                 response = await session.call_tool(
@@ -43,7 +52,7 @@ async def exercise(root: Path) -> None:
                     },
                 )
                 assert not response.isError
-                result = json.loads(response.content[0].text)
+                result = _json_text(response.content)
                 assert result["status"] == status, result
                 if status == "SUCCEEDED":
                     assert result["outputs"]["data"]["pressure_drop_pa"] > 0

@@ -350,18 +350,24 @@
           "src/shared/python/calc_backend/tests/test_endpoint_inventory.py",
           "src/shared/python/calc_backend/tests/test_symbolic_solver.py",
           "tests/calc_backend/test_acid_gas_dewpoint_nonfinite_6206.py",
+          "tests/calc_backend/test_baghouse_nonfinite_6206.py",
           "tests/calc_backend/test_calc_backend_api.py",
           "tests/calc_backend/test_calc_backend_openapi_stable.py",
           "tests/calc_backend/test_calc_request_finite_inputs_6019.py",
           "tests/calc_backend/test_calculator_registry_contract.py",
           "tests/calc_backend/test_electrode_advancement_api.py",
+          "tests/calc_backend/test_financial_nonfinite_6023.py",
           "tests/calc_backend/test_flare_nonfinite_6206.py",
+          "tests/calc_backend/test_flare_nonfinite_6312.py",
           "tests/calc_backend/test_flow_rate_overflow_6206.py",
+          "tests/calc_backend/test_mcp_calculator_bounds_6019.py",
           "tests/calc_backend/test_new_endpoints.py",
           "tests/calc_backend/test_pressure_drop_nonfinite_6206.py",
           "tests/calc_backend/test_pressure_drop_v2_mcp.py",
+          "tests/calc_backend/test_pressure_drop_v2_nonfinite_6206.py",
           "tests/calc_backend/test_psa_mass_balance_api.py",
           "tests/calc_backend/test_rotation_converter_api.py",
+          "tests/calc_backend/test_scrubber_nonfinite_6023.py",
           "tests/calc_backend/test_syngas_compression_api.py",
           "tests/calc_backend/test_syngas_compression_efficiency_6189.py",
           "tests/calc_backend/test_syngas_water_unknown_preset_6019.py",
@@ -702,34 +708,37 @@
       }
     },
     {
-      "authority_status": "not-applicable",
-      "bytes_lf": 671,
-      "classification": "non-calculation",
-      "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "7630f7c788e86dd46c74ac15ef5640492745d74adbd8c5216c512770bb174a08",
-      "family": "shared-tools-non-calculation",
+      "authority_status": "provisional",
+      "bytes_lf": 3699,
+      "classification": "calculation",
+      "classification_basis": "scientific-library-import",
+      "content_sha256_lf": "cc5ae8b075aa9fee63fc447896c4e38b32d328408ed67ee7e11aca154080af5c",
+      "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-CONTRACTS-BASE-PY-589C1CAB6A5F",
       "language": "python",
       "maintainer": "Tools module maintainers",
       "path": "src/shared/python/calc_backend/contracts/base.py",
-      "purpose": "Shared base for calculator request contracts (Tools #6019 / #6206).",
-      "review_status": "inventory-baseline",
+      "purpose": "Shared base for calculator request contracts (Tools #6019 / #6206 / #6023).",
+      "review_status": "review-required",
       "risk_tags": [
         "downstream-consumer-risk",
-        "public-api"
+        "public-api",
+        "scientific-review-required",
+        "source-provenance-unmapped",
+        "unit-contract-review"
       ],
       "states": {
         "adrs": "mapped",
-        "artifacts": "not-applicable",
+        "artifacts": "unmapped-pending-TOOLS-D7",
         "chapters": "unmapped-pending-TOOLS-D4",
-        "citations": "not-applicable",
-        "equation_pathway": "not-applicable",
+        "citations": "unavailable",
+        "equation_pathway": "unmapped-pending-TOOLS-D4",
         "public_surfaces": "mapped",
         "publication": "blocked",
         "routes": "not-applicable",
-        "tests": "not-applicable",
+        "tests": "mapped",
         "units": "mapped",
-        "validation": "not-applicable"
+        "validation": "unavailable"
       },
       "traceability": {
         "adr_paths": [
@@ -746,9 +755,26 @@
             "kind": "class",
             "name": "FiniteRequest",
             "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "FiniteResponse",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "NonFiniteOutputError",
+            "signature": null
+          },
+          {
+            "kind": "function",
+            "name": "require_finite_outputs",
+            "signature": "values: Any, *, context: str='Calculator'"
           }
         ],
-        "test_paths": [],
+        "test_paths": [
+          "tests/calc_backend/test_financial_nonfinite_6023.py"
+        ],
         "unit_mentions": [
           "s"
         ],
@@ -878,10 +904,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 1913,
+      "bytes_lf": 1933,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "6586311db72a1960c4507a5b434697776f86be080542da638e31ac5907c8a8c9",
+      "content_sha256_lf": "03edc1b550d3d5fd273ba59d1f2290d42616a65fc871da5225214cae4fdd9a7f",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-CONTRACTS-FLARE-PY-F5FF755C9E6E",
       "language": "python",
@@ -940,7 +966,8 @@
         ],
         "test_paths": [
           "src/shared/python/calc_backend/tests/test_calc_backend.py",
-          "src/shared/python/calc_backend/tests/test_calc_backend_gaps.py"
+          "src/shared/python/calc_backend/tests/test_calc_backend_gaps.py",
+          "tests/calc_backend/test_flare_nonfinite_6312.py"
         ],
         "unit_mentions": [
           "bar",
@@ -1178,7 +1205,6 @@
         "public-api",
         "scientific-review-required",
         "source-provenance-unmapped",
-        "test-evidence-unmapped",
         "unit-contract-review"
       ],
       "states": {
@@ -1190,7 +1216,7 @@
         "public_surfaces": "mapped",
         "publication": "blocked",
         "routes": "not-applicable",
-        "tests": "unavailable",
+        "tests": "mapped",
         "units": "mapped",
         "validation": "unavailable"
       },
@@ -1221,7 +1247,9 @@
             "signature": null
           }
         ],
-        "test_paths": [],
+        "test_paths": [
+          "tests/calc_backend/test_pressure_drop_v2_nonfinite_6206.py"
+        ],
         "unit_mentions": [
           "Pa",
           "kg",
@@ -1619,10 +1647,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 2284,
+      "bytes_lf": 2305,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "9b90c639994adfda017da8b52c90b1f950cf19db14f3762fbc5d9786e354faf4",
+      "content_sha256_lf": "ec93e87b771f8224ae051e5d84d535e4f9ccc6fe598348bf51ce862bde57649d",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-CONTRACTS-THERMAL-PROFILE-PY-C46BECBBC09E",
       "language": "python",
@@ -1677,6 +1705,7 @@
         "test_paths": [
           "src/shared/python/calc_backend/tests/test_calc_backend.py",
           "src/shared/python/calc_backend/tests/test_calc_backend_gaps.py",
+          "tests/calc_backend/test_mcp_calculator_bounds_6019.py",
           "tests/contract/test_calc_backend_contract_surface.py",
           "tests/shared/python/process_calculators/test_thermal_profile.py"
         ],
@@ -1989,10 +2018,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 8114,
+      "bytes_lf": 8739,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "78f0c4dc8138f3c239612982d9e6b193b355c4781c24177e6c5533bfaef63343",
+      "content_sha256_lf": "d5d77d4ea13ee870e8761019373ee76d577295dc8cdd3c5e3cbbcc9aeaebe3fa",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-MCP-SERVER-PY-C6975E2D2358",
       "language": "python",
@@ -2049,8 +2078,10 @@
           "tests/calc_backend/flare_mcp_probe.py",
           "tests/calc_backend/mcp_probe.py",
           "tests/calc_backend/pressure_drop_v2_probe.py",
+          "tests/calc_backend/test_baghouse_nonfinite_6206.py",
           "tests/calc_backend/test_electrode_advancement_api.py",
           "tests/calc_backend/test_flare_nonfinite_6206.py",
+          "tests/calc_backend/test_flare_nonfinite_6312.py",
           "tests/calc_backend/test_pressure_drop_v2_mcp.py",
           "tests/calc_backend/test_psa_mass_balance_api.py",
           "tests/calc_backend/test_syngas_compression_api.py",
@@ -2780,6 +2811,7 @@
           "tests/calc_backend/test_calculator_registry_contract.py",
           "tests/calc_backend/test_electrode_advancement_api.py",
           "tests/calc_backend/test_epic_6019_registry_acceptance.py",
+          "tests/calc_backend/test_mcp_calculator_bounds_6019.py",
           "tests/calc_backend/test_mcp_registry_projection_parity_6019.py",
           "tests/calc_backend/test_pressure_drop_v2_mcp.py",
           "tests/calc_backend/test_psa_mass_balance_api.py",
@@ -2956,34 +2988,37 @@
       }
     },
     {
-      "authority_status": "not-applicable",
-      "bytes_lf": 2229,
-      "classification": "non-calculation",
-      "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "83d88bfe257db73edc9583e1921fcfab9c31e5ad49314f39ae1a67edac1131b8",
-      "family": "shared-tools-non-calculation",
+      "authority_status": "provisional",
+      "bytes_lf": 3553,
+      "classification": "calculation",
+      "classification_basis": "scientific-library-import",
+      "content_sha256_lf": "95b2f20d3917772210ba2a9eca60cb08f2368282f4a1abf7d00df8a23cbd598d",
+      "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-ROUTERS-BAGHOUSE-PY-705217A1B530",
       "language": "python",
       "maintainer": "Tools module maintainers",
       "path": "src/shared/python/calc_backend/routers/baghouse.py",
       "purpose": "Baghouse calculator router.  See issue #613.",
-      "review_status": "inventory-baseline",
+      "review_status": "review-required",
       "risk_tags": [
         "downstream-consumer-risk",
-        "public-api"
+        "public-api",
+        "scientific-review-required",
+        "source-provenance-unmapped",
+        "unit-contract-review"
       ],
       "states": {
         "adrs": "mapped",
-        "artifacts": "not-applicable",
+        "artifacts": "unmapped-pending-TOOLS-D7",
         "chapters": "unmapped-pending-TOOLS-D4",
-        "citations": "not-applicable",
-        "equation_pathway": "not-applicable",
+        "citations": "unavailable",
+        "equation_pathway": "unmapped-pending-TOOLS-D4",
         "public_surfaces": "mapped",
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "not-applicable",
-        "validation": "not-applicable"
+        "units": "unavailable",
+        "validation": "unavailable"
       },
       "traceability": {
         "adr_paths": [
@@ -3070,10 +3105,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 3458,
+      "bytes_lf": 3758,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "0aaf5425850604dcbbfaec229ba1ff9c328ddedf722f79d0bebd8010862bc9cd",
+      "content_sha256_lf": "5aa219d7687e187f831d1cd85bd449a35e47b46b66a24fd97f86aac84f33a7d6",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-ROUTERS-FINANCIAL-PY-6B2483F32E96",
       "language": "python",
@@ -3122,10 +3157,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 2509,
+      "bytes_lf": 3374,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "0fc697f2eb16c817f6ae02395e3e96d813d4b1e69f34e4882455454b8010462b",
+      "content_sha256_lf": "9cd8ac9042a5d24d85ce9acb53c69c020c36844142223b2c61129575fa928591",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-ROUTERS-FLARE-PY-04C6D7A46B4D",
       "language": "python",
@@ -3164,6 +3199,11 @@
         "equation_refs": [],
         "public_routes": [],
         "public_surfaces": [
+          {
+            "kind": "constant",
+            "name": "_STRICTLY_POSITIVE_OUTPUTS",
+            "signature": null
+          },
           {
             "kind": "function",
             "name": "calculate_flare",
@@ -3360,10 +3400,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 5784,
+      "bytes_lf": 6073,
       "classification": "calculation",
       "classification_basis": "path-marker:pressure_drop",
-      "content_sha256_lf": "fd62e0a6374ce3567606cb5ebd0af5f3126587a8e89d96c7139e8604195b65dd",
+      "content_sha256_lf": "a64eb82bc2b754c8a9bbbbc961812ef3808e9936f4708273ca44c3a8a0d7f4b9",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-ROUTERS-PRESSURE-DROP-V2-PY-0E8225C13521",
       "language": "python",
@@ -3376,7 +3416,6 @@
         "public-api",
         "scientific-review-required",
         "source-provenance-unmapped",
-        "test-evidence-unmapped",
         "unit-contract-review"
       ],
       "states": {
@@ -3388,7 +3427,7 @@
         "public_surfaces": "mapped",
         "publication": "blocked",
         "routes": "mapped",
-        "tests": "unavailable",
+        "tests": "mapped",
         "units": "mapped",
         "validation": "unavailable"
       },
@@ -3416,7 +3455,9 @@
             "signature": "request: PressureDropRequestV2"
           }
         ],
-        "test_paths": [],
+        "test_paths": [
+          "tests/calc_backend/test_pressure_drop_v2_nonfinite_6206.py"
+        ],
         "unit_mentions": [
           "s"
         ],
@@ -3541,10 +3582,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 6393,
+      "bytes_lf": 6963,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "27bc8af4fd759a18b15e575606aaa43fde99b00f9dde2e9b549ab8c374164684",
+      "content_sha256_lf": "01a0b7d507364ac94821a4b7fa9890b4c71708455395377b1ff384247e1472fc",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-ROUTERS-SCRUBBER-PY-121489E149F4",
       "language": "python",
@@ -3604,7 +3645,8 @@
         "test_paths": [
           "src/shared/python/calc_backend/tests/test_calc_backend.py",
           "src/shared/python/calc_backend/tests/test_calc_backend_gaps.py",
-          "src/shared/python/calc_backend/tests/test_scrubber_convergence_3181.py"
+          "src/shared/python/calc_backend/tests/test_scrubber_convergence_3181.py",
+          "tests/calc_backend/test_scrubber_nonfinite_6023.py"
         ],
         "unit_mentions": [
           "g",
@@ -3852,10 +3894,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 5186,
+      "bytes_lf": 5459,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "216d2a289e8e36e819ef50921c1022757023ba79d10560dffeda19da196fafb0",
+      "content_sha256_lf": "8a805f9170e19866735cb2988eaee44fffca3696625c7516570756df767155e9",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-ROUTERS-THERMAL-PROFILE-PY-69E799313D16",
       "language": "python",

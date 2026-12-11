@@ -112,9 +112,11 @@ def _write_fake_mcp(root: Path, *, complete: bool) -> None:
     package = root / "mcp"
     (package / "client").mkdir(parents=True)
     (package / "__init__.py").write_text(
-        "class ClientSession: pass\nclass StdioServerParameters: pass\n"
-        if complete
-        else "",
+        (
+            "class ClientSession: pass\nclass StdioServerParameters: pass\n"
+            if complete
+            else ""
+        ),
         encoding="utf-8",
     )
     (package / "client" / "__init__.py").write_text("", encoding="utf-8")

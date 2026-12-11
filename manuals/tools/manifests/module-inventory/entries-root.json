@@ -586,6 +586,7 @@
           "src/shared/python/swing_sim/variation/tests/test_trace_resampling.py",
           "src/shared/python/swing_sim/variation/tests/test_truncation_analysis.py",
           "src/shared/python/swing_sim/variation/tests/test_web_parity_fixture.py",
+          "tests/ops/test_packaging_metadata_6319.py",
           "tests/p1am_control_system/test_control_tab_construction.py",
           "tests/rate_of_closure/pyqt_variation_visual_state_probe.py",
           "tests/rate_of_closure/test_capability_workflow.py",

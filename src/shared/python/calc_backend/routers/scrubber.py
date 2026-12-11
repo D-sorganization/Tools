@@ -7,6 +7,7 @@ from typing import Any, Final
 
 from fastapi import APIRouter, HTTPException
 
+from ..contracts.base import NonFiniteOutputError, require_finite_outputs
 from ..contracts.scrubber import ScrubberRequest, ScrubberResponse
 
 router = APIRouter(prefix="/api/calc/scrubber", tags=["scrubber"])
@@ -15,18 +16,25 @@ router = APIRouter(prefix="/api/calc/scrubber", tags=["scrubber"])
 def _as_float(value: Any, field_name: str) -> float:
     """Convert calculator outputs to float for strict response contracts."""
     if isinstance(value, int | float):
-        return float(value)
-    if isinstance(value, str):
+        converted = float(value)
+    elif isinstance(value, str):
         try:
-            return float(value)
+            converted = float(value)
         except ValueError as exc:
             raise HTTPException(
                 status_code=422,
                 detail=f"Invalid numeric value for {field_name}: {value}",
             ) from exc
-    raise HTTPException(
-        status_code=422, detail=f"Invalid type for {field_name}: {type(value).__name__}"
-    )
+    else:
+        raise HTTPException(
+            status_code=422,
+            detail=f"Invalid type for {field_name}: {type(value).__name__}",
+        )
+    try:
+        require_finite_outputs({field_name: converted}, context="Scrubber")
+    except NonFiniteOutputError as exc:
+        raise HTTPException(status_code=422, detail=exc.as_detail()) from exc
+    return converted
 
 
 # Convergence controls for the area/flux/flooding/diameter iteration.
@@ -152,7 +160,7 @@ def calculate_scrubber(request: ScrubberRequest) -> ScrubberResponse:
     except (ValueError, ZeroDivisionError, OverflowError, TypeError) as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
-    return ScrubberResponse(
+    response = ScrubberResponse(
         gas_density_kg_m3=gas_density,
         flooding_velocity_m_s=flooding_velocity,
         design_velocity_m_s=_as_float(
@@ -167,3 +175,8 @@ def calculate_scrubber(request: ScrubberRequest) -> ScrubberResponse:
         ),
         caustic_requirement=caustic_result,
     )
+    try:
+        require_finite_outputs(response.model_dump(), context="Scrubber")
+    except NonFiniteOutputError as exc:
+        raise HTTPException(status_code=422, detail=exc.as_detail()) from exc
+    return response

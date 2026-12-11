@@ -20,6 +20,7 @@ _VALID_INPUTS: dict[str, Any] = {
     "inlet_temp_k": 400.0,
     "pressure_pa": 101325.0,
     "composition": {"N2": 0.7, "CO": 0.2, "H2": 0.1},
+    "solid_carbon_in_kg_hr": 10.0,
     "ash_in_kg_hr": 10.0,
 }
 

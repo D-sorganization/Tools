@@ -158,6 +158,13 @@ repos:
         pass_filenames: false
         always_run: true
 
+      - id: psa-reference-boundary
+        name: "PSA reference boundary (internal docs stay private)"
+        entry: python scripts/check_psa_reference_boundary.py
+        language: system
+        pass_filenames: false
+        always_run: true
+
       - id: pyqt6-binary-stack-policy
         name: "PyQt6 binary stack coupling (#5508)"
         entry: python scripts/check_pyqt6_binary_stack_policy.py

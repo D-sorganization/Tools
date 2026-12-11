@@ -1,4 +1,4 @@
-"""Anthropic adapter for Claude 3.x models.
+"""Anthropic adapter for current Claude models.
 
 This adapter provides integration with Anthropic's Claude API,
 including tool use and streaming support.
@@ -8,8 +8,8 @@ Requirements:
     - anthropic package: pip install anthropic
 
 Cost Model:
-    - Claude 3 Opus: ~$15/million input, ~$75/million output
-    - Claude 3 Sonnet: ~$3/million input, ~$15/million output
+    - Claude Opus 4.5: ~$5/million input, ~$25/million output
+    - Claude Sonnet 4.5: ~$3/million input, ~$15/million output
     - Typical workflow: ~$0.30-0.70
 
 Example:
@@ -91,7 +91,7 @@ class AnthropicAdapter(BaseAgentAdapter):
         """Initialize Anthropic adapter.
 
         Configuration is loaded from environment variables if not provided:
-            - ANTHROPIC_MODEL: Model name (default: claude-3-sonnet-20240229)
+            - ANTHROPIC_MODEL: Model name (default: claude-sonnet-4-5)
             - ANTHROPIC_TIMEOUT: Timeout in seconds (default: 60.0)
 
         Args:
@@ -278,10 +278,9 @@ class AnthropicAdapter(BaseAgentAdapter):
 
     # Static fallback catalogue used when the live API is unreachable.
     _STATIC_MODELS: tuple[str, ...] = (
-        "claude-3-5-sonnet-20240620",
-        "claude-3-opus-20240229",
-        "claude-3-sonnet-20240229",
-        "claude-3-haiku-20240307",
+        "claude-sonnet-4-5",
+        "claude-opus-4-5",
+        "claude-haiku-4-5",
     )
 
     def list_models(self) -> list[str]:
@@ -315,7 +314,7 @@ class AnthropicAdapter(BaseAgentAdapter):
         )
 
         model = (self._model or "").lower()
-        # Claude 3.5/3 Sonnet + Opus support extended thinking budgets.
+        # Claude Sonnet + Opus support extended thinking budgets.
         if "sonnet" in model or "opus" in model:
             return make_full_thinking_capabilities(provider="anthropic")
         return make_none_only_capabilities(provider="anthropic")

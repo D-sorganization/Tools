@@ -39,7 +39,7 @@ def test_standalone_sidekick_console_script_is_declared() -> None:
     metadata = _project_metadata()
     scripts = metadata["project"]["scripts"]  # type: ignore[index]
 
-    assert scripts["sidekick"] == "sidekick.__main__:main"
+    assert scripts["sidekick"] == "shared.python.sidekick.__main__:main"
 
 
 def test_shared_modules_are_only_packaged_under_shared_python() -> None:

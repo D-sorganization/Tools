@@ -64,9 +64,9 @@
       }
     },
     "calc_backend": {
-      "ruling": "split",
+      "ruling": "tools-canonical",
       "status": "pending-cleanup",
-      "rationale": "Tools is newer on app.py/health.py/thermal_profile.py; but routers/symbolic_solver.py (+290, UD 2026-08-18) and its test (+12378) are a UD fix that must be upstreamed first (ud-canonical for that pair)."
+      "rationale": "Dieter ruled 2026-12-10 (Tools#6324) that package:calc_backend is permanently tools-canonical; the obsolete UpstreamDrift mirror is stripped under UpstreamDrift#16497. Supersedes the former split ruling, under which the UD-only routers/symbolic_solver.py fix had to be upstreamed first."
     },
     "chat": {
       "ruling": "tools-canonical",

@@ -91,37 +91,51 @@ def test_gate_accepts_pair_reference() -> None:
     assert code == 0
 
 
-def test_calc_backend_mcp_paths_require_ud_pair_in_pr_body() -> None:
-    """package:calc_backend is ruled split; MCP edits need UD-PAIR (#6053).
+@pytest.mark.parametrize(
+    "touched",
+    [
+        "src/shared/python/calc_backend/mcp_server.py",
+        "src/shared/python/calc_backend/app.py",
+        "src/shared/python/calc_backend/registry/catalog.py",
+        "src/shared/python/calc_backend/routers/flow_rate.py",
+    ],
+)
+def test_calc_backend_paths_need_no_ud_pair(touched: str) -> None:
+    """package:calc_backend is tools-canonical since Tools#6324 (2026-12-10).
 
-    ``agent_api.py`` left this test when it gained its own tools-only row
-    (it has never existed in UpstreamDrift); ``mcp_server.py`` still falls
-    back to the split package row.
+    Calc_backend edits, including mcp_server.py, pass the gate without
+    UD-PAIR; this supersedes the former split ruling (#6053).
     """
     document = mod.load_ledger()
-    touched = ["src/shared/python/calc_backend/mcp_server.py"]
-    code, lines = mod.gate(document, touched, body="")
-    assert code == 1
-    assert any("package:calc_backend" in line for line in lines)
-    paired = "UD-PAIR: D-sorganization/UpstreamDrift#14976\n"
-    code, lines = mod.gate(document, touched, body=paired)
-    assert code == 0
-    assert any("paired UpstreamDrift PR #14976" in line for line in lines)
+    code, lines = mod.gate(document, [touched], body="")
+    assert code == 0, lines
+    assert any("no pair needed" in line for line in lines)
+
+
+def test_calc_backend_package_row_records_tools_canonical_ruling() -> None:
+    """The package row records Dieter's 2026-12-10 ruling (Tools#6324)."""
+    rows = {row["module"]: row for row in mod.rows_of(mod.load_ledger())}
+    row = rows["package:calc_backend"]
+    assert row["ruling"] == "tools-canonical"
+    assert row["status"] == "tools-only"
+    notes = str(row["notes"])
+    assert "2026-12-10" in notes
+    assert "Tools#6324" in notes
+    assert "UpstreamDrift#16497" in notes
 
 
 def test_calc_backend_syngas_compression_router_needs_no_ud_pair() -> None:
     """#6189 edits a REST router that has never existed in UpstreamDrift; the
-    file-level row exempts it without weakening the split package row."""
+    file-level row exempts it, and the package row is tools-canonical (#6324)
+    so a mixed calc_backend diff needs no UD-PAIR either."""
     document = mod.load_ledger()
     router = "src/shared/python/calc_backend/routers/syngas_compression.py"
     code, _lines = mod.gate(document, [router], body="")
     assert code == 0
-    code, lines = mod.gate(
+    code, _lines = mod.gate(
         document, [router, "src/shared/python/calc_backend/app.py"], body=""
     )
-    assert code == 1
-    assert any("app.py" in line for line in lines)
-    assert not any("syngas_compression.py" in line for line in lines)
+    assert code == 0
 
 
 def test_calc_backend_syngas_compression_router_row_is_evidence_bearing() -> None:
@@ -138,35 +152,32 @@ def test_calc_backend_syngas_compression_router_row_is_evidence_bearing() -> Non
 
 def test_calc_backend_agent_api_needs_no_ud_pair() -> None:
     """#6235 edits agent_api.py, which has no UpstreamDrift copy or history, so
-    no paired UpstreamDrift PR can carry the change; the file-level row says so
-    without weakening the split package row."""
+    no paired UpstreamDrift PR can carry the change; the file-level row says so,
+    and the package row is tools-canonical (#6324) for mixed diffs."""
     document = mod.load_ledger()
     agent_api = "src/shared/python/calc_backend/agent_api.py"
     code, lines = mod.gate(document, [agent_api], body="")
     assert code == 0, lines
-    code, lines = mod.gate(
+    code, _lines = mod.gate(
         document, [agent_api, "src/shared/python/calc_backend/app.py"], body=""
     )
-    assert code == 1
-    assert not any("agent_api.py" in line for line in lines)
+    assert code == 0
 
 
 def test_calc_backend_pressure_drop_v2_catalog_needs_no_ud_pair() -> None:
     """#6159 adds catalog metadata that has never existed in UpstreamDrift.
 
-    The file-level row exempts that module only. Edits to app.py still fall
-    through to the deferred package:calc_backend row and need a real pair.
+    The file-level row exempts that module, and the package row is
+    tools-canonical (#6324) for mixed diffs, so app.py needs no pair either.
     """
     document = mod.load_ledger()
     catalog = "src/shared/python/calc_backend/registry/catalog_pressure_drop_v2.py"
     code, lines = mod.gate(document, [catalog], body="")
     assert code == 0, lines
-    code, lines = mod.gate(
+    code, _lines = mod.gate(
         document, [catalog, "src/shared/python/calc_backend/app.py"], body=""
     )
-    assert code == 1
-    assert any("app.py" in line for line in lines)
-    assert not any("catalog_pressure_drop_v2.py" in line for line in lines)
+    assert code == 0
 
 
 def test_calc_backend_pressure_drop_v2_catalog_row_is_evidence_bearing() -> None:
@@ -209,20 +220,17 @@ def test_calc_backend_electrode_paths_need_no_ud_pair() -> None:
     """#6160 adds electrode files that have no UpstreamDrift copy or history.
 
     A stale historical UD-PAIR must not be what exempts them. The file-level
-    rows do, and they leave app.py on the split package row.
+    rows do, and app.py is exempt via the tools-canonical package row (#6324).
     """
     document = mod.load_ledger()
     code, lines = mod.gate(document, list(_ELECTRODE_PATHS), body="")
     assert code == 0, lines
-    code, lines = mod.gate(
+    code, _lines = mod.gate(
         document,
         [*_ELECTRODE_PATHS, "src/shared/python/calc_backend/app.py"],
         body="",
     )
-    assert code == 1
-    joined = "\n".join(lines)
-    assert "app.py" in joined
-    assert "electrode_advancement.py" not in joined
+    assert code == 0
 
 
 def test_calc_backend_electrode_rows_cite_current_upstreamdrift_tree() -> None:
@@ -425,9 +433,13 @@ def test_resolve_pr_body_is_none_outside_pull_requests(tmp_path: Path) -> None:
 
 
 def test_live_body_turns_a_rerun_green(tmp_path: Path) -> None:
-    """End to end on the real ledger: a paired PR still gates a split row (#6236)."""
+    """End to end on the real ledger: a paired PR still gates a split row (#6236).
+
+    package:calc_backend became tools-canonical in #6324, so this uses the
+    still-split package:sidekick row as the gated example.
+    """
     document = mod.load_ledger()
-    touched = ["src/shared/python/calc_backend/app.py"]
+    touched = ["src/shared/python/sidekick/example.py"]
 
     def fetch(repository: str, number: int, token: str, api_url: str) -> str | None:
         return "UD-PAIR: D-sorganization/UpstreamDrift#16144\n"

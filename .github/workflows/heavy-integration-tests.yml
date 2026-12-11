@@ -151,6 +151,10 @@ jobs:
 
       - name: Upload heavy test artifacts
         if: always()
+        # Best-effort diagnostics (issue #6332): an artifact storage DNS
+        # failure must not override the test verdict from the run/summarize
+        # steps, which stay authoritative (including the vacuous-run guard).
+        continue-on-error: true
         uses: actions/upload-artifact@v7
         with:
           name: heavy-test-results-Tools-${{ github.run_id }}

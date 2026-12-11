@@ -131,6 +131,11 @@ def _solve_thermal_profile(
     if profile == "constant" and h > 0:
         steady_state = round(power_w / h + t_amb, 4)
         time_constant = round(thermal_mass / h, 4)
+        if not (math.isfinite(steady_state) and math.isfinite(time_constant)):
+            raise ValueError(
+                "heat_loss_coeff_w_per_k is too small: steady-state temperature "
+                "or time constant exceeds the finite numeric range"
+            )
 
     return ThermalProfileResponse(
         data=data,

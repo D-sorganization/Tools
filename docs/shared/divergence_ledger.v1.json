@@ -12,7 +12,7 @@
     "path": "docs/shared_tools/seam_rulings.v1.json",
     "commit": "7352bbe88e8c36561051896e64c5c30f861e7026",
     "local_copy": "docs/shared/seam_rulings.v1.json",
-    "sha256": "fbb2283b500c844704731aa3cc89a257d3bb48752341933e775655198ed3d988",
+    "sha256": "2996328881b23413ef274b85d723ccd480d3ab76909366da18520e56ca152ba6",
     "vendored": "2026-12-06"
   },
   "sources": [
@@ -558,11 +558,11 @@
       "module": "package:calc_backend",
       "tools_path": "src/shared/python/calc_backend",
       "ud_path": "src/shared/python/calc_backend",
-      "ruling": "split",
+      "ruling": "tools-canonical",
       "owner": "seam epic UpstreamDrift#9406",
       "source_issue": "UpstreamDrift#9406",
       "target_pr": "UpstreamDrift#9432",
-      "status": "pending-inventory",
+      "status": "tools-only",
       "rulings": [],
       "inventory": {
         "identical": 31,
@@ -571,7 +571,7 @@
         "tools_only": 0,
         "overlap": 45
       },
-      "notes": "14 diverged of 45 overlapping; owner ruling recorded in the seam SSOT."
+      "notes": "Dieter ruled 2026-12-10 (Tools#6324, UpstreamDrift#16497) that package:calc_backend is permanently tools-canonical in Tools; calc_backend changes need no UD-PAIR. The obsolete UpstreamDrift mirror is stripped under UpstreamDrift#16497. File-level calc_backend/* rows below remain valid as more-specific evidence-bearing rows under this package ruling. Formerly split/pending-inventory: 14 diverged of 45 overlapping."
     },
     {
       "module": "package:chat",
@@ -1123,6 +1123,139 @@
         "overlap": 309
       },
       "notes": "Sidekick is synced Tools -> UD (never edit sidekick in UpstreamDrift; fix in Tools). Inventory shows bidirectional drift (63 diverged, 22 Tools-only, 36 UD-only): do NOT blind-mirror; per-file reconciliation is the seam epic's next PR."
+    },
+    {
+      "module": "sidekick/process_calculators/psa_package/References/Design Basis for PSA Unit.JPG",
+      "tools_path": "src/shared/python/sidekick/process_calculators/psa_package/References/Design Basis for PSA Unit.JPG",
+      "ud_path": null,
+      "ruling": "tools-canonical",
+      "owner": "Tools shared-layer maintainers",
+      "source_issue": "Tools#6321",
+      "target_pr": "Tools#6329",
+      "status": "tools-only",
+      "rulings": [],
+      "inventory": {
+        "identical": 0,
+        "diverged": 0,
+        "ud_only": 0,
+        "tools_only": 1,
+        "overlap": 0
+      },
+      "notes": "Internal employer PSA process-design document, Tools-only; removed from the public Tools tree by Tools#6329 (Tools#6321). Verified absent from UpstreamDrift origin/main 5c104034ec391f47d4dc55e84ef07f5f0f5fc9a0 (recursive tree, not truncated): this path has no commit history in UpstreamDrift, so no paired UpstreamDrift PR can carry this change. The package:sidekick row above still governs every other path under that package; this row is inert once the deletion lands."
+    },
+    {
+      "module": "sidekick/process_calculators/psa_package/References/ICR PSA Logic Summary.docx",
+      "tools_path": "src/shared/python/sidekick/process_calculators/psa_package/References/ICR PSA Logic Summary.docx",
+      "ud_path": null,
+      "ruling": "tools-canonical",
+      "owner": "Tools shared-layer maintainers",
+      "source_issue": "Tools#6321",
+      "target_pr": "Tools#6329",
+      "status": "tools-only",
+      "rulings": [],
+      "inventory": {
+        "identical": 0,
+        "diverged": 0,
+        "ud_only": 0,
+        "tools_only": 1,
+        "overlap": 0
+      },
+      "notes": "Internal employer PSA process-design document, Tools-only; removed from the public Tools tree by Tools#6329 (Tools#6321). Verified absent from UpstreamDrift origin/main 5c104034ec391f47d4dc55e84ef07f5f0f5fc9a0 (recursive tree, not truncated): this path has no commit history in UpstreamDrift, so no paired UpstreamDrift PR can carry this change. The package:sidekick row above still governs every other path under that package; this row is inert once the deletion lands."
+    },
+    {
+      "module": "sidekick/process_calculators/psa_package/References/PSA Control Narrative.docx",
+      "tools_path": "src/shared/python/sidekick/process_calculators/psa_package/References/PSA Control Narrative.docx",
+      "ud_path": null,
+      "ruling": "tools-canonical",
+      "owner": "Tools shared-layer maintainers",
+      "source_issue": "Tools#6321",
+      "target_pr": "Tools#6329",
+      "status": "tools-only",
+      "rulings": [],
+      "inventory": {
+        "identical": 0,
+        "diverged": 0,
+        "ud_only": 0,
+        "tools_only": 1,
+        "overlap": 0
+      },
+      "notes": "Internal employer PSA process-design document, Tools-only; removed from the public Tools tree by Tools#6329 (Tools#6321). Verified absent from UpstreamDrift origin/main 5c104034ec391f47d4dc55e84ef07f5f0f5fc9a0 (recursive tree, not truncated): this path has no commit history in UpstreamDrift, so no paired UpstreamDrift PR can carry this change. The package:sidekick row above still governs every other path under that package; this row is inert once the deletion lands."
+    },
+    {
+      "module": "sidekick/process_calculators/psa_package/References/PSA Status Update July 2018.docx",
+      "tools_path": "src/shared/python/sidekick/process_calculators/psa_package/References/PSA Status Update July 2018.docx",
+      "ud_path": null,
+      "ruling": "tools-canonical",
+      "owner": "Tools shared-layer maintainers",
+      "source_issue": "Tools#6321",
+      "target_pr": "Tools#6329",
+      "status": "tools-only",
+      "rulings": [],
+      "inventory": {
+        "identical": 0,
+        "diverged": 0,
+        "ud_only": 0,
+        "tools_only": 1,
+        "overlap": 0
+      },
+      "notes": "Internal employer PSA process-design document, Tools-only; removed from the public Tools tree by Tools#6329 (Tools#6321). Verified absent from UpstreamDrift origin/main 5c104034ec391f47d4dc55e84ef07f5f0f5fc9a0 (recursive tree, not truncated): this path has no commit history in UpstreamDrift, so no paired UpstreamDrift PR can carry this change. The package:sidekick row above still governs every other path under that package; this row is inert once the deletion lands."
+    },
+    {
+      "module": "sidekick/process_calculators/psa_package/References/PSA System PFD.jpg",
+      "tools_path": "src/shared/python/sidekick/process_calculators/psa_package/References/PSA System PFD.jpg",
+      "ud_path": null,
+      "ruling": "tools-canonical",
+      "owner": "Tools shared-layer maintainers",
+      "source_issue": "Tools#6321",
+      "target_pr": "Tools#6329",
+      "status": "tools-only",
+      "rulings": [],
+      "inventory": {
+        "identical": 0,
+        "diverged": 0,
+        "ud_only": 0,
+        "tools_only": 1,
+        "overlap": 0
+      },
+      "notes": "Internal employer PSA process-design document, Tools-only; removed from the public Tools tree by Tools#6329 (Tools#6321). Verified absent from UpstreamDrift origin/main 5c104034ec391f47d4dc55e84ef07f5f0f5fc9a0 (recursive tree, not truncated): this path has no commit history in UpstreamDrift, so no paired UpstreamDrift PR can carry this change. The package:sidekick row above still governs every other path under that package; this row is inert once the deletion lands."
+    },
+    {
+      "module": "sidekick/process_calculators/psa_package/References/psa_email_lessons_learned_and_large_scale_plan.md",
+      "tools_path": "src/shared/python/sidekick/process_calculators/psa_package/References/psa_email_lessons_learned_and_large_scale_plan.md",
+      "ud_path": null,
+      "ruling": "tools-canonical",
+      "owner": "Tools shared-layer maintainers",
+      "source_issue": "Tools#6321",
+      "target_pr": "Tools#6329",
+      "status": "tools-only",
+      "rulings": [],
+      "inventory": {
+        "identical": 0,
+        "diverged": 0,
+        "ud_only": 0,
+        "tools_only": 1,
+        "overlap": 0
+      },
+      "notes": "Internal employer PSA process-design document, Tools-only on UpstreamDrift main; removed from the public Tools tree by Tools#6329 (Tools#6321). Verified absent from UpstreamDrift origin/main 5c104034ec391f47d4dc55e84ef07f5f0f5fc9a0 (recursive tree, not truncated): the file appears upstream only at 8bb184cfb9, which the v2.1.x tags reach but which is not an ancestor of main, so main carries no copy and no paired UpstreamDrift PR can carry this change. The package:sidekick row above still governs every other path under that package; this row is inert once the deletion lands."
+    },
+    {
+      "module": "sidekick/process_calculators/psa_package/References/psa_stage_removal_sensitivity.ipynb",
+      "tools_path": "src/shared/python/sidekick/process_calculators/psa_package/References/psa_stage_removal_sensitivity.ipynb",
+      "ud_path": null,
+      "ruling": "tools-canonical",
+      "owner": "Tools shared-layer maintainers",
+      "source_issue": "Tools#6321",
+      "target_pr": "Tools#6329",
+      "status": "tools-only",
+      "rulings": [],
+      "inventory": {
+        "identical": 0,
+        "diverged": 0,
+        "ud_only": 0,
+        "tools_only": 1,
+        "overlap": 0
+      },
+      "notes": "Internal employer PSA process-design document, Tools-only on UpstreamDrift main; removed from the public Tools tree by Tools#6329 (Tools#6321). Verified absent from UpstreamDrift origin/main 5c104034ec391f47d4dc55e84ef07f5f0f5fc9a0 (recursive tree, not truncated): the file appears upstream only at 8bb184cfb9, which the v2.1.x tags reach but which is not an ancestor of main, so main carries no copy and no paired UpstreamDrift PR can carry this change. The package:sidekick row above still governs every other path under that package; this row is inert once the deletion lands."
     },
     {
       "module": "package:signal_toolkit",

@@ -99,7 +99,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-benchmarks.json"
     },
     {
-      "content_sha256_lf": "990848587a15ae50d7d1efae60a4705b293cc23a15b0efecef11c04649a11dbc",
+      "content_sha256_lf": "983bb75692c82f63d0e92f9dd25a33bd462204eff6fad23efebd425b953b0115",
       "entry_count": 11,
       "package": "config",
       "path": "manuals/tools/manifests/module-inventory/entries-config.json"
@@ -111,25 +111,25 @@
       "path": "manuals/tools/manifests/module-inventory/entries-matlab.json"
     },
     {
-      "content_sha256_lf": "eabe74a556da41fce2b29ce6a70dd4c21b1964f0f80ae2a040d0ede82dd308cf",
+      "content_sha256_lf": "1ef4ae1f631fdd3f9bfe5e4c10a984c5a201aadd36508a1b95eb8c3b44b28ca5",
       "entry_count": 13,
       "package": "root",
       "path": "manuals/tools/manifests/module-inventory/entries-root.json"
     },
     {
-      "content_sha256_lf": "959eacaf40084801d72840a4fec780c40aa7cbfbcacefddced17d3dcc29a82a2",
+      "content_sha256_lf": "68b195f9ab0a55ad678a733f736eafbd4fd6d23c3fdf8b66c82c23e1e83c2483",
       "entry_count": 8,
       "package": "rust_core/ai_backend",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-ai-backend.json"
     },
     {
-      "content_sha256_lf": "c316a6e1d8d9f510951681f2c3fad83ed8daec18b426de3a75d1e726609be657",
+      "content_sha256_lf": "c84b33a471e42f30d7e3d470486df01ff8025cefae6d75b071ca4ad1d9fef706",
       "entry_count": 5,
       "package": "rust_core/data-processor-core",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-data-processor-core.json"
     },
     {
-      "content_sha256_lf": "abc55064caff88e0cc71ac331bc1f730a1b229939d091171b1006029aef1d4a1",
+      "content_sha256_lf": "302dae5573b44c8ae367f6da840195e78f1999f927b3628c856990a562151002",
       "entry_count": 5,
       "package": "rust_core/file_watcher",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-file-watcher.json"
@@ -147,7 +147,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-swing-core.json"
     },
     {
-      "content_sha256_lf": "cbb53dc082ac30a4b04a99b5ee34a318d76d09245755d4936ff441eda1fe60f4",
+      "content_sha256_lf": "d524111fd7a3b88ac29618edc32b2530cc93c378d5925e65b52634939e030ead",
       "entry_count": 38,
       "package": "rust_core/tools-core",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-tools-core.json"
@@ -159,8 +159,8 @@
       "path": "manuals/tools/manifests/module-inventory/entries-schemas.json"
     },
     {
-      "content_sha256_lf": "bc07301fdc6629a8186de39d3fce887de983ba2a8f3dfd7a1cd740374dbde165",
-      "entry_count": 129,
+      "content_sha256_lf": "62b447f1f87f8937ecfb3a9a987f6077afbe48bd35e33a33a9124cc072bbd1d4",
+      "entry_count": 130,
       "package": "scripts",
       "path": "manuals/tools/manifests/module-inventory/entries-scripts.json"
     },
@@ -171,7 +171,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-shared-scripts.json"
     },
     {
-      "content_sha256_lf": "03950a244fee8b71c5bbf76b4f053613a759254c27e55d80e7183ee206dac8f6",
+      "content_sha256_lf": "230120fdf0bddda56067c7a31ce570b1f21e66542ac642853a2525d8b4c315a4",
       "entry_count": 1,
       "package": "src",
       "path": "manuals/tools/manifests/module-inventory/entries-src.json"
@@ -267,7 +267,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-file-watcher.json"
     },
     {
-      "content_sha256_lf": "dd4e8f15aff21a47206ff56fde27752c0b5cfb7bdb1ba1ee01a76812fdff3ce8",
+      "content_sha256_lf": "08fc0901855cde2fc7be587fa911d6c1fe6fb0f701de68d306d972b20264f934",
       "entry_count": 18,
       "package": "src/financial_calculator",
       "path": "manuals/tools/manifests/module-inventory/entries-src-financial-calculator.json"
@@ -297,7 +297,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-folder-tool-pro.json"
     },
     {
-      "content_sha256_lf": "81a007172471a30f0cee63c51fe00d4eede07ca7dd7d1b02de256a7d3d89ce0a",
+      "content_sha256_lf": "ead68d4a8890f1b6359e7e4ce87ff57084e557216404e38daef554929634447f",
       "entry_count": 17,
       "package": "src/function_generator",
       "path": "manuals/tools/manifests/module-inventory/entries-src-function-generator.json"
@@ -393,7 +393,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-p1am-control-system.json"
     },
     {
-      "content_sha256_lf": "27acd3d8937ff862433f2336aa3e0d977c367d99f8c8a806d8f51aa95586b6d8",
+      "content_sha256_lf": "c300cf989cdaaaad7a3d2e2e92d1740e69d8336285887266bd15031c4a7c21d1",
       "entry_count": 171,
       "package": "src/pendulum_simulator",
       "path": "manuals/tools/manifests/module-inventory/entries-src-pendulum-simulator.json"
@@ -411,7 +411,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-plant-simulator.json"
     },
     {
-      "content_sha256_lf": "37bc5acbfe11bcf756f5da8cbbbdc6c5b90e9d452d291da1c2d158919c43cb13",
+      "content_sha256_lf": "d8295f854e34c35778fb69d3d67c02da065a737282609823923c43440a826fed",
       "entry_count": 18,
       "package": "src/pressure_drop_calculator",
       "path": "manuals/tools/manifests/module-inventory/entries-src-pressure-drop-calculator.json"
@@ -585,7 +585,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-rotation-transforms.json"
     },
     {
-      "content_sha256_lf": "fc6c5987ec1a8316e912e61f5ccf40ce0d9612b32a3665b70ff405da15485fff",
+      "content_sha256_lf": "3035d5f202145116ecf7f582dd28cd8cd1b4c497568d19273786fb3bdd59d80e",
       "entry_count": 26,
       "package": "src/rrt_path_planner",
       "path": "manuals/tools/manifests/module-inventory/entries-src-rrt-path-planner.json"
@@ -597,19 +597,19 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared.json"
     },
     {
-      "content_sha256_lf": "f129b0870d770737e7166e44d56b3f1a28eb14615da6f852e1d82ddd9d0218e2",
+      "content_sha256_lf": "622c786cfb72d33d8c7efa14df0a13572735810c08d9dc20e216742f2cf890cc",
       "entry_count": 11,
       "package": "src/shared/python",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python.json"
     },
     {
-      "content_sha256_lf": "4accce43f168f9af410ad6daa846ab8bd90eedc2c04ceab76cb6d4e3f5312351",
+      "content_sha256_lf": "0aab9830470cd63f43c68183938780643c18b2a54325dd1058eb7e201b4ead70",
       "entry_count": 130,
       "package": "src/shared/python/ai",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-ai.json"
     },
     {
-      "content_sha256_lf": "84ceca6d6f4113f2f1110f487d3c6925114ff600c4ffde0f2acfc2cc9a1814a7",
+      "content_sha256_lf": "d35e958302850ccf31e31a7bbb7bbb873f65fd06f1e1e6f3333028e4aed9fe76",
       "entry_count": 58,
       "package": "src/shared/python/calc_backend",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-calc-backend.json"
@@ -633,7 +633,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-chat-contracts.json"
     },
     {
-      "content_sha256_lf": "1741f6b95c73554aa750bdd7701b836a7757636cfe6633dae76e754c022e0ba1",
+      "content_sha256_lf": "c8c19282d1cbabd7c0a3b078e4670e4627b53a56758fca784939a73d208a9572",
       "entry_count": 15,
       "package": "src/shared/python/codemap",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-codemap.json"
