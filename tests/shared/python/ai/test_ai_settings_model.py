@@ -19,7 +19,7 @@ def test_default_settings_values() -> None:
 def test_to_dict_round_trip_preserves_fields() -> None:
     original = AISettings(
         provider=AIProvider.ANTHROPIC,
-        model="claude-3-5-sonnet-20241022",
+        model="claude-sonnet-4-5",
         response_style="concise",
         chat_mode="agent",
         streaming_enabled=False,
@@ -36,7 +36,7 @@ def test_to_dict_round_trip_preserves_fields() -> None:
 
     restored = AISettings.from_dict(payload)
     assert restored.provider is AIProvider.ANTHROPIC
-    assert restored.model == "claude-3-5-sonnet-20241022"
+    assert restored.model == "claude-sonnet-4-5"
     assert restored.response_style == "concise"
     assert restored.chat_mode == "agent"
     assert restored.streaming_enabled is False

@@ -152,7 +152,7 @@ class TestThinkingCapabilitiesContract:
 def _make_anthropic_adapter() -> BaseAgentAdapter:
     from src.shared.python.ai.adapters.anthropic_adapter import AnthropicAdapter
 
-    adapter = AnthropicAdapter(api_key="test-key", model="claude-3-5-sonnet-20240620")
+    adapter = AnthropicAdapter(api_key="test-key", model="claude-sonnet-4-5")
     client_mock = MagicMock()
     client_mock.models.list.side_effect = RuntimeError("network disabled in test")
     adapter._client = client_mock
