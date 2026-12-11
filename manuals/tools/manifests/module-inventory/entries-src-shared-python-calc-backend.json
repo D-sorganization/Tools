@@ -370,6 +370,7 @@
           "tests/calc_backend/test_syngas_compression_efficiency_6189.py",
           "tests/calc_backend/test_syngas_water_unknown_preset_6019.py",
           "tests/calc_backend/test_thermal_profile_physical_guards_6019.py",
+          "tests/calc_backend/test_thermal_profile_wave2_6206.py",
           "tests/calc_backend/test_thermo_properties_api.py",
           "tests/calc_backend/test_water_vapor_pressure_api.py",
           "tests/calc_backend/test_wgs_reactor_nonfinite_6206.py",
@@ -1645,10 +1646,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 2284,
+      "bytes_lf": 3413,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "9b90c639994adfda017da8b52c90b1f950cf19db14f3762fbc5d9786e354faf4",
+      "content_sha256_lf": "b740cc011e9f8eb77c7eb8e3c79cb0ac2718017b0b065697f6eec4dcfa69f957",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-CONTRACTS-THERMAL-PROFILE-PY-C46BECBBC09E",
       "language": "python",
@@ -1698,11 +1699,22 @@
             "kind": "class",
             "name": "ThermalProfileResponse",
             "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "ABSOLUTE_ZERO_C",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "POWER_PROFILES",
+            "signature": null
           }
         ],
         "test_paths": [
           "src/shared/python/calc_backend/tests/test_calc_backend.py",
           "src/shared/python/calc_backend/tests/test_calc_backend_gaps.py",
+          "tests/calc_backend/test_thermal_profile_wave2_6206.py",
           "tests/contract/test_calc_backend_contract_surface.py",
           "tests/shared/python/process_calculators/test_thermal_profile.py"
         ],
@@ -3822,10 +3834,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 5186,
+      "bytes_lf": 5280,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "216d2a289e8e36e819ef50921c1022757023ba79d10560dffeda19da196fafb0",
+      "content_sha256_lf": "f960d1eb0f734fd4b02e10aecfc6047323069c6e7203b1ae5c86e8139ff63af0",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-ROUTERS-THERMAL-PROFILE-PY-69E799313D16",
       "language": "python",
@@ -3864,16 +3876,6 @@
         "equation_refs": [],
         "public_routes": [],
         "public_surfaces": [
-          {
-            "kind": "constant",
-            "name": "ABSOLUTE_ZERO_C",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "POWER_PROFILES",
-            "signature": null
-          },
           {
             "kind": "function",
             "name": "predict_thermal_profile",
