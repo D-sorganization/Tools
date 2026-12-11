@@ -327,7 +327,7 @@ class TestCaptureModel:
                 FLAT,
                 stimp_ft=10.0,
                 hole_distance_m=3.0,
-                capture_model="lip_out",  # type: ignore[arg-type]
+                capture_model="lip_out",
             )
 
     def test_negative_or_non_finite_speed_is_refused(self) -> None:
@@ -377,7 +377,7 @@ class TestSurfaceValidation:
         with pytest.raises(ValueError):
             simulate_putt_on_surface(
                 strike(BLADE, 1.6),
-                GreenConditions(stimp_ft=10.0),  # type: ignore[arg-type]
+                GreenConditions(stimp_ft=10.0),
                 stimp_ft=10.0,
                 hole_distance_m=3.0,
             )
