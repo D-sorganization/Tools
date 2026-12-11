@@ -369,6 +369,7 @@
           "tests/calc_backend/test_scrubber_nonfinite_6023.py",
           "tests/calc_backend/test_syngas_compression_api.py",
           "tests/calc_backend/test_syngas_compression_efficiency_6189.py",
+          "tests/calc_backend/test_syngas_water_method_range_6337.py",
           "tests/calc_backend/test_syngas_water_unknown_preset_6019.py",
           "tests/calc_backend/test_thermal_profile_physical_guards_6019.py",
           "tests/calc_backend/test_thermal_profile_wave2_6206.py",
@@ -2094,6 +2095,7 @@
           "tests/calc_backend/test_flare_nonfinite_6312.py",
           "tests/calc_backend/test_psa_mass_balance_api.py",
           "tests/calc_backend/test_syngas_compression_api.py",
+          "tests/calc_backend/test_syngas_water_method_range_6337.py",
           "tests/calc_backend/test_syngas_water_unknown_preset_6019.py",
           "tests/calc_backend/test_thermal_profile_physical_guards_6019.py",
           "tests/calc_backend/test_thermo_properties_api.py",
@@ -3766,10 +3768,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 7754,
+      "bytes_lf": 9256,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "85e561a53380e8cbe75abfa1206a003c2c1d8220f08913f559fba7873b9d961d",
+      "content_sha256_lf": "c769d1cd6c1a2fa5650a277a4a1ac90e01bb0aa7ef57d1b113bb7063d31e596f",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-ROUTERS-SYNGAS-WATER-PY-C52D9CF2DC26",
       "language": "python",
@@ -3819,6 +3821,11 @@
             "signature": null
           },
           {
+            "kind": "constant",
+            "name": "METHOD_TEMPERATURE_RANGES",
+            "signature": null
+          },
+          {
             "kind": "function",
             "name": "calculate_syngas_water",
             "signature": "request: SyngasWaterRequest"
@@ -3830,7 +3837,8 @@
           "tests/unit/test_syngas_water_nonfinite_oracle6.py"
         ],
         "unit_mentions": [
-          "Pa"
+          "Pa",
+          "g"
         ],
         "validation_paths": []
       }

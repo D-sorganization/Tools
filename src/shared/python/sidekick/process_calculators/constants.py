@@ -162,6 +162,8 @@ __all__ = [
     "MAGNUS_A",
     "MAGNUS_B",
     "MAGNUS_C",
+    "MAGNUS_MAX_TEMPERATURE_C",
+    "MAGNUS_MIN_TEMPERATURE_C",
     "METERS_TO_FEET",
     "METERS_TO_INCHES",
     "MMHG_TO_PA",
@@ -752,6 +754,11 @@ IAPWS_COEFFICIENTS: Final[list[float]] = [
 MAGNUS_A: Final[float] = 6.1094  # hPa
 MAGNUS_B: Final[float] = 17.625  # dimensionless
 MAGNUS_C: Final[float] = 243.04  # C
+
+# Magnus fit validity window in degC: the improved Magnus formula is
+# characterised for liquid water between freezing and boiling.
+MAGNUS_MIN_TEMPERATURE_C: Final[float] = 0.0
+MAGNUS_MAX_TEMPERATURE_C: Final[float] = 100.0
 
 # =============================================================================
 # BUCK EQUATION CONSTANTS (Above Freezing)

@@ -361,10 +361,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 28331,
+      "bytes_lf": 28620,
       "classification": "calculation",
       "classification_basis": "path-marker:calculator",
-      "content_sha256_lf": "00b36616119ae96991995d0faa0c2e7a7beedb65b993d2b6c652f6d94f772d99",
+      "content_sha256_lf": "db9338b8e06abd9bdc41aa579e673a9c185bc77aeb8f8646d43135af4fb82d72",
       "family": "process-calculators-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-SIDEKICK-PROCESS-CALCULATORS-CONSTANTS-PY-4A2923A7CE8A",
       "language": "python",
@@ -926,6 +926,16 @@
           {
             "kind": "constant",
             "name": "MAGNUS_C",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "MAGNUS_MAX_TEMPERATURE_C",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "MAGNUS_MIN_TEMPERATURE_C",
             "signature": null
           },
           {
@@ -5868,10 +5878,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 8288,
+      "bytes_lf": 8484,
       "classification": "calculation",
       "classification_basis": "path-marker:calculator",
-      "content_sha256_lf": "c8fe882b682df4ff077d547a28c91ee9af9c015f925f0068f890588772bf8125",
+      "content_sha256_lf": "23ca04d4e46f6e4ea38c31f57ac6ebf115cf3645308aafdfcd9741ebaff43774",
       "family": "process-calculators-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-SIDEKICK-PROCESS-CALCULATORS-WATER-VAPOR-PRESSURE-PY-D5FD51A4BC05",
       "language": "python",
