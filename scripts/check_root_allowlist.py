@@ -53,6 +53,7 @@ ROOT_ALLOWLIST: frozenset[str] = frozenset(
         "AGENTS.md",
         "AGENT_HANDOFF.md",
         "CHANGELOG.md",
+        "CITATION.cff",  # citation metadata (CFF 1.2.0) for Tools#6318
         "CLAUDE.md",
         ".mcp.json",
         "llms.txt",

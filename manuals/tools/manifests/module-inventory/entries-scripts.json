@@ -3666,10 +3666,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 6925,
+      "bytes_lf": 6997,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "cc9d9222b9a0f7f0e4fe8077dd9b3e08c993e837f65e899de5218f0f5dc01a92",
+      "content_sha256_lf": "e345b3fb5ccb3883fa08876e412bb996bdddf49133ec13a1e6721cd40eca3ab4",
       "family": "repository-tooling-non-calculation",
       "id": "TOOLS-MODULE-SCRIPTS-CHECK-ROOT-ALLOWLIST-PY-94782E1774B7",
       "language": "python",

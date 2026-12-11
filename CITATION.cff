@@ -1,0 +1,27 @@
+cff-version: 1.2.0
+message: >-
+  If you use this software, please cite it using the metadata
+  from this file.
+title: "Tools"
+abstract: >-
+  Shared engineering tools: URDF generation, signal processing,
+  and process calculators.
+authors:
+  - name: D-sorganization
+version: 2.0.2
+date-released: 2026-12-10
+url: https://github.com/D-sorganization/Tools
+repository-code: https://github.com/D-sorganization/Tools
+license: MIT
+keywords:
+  - engineering
+  - calculators
+  - signal-processing
+  - robotics
+references:
+  - type: software
+    title: "Tools"
+    authors:
+      - name: D-sorganization
+    url: https://github.com/D-sorganization/Tools
+    license: MIT
