@@ -1850,10 +1850,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 8065,
+      "bytes_lf": 11025,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "a1560c15e74046735a8d71497b75b0b1c6dc92849562e97140679860e212f5d6",
+      "content_sha256_lf": "917bc8b2f5e4c1e667631eb8b9dd1907b732497789c6e0a2e64884a661dd4261",
       "family": "repository-tooling-non-calculation",
       "id": "TOOLS-MODULE-SCRIPTS-CHECK-COVERAGE-POLICY-PY-C9DF4E1A43BB",
       "language": "python",
@@ -1911,6 +1911,11 @@
             "kind": "function",
             "name": "parse_coverage",
             "signature": "coverage_file: Path, tracked_prefixes: list[str]"
+          },
+          {
+            "kind": "function",
+            "name": "validate_policy",
+            "signature": "policy: dict[str, Any], baseline: dict[str, Any], floor: float"
           }
         ],
         "test_paths": [
