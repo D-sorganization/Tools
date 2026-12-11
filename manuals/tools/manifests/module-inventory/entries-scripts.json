@@ -3145,6 +3145,85 @@
     },
     {
       "authority_status": "not-applicable",
+      "bytes_lf": 3886,
+      "classification": "non-calculation",
+      "classification_basis": "no-conservative-calculation-signal",
+      "content_sha256_lf": "b6fa13dfc19dbbfbb72f92a0e833448a71f3ecde678db96107c0bc1f063eb245",
+      "family": "repository-tooling-non-calculation",
+      "id": "TOOLS-MODULE-SCRIPTS-CHECK-PSA-REFERENCE-BOUNDARY-PY-D1946962278F",
+      "language": "python",
+      "maintainer": "Repository tooling maintainers",
+      "path": "scripts/check_psa_reference_boundary.py",
+      "purpose": "Fail when internal PSA process-design references are tracked in public Tools.",
+      "review_status": "inventory-baseline",
+      "risk_tags": [
+        "public-api"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "not-applicable",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "not-applicable",
+        "equation_pathway": "not-applicable",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "mapped",
+        "units": "mapped",
+        "validation": "not-applicable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "constant",
+            "name": "INTERNAL_REFERENCE_PREFIX",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "PUBLIC_REFERENCE_ALLOWLIST",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "ROOT",
+            "signature": null
+          },
+          {
+            "kind": "function",
+            "name": "boundary_offenders",
+            "signature": "paths: Iterable[str], allowlist: frozenset[str]=PUBLIC_REFERENCE_ALLOWLIST"
+          },
+          {
+            "kind": "function",
+            "name": "main",
+            "signature": "argv: list[str] | None=None"
+          },
+          {
+            "kind": "function",
+            "name": "tracked_repository_paths",
+            "signature": "root: Path"
+          }
+        ],
+        "test_paths": [
+          "tests/scripts/test_check_psa_reference_boundary.py"
+        ],
+        "unit_mentions": [
+          "s"
+        ],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "not-applicable",
       "bytes_lf": 5819,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
@@ -3606,10 +3685,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 1413,
+      "bytes_lf": 2204,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "885342641bbc949ab50b6854899cbfb95c2cdfd55e4615dbddbb9fa1c57d22ec",
+      "content_sha256_lf": "6ee67de4bbfe6ea9289c6fc40042dc815527cff46618b66a0e301a272062519c",
       "family": "repository-tooling-non-calculation",
       "id": "TOOLS-MODULE-SCRIPTS-CHECK-REPO-TOPOLOGY-PY-28DB7674BC91",
       "language": "python",
