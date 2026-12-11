@@ -79,6 +79,77 @@ def _tracked(pattern: str) -> list[str]:
     return [line for line in listing.stdout.splitlines() if line]
 
 
+def _local_path_dependencies() -> list[Path]:
+    """Crate directories that ``tools-core`` compiles into its wheel via ``path``."""
+    import tomllib
+
+    crate_dir = REPO_ROOT / "rust_core" / "tools-core"
+    manifest = tomllib.loads((crate_dir / "Cargo.toml").read_text(encoding="utf-8"))
+    dependencies: dict[str, Any] = dict(manifest.get("dependencies", {}))
+    for target in manifest.get("target", {}).values():
+        dependencies.update(target.get("dependencies", {}))
+    return [
+        (crate_dir / spec["path"]).resolve()
+        for spec in dependencies.values()
+        if isinstance(spec, dict) and "path" in spec
+    ]
+
+
+def test_tools_core_wheel_cache_key_hashes_every_local_path_dependency() -> None:
+    """A math-primitives edit must force a cache miss.
+
+    ``math-primitives`` is compiled into the tools_core wheel through a path
+    dependency, so its manifest and sources are wheel inputs. Hashing only
+    ``rust_core/tools-core`` kept the old key after a math-primitives edit and
+    the required lane ran against a stale wheel.
+    """
+    steps = _ci_standard_workflow()["jobs"]["tests"]["steps"]
+    patterns = _hash_files_patterns(
+        _step_by_name(steps, "Restore cached tools_core wheel")["with"]["key"]
+    )
+
+    crates = _local_path_dependencies()
+    assert crates
+    for crate in crates:
+        relative = crate.relative_to(REPO_ROOT).as_posix()
+        assert f"{relative}/Cargo.toml" in patterns
+        assert f"{relative}/src/**/*.rs" in patterns
+
+
+def test_tools_core_wheel_cache_key_is_platform_abi_and_toolchain_specific() -> None:
+    steps = _ci_standard_workflow()["jobs"]["tests"]["steps"]
+    key = _step_by_name(steps, "Restore cached tools_core wheel")["with"]["key"]
+
+    assert "${{ runner.os }}" in key
+    assert "${{ runner.arch }}" in key
+    assert "${{ matrix.python-version }}" in key
+    assert "${{ steps.setup_python.outputs.python-version }}" in key
+    assert "rust-toolchain.toml" in _hash_files_patterns(key)
+    setup_python = next(
+        step
+        for step in steps
+        if str(step.get("uses", "")).startswith("actions/setup-python@")
+    )
+    assert setup_python.get("id") == "setup_python"
+
+
+def test_wheel_cache_fingerprint_pathspecs_cover_every_hashed_input() -> None:
+    """The reuse check and the cache key must agree on what the wheel depends on."""
+    from scripts import tools_core_wheel_cache
+
+    steps = _ci_standard_workflow()["jobs"]["tests"]["steps"]
+    patterns = _hash_files_patterns(
+        _step_by_name(steps, "Restore cached tools_core wheel")["with"]["key"]
+    )
+
+    for pattern in patterns:
+        prefix = pattern.split("*", 1)[0].rstrip("/")
+        assert any(
+            prefix == pathspec or prefix.startswith(f"{pathspec}/")
+            for pathspec in tools_core_wheel_cache.INPUT_PATHSPECS
+        ), pattern
+
+
 def test_tools_core_wheel_cache_key_hashes_only_tracked_files() -> None:
     """A key input the build creates makes the save key differ from the restore key.
 
