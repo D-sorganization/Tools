@@ -2672,6 +2672,7 @@
           "tests/calc_backend/test_mcp_calculator_bounds_6019.py",
           "tests/calc_backend/test_new_endpoints.py",
           "tests/calc_backend/test_pressure_drop_nonfinite_6206.py",
+          "tests/calc_backend/test_pressure_drop_v2_mcp.py",
           "tests/calc_backend/test_pressure_drop_v2_nonfinite_6206.py",
           "tests/calc_backend/test_scrubber_nonfinite_6023.py",
           "tests/calc_backend/test_syngas_compression_api.py",

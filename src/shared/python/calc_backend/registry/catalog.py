@@ -48,6 +48,7 @@ from ..routers.syngas_compression import (
     SyngasCompressionRequest,
     SyngasCompressionResponse,
 )
+from .catalog_pressure_drop_v2 import PRESSURE_DROP_V2, PRESSURE_DROP_V2_VALIDATE
 from .electrode_catalog import ELECTRODE_ADVANCEMENT_ENTRY
 from .spec import WorkedExample
 
@@ -216,6 +217,8 @@ CATALOG: dict[str, CatalogEntry] = {
         ),
         "route_subpath": "",
     },
+    "pressure-drop-v2": PRESSURE_DROP_V2,
+    "pressure-drop-v2-validate": PRESSURE_DROP_V2_VALIDATE,
     "psa-mass-balance": {
         "id": "psa-mass-balance",
         "title": "Two-stage PSA mass balance",
