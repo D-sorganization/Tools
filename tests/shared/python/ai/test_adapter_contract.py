@@ -66,7 +66,7 @@ def _assert_stream_terminates(chunks: Iterator[AgentChunk], adapter_name: str) -
 def _make_anthropic_adapter() -> BaseAgentAdapter:
     from src.shared.python.ai.adapters.anthropic_adapter import AnthropicAdapter
 
-    adapter = AnthropicAdapter(api_key="test-key", model="claude-3-sonnet-20240229")
+    adapter = AnthropicAdapter(api_key="test-key", model="claude-sonnet-4-5")
 
     usage_mock = MagicMock()
     usage_mock.input_tokens = 10
@@ -80,7 +80,7 @@ def _make_anthropic_adapter() -> BaseAgentAdapter:
     response_mock.content = [content_block]
     response_mock.usage = usage_mock
     response_mock.stop_reason = "end_turn"
-    response_mock.model = "claude-3-sonnet-20240229"
+    response_mock.model = "claude-sonnet-4-5"
     response_mock.id = "msg_test"
 
     client_mock = MagicMock()

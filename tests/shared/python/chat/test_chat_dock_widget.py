@@ -152,8 +152,8 @@ def test_chat_dock_widget_apply_settings_change() -> None:
     widget._apply_settings_change("provider", "anthropic")
     assert widget._current_provider == "anthropic"
 
-    widget._apply_settings_change("model", "claude-3")
-    assert widget._current_model == "claude-3"
+    widget._apply_settings_change("model", "claude-sonnet-4-5")
+    assert widget._current_model == "claude-sonnet-4-5"
 
     widget._apply_settings_change("thinking", "high")
     assert widget._current_thinking_level == "high"

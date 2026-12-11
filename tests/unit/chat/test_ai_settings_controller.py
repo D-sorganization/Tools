@@ -90,9 +90,11 @@ def test_apply_rejects_empty_value(bad: object) -> None:
 
 def test_switch_provider_updates_state_and_syncs() -> None:
     view = _FakeView()
-    AiSettingsController(view).switch_provider("anthropic", "claude-3", "medium")
+    AiSettingsController(view).switch_provider(
+        "anthropic", "claude-sonnet-4-5", "medium"
+    )
     assert view.current_provider == "anthropic"
-    assert view.current_model == "claude-3"
+    assert view.current_model == "claude-sonnet-4-5"
     assert view.current_thinking_level == "medium"
     assert view.calls == ["sync_ai_view"]
 
