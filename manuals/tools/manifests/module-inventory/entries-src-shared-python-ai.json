@@ -371,16 +371,16 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 20054,
+      "bytes_lf": 19989,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "8bc436b49683b4cb3c41b3ba0e06bd5e0a83f244cca2e1db534de15855b95746",
+      "content_sha256_lf": "fa2ed66830bbff04b32760dceb439fd7bb47166a96b2429a8a03bae1e452d000",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-AI-ADAPTERS-ANTHROPIC-ADAPTER-PY-F076B5BB0A32",
       "language": "python",
       "maintainer": "Tools module maintainers",
       "path": "src/shared/python/ai/adapters/anthropic_adapter.py",
-      "purpose": "Anthropic adapter for Claude 3.x models.",
+      "purpose": "Anthropic adapter for current Claude models.",
       "review_status": "inventory-baseline",
       "risk_tags": [
         "downstream-consumer-risk",
@@ -435,6 +435,7 @@
           "tests/shared/python/ai/test_adapter_contract.py",
           "tests/shared/python/ai/test_ai_hardening_3179.py",
           "tests/shared/python/ai/test_classify_error.py",
+          "tests/shared/python/ai/test_retired_claude3_defaults_6323.py",
           "tests/unit/chat/test_adapter_capabilities.py"
         ],
         "unit_mentions": [
@@ -2235,10 +2236,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 9773,
+      "bytes_lf": 9768,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "ead7b488af932f986619ea19659ccb4da2d999bc8cf327def26c963d7ec3edc1",
+      "content_sha256_lf": "0043b2f09f7646d0e0b9f8916c4be210f493ae30f42be70d12bb835e5d3e29e3",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-AI-CONFIG-PY-168BF66542B7",
       "language": "python",
@@ -2448,6 +2449,7 @@
           }
         ],
         "test_paths": [
+          "tests/shared/python/ai/test_retired_claude3_defaults_6323.py",
           "tests/shared/python/ai/test_shared_dependency_imports.py",
           "tests/unit/ai/test_peer_review.py"
         ],
@@ -3422,10 +3424,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 5798,
+      "bytes_lf": 5598,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "706fc0ea1d3ee49cccbffa4ac3741741b74bcb81ffb6fc1717c43e7b642bd635",
+      "content_sha256_lf": "629f2ed47f535593c42c99f751089f047a7aea129c7d4a31bfcd8a6350939b51",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-AI-GUI-PROVIDER-REGISTRY-DATA-PY-3CB853EC41DA",
       "language": "python",
@@ -3512,6 +3514,7 @@
         "test_paths": [
           "tests/shared/python/ai/test_ai_settings_model.py",
           "tests/shared/python/ai/test_provider_config_registry.py",
+          "tests/shared/python/ai/test_retired_claude3_defaults_6323.py",
           "tests/unit/ai/test_peer_review.py"
         ],
         "unit_mentions": [
