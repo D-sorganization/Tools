@@ -374,6 +374,7 @@
           "tests/calc_backend/test_thermal_profile_physical_guards_6019.py",
           "tests/calc_backend/test_thermal_profile_wave2_6206.py",
           "tests/calc_backend/test_thermo_properties_api.py",
+          "tests/calc_backend/test_thermo_properties_huge_temperature_6019.py",
           "tests/calc_backend/test_water_vapor_pressure_api.py",
           "tests/calc_backend/test_wgs_reactor_nonfinite_6206.py",
           "tests/unit/test_syngas_water_nonfinite_oracle6.py"
@@ -3912,34 +3913,37 @@
       }
     },
     {
-      "authority_status": "not-applicable",
-      "bytes_lf": 3026,
-      "classification": "non-calculation",
-      "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "f4efc068fdb8234e747800f92283d0606d86bf336c2e10ab7bbe6f7e20c5c552",
-      "family": "shared-tools-non-calculation",
+      "authority_status": "provisional",
+      "bytes_lf": 3834,
+      "classification": "calculation",
+      "classification_basis": "scientific-library-import",
+      "content_sha256_lf": "8f21b53214c6a281e5ff880c80812981a82230ba422cc494e7943f3151d04525",
+      "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-ROUTERS-THERMO-PROPERTIES-PY-9452134A317A",
       "language": "python",
       "maintainer": "Tools module maintainers",
       "path": "src/shared/python/calc_backend/routers/thermo_properties.py",
       "purpose": "REST adapter for the ideal-gas mixture property calculator.",
-      "review_status": "inventory-baseline",
+      "review_status": "review-required",
       "risk_tags": [
         "downstream-consumer-risk",
-        "public-api"
+        "public-api",
+        "scientific-review-required",
+        "source-provenance-unmapped",
+        "unit-contract-review"
       ],
       "states": {
         "adrs": "mapped",
-        "artifacts": "not-applicable",
+        "artifacts": "unmapped-pending-TOOLS-D7",
         "chapters": "unmapped-pending-TOOLS-D4",
-        "citations": "not-applicable",
-        "equation_pathway": "not-applicable",
+        "citations": "unavailable",
+        "equation_pathway": "unmapped-pending-TOOLS-D4",
         "public_surfaces": "mapped",
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "not-applicable",
-        "validation": "not-applicable"
+        "units": "unavailable",
+        "validation": "unavailable"
       },
       "traceability": {
         "adr_paths": [
@@ -3960,6 +3964,11 @@
           {
             "kind": "constant",
             "name": "_KPA_TO_PA",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_NUMERIC_RESULT_FIELDS",
             "signature": null
           },
           {

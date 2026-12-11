@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import math
+
 from fastapi import APIRouter, HTTPException
 
 from shared.python.sidekick.calculators.thermo.thermo_properties import (
@@ -26,10 +28,38 @@ def _matches(actual: float, expected: float) -> bool:
     return abs(actual - expected) <= _STATE_TOLERANCE * scale
 
 
+_NUMERIC_RESULT_FIELDS = (
+    "temperature_k",
+    "pressure_pa",
+    "molecular_weight_g_mol",
+    "molar_volume_m3_mol",
+    "density_kg_m3",
+    "enthalpy_j_mol",
+    "entropy_j_molk",
+    "gibbs_energy_j_mol",
+    "cp_j_molk",
+    "cv_j_molk",
+    "gamma",
+)
+
+
+def _reject_non_finite_state(raw: ThermoResult) -> None:
+    """Postcondition: every engine output is finite before projection.
+
+    Extreme finite inputs can overflow the engine into inf/NaN outputs;
+    those are a client-visible 422 (ValueError), never a 500 from the
+    finite-only response contract.
+    """
+    for field_name in _NUMERIC_RESULT_FIELDS:
+        if not math.isfinite(getattr(raw, field_name)):
+            raise ValueError(f"engine returned non-finite {field_name}")
+
+
 def _reject_inconsistent_state(
     request: ThermoPropertiesRequest, raw: ThermoResult
 ) -> None:
-    """Postcondition: reported T, P, and G match the request and H - TS."""
+    """Postcondition: finite outputs, and reported T, P, and G match H - TS."""
+    _reject_non_finite_state(raw)
     expected_temperature = request.temperature_c + _CELSIUS_OFFSET
     expected_pressure = request.pressure_kpa * _KPA_TO_PA
     gibbs = raw.enthalpy_j_mol - raw.temperature_k * raw.entropy_j_molk
