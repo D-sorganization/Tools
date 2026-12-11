@@ -43,6 +43,18 @@ COMPOSITION_KEYS: frozenset[str] = frozenset(
 #: Vapor-pressure correlations accepted by ``calculate_vapor_pressure``.
 METHODS: frozenset[str] = frozenset({"auto", "antoine", "buck", "iapws", "magnus"})
 
+#: Magnus fit validity window in degC: characterised for liquid water between
+#: freezing and boiling.  Local to the router so the boundary check does not
+#: widen the frozen sidekick constants API.
+MAGNUS_MIN_TEMPERATURE_C: float = 0.0
+MAGNUS_MAX_TEMPERATURE_C: float = 100.0
+
+#: Temperature validity window (min C, max C) of explicit vapor-pressure
+#: methods.  ``auto`` is absent because it already selects an in-window fit.
+METHOD_TEMPERATURE_RANGES: dict[str, tuple[float, float]] = {
+    "magnus": (MAGNUS_MIN_TEMPERATURE_C, MAGNUS_MAX_TEMPERATURE_C),
+}
+
 
 def _require_known(field_name: str, value: str, allowed: frozenset[str]) -> None:
     """Fail closed on an unknown option instead of silently substituting a default."""
@@ -58,11 +70,33 @@ def _require_known(field_name: str, value: str, allowed: frozenset[str]) -> None
         )
 
 
+def _require_method_window(method: str, temperature_c: float) -> None:
+    """Reject an explicit method evaluated outside its correlation window."""
+    window = METHOD_TEMPERATURE_RANGES.get(method)
+    if window is None:
+        return
+    min_c, max_c = window
+    if not min_c <= temperature_c <= max_c:
+        raise HTTPException(
+            status_code=422,
+            detail={
+                "status": LifecycleStatus.FAILED.name,
+                "code": "METHOD_OUT_OF_RANGE",
+                "field": "temperature_c",
+                "message": (
+                    f"method={method!r} is valid from {min_c:g} C to {max_c:g} C, "
+                    f"got {temperature_c:g} C"
+                ),
+            },
+        )
+
+
 @router.post("", response_model=SyngasWaterResponse)
 def calculate_syngas_water(request: SyngasWaterRequest) -> SyngasWaterResponse:
     """Calculate water content and condensation risk in syngas."""
     _require_known("composition_key", request.composition_key, COMPOSITION_KEYS)
     _require_known("method", request.method, METHODS)
+    _require_method_window(request.method, request.temperature_c)
     try:
         try:
             from shared.python.sidekick.process_calculators import (
@@ -120,6 +154,15 @@ def calculate_syngas_water(request: SyngasWaterRequest) -> SyngasWaterResponse:
                 "status": exc.status.value,
                 "code": "NON_FINITE_OUTPUT",
                 "field": exc.field_name,
+                "message": str(exc),
+            },
+        ) from exc
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=422,
+            detail={
+                "status": LifecycleStatus.FAILED.name,
+                "code": "CALCULATION_DOMAIN_ERROR",
                 "message": str(exc),
             },
         ) from exc
