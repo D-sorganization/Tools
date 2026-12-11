@@ -36,11 +36,24 @@ def test_citation_has_required_cff_fields() -> None:
         ), "each author needs name or family/given names"
 
 
+def _license_text(project: dict) -> str:
+    """Return the license identifier from project metadata.
+
+    PEP 639 represents the license as a plain SPDX string, while the
+    legacy table form carried it under a ``text`` key. Tolerate both so
+    the citation contract tracks the identifier, not the table shape.
+    """
+    license_value = project["license"]
+    if isinstance(license_value, dict):
+        return str(license_value["text"])
+    return str(license_value)
+
+
 def test_citation_matches_package_and_license_metadata() -> None:
     data = _load_citation()
     project = _load_pyproject()["project"]
     assert str(data["version"]) == str(project["version"])
-    assert data["license"] == project["license"]["text"] == "MIT"
+    assert data["license"] == _license_text(project) == "MIT"
     assert data["url"] == "https://github.com/D-sorganization/Tools"
     assert "Tools" in data["title"]
     date_released = str(data["date-released"])
