@@ -49,3 +49,29 @@ def test_faulthandler_watchdog_never_interrupts_a_marked_long_test() -> None:
         f"faulthandler_timeout={watchdog} fires inside tests marked "
         f"timeout({longest}); dumping stacks mid-test crashed CI (#5440)"
     )
+
+
+def test_capture_window_sweep_carries_an_explicit_long_timeout() -> None:
+    """The 160-putt capture sweep must not die by the default 60s deadline.
+
+    ``test_capture_window_is_nested_within_the_threshold_window`` runs 160
+    full RK4 putts (about 32s alone under coverage on a fast host, slower
+    still on a contended CI runner). When it exceeded the default 60s
+    pytest-timeout deadline in the PR #6334 merge group, the thread-method
+    timeout ``os._exit``-ed the xdist worker ("node down: Not properly
+    terminated"), and ``--max-worker-restart=0`` failed the whole
+    ``tests-shard (3.12, src-shared)`` shard, evicting the PR.
+    """
+    surface = (
+        REPO_ROOT / "src/shared/python/swing_sim/putting/tests/test_surface.py"
+    ).read_text(encoding="utf-8")
+    match = re.search(
+        r"@pytest\.mark\.timeout\((\d+)\)\s*\n"
+        r"(\s+)def test_capture_window_is_nested_within_the_threshold_window\b",
+        surface,
+    )
+    assert match is not None, (
+        "capture-window sweep needs an explicit @pytest.mark.timeout "
+        "(long numerical sweep; see golf_club timeout(180) precedent)"
+    )
+    assert int(match.group(1)) >= 180

@@ -236,6 +236,11 @@ class TestCaptureModel:
             0.011457634498570566, rel=1e-12
         )
 
+    # 160 full RK4 putts: ~32s alone under coverage on a fast host and
+    # slower on a contended CI runner, so the default 60s pytest-timeout
+    # deadline killed the xdist worker (PR #6334 merge-group eviction).
+    # Same timeout(180) precedent as the golf_club numerical sweeps.
+    @pytest.mark.timeout(180)
     def test_capture_window_is_nested_within_the_threshold_window(self) -> None:
         """Monotone gate: every effective-model make also makes under
         the (weaker) legacy threshold; the fast edge shrinks."""
