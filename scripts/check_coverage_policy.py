@@ -13,17 +13,90 @@ import defusedxml.ElementTree as ET
 PYPROJECT = Path(__file__).resolve().parents[1] / "pyproject.toml"
 
 
+def _strict_float(value: Any, name: str) -> float:
+    """Return ``value`` as float, rejecting bool and non-numeric input (Tools #6320)."""
+    if isinstance(value, bool) or not isinstance(value, int | float):
+        raise ValueError(f"{name} must be a number, got {value!r}")
+    return float(value)
+
+
 def coverage_floor(pyproject: Path = PYPROJECT) -> float:
     """Return the single repo-wide floor: ``[tool.coverage.report] fail_under``.
 
     This is the only place the floor is declared (Tools #4913); CI enforces it
     through ``coverage report`` on the combined full-suite data and this script
-    reads it so the policy gate can never disagree with pytest-cov.
+    reads it so the policy gate can never disagree with pytest-cov. Fails
+    closed: a missing, bool, non-numeric, or out-of-range floor is an error,
+    never a silent 0 (Tools #6320).
     """
     with pyproject.open("rb") as handle:
         data = tomllib.load(handle)
     report = data.get("tool", {}).get("coverage", {}).get("report", {})
-    return float(report.get("fail_under", 0.0))
+    if "fail_under" not in report:
+        raise ValueError(
+            "pyproject [tool.coverage.report] fail_under is missing; "
+            "the coverage floor must be declared there (Tools #4913)"
+        )
+    floor = _strict_float(report["fail_under"], "fail_under")
+    if not 0.0 < floor <= 100.0:
+        raise ValueError(f"fail_under must be in (0, 100], got {floor}")
+    return floor
+
+
+def validate_policy(
+    policy: dict[str, Any], baseline: dict[str, Any], floor: float
+) -> list[str]:
+    """Return fail-closed config errors for the policy/baseline/floor trio.
+
+    A baseline below ``floor`` must never lower the gate, ``max_total_drop``
+    must be a bounded non-negative drop, and every per-package ratchet must
+    be in (0, 100] (Tools #6320).
+    """
+    failures: list[str] = []
+    if "minimum_total_percent" in policy:
+        failures.append(
+            "minimum_total_percent must not be declared in the policy file; "
+            "the floor is pyproject [tool.coverage.report] fail_under (Tools #4913)"
+        )
+    try:
+        baseline_total = _strict_float(
+            baseline.get("total_percent"), "baseline total_percent"
+        )
+    except ValueError as exc:
+        failures.append(str(exc))
+        baseline_total = 0.0
+    else:
+        if not 0.0 <= baseline_total <= 100.0:
+            failures.append(f"baseline total_percent {baseline_total} outside [0, 100]")
+        elif baseline_total < floor:
+            failures.append(
+                f"baseline total_percent {baseline_total}% below floor {floor}%; "
+                "the baseline must never lower the required floor"
+            )
+    try:
+        max_drop = _strict_float(
+            policy.get("max_total_drop_percent"), "max_total_drop_percent"
+        )
+    except ValueError as exc:
+        failures.append(str(exc))
+    else:
+        if not 0.0 <= max_drop <= 100.0:
+            failures.append(f"max_total_drop_percent {max_drop} outside [0, 100]")
+    tracked = policy.get("tracked_packages", {})
+    if not isinstance(tracked, dict):
+        failures.append("tracked_packages must be an object")
+    else:
+        for package, threshold in tracked.items():
+            try:
+                value = _strict_float(threshold, f"tracked_packages[{package!r}]")
+            except ValueError as exc:
+                failures.append(str(exc))
+                continue
+            if not 0.0 < value <= 100.0:
+                failures.append(
+                    f"tracked package {package} threshold {value} outside (0, 100]"
+                )
+    return failures
 
 
 class CoverageStats(TypedDict):
@@ -51,8 +124,13 @@ def _coverage_path_candidates(filename: str, sources: list[str]) -> set[str]:
 
 
 def _effective_total_floor(min_total: float, baseline_total: float) -> float:
-    """Return the policy floor; baselines must not lower the required target, but we exclude the 60% target from hard gating until reached."""
-    return min(min_total, baseline_total)
+    """Return the enforced total floor.
+
+    The pyproject floor is the binding minimum; a stale or edited baseline
+    below it is a config error (see ``validate_policy``), never a lowering
+    of the gate (Tools #6320).
+    """
+    return min_total
 
 
 def parse_coverage(coverage_file: Path, tracked_prefixes: list[str]) -> CoverageStats:
@@ -86,13 +164,6 @@ def parse_coverage(coverage_file: Path, tracked_prefixes: list[str]) -> Coverage
         package_pct[prefix] = _pct((stats["covered"] / valid) if valid else 0.0)
 
     return {"total_percent": _pct(total_line_rate), "package_percent": package_pct}
-
-
-def _json_float(mapping: dict[str, Any], key: str, default: float = 0.0) -> float:
-    value = mapping.get(key, default)
-    if isinstance(value, str | int | float):
-        return float(value)
-    return default
 
 
 def _changed_tracked_packages(
@@ -159,16 +230,23 @@ def main() -> int:
     )
     current = parse_coverage(Path(args.coverage_file), tracked)
 
-    if "minimum_total_percent" in policy:
-        sys.stderr.write(
-            "Coverage policy failed:\n- minimum_total_percent must not be declared "
-            "in the policy file; the floor is pyproject [tool.coverage.report] "
-            "fail_under (Tools #4913)\n"
-        )
+    try:
+        min_total = coverage_floor(Path(args.pyproject))
+    except ValueError as exc:
+        sys.stderr.write(f"Coverage policy failed:\n- {exc}\n")
         return 1
-    min_total = coverage_floor(Path(args.pyproject))
-    max_drop = _json_float(policy, "max_total_drop_percent")
-    baseline_total = _json_float(baseline, "total_percent")
+    config_failures = validate_policy(policy, baseline, min_total)
+    if config_failures:
+        sys.stderr.write("Coverage policy failed:\n")
+        for item in config_failures:
+            sys.stderr.write(f"- {item}\n")
+        return 1
+    max_drop = _strict_float(
+        policy.get("max_total_drop_percent"), "max_total_drop_percent"
+    )
+    baseline_total = _strict_float(
+        baseline.get("total_percent"), "baseline total_percent"
+    )
 
     failures: list[str] = []
     total = current["total_percent"]
