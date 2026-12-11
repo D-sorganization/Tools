@@ -152,6 +152,33 @@ def test_heavy_workflows_preserve_pip_cache() -> None:
             )
 
 
+def test_heavy_workflows_artifact_upload_is_best_effort() -> None:
+    """Artifact storage DNS failures must not override the test verdict (#6332)."""
+    for workflow_path in HEAVY_WORKFLOWS:
+        steps = _workflow_steps(workflow_path)
+        upload = next(
+            step
+            for step in steps
+            if str(step.get("uses", "")).startswith("actions/upload-artifact")
+        )
+        assert upload.get("continue-on-error") is True, workflow_path.name
+
+
+def test_heavy_workflows_verdict_steps_stay_authoritative() -> None:
+    """The run and summarize steps (incl. vacuous-run guard) must fail the lane."""
+    for workflow_path in HEAVY_WORKFLOWS:
+        steps = _workflow_steps(workflow_path)
+        for step_name in (
+            "Run heavy integration tests",
+            "Summarize heavy test results",
+        ):
+            step = next(step for step in steps if step.get("name") == step_name)
+            assert step.get("continue-on-error") is not True, (
+                workflow_path.name,
+                step_name,
+            )
+
+
 def test_heavy_workflows_install_timeout_raised() -> None:
     for workflow_path in HEAVY_WORKFLOWS:
         steps = _workflow_steps(workflow_path)
