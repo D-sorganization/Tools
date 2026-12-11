@@ -797,6 +797,7 @@
           "tests/shared/python/golf_club/test_putter_head.py",
           "tests/shared/python/golf_club/test_shaft_serialization.py",
           "tests/shared/python/gui_launcher/test_registry.py",
+          "tests/shared/python/launch_monitor/test_estimate_summary_non_finite.py",
           "tests/shared/python/process_calculators/test_scrubber_calculator.py",
           "tests/shared/python/process_calculators/test_scrubber_tools_5805.py",
           "tests/shared/python/process_calculators/test_syngas_water_calculator_edge_cases.py",
