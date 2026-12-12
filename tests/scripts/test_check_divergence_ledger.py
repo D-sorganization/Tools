@@ -167,8 +167,9 @@ def test_calc_backend_agent_api_needs_no_ud_pair() -> None:
 def test_calc_backend_pressure_drop_v2_catalog_needs_no_ud_pair() -> None:
     """#6159 adds catalog metadata that has never existed in UpstreamDrift.
 
-    The file-level row exempts that module only. Edits to app.py still fall
-    through to the deferred package:calc_backend row and need a real pair.
+    The file-level row is tools-canonical, and package:calc_backend is
+    tools-canonical on main as well (#6324), so neither the catalog module
+    nor app.py needs a UD pair.
     """
     document = mod.load_ledger()
     catalog = "src/shared/python/calc_backend/registry/catalog_pressure_drop_v2.py"
@@ -177,9 +178,7 @@ def test_calc_backend_pressure_drop_v2_catalog_needs_no_ud_pair() -> None:
     code, lines = mod.gate(
         document, [catalog, "src/shared/python/calc_backend/app.py"], body=""
     )
-    assert code == 1
-    assert any("app.py" in line for line in lines)
-    assert not any("catalog_pressure_drop_v2.py" in line for line in lines)
+    assert code == 0, lines
 
 
 def test_calc_backend_pressure_drop_v2_catalog_row_is_evidence_bearing() -> None:
