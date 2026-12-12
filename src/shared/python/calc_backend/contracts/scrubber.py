@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from pydantic import BaseModel, Field
+from pydantic import Field
 
-from .base import FiniteRequest
+from .base import FiniteRequest, FiniteResponse
 
 
 class ScrubberRequest(FiniteRequest):
@@ -38,7 +38,7 @@ class ScrubberRequest(FiniteRequest):
     )
 
 
-class ScrubberResponse(BaseModel):
+class ScrubberResponse(FiniteResponse):
     """Response model for scrubber calculation."""
 
     gas_density_kg_m3: float
