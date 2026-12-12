@@ -744,7 +744,7 @@ All process engineering calculators need expanded documentation including mathem
 | WGS Reactor Calculator        | `src/wgs_reactor/`               | Missing | Missing  | Missing   | HIGH     |
 | Electrode Advisor             | `src/electrode_advisor/`         | Missing | Missing  | Missing   | HIGH     |
 | TRC Vessel Designer           | `src/trc_vessel_designer/`       | Missing | Missing  | Missing   | HIGH     |
-| PSA Package                   | `src/psa_package/`               | Missing | Missing  | Missing   | HIGH     |
+| PSA Package                   | `src/shared/python/sidekick/process_calculators/psa_package/` | Present | Missing  | Missing   | HIGH     |
 | Steam Engine Calculator       | `src/steam_engine_calculator/`   | Missing | Missing  | Missing   | HIGH     |
 | Flow Rate Converter           | `src/flow_rate_converter/`       | Missing | Missing  | Missing   | MEDIUM   |
 | Financial Calculator          | `src/financial_calculator/`      | Missing | Missing  | Missing   | MEDIUM   |

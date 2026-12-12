@@ -19,7 +19,7 @@ from matplotlib.backends.backend_qtagg import (
 )
 from matplotlib.figure import Figure
 from PyQt6.QtCore import Qt, pyqtSignal
-from PyQt6.QtGui import QAction, QDoubleValidator, QFont, QPixmap
+from PyQt6.QtGui import QAction, QDoubleValidator, QFont
 from shared.python.theme.integration import ThemedWindowMixin
 import logging
 import os
@@ -804,30 +804,11 @@ class PFDWidget(QWidget):  # noqa: F811, F821
         self.image_label = QLabel()  # noqa: F821
         self.image_label.setAlignment(Qt.AlignmentFlag.AlignCenter)  # noqa: F821
 
-        # Try to load the PFD image using a robust path resolution
-        try:
-            from pathlib import Path
-
-            # Use pathlib for cleaner path handling
-            script_path = Path(__file__).resolve()
-            image_path = script_path.parent / "PSA System PFD.jpg"
-
-            if image_path.exists():
-                pixmap = QPixmap(str(image_path))  # noqa: F821
-                if not pixmap.isNull():
-                    scaled = pixmap.scaled(
-                        800,
-                        600,
-                        Qt.AspectRatioMode.KeepAspectRatio,  # noqa: F821
-                        Qt.TransformationMode.SmoothTransformation,  # noqa: F821
-                    )
-                    self.image_label.setPixmap(scaled)
-                else:
-                    self.image_label.setText("PFD image could not be loaded")
-            else:
-                self.image_label.setText(f"PFD image not found at: {image_path}")
-        except (PermissionError, OSError) as e:
-            self.image_label.setText(f"Error loading PFD: {e}")
+        # The employer PFD is internal material kept in Tools_Private
+        # (Tools#6321); the public package ships no such image.
+        self.image_label.setText(
+            "Process flow diagram is available in the internal documentation package."
+        )
 
         layout.addWidget(self.image_label)
 

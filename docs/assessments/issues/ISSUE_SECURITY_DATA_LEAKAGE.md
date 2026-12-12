@@ -26,3 +26,13 @@ These files contain actual email correspondence and likely include PII (Personal
 ## Related Files
 
 - `src/shared/python/upstream_drift_tools/process_calculators/psa_package/References/Email Correspondence/*.msg`
+
+## Remediation Status
+
+- The PSA process-design reference documents were relocated out of the public
+  `Tools` tree into `Tools_Private`: removal in `Tools#6329`, boundary guard in
+  `Tools#6336`, private import in `D-sorganization/Tools_Private#2284`, and
+  residual public-artifact cleanup in the `Tools#6321` cleanup PR.
+- The `References/` paths named above are historical; they no longer exist in
+  `D-sorganization/Tools`.
+- Historical note only: no proprietary document contents are reproduced here.

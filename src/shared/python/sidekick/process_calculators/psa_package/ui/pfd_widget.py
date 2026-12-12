@@ -1,5 +1,5 @@
 from PyQt6.QtCore import Qt
-from PyQt6.QtGui import QFont, QPixmap
+from PyQt6.QtGui import QFont
 from PyQt6.QtWidgets import (
     QGridLayout,
     QGroupBox,
@@ -33,31 +33,11 @@ class PFDWidget(QWidget):
         self.image_label = QLabel()
         self.image_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
-        # Try to load the PFD image using a robust path resolution
-        try:
-            from pathlib import Path
-
-            # Use pathlib for cleaner path handling
-            script_path = Path(__file__).resolve()
-            # The image is actually in the parent directory of 'ui'
-            image_path = script_path.parent.parent / "PSA System PFD.jpg"
-
-            if image_path.exists():
-                pixmap = QPixmap(str(image_path))
-                if not pixmap.isNull():
-                    scaled = pixmap.scaled(
-                        800,
-                        600,
-                        Qt.AspectRatioMode.KeepAspectRatio,
-                        Qt.TransformationMode.SmoothTransformation,
-                    )
-                    self.image_label.setPixmap(scaled)
-                else:
-                    self.image_label.setText("PFD image could not be loaded")
-            else:
-                self.image_label.setText(f"PFD image not found at: {image_path}")
-        except (PermissionError, OSError) as e:
-            self.image_label.setText(f"Error loading PFD: {e}")
+        # The employer PFD is internal material kept in Tools_Private
+        # (Tools#6321); the public package ships no such image.
+        self.image_label.setText(
+            "Process flow diagram is available in the internal documentation package."
+        )
 
         layout.addWidget(self.image_label)
 
