@@ -124,21 +124,14 @@ def _write_fake_mcp(root: Path, *, complete: bool) -> None:
     )
 
 
-def test_guard_reports_incomplete_mcp_as_unavailable(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+@pytest.mark.parametrize("complete", [False, True])
+def test_guard_reports_mcp_stdio_availability(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, complete: bool
 ) -> None:
     """A stale mcp distribution without the stdio client must skip, not fail."""
-    _write_fake_mcp(tmp_path, complete=False)
+    _write_fake_mcp(tmp_path, complete=complete)
     monkeypatch.setenv("PYTHONPATH", str(tmp_path))
-    assert _mcp_stdio_client_available() is False
-
-
-def test_guard_reports_complete_mcp_as_available(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    _write_fake_mcp(tmp_path, complete=True)
-    monkeypatch.setenv("PYTHONPATH", str(tmp_path))
-    assert _mcp_stdio_client_available() is True
+    assert _mcp_stdio_client_available() is complete
 
 
 def test_v2_real_stdio_transport() -> None:
