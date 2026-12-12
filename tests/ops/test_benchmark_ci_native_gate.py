@@ -208,39 +208,88 @@ def test_gate_flags_regression_beyond_calibrated_threshold(
 ) -> None:
     module = _load_gate_module()
     current = module.load_samples(
-        _payload(tmp_path / "results.json", _benchmark("a", 1.5, 0.01))
+        _payload(
+            tmp_path / "results.json",
+            _benchmark("a", 1.5, 0.01),
+            _benchmark("b", 1.01, 0.01),
+            _benchmark("c", 1.0, 0.01),
+        )
     )
     baseline = module.load_samples(
-        _payload(tmp_path / "baseline.json", _benchmark("a", 1.0, 0.01))
+        _payload(
+            tmp_path / "baseline.json",
+            _benchmark("a", 1.0, 0.01),
+            _benchmark("b", 1.0, 0.01),
+            _benchmark("c", 1.0, 0.01),
+        )
     )
-    calibration = module.Calibration(relative_noise=0.01, samples=3)
+    calibration = module.Calibration(relative_noise=0.01, samples=5)
 
     comparisons = module.evaluate(
         current, baseline, calibration, floor_pct=10.0, z=3.0
     )
 
-    assert len(comparisons) == 1
-    assert comparisons[0].regressed
-    assert comparisons[0].regression_pct == pytest.approx(50.0)
+    flagged = {item.name: item for item in comparisons}
+    assert flagged["a"].regressed
+    assert flagged["a"].regression_pct == pytest.approx(50.0)
+    assert not flagged["b"].regressed
+
+
+def test_gate_normalizes_the_runner_speed_shift(tmp_path: Path) -> None:
+    module = _load_gate_module()
+    current = module.load_samples(
+        _payload(
+            tmp_path / "results.json",
+            _benchmark("a", 3.4, 0.1),
+            _benchmark("b", 3.4, 0.1),
+            _benchmark("c", 3.4, 0.1),
+        )
+    )
+    baseline = module.load_samples(
+        _payload(
+            tmp_path / "baseline.json",
+            _benchmark("a", 1.0, 0.01),
+            _benchmark("b", 1.0, 0.01),
+            _benchmark("c", 1.0, 0.01),
+        )
+    )
+    calibration = module.Calibration(relative_noise=0.01, samples=5)
+
+    comparisons = module.evaluate(
+        current, baseline, calibration, floor_pct=10.0, z=3.0
+    )
+
+    assert all(item.runner_shift_pct == pytest.approx(240.0) for item in comparisons)
+    assert not any(item.regressed for item in comparisons)
 
 
 def test_gate_keeps_regression_within_measured_noise(tmp_path: Path) -> None:
     module = _load_gate_module()
     current = module.load_samples(
-        _payload(tmp_path / "results.json", _benchmark("a", 1.15, 0.2))
+        _payload(
+            tmp_path / "results.json",
+            _benchmark("a", 1.15, 0.2),
+            _benchmark("b", 1.0, 0.2),
+            _benchmark("c", 1.0, 0.2),
+        )
     )
     baseline = module.load_samples(
-        _payload(tmp_path / "baseline.json", _benchmark("a", 1.0, 0.2))
+        _payload(
+            tmp_path / "baseline.json",
+            _benchmark("a", 1.0, 0.2),
+            _benchmark("b", 1.0, 0.2),
+            _benchmark("c", 1.0, 0.2),
+        )
     )
-    calibration = module.Calibration(relative_noise=0.05, samples=3)
+    calibration = module.Calibration(relative_noise=0.05, samples=5)
 
     comparisons = module.evaluate(
         current, baseline, calibration, floor_pct=10.0, z=3.0
     )
 
-    assert len(comparisons) == 1
-    assert not comparisons[0].regressed
-    assert comparisons[0].threshold_pct > 15.0
+    flagged = {item.name: item for item in comparisons}
+    assert not flagged["a"].regressed
+    assert flagged["a"].threshold_pct > 15.0
 
 
 def test_gate_fails_closed_without_comparable_benchmarks(
@@ -253,7 +302,31 @@ def test_gate_fails_closed_without_comparable_benchmarks(
     baseline = module.load_samples(
         _payload(tmp_path / "baseline.json", _benchmark("b", 1.0, 0.01))
     )
-    calibration = module.Calibration(relative_noise=0.01, samples=3)
+    calibration = module.Calibration(relative_noise=0.01, samples=5)
+
+    with pytest.raises(module.GateError, match="comparable"):
+        module.evaluate(current, baseline, calibration, floor_pct=10.0, z=3.0)
+
+
+def test_gate_fails_closed_with_too_few_comparable_benchmarks(
+    tmp_path: Path,
+) -> None:
+    module = _load_gate_module()
+    current = module.load_samples(
+        _payload(
+            tmp_path / "results.json",
+            _benchmark("a", 1.0, 0.01),
+            _benchmark("b", 1.0, 0.01),
+        )
+    )
+    baseline = module.load_samples(
+        _payload(
+            tmp_path / "baseline.json",
+            _benchmark("a", 1.0, 0.01),
+            _benchmark("b", 1.0, 0.01),
+        )
+    )
+    calibration = module.Calibration(relative_noise=0.01, samples=5)
 
     with pytest.raises(module.GateError, match="comparable"):
         module.evaluate(current, baseline, calibration, floor_pct=10.0, z=3.0)
@@ -308,7 +381,9 @@ def test_main_returns_one_for_a_calibrated_regression(
     names = ("a", "b", "c")
     results = _payload(
         tmp_path / "results.json",
-        *(_benchmark(name, 1.5, 0.01) for name in names),
+        _benchmark("a", 1.5, 0.01),
+        _benchmark("b", 1.0, 0.01),
+        _benchmark("c", 1.0, 0.01),
     )
     baseline = _payload(
         tmp_path / "baseline.json",
