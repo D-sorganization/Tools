@@ -649,10 +649,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 2105,
+      "bytes_lf": 2273,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "9fb401e3ad2668dddf55c1f379dc4c2b49d12f6e58f90adfb9ea00c4edcec059",
+      "content_sha256_lf": "13ca0f72238f31c311103dc4e2d6bffd933be3497672ec3dbcf210b5d834ea44",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-CONTRACTS-BAGHOUSE-PY-FD20232A7B8D",
       "language": "python",
@@ -3087,10 +3087,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 3553,
+      "bytes_lf": 4890,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "95b2f20d3917772210ba2a9eca60cb08f2368282f4a1abf7d00df8a23cbd598d",
+      "content_sha256_lf": "1c6fe973352a1d9fe719bfdd65e0d4e1c8247a77ae91d7a817708a0dc75e5038",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-ROUTERS-BAGHOUSE-PY-705217A1B530",
       "language": "python",
@@ -3115,7 +3115,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "unavailable",
+        "units": "mapped",
         "validation": "unavailable"
       },
       "traceability": {
@@ -3138,7 +3138,9 @@
         "test_paths": [
           "src/shared/python/calc_backend/tests/test_calc_backend_gaps.py"
         ],
-        "unit_mentions": [],
+        "unit_mentions": [
+          "s"
+        ],
         "validation_paths": []
       }
     },
