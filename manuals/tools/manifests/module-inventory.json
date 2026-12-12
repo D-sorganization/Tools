@@ -159,7 +159,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-schemas.json"
     },
     {
-      "content_sha256_lf": "e95db527b65daf0fdec3e4cd5baf92d3f9306d0fadb0778e781936125b6596f5",
+      "content_sha256_lf": "cbc16bd53aea3a4ca6bd5cb99abea855c47fe79170ad704432c597885dfc3c2d",
       "entry_count": 131,
       "package": "scripts",
       "path": "manuals/tools/manifests/module-inventory/entries-scripts.json"
