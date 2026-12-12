@@ -801,7 +801,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-sidekick-process-calculators.json"
     },
     {
-      "content_sha256_lf": "72fc2d66233e89bf5362bbfe9906bd41b29f5f8a31f515389d5aaaf034c9bf8d",
+      "content_sha256_lf": "d47e3338649bf32d6bdc37a1744c2b7443c6c8f2018522e7ebf3b890e877daaa",
       "entry_count": 6,
       "package": "src/shared/python/sidekick/standalone",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-sidekick-standalone.json"

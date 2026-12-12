@@ -15,6 +15,7 @@ import json
 import logging
 import sys
 from collections.abc import Callable
+from math import isfinite
 from pathlib import Path
 from typing import Any
 
@@ -221,6 +222,47 @@ def _ensure_registered() -> None:
 # ---------------------------------------------------------------------------
 
 
+def _non_finite_paths(value: Any, path: str = "") -> list[str]:
+    """Return dotted paths of every NaN/Infinity nested in *value*.
+
+    Mappings contribute ``path.key`` segments and sequences ``path[index]``,
+    so the CLI error names the exact output that overflowed.
+    """
+    if isinstance(value, float):
+        return [] if isfinite(value) else [path or "<root>"]
+    if isinstance(value, dict):
+        return [
+            found
+            for key, item in value.items()
+            for found in _non_finite_paths(item, f"{path}.{key}" if path else str(key))
+        ]
+    if isinstance(value, (list, tuple)):
+        return [
+            found
+            for index, item in enumerate(value)
+            for found in _non_finite_paths(item, f"{path}[{index}]")
+        ]
+    return []
+
+
+def _non_finite_error(outputs: Any) -> str | None:
+    """Return a structured JSON error when *outputs* overflow, else ``None``.
+
+    ``json.dumps`` writes non-finite floats as the non-standard ``NaN`` /
+    ``Infinity`` tokens, so a successful exit would hand consumers output no
+    strict JSON reader accepts. CSV has no representation at all.
+    """
+    non_finite = sorted(set(_non_finite_paths(outputs)))
+    if not non_finite:
+        return None
+    return json.dumps(
+        {
+            "errors": [f"Non-finite calculator outputs: {', '.join(non_finite)}"],
+            "non_finite_fields": non_finite,
+        }
+    )
+
+
 def run_calculator(
     calculator: str,
     inputs_path: str,
@@ -239,7 +281,7 @@ def run_calculator(
         Exit codes:
           0 — success
           1 — I/O error (missing file, JSON parse error, write failure)
-          3 — validation or calculation failure
+          3 — validation, calculation, or non-finite output failure
           4 — unknown calculator id
 
     Precondition:
@@ -314,6 +356,12 @@ def run_calculator(
         values = raw if isinstance(raw, dict) else {}
         units = {}
         output_data = raw
+
+    non_finite_error = _non_finite_error(output_data)
+    if non_finite_error is not None:
+        logger.error("Calculator %s produced non-finite outputs", calculator)
+        sys.stderr.write(non_finite_error + "\n")
+        return 3
 
     if format == "csv":
         buf = io.StringIO()
