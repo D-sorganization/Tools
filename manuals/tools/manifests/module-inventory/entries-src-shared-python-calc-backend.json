@@ -274,10 +274,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 9343,
+      "bytes_lf": 9400,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "e4c248a5db48713be56b354e16eeae2343bc00a46798ba22b838aa7c1b50b384",
+      "content_sha256_lf": "a0c5c008cd1f72380b2da92ec7bad389acf4adda5d621a3b6ae621879b723c6b",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-APP-PY-EA1FF1BC7C57",
       "language": "python",
@@ -361,6 +361,7 @@
           "tests/calc_backend/test_flare_nonfinite_6206.py",
           "tests/calc_backend/test_flare_nonfinite_6312.py",
           "tests/calc_backend/test_flow_rate_overflow_6206.py",
+          "tests/calc_backend/test_heat_exchanger_lmtd_api.py",
           "tests/calc_backend/test_mcp_calculator_bounds_6019.py",
           "tests/calc_backend/test_new_endpoints.py",
           "tests/calc_backend/test_pressure_drop_nonfinite_6206.py",
@@ -1037,6 +1038,96 @@
           "src/shared/python/calc_backend/tests/test_calc_backend.py"
         ],
         "unit_mentions": [
+          "g",
+          "kg",
+          "s"
+        ],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "not-applicable",
+      "bytes_lf": 6212,
+      "classification": "non-calculation",
+      "classification_basis": "no-conservative-calculation-signal",
+      "content_sha256_lf": "bfd765eec71786c1f439b6cae595a343033fdba8a456a9a987592b7cfa5736a3",
+      "family": "shared-tools-non-calculation",
+      "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-CONTRACTS-HEAT-EXCHANGER-LMTD-PY-6752DDF67DBF",
+      "language": "python",
+      "maintainer": "Tools module maintainers",
+      "path": "src/shared/python/calc_backend/contracts/heat_exchanger_lmtd.py",
+      "purpose": "Typed heat-exchanger LMTD contract shared by REST and MCP (Tools #6019).",
+      "review_status": "inventory-baseline",
+      "risk_tags": [
+        "downstream-consumer-risk",
+        "public-api"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "not-applicable",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "not-applicable",
+        "equation_pathway": "not-applicable",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "mapped",
+        "units": "mapped",
+        "validation": "not-applicable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md",
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "class",
+            "name": "AbsoluteTemperatureQuantity",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "HeatDutyQuantity",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "HeatExchangerLmtdRequest",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "HeatExchangerLmtdResponse",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "HeatTransferCoeffQuantity",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "MassFlowQuantity",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "SpecificHeatQuantity",
+            "signature": null
+          }
+        ],
+        "test_paths": [
+          "tests/calc_backend/test_heat_exchanger_lmtd_api.py"
+        ],
+        "unit_mentions": [
+          "J",
+          "W",
           "g",
           "kg",
           "s"
@@ -2096,6 +2187,7 @@
           "tests/calc_backend/test_electrode_advancement_api.py",
           "tests/calc_backend/test_flare_nonfinite_6206.py",
           "tests/calc_backend/test_flare_nonfinite_6312.py",
+          "tests/calc_backend/test_heat_exchanger_lmtd_api.py",
           "tests/calc_backend/test_psa_mass_balance_api.py",
           "tests/calc_backend/test_syngas_compression_api.py",
           "tests/calc_backend/test_syngas_water_method_range_6337.py",
@@ -2399,10 +2491,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 16672,
+      "bytes_lf": 16788,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "aa2f20507ed5186e341aac2cda867157d93fc5e59df872fe7a04a86e44405618",
+      "content_sha256_lf": "9f832c173d6774d197d265dce9727c7f29c66079f307e2ed31bf8ea5d5aee39c",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-REGISTRY-CATALOG-PY-F93F79962E77",
       "language": "python",
@@ -2600,6 +2692,63 @@
     },
     {
       "authority_status": "not-applicable",
+      "bytes_lf": 1711,
+      "classification": "non-calculation",
+      "classification_basis": "no-conservative-calculation-signal",
+      "content_sha256_lf": "3cb1a8af2369b778c62eaecc84b35972d3ec378db528ab0d6eb5b960ba38919a",
+      "family": "shared-tools-non-calculation",
+      "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-REGISTRY-HEAT-EXCHANGER-CATALOG-PY-4C511B54C22C",
+      "language": "python",
+      "maintainer": "Tools module maintainers",
+      "path": "src/shared/python/calc_backend/registry/heat_exchanger_catalog.py",
+      "purpose": "Heat-exchanger-lmtd catalog metadata (Tools #6019).",
+      "review_status": "inventory-baseline",
+      "risk_tags": [
+        "downstream-consumer-risk",
+        "public-api"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "not-applicable",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "not-applicable",
+        "equation_pathway": "not-applicable",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "not-applicable",
+        "units": "mapped",
+        "validation": "not-applicable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md",
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "constant",
+            "name": "HEAT_EXCHANGER_LMTD_ENTRY",
+            "signature": null
+          }
+        ],
+        "test_paths": [],
+        "unit_mentions": [
+          "J",
+          "W",
+          "kg",
+          "s"
+        ],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "not-applicable",
       "bytes_lf": 1074,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
@@ -2760,6 +2909,7 @@
           "tests/calc_backend/test_calculator_registry_contract.py",
           "tests/calc_backend/test_electrode_advancement_api.py",
           "tests/calc_backend/test_epic_6019_registry_acceptance.py",
+          "tests/calc_backend/test_heat_exchanger_lmtd_api.py",
           "tests/calc_backend/test_mcp_calculator_bounds_6019.py",
           "tests/calc_backend/test_mcp_registry_projection_parity_6019.py",
           "tests/calc_backend/test_psa_mass_balance_api.py",
@@ -2777,10 +2927,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 4387,
+      "bytes_lf": 4667,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "21c40cd304faf7af988b79012c166dd7de1acf7ea73961f7779e7d3663a363b3",
+      "content_sha256_lf": "3ef2bda261e562123cff76e0465af17e42278e8887a984b2ba5c4cce5b94bc0a",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-REGISTRY-WIRE-PY-876DE2B8B559",
       "language": "python",
@@ -3223,6 +3373,69 @@
         ],
         "test_paths": [],
         "unit_mentions": [],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "provisional",
+      "bytes_lf": 3484,
+      "classification": "calculation",
+      "classification_basis": "scientific-library-import",
+      "content_sha256_lf": "9ea371b32d58a1ccf36626fa110efd760df6a2c1d64253f1585be461445616b1",
+      "family": "shared-tools-calculation",
+      "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-ROUTERS-HEAT-EXCHANGER-LMTD-PY-14CC75329CD3",
+      "language": "python",
+      "maintainer": "Tools module maintainers",
+      "path": "src/shared/python/calc_backend/routers/heat_exchanger_lmtd.py",
+      "purpose": "REST/MCP adapter for the heat-exchanger LMTD calculator (Tools #6019).",
+      "review_status": "review-required",
+      "risk_tags": [
+        "downstream-consumer-risk",
+        "public-api",
+        "scientific-review-required",
+        "source-provenance-unmapped",
+        "test-evidence-unmapped",
+        "unit-contract-review"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "unmapped-pending-TOOLS-D7",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "unavailable",
+        "equation_pathway": "unmapped-pending-TOOLS-D4",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "unavailable",
+        "units": "mapped",
+        "validation": "unavailable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md",
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "constant",
+            "name": "_EQUAL_APPROACH_RTOL",
+            "signature": null
+          },
+          {
+            "kind": "function",
+            "name": "calculate_heat_exchanger_lmtd",
+            "signature": "request: HeatExchangerLmtdRequest"
+          }
+        ],
+        "test_paths": [],
+        "unit_mentions": [
+          "g"
+        ],
         "validation_paths": []
       }
     },

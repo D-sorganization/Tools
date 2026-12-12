@@ -2669,6 +2669,7 @@
           "tests/calc_backend/test_financial_nonfinite_6023.py",
           "tests/calc_backend/test_flare_nonfinite_6206.py",
           "tests/calc_backend/test_flare_nonfinite_6312.py",
+          "tests/calc_backend/test_heat_exchanger_lmtd_api.py",
           "tests/calc_backend/test_mcp_calculator_bounds_6019.py",
           "tests/calc_backend/test_new_endpoints.py",
           "tests/calc_backend/test_pressure_drop_nonfinite_6206.py",
