@@ -5,9 +5,9 @@ from __future__ import annotations
 
 from enum import StrEnum
 
-from pydantic import BaseModel, Field
+from pydantic import Field
 
-from .base import FiniteRequest
+from .base import FiniteRequest, FiniteResponse
 
 
 class SyngasCalculationStatus(StrEnum):
@@ -52,7 +52,7 @@ class SyngasWaterRequest(FiniteRequest):
     )
 
 
-class WaterContentOut(BaseModel):
+class WaterContentOut(FiniteResponse):
     """Calculated water content values."""
 
     mole_fraction_water: float
@@ -65,7 +65,7 @@ class WaterContentOut(BaseModel):
     standard_basis: str = "60F_14.696psia"
 
 
-class CondensationRiskOut(BaseModel):
+class CondensationRiskOut(FiniteResponse):
     """Condensation risk assessment."""
 
     temperature_margin_c: float
@@ -73,7 +73,7 @@ class CondensationRiskOut(BaseModel):
     recommended_temperature_c: float
 
 
-class SyngasWaterResponse(BaseModel):
+class SyngasWaterResponse(FiniteResponse):
     """Response model for syngas water calculation."""
 
     status: SyngasCalculationStatus = SyngasCalculationStatus.SUCCEEDED

@@ -116,6 +116,25 @@ def calculate_syngas_water(request: SyngasWaterRequest) -> SyngasWaterResponse:
         except ImportError:
             return _fallback_calculate(request)
 
+        # Postcondition (#6206): a total pressure at or below the water
+        # saturation pressure at the gas temperature clamps the engine's
+        # water mole fraction to 1.0 (pure steam, not syngas). That is a
+        # degenerate boundary result, so fail closed instead of publishing
+        # a pure-steam "syngas" composition.
+        if result.mole_fraction_water >= 1.0:
+            raise HTTPException(
+                status_code=422,
+                detail={
+                    "status": LifecycleStatus.FAILED.name,
+                    "code": "PRESSURE_BELOW_SATURATION",
+                    "field": "pressure_bar",
+                    "message": (
+                        "pressure_bar must exceed the water saturation "
+                        f"pressure at {request.temperature_c:g} C; "
+                        f"got {request.pressure_bar:g} bar"
+                    ),
+                },
+            )
         _s = _sanitize
         r = result
         return SyngasWaterResponse(
