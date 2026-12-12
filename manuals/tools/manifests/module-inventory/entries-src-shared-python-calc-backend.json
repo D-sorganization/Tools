@@ -3464,10 +3464,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 5174,
+      "bytes_lf": 6185,
       "classification": "calculation",
       "classification_basis": "path-marker:rotation",
-      "content_sha256_lf": "fb4c929e3e77701f36f0f65713aec62372e4bf28b23586c57b124d267587cbae",
+      "content_sha256_lf": "97184717b6db83a87d8d6c1d3e6cdf5ef74b090b29b736d214b8822de486d31b",
       "family": "rotation-converter-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-ROUTERS-ROTATION-CONVERTER-PY-EE8A718AEB80",
       "language": "python",
@@ -3492,7 +3492,7 @@
         "publication": "blocked",
         "routes": "mapped",
         "tests": "mapped",
-        "units": "unavailable",
+        "units": "mapped",
         "validation": "unavailable"
       },
       "traceability": {
@@ -3522,7 +3522,9 @@
         "test_paths": [
           "matlab/test_rotation_converter.m"
         ],
-        "unit_mentions": [],
+        "unit_mentions": [
+          "g"
+        ],
         "validation_paths": []
       }
     },

@@ -17,6 +17,7 @@ from shared.python.rotation_transforms.reference_frame_operations import (
 )
 from shared.python.rotation_transforms.rotation import Rotation
 
+from ..contracts.base import NonFiniteOutputError, require_finite_outputs
 from ..contracts.rotation_converter import (
     ReferenceFrameConversionRequest,
     ReferenceFrameConversionResponse,
@@ -91,6 +92,19 @@ def compute_rotation(request: RotationConverterRequest) -> RotationConverterResp
         rod = rot.as_rodrigues().tolist()
         rot_mat = rot.as_rotation_matrix().tolist()
 
+        # Postcondition (#6206): a finite request can overflow the engine;
+        # fail closed instead of returning HTTP 200 with null placeholders.
+        require_finite_outputs(
+            {
+                "quaternion": quat,
+                "euler": eul,
+                "axis_angle": {"axis": axis_list, "angle": angle},
+                "rodrigues": rod,
+                "rotation_matrix": rot_mat,
+            },
+            context="Rotation converter",
+        )
+
         rep_model = RotationRepresentationsModel(
             quaternion=quat,
             euler=eul,
@@ -102,6 +116,8 @@ def compute_rotation(request: RotationConverterRequest) -> RotationConverterResp
 
         return RotationConverterResponse(representations=rep_model)
 
+    except NonFiniteOutputError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
     except (ValueError, TypeError, KeyError) as exc:
         raise HTTPException(
             status_code=500, detail=f"Failed building outputs: {exc}"
@@ -123,6 +139,11 @@ def compute_reference_frame_conversion(
             so3_vector=request.so3_vector,
             so3_matrix=request.so3_matrix,
         )
+        # Postcondition (#6206): finite requests can overflow the engine
+        # (e.g. twist adjoint); fail closed rather than emit null outputs.
+        require_finite_outputs(result.results, context="Reference-frame conversion")
+    except NonFiniteOutputError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
     except ValueError as error:
         raise HTTPException(status_code=422, detail=str(error)) from error
     except (TypeError, KeyError) as error:
