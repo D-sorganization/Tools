@@ -378,6 +378,7 @@
           "tests/calc_backend/test_syngas_water_unknown_preset_6019.py",
           "tests/calc_backend/test_thermal_profile_physical_guards_6019.py",
           "tests/calc_backend/test_thermal_profile_wave2_6206.py",
+          "tests/calc_backend/test_thermo_degenerate_6206.py",
           "tests/calc_backend/test_thermo_properties_api.py",
           "tests/calc_backend/test_thermo_properties_huge_temperature_6019.py",
           "tests/calc_backend/test_water_vapor_pressure_api.py",
@@ -1662,10 +1663,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 2397,
+      "bytes_lf": 2417,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "ef846c9a50596f501a33133c5d318bbbb8899a3ff8a11be03e0e4ca4ec6341eb",
+      "content_sha256_lf": "8fbb8e6464c2278a0b0e3f19ca778e7d1bf89e8b3b3b43e53fd0f323e7b0dc77",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-CONTRACTS-SYNGAS-WATER-PY-5EEDC8D6194B",
       "language": "python",
@@ -1734,6 +1735,7 @@
         ],
         "test_paths": [
           "src/shared/python/calc_backend/tests/test_calc_backend.py",
+          "tests/calc_backend/test_thermo_degenerate_6206.py",
           "tests/shared/python/process_calculators/test_syngas_water_overflow.py",
           "tests/unit/test_syngas_water_nonfinite_oracle6.py"
         ],
@@ -2198,6 +2200,7 @@
           "tests/calc_backend/test_syngas_water_method_range_6337.py",
           "tests/calc_backend/test_syngas_water_unknown_preset_6019.py",
           "tests/calc_backend/test_thermal_profile_physical_guards_6019.py",
+          "tests/calc_backend/test_thermo_degenerate_6206.py",
           "tests/calc_backend/test_thermo_properties_api.py",
           "tests/calc_backend/test_water_vapor_pressure_api.py",
           "tests/calc_backend/thermal_profile_mcp_probe.py"
@@ -3386,10 +3389,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 3484,
+      "bytes_lf": 4062,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "9ea371b32d58a1ccf36626fa110efd760df6a2c1d64253f1585be461445616b1",
+      "content_sha256_lf": "1a5bd3efc6fb802b3de54359bb5d7309d48a30352ed5aac9838d7ea95827029c",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-ROUTERS-HEAT-EXCHANGER-LMTD-PY-14CC75329CD3",
       "language": "python",
@@ -3994,10 +3997,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 9405,
+      "bytes_lf": 10332,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "b5edc7a79c0521c9322baf9551586d47de1a459081ea3b3c2c8ac2aaebe1eea5",
+      "content_sha256_lf": "a35fdafdd177cf6a286ea7a840bf5726baf7a214e8ff94e1468d767798e09203",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-ROUTERS-SYNGAS-WATER-PY-C52D9CF2DC26",
       "language": "python",
@@ -4074,7 +4077,9 @@
         ],
         "unit_mentions": [
           "Pa",
-          "g"
+          "bar",
+          "g",
+          "s"
         ],
         "validation_paths": []
       }

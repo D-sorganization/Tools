@@ -81,6 +81,22 @@ def calculate_heat_exchanger_lmtd(
         )
     except NonFiniteOutputError as exc:
         raise HTTPException(status_code=422, detail=exc.as_detail()) from exc
+    # Postcondition (#6206): positive flow/cp/U and a cooling hot stream
+    # cannot underflow to a zero heat duty or a zero required area; a
+    # zero-area exchanger for a positive duty is degenerate, not a result.
+    degenerate = sorted(
+        name
+        for name, value in (
+            ("heat_duty", heat_duty),
+            ("required_area", required_area),
+        )
+        if value <= 0
+    )
+    if degenerate:
+        raise HTTPException(
+            status_code=422,
+            detail=f"Non-physical heat-exchanger outputs: {', '.join(degenerate)}",
+        )
     return HeatExchangerLmtdResponse(
         heat_duty=HeatDutyQuantity(value=heat_duty),
         delta_t_1=TemperatureDifferenceQuantity(value=delta_t_1),

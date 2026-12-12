@@ -569,13 +569,6 @@ class TestSyngasWater:
             r = client.post("/api/calc/syngas-water", json=self._payload(method=method))
             assert r.status_code == 200, f"Failed for method={method}"
 
-    def test_high_temp_low_pressure(self, client: TestClient) -> Any:
-        r = client.post(
-            "/api/calc/syngas-water",
-            json=self._payload(temperature_c=200.0, pressure_bar=1.0),
-        )
-        assert r.status_code == 200
-
     def test_missing_required_field(self, client: TestClient) -> Any:
         payload = self._payload()
         del payload["pressure_bar"]
