@@ -244,7 +244,12 @@ def _build_fastmcp():
         to_unit: str,
         category: str = "mass",
     ) -> dict[str, Any]:
-        """Flow-rate unit conversion via the registered flow-rate calculator."""
+        """Convert between units; temperature uses its registered calculator."""
+        if category == "temperature":
+            return _run_calculator(
+                "temperature-conversion",
+                {"value": value, "from_unit": from_unit, "to_unit": to_unit},
+            )
         return _run_calculator(
             _CONVERT_UNITS_ID,
             {
