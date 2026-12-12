@@ -1372,6 +1372,25 @@
       "notes": "Internal employer PSA process-design document, Tools-only on UpstreamDrift main; removed from the public Tools tree by Tools#6329 (Tools#6321) and relocated to Tools_Private#2284; residual public artifacts are cleaned up in the Tools#6321 cleanup PR. Verified absent from UpstreamDrift origin/main 5c104034ec391f47d4dc55e84ef07f5f0f5fc9a0 (recursive tree, not truncated): the file appears upstream only at 8bb184cfb9, which the v2.1.x tags reach but which is not an ancestor of main, so main carries no copy and no paired UpstreamDrift PR can carry this change. The package:sidekick row above still governs every other path under that package; this row is inert once the deletion lands."
     },
     {
+      "module": "sidekick/standalone/runner.py",
+      "tools_path": "src/shared/python/sidekick/standalone/runner.py",
+      "ud_path": null,
+      "ruling": "tools-canonical",
+      "owner": "Tools shared-layer maintainers",
+      "source_issue": "Tools#6206",
+      "target_pr": "Tools#6352",
+      "status": "tools-only",
+      "rulings": [],
+      "inventory": {
+        "identical": 0,
+        "diverged": 0,
+        "ud_only": 0,
+        "tools_only": 1,
+        "overlap": 0
+      },
+      "notes": "Sidekick standalone CLI runner (fail-closed non-finite output guard, Tools#6206). Verified absent from UpstreamDrift origin/main ca9f02b2218d05eebf9b7d9ec56925dc147d9735 (recursive tree, not truncated): src/shared/python/sidekick/standalone holds no files and this path has no history on main; the copy named by the ledger pin exists only at 27b6eeadbbd970bebb8926a3c83aeaea1f6ee4da, which the v2.1.x tags reach but which is not an ancestor of origin/main, so main carries no copy and no paired UpstreamDrift PR can carry this change. The package:sidekick row above still governs every other path under that package."
+    },
+    {
       "module": "package:signal_toolkit",
       "tools_path": "src/shared/python/signal_toolkit",
       "ud_path": "src/shared/python/signal_toolkit",
