@@ -160,23 +160,43 @@ def calculate_scrubber(request: ScrubberRequest) -> ScrubberResponse:
     except (ValueError, ZeroDivisionError, OverflowError, TypeError) as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
-    response = ScrubberResponse(
-        gas_density_kg_m3=gas_density,
-        flooding_velocity_m_s=flooding_velocity,
-        design_velocity_m_s=_as_float(
+    sizing: dict[str, float] = {
+        "gas_density_kg_m3": gas_density,
+        "flooding_velocity_m_s": flooding_velocity,
+        "design_velocity_m_s": _as_float(
             column_result.get("design_velocity_m_s", 0.0), "design_velocity_m_s"
         ),
-        column_diameter_m=_as_float(column_result.get("diameter_m", 0.0), "diameter_m"),
-        column_diameter_ft=_as_float(
+        "column_diameter_m": _as_float(
+            column_result.get("diameter_m", 0.0), "diameter_m"
+        ),
+        "column_diameter_ft": _as_float(
             column_result.get("diameter_ft", 0.0), "diameter_ft"
         ),
-        cross_section_m2=_as_float(
+        "cross_section_m2": _as_float(
             column_result.get("cross_section_m2", 0.0), "cross_section_m2"
         ),
-        caustic_requirement=caustic_result,
-    )
+    }
     try:
-        require_finite_outputs(response.model_dump(), context="Scrubber")
+        require_finite_outputs(
+            {**sizing, "caustic_requirement": caustic_result}, context="Scrubber"
+        )
     except NonFiniteOutputError as exc:
         raise HTTPException(status_code=422, detail=exc.as_detail()) from exc
-    return response
+    # Postcondition (#6206): positive flows cannot size a zero-velocity,
+    # zero-diameter column; extreme finite inputs can underflow the
+    # flooding solve to 0.0, which must fail closed, not publish HTTP 200.
+    non_positive = sorted(name for name, value in sizing.items() if value <= 0)
+    if non_positive:
+        raise HTTPException(
+            status_code=422,
+            detail=f"Non-physical scrubber outputs: {', '.join(non_positive)}",
+        )
+    return ScrubberResponse(
+        gas_density_kg_m3=sizing["gas_density_kg_m3"],
+        flooding_velocity_m_s=sizing["flooding_velocity_m_s"],
+        design_velocity_m_s=sizing["design_velocity_m_s"],
+        column_diameter_m=sizing["column_diameter_m"],
+        column_diameter_ft=sizing["column_diameter_ft"],
+        cross_section_m2=sizing["cross_section_m2"],
+        caustic_requirement=caustic_result,
+    )
