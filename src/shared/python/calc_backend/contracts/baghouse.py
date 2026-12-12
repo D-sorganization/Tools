@@ -44,10 +44,12 @@ class BaghouseResponse(BaseModel):
     carbon_removed_rate_kg_hr: float
     ash_removed_rate_kg_hr: float
     total_solids_removed_rate_kg_hr: float
-    drum_fill_time_hours: float
-    drum_fill_time_days: float
-    carbon_only_fill_time_hours: float
-    ash_only_fill_time_hours: float
+    # Null only when the corresponding removed rate is exactly zero: the
+    # drum never fills from a stream that removes nothing (#6206).
+    drum_fill_time_hours: float | None
+    drum_fill_time_days: float | None
+    carbon_only_fill_time_hours: float | None
+    ash_only_fill_time_hours: float | None
     clean_gas_flow_rate_kg_hr: float
     flow_acfm: float
     flow_scfm: float
