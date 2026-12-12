@@ -100,6 +100,24 @@ class TestRateLimiterGuards:
         with pytest.raises(ValueError, match="finite values"):
             apply_rate_limiter(nan_signal, max_rate=1.0)
 
+    def test_rejects_non_finite_time_step(self) -> None:
+        signal = Signal(
+            time=np.array([0.0, np.nan, 2.0]),
+            values=np.array([0.0, 1.0, 2.0]),
+            name="bad-time",
+        )
+        with pytest.raises(ValueError, match="signal.dt must be finite"):
+            apply_rate_limiter(signal, max_rate=1.0)
+
+    def test_rejects_non_positive_time_step(self) -> None:
+        signal = Signal(
+            time=np.array([2.0, 1.0, 0.0]),
+            values=np.array([0.0, 1.0, 2.0]),
+            name="reversed-time",
+        )
+        with pytest.raises(ValueError, match="signal.dt must be positive"):
+            apply_rate_limiter(signal, max_rate=1.0)
+
 
 class TestDeadbandGuards:
     @pytest.mark.parametrize("bad", NON_FINITE)
@@ -119,6 +137,17 @@ class TestDeadbandGuards:
             apply_deadband(
                 ramp_signal, threshold=0.5, smooth=True, smoothness=float("nan")
             )
+
+    @pytest.mark.parametrize("bad", [0.0, -1.0])
+    def test_rejects_non_positive_smoothness(
+        self, ramp_signal: Signal, bad: float
+    ) -> None:
+        with pytest.raises(ValueError, match="smoothness must be positive"):
+            apply_deadband(ramp_signal, threshold=0.5, smooth=True, smoothness=bad)
+
+    def test_rejects_nan_signal_values(self, nan_signal: Signal) -> None:
+        with pytest.raises(ValueError, match="finite values"):
+            apply_deadband(nan_signal, threshold=0.5)
 
 
 class TestHysteresisGuards:
@@ -149,6 +178,18 @@ class TestHysteresisGuards:
         with pytest.raises(ValueError, match="finite values"):
             apply_hysteresis(nan_signal, threshold_up=0.5, threshold_down=-0.5)
 
+    @pytest.mark.parametrize("bad", NON_FINITE)
+    @pytest.mark.parametrize("output", ["output_high", "output_low"])
+    def test_rejects_non_finite_outputs(self, output: str, bad: float) -> None:
+        signal = Signal(
+            time=np.linspace(0.0, 1.0, 21),
+            values=np.linspace(-2.0, 2.0, 21),
+            name="ramp",
+        )
+        kwargs = {"output_high": 1.0, "output_low": 0.0, output: bad}
+        with pytest.raises(ValueError, match=f"{output} must be finite"):
+            apply_hysteresis(signal, threshold_up=0.5, threshold_down=-0.5, **kwargs)
+
 
 class TestBacklashGuards:
     @pytest.mark.parametrize("bad", NON_FINITE)
@@ -175,3 +216,7 @@ class TestSaturationFactoryGuards:
         kwargs = {"lower": -1.0, "upper": 1.0, bound: bad}
         with pytest.raises(ValueError, match=f"{bound} must be finite"):
             create_saturation_function(**kwargs)
+
+    def test_rejects_inverted_bounds_eagerly(self) -> None:
+        with pytest.raises(ValueError, match="cannot be greater than upper"):
+            create_saturation_function(lower=1.0, upper=-1.0)

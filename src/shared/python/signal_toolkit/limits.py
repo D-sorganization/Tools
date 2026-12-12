@@ -35,6 +35,14 @@ def _require_finite_values(name: str, values: np.ndarray) -> None:
         raise ValueError(f"{name} must contain only finite values")
 
 
+def _require_ordered_bounds(lower: float, upper: float) -> None:
+    """Reject a lower bound above the upper bound."""
+    if lower > upper:
+        raise ValueError(
+            f"lower limit ({lower}) cannot be greater than upper limit ({upper})"
+        )
+
+
 class SaturationMode(Enum):
     """Saturation/clipping mode types."""
 
@@ -113,10 +121,7 @@ def _apply_saturation_values(
     _require_finite("smoothness", smoothness)
     if mode is not SaturationMode.HARD:
         _require_positive_finite("smoothness", smoothness)
-    if lower > upper:
-        raise ValueError(
-            f"lower limit ({lower}) cannot be greater than upper limit ({upper})"
-        )
+    _require_ordered_bounds(lower, upper)
     if mode == SaturationMode.HARD:
         return cast(np.ndarray, np.clip(values, lower, upper))
 
@@ -279,6 +284,7 @@ def apply_rate_limiter(
         _require_positive_finite("transition_time", transition_time)
     values = signal.values.copy()
     dt = signal.dt
+    _require_positive_finite("signal.dt", dt)
 
     result = np.zeros_like(values)
     result[0] = values[0]
@@ -549,6 +555,7 @@ def create_saturation_function(
     _require_finite("smoothness", smoothness)
     if mode is not SaturationMode.HARD:
         _require_positive_finite("smoothness", smoothness)
+    _require_ordered_bounds(lower, upper)
 
     def saturate(values: np.ndarray) -> np.ndarray:
         return _apply_saturation_values(values, lower, upper, mode, smoothness)
