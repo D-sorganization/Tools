@@ -10,6 +10,14 @@ from pathlib import Path
 
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
+from mcp.types import CallToolResult, TextContent
+
+
+def _text(result: CallToolResult) -> str:
+    """Return the text payload of a single-content tool result."""
+    content = result.content[0]
+    assert isinstance(content, TextContent)
+    return content.text
 
 
 async def exercise(root: Path) -> None:
@@ -24,7 +32,7 @@ async def exercise(root: Path) -> None:
             listed = await session.call_tool(
                 "list_calculators", {"query": "pressure-drop-v2"}
             )
-            page = json.loads(listed.content[0].text)
+            page = json.loads(_text(listed))
             assert {item["id"] for item in page["calculators"]} == {
                 "pressure-drop-v2",
                 "pressure-drop-v2-validate",
@@ -32,7 +40,7 @@ async def exercise(root: Path) -> None:
             described = await session.call_tool(
                 "describe_calculator", {"id": "pressure-drop-v2"}
             )
-            description = json.loads(described.content[0].text)
+            description = json.loads(_text(described))
             inputs = description["worked_example"]["request"]
             for diameter, status in ((0.1, "SUCCEEDED"), (0.0, "FAILED")):
                 response = await session.call_tool(
@@ -43,7 +51,7 @@ async def exercise(root: Path) -> None:
                     },
                 )
                 assert not response.isError
-                result = json.loads(response.content[0].text)
+                result = json.loads(_text(response))
                 assert result["status"] == status, result
                 if status == "SUCCEEDED":
                     assert result["outputs"]["data"]["pressure_drop_pa"] > 0
