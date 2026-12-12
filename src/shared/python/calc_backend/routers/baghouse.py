@@ -20,7 +20,8 @@ def _fill_time_or_none(value: float, removed_rate: float) -> float | None:
     ``inf`` ("never fills") to None.
     """
     if removed_rate == 0.0:
-        assert math.isinf(value), "zero removed rate must mean never fills"
+        if not math.isinf(value):
+            raise ValueError("zero removed rate must mean never fills")
         return None
     return value
 
@@ -92,22 +93,30 @@ def calculate_baghouse(request: BaghouseRequest) -> BaghouseResponse:
             detail=f"Non-finite baghouse outputs: {', '.join(non_finite)}",
         )
 
+    try:
+        drum_fill_time_hours = _fill_time_or_none(
+            result.drum_fill_time_hours, result.total_solids_removed_rate
+        )
+        drum_fill_time_days = _fill_time_or_none(
+            result.drum_fill_time_days, result.total_solids_removed_rate
+        )
+        carbon_only_fill_time_hours = _fill_time_or_none(
+            result.carbon_only_fill_time_hours, result.carbon_removed_rate
+        )
+        ash_only_fill_time_hours = _fill_time_or_none(
+            result.ash_only_fill_time_hours, result.ash_removed_rate
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
     return BaghouseResponse(
         carbon_removed_rate_kg_hr=result.carbon_removed_rate,
         ash_removed_rate_kg_hr=result.ash_removed_rate,
         total_solids_removed_rate_kg_hr=result.total_solids_removed_rate,
-        drum_fill_time_hours=_fill_time_or_none(
-            result.drum_fill_time_hours, result.total_solids_removed_rate
-        ),
-        drum_fill_time_days=_fill_time_or_none(
-            result.drum_fill_time_days, result.total_solids_removed_rate
-        ),
-        carbon_only_fill_time_hours=_fill_time_or_none(
-            result.carbon_only_fill_time_hours, result.carbon_removed_rate
-        ),
-        ash_only_fill_time_hours=_fill_time_or_none(
-            result.ash_only_fill_time_hours, result.ash_removed_rate
-        ),
+        drum_fill_time_hours=drum_fill_time_hours,
+        drum_fill_time_days=drum_fill_time_days,
+        carbon_only_fill_time_hours=carbon_only_fill_time_hours,
+        ash_only_fill_time_hours=ash_only_fill_time_hours,
         clean_gas_flow_rate_kg_hr=result.clean_gas_flow_rate,
         flow_acfm=result.flow_acfm,
         flow_scfm=result.flow_scfm,

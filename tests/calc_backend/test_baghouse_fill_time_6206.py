@@ -79,6 +79,16 @@ def test_overflowing_fill_time_still_fails_closed() -> None:
     assert response.status_code == 422, response.text
 
 
+def test_zero_rate_with_finite_fill_time_raises_value_error() -> None:
+    """Postcondition is an explicit ValueError, not an assert stripped by -O."""
+    import pytest
+    from calc_backend.routers.baghouse import _fill_time_or_none
+
+    assert _fill_time_or_none(math.inf, 0.0) is None
+    with pytest.raises(ValueError, match="zero removed rate"):
+        _fill_time_or_none(12.0, 0.0)
+
+
 def test_mcp_ash_only_stream_succeeds_with_null_carbon_fill_time() -> None:
     """The MCP projection follows the same fill-time contract."""
     result = _run_calculator(

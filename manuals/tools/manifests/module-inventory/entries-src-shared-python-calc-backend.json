@@ -3089,10 +3089,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 4890,
+      "bytes_lf": 5259,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "1c6fe973352a1d9fe719bfdd65e0d4e1c8247a77ae91d7a817708a0dc75e5038",
+      "content_sha256_lf": "5ae48111d85fe41460caea977bf958110cda9f9deecb6a0abf58e87efb6cee53",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-ROUTERS-BAGHOUSE-PY-705217A1B530",
       "language": "python",
@@ -3138,7 +3138,8 @@
           }
         ],
         "test_paths": [
-          "src/shared/python/calc_backend/tests/test_calc_backend_gaps.py"
+          "src/shared/python/calc_backend/tests/test_calc_backend_gaps.py",
+          "tests/calc_backend/test_baghouse_fill_time_6206.py"
         ],
         "unit_mentions": [
           "s"
