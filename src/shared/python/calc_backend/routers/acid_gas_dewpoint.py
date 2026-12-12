@@ -32,13 +32,16 @@ def _safe_float(value: float) -> float | None:
 
 def _require_finite_outputs(
     result: acid_gas_dewpoint_calculator.DewpointResult,
+    present: dict[str, bool],
 ) -> None:
-    """Postcondition (#6206): fail closed when a pressure output is non-finite.
+    """Postcondition (#6206): fail closed when a published output is non-finite.
 
     A finite request can still overflow inside the engine (``pressure_bar=1e308``).
     Reporting HTTP 200 would serialize ``inf`` as JSON ``null`` and imply success.
-    Component dewpoints may legitimately be NaN for a zero mole fraction, so they
-    keep the ``None`` mapping of ``_safe_float``.
+    Component dewpoints may legitimately be NaN for a zero mole fraction, so only
+    present components (mole fraction > 0) and the overall/margin derived from
+    them are required finite; absent components keep the ``None`` mapping of
+    ``_safe_float``.
     """
     values: dict[str, float] = {"pressure_pa": result.pressure_pa}
     for name in _COMPONENT_NAMES:
@@ -48,6 +51,11 @@ def _require_finite_outputs(
         values[f"{name}.partial_pressure_pa"] = getattr(
             result, f"{name}_partial_pressure_pa"
         )
+        if present.get(name, False):
+            values[f"{name}.dewpoint_c"] = getattr(result, f"{name}_dewpoint_c")
+    if any(present.values()):
+        values["overall_dewpoint_c"] = result.overall_dewpoint_c
+        values["dewpoint_margin_c"] = result.dewpoint_margin_c
     bad = sorted(name for name, value in values.items() if not math.isfinite(value))
     if bad:
         raise HTTPException(
@@ -86,7 +94,15 @@ def calculate_acid_gas_dewpoint(
     except (ValueError, TypeError, KeyError, ArithmeticError) as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
-    _require_finite_outputs(result)
+    _require_finite_outputs(
+        result,
+        present={
+            "h2o": request.h2o_fraction > 0,
+            "hf": request.hf_fraction > 0,
+            "hcl": request.hcl_fraction > 0,
+            "h2s": request.h2s_fraction > 0,
+        },
+    )
 
     components = {
         "H2O": DewpointComponentOut(
