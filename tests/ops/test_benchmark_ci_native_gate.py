@@ -10,6 +10,9 @@ only after runner variance has been measured on live native baselines.
 
 from __future__ import annotations
 
+import importlib.util
+import json
+import sys
 from pathlib import Path
 from typing import Any, cast
 
@@ -19,6 +22,7 @@ import yaml
 REPO_ROOT = Path(__file__).resolve().parents[2]
 WORKFLOWS = REPO_ROOT / ".github" / "workflows"
 BILATERAL_BENCHMARK = REPO_ROOT / "tests" / "benchmarks" / "test_bilateral_rust_perf.py"
+GATE_SCRIPT = REPO_ROOT / "scripts" / "benchmark_timing_gate.py"
 
 # (workflow file, job id, name of the step that runs the benchmarks)
 BENCHMARK_JOBS = [
@@ -87,3 +91,270 @@ def test_bilateral_benchmark_hard_fails_when_tools_core_is_required() -> None:
 
     assert "import_required_tools_core()" in source
     assert 'importorskip(\n    "tools_core"' not in source
+
+
+def test_benchmark_suite_timing_gate_is_calibrated_and_not_masked() -> None:
+    steps = _steps("benchmark-suite.yml", "benchmark-foundation")
+    names = [step.get("name") for step in steps]
+    gate = _step(steps, "Calibrate runner variance and gate benchmark timing")
+
+    assert "scripts/benchmark_timing_gate.py" in gate["run"]
+    assert "--results .benchmarks/results.json" in gate["run"]
+    assert "--baseline .benchmarks/baseline.json" in gate["run"]
+    assert "continue-on-error" not in gate
+    assert "if" not in gate
+    assert names.index("Assert native benchmarks executed") < names.index(
+        "Calibrate runner variance and gate benchmark timing"
+    )
+    assert "Compare against baseline" not in names
+
+
+def test_benchmark_sla_validation_fails_closed() -> None:
+    steps = _steps("benchmark-suite.yml", "benchmark-validation")
+    download = _step(steps, "Download benchmark results")
+    validate = _step(steps, "Validate SLAs")
+
+    assert "continue-on-error" not in download
+    assert "continue-on-error" not in validate
+    assert "skipping validation" not in validate["run"]
+    assert "failing closed" in validate["run"]
+
+
+def _load_gate_module() -> Any:
+    spec = importlib.util.spec_from_file_location(
+        "benchmark_timing_gate", GATE_SCRIPT
+    )
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+def _benchmark(
+    name: str, mean: float, stddev: float, rounds: int = 100
+) -> dict[str, Any]:
+    return {
+        "name": name,
+        "fullname": name,
+        "stats": {
+            "mean": mean,
+            "min": mean,
+            "max": mean,
+            "stddev": stddev,
+            "rounds": rounds,
+            "iterations": 1,
+        },
+    }
+
+
+def _payload(path: Path, *benchmarks: dict[str, Any]) -> Path:
+    path.write_text(
+        json.dumps({"version": "5.2.3", "benchmarks": list(benchmarks)}),
+        encoding="utf-8",
+    )
+    return path
+
+
+def test_calibration_uses_median_relative_noise(tmp_path: Path) -> None:
+    module = _load_gate_module()
+    samples = module.load_samples(
+        _payload(
+            tmp_path / "results.json",
+            _benchmark("a", 1.0, 0.01),
+            _benchmark("b", 1.0, 0.02),
+            _benchmark("c", 1.0, 0.09),
+        )
+    )
+
+    calibration = module.calibrate(samples, min_samples=3, max_relative_noise=0.1)
+
+    assert calibration.samples == 3
+    assert calibration.relative_noise == pytest.approx(0.02)
+
+
+def test_calibration_fails_closed_with_too_few_usable_samples(
+    tmp_path: Path,
+) -> None:
+    module = _load_gate_module()
+    samples = module.load_samples(
+        _payload(
+            tmp_path / "results.json",
+            _benchmark("a", 1.0, 0.01),
+            _benchmark("b", 1.0, 0.01),
+        )
+    )
+
+    with pytest.raises(module.GateError, match="sample"):
+        module.calibrate(samples, min_samples=3, max_relative_noise=0.1)
+
+
+def test_calibration_fails_closed_when_runner_noise_exceeds_ceiling(
+    tmp_path: Path,
+) -> None:
+    module = _load_gate_module()
+    samples = module.load_samples(
+        _payload(
+            tmp_path / "results.json",
+            _benchmark("a", 1.0, 0.5),
+            _benchmark("b", 1.0, 0.5),
+            _benchmark("c", 1.0, 0.5),
+        )
+    )
+
+    with pytest.raises(module.GateError, match="noise"):
+        module.calibrate(samples, min_samples=3, max_relative_noise=0.1)
+
+
+def test_gate_flags_regression_beyond_calibrated_threshold(
+    tmp_path: Path,
+) -> None:
+    module = _load_gate_module()
+    current = module.load_samples(
+        _payload(tmp_path / "results.json", _benchmark("a", 1.5, 0.01))
+    )
+    baseline = module.load_samples(
+        _payload(tmp_path / "baseline.json", _benchmark("a", 1.0, 0.01))
+    )
+    calibration = module.Calibration(relative_noise=0.01, samples=3)
+
+    comparisons = module.evaluate(
+        current, baseline, calibration, floor_pct=10.0, z=3.0
+    )
+
+    assert len(comparisons) == 1
+    assert comparisons[0].regressed
+    assert comparisons[0].regression_pct == pytest.approx(50.0)
+
+
+def test_gate_keeps_regression_within_measured_noise(tmp_path: Path) -> None:
+    module = _load_gate_module()
+    current = module.load_samples(
+        _payload(tmp_path / "results.json", _benchmark("a", 1.15, 0.2))
+    )
+    baseline = module.load_samples(
+        _payload(tmp_path / "baseline.json", _benchmark("a", 1.0, 0.2))
+    )
+    calibration = module.Calibration(relative_noise=0.05, samples=3)
+
+    comparisons = module.evaluate(
+        current, baseline, calibration, floor_pct=10.0, z=3.0
+    )
+
+    assert len(comparisons) == 1
+    assert not comparisons[0].regressed
+    assert comparisons[0].threshold_pct > 15.0
+
+
+def test_gate_fails_closed_without_comparable_benchmarks(
+    tmp_path: Path,
+) -> None:
+    module = _load_gate_module()
+    current = module.load_samples(
+        _payload(tmp_path / "results.json", _benchmark("a", 1.0, 0.01))
+    )
+    baseline = module.load_samples(
+        _payload(tmp_path / "baseline.json", _benchmark("b", 1.0, 0.01))
+    )
+    calibration = module.Calibration(relative_noise=0.01, samples=3)
+
+    with pytest.raises(module.GateError, match="comparable"):
+        module.evaluate(current, baseline, calibration, floor_pct=10.0, z=3.0)
+
+
+@pytest.mark.parametrize(
+    ("mean", "stddev"),
+    [
+        (0.0, 0.01),
+        (-1.0, 0.01),
+        (1.0, -0.01),
+        (float("nan"), 0.01),
+        (1.0, float("inf")),
+    ],
+)
+def test_load_samples_rejects_invalid_stats(
+    tmp_path: Path, mean: float, stddev: float
+) -> None:
+    module = _load_gate_module()
+
+    with pytest.raises(module.GateError, match="stats"):
+        module.load_samples(
+            _payload(
+                tmp_path / "results.json", _benchmark("a", mean, stddev)
+            )
+        )
+
+
+def test_main_fails_closed_when_results_are_missing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    module = _load_gate_module()
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "benchmark_timing_gate.py",
+            "--results",
+            str(tmp_path / "missing.json"),
+            "--baseline",
+            str(tmp_path / "baseline.json"),
+        ],
+    )
+
+    assert module.main() == 2
+
+
+def test_main_returns_one_for_a_calibrated_regression(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    module = _load_gate_module()
+    names = ("a", "b", "c")
+    results = _payload(
+        tmp_path / "results.json",
+        *(_benchmark(name, 1.5, 0.01) for name in names),
+    )
+    baseline = _payload(
+        tmp_path / "baseline.json",
+        *(_benchmark(name, 1.0, 0.01) for name in names),
+    )
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "benchmark_timing_gate.py",
+            "--results",
+            str(results),
+            "--baseline",
+            str(baseline),
+        ],
+    )
+
+    assert module.main() == 1
+
+
+def test_main_returns_zero_when_within_calibrated_noise(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    module = _load_gate_module()
+    names = ("a", "b", "c")
+    results = _payload(
+        tmp_path / "results.json",
+        *(_benchmark(name, 1.01, 0.01) for name in names),
+    )
+    baseline = _payload(
+        tmp_path / "baseline.json",
+        *(_benchmark(name, 1.0, 0.01) for name in names),
+    )
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "benchmark_timing_gate.py",
+            "--results",
+            str(results),
+            "--baseline",
+            str(baseline),
+        ],
+    )
+
+    assert module.main() == 0
