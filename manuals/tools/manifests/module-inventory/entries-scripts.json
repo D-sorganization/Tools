@@ -3145,10 +3145,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 3886,
+      "bytes_lf": 9844,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "b6fa13dfc19dbbfbb72f92a0e833448a71f3ecde678db96107c0bc1f063eb245",
+      "content_sha256_lf": "a0fa74786d9299535caccac8e799b01bdafc802220e31f28d17d2136cc74d6c9",
       "family": "repository-tooling-non-calculation",
       "id": "TOOLS-MODULE-SCRIPTS-CHECK-PSA-REFERENCE-BOUNDARY-PY-D1946962278F",
       "language": "python",
@@ -3184,7 +3184,52 @@
         "public_surfaces": [
           {
             "kind": "constant",
+            "name": "EXTERNAL_PREFIXES",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "FORBIDDEN_CONTENT_PATTERNS",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "FORBIDDEN_DIR_SEGMENT",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "FORBIDDEN_EXTENSIONS",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "FORBIDDEN_FILENAME_PATTERNS",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "HTML_ATTR_RE",
+            "signature": null
+          },
+          {
+            "kind": "constant",
             "name": "INTERNAL_REFERENCE_PREFIX",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "LINK_SCAN_SUFFIXES",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "MD_LINK_RE",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "PSA_PACKAGE_REL",
             "signature": null
           },
           {
@@ -3198,9 +3243,24 @@
             "signature": null
           },
           {
+            "kind": "constant",
+            "name": "SKIP_DIR_NAMES",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "TEXT_SCAN_SUFFIXES",
+            "signature": null
+          },
+          {
             "kind": "function",
             "name": "boundary_offenders",
             "signature": "paths: Iterable[str], allowlist: frozenset[str]=PUBLIC_REFERENCE_ALLOWLIST"
+          },
+          {
+            "kind": "function",
+            "name": "check_psa_package_boundary",
+            "signature": "repo_root: Path"
           },
           {
             "kind": "function",
@@ -3685,10 +3745,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 2204,
+      "bytes_lf": 2300,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "6ee67de4bbfe6ea9289c6fc40042dc815527cff46618b66a0e301a272062519c",
+      "content_sha256_lf": "9438c20979fc6449c035a291a349f6c367ddb54ae10ce715a45b003e6e34647a",
       "family": "repository-tooling-non-calculation",
       "id": "TOOLS-MODULE-SCRIPTS-CHECK-REPO-TOPOLOGY-PY-28DB7674BC91",
       "language": "python",
