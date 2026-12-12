@@ -928,6 +928,127 @@
       }
     },
     {
+      "authority_status": "provisional",
+      "bytes_lf": 7306,
+      "classification": "calculation",
+      "classification_basis": "scientific-library-import",
+      "content_sha256_lf": "9fe76a676f7626ebbea16740e65862672e422512fd68e31ed65ed42be9576158",
+      "family": "repository-tooling-calculation",
+      "id": "TOOLS-MODULE-SCRIPTS-BENCHMARK-TIMING-GATE-PY-CE2A44DFD8A7",
+      "language": "python",
+      "maintainer": "Repository tooling maintainers",
+      "path": "scripts/benchmark_timing_gate.py",
+      "purpose": "Calibrated, fail-closed timing gate for the benchmark suite (Tools #6206).",
+      "review_status": "review-required",
+      "risk_tags": [
+        "public-api",
+        "scientific-review-required",
+        "source-provenance-unmapped",
+        "test-evidence-unmapped",
+        "unit-contract-review"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "unmapped-pending-TOOLS-D7",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "unavailable",
+        "equation_pathway": "unmapped-pending-TOOLS-D4",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "unavailable",
+        "units": "mapped",
+        "validation": "unavailable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "class",
+            "name": "Comparison",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "GateError",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "Sample",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "CALIBRATION_HASH_ROUNDS",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "CALIBRATION_REPEATS",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "DEFAULT_FLOOR_PCT",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "DEFAULT_MAX_NOISE",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "DEFAULT_Z",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "MIN_COMPARABLE",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "PERCENT",
+            "signature": null
+          },
+          {
+            "kind": "function",
+            "name": "evaluate",
+            "signature": "current: Sequence[Sample], baseline: Sequence[Sample], noise: float, *, floor_pct: float=DEFAULT_FLOOR_PCT, z: float=DEFAULT_Z"
+          },
+          {
+            "kind": "function",
+            "name": "load_samples",
+            "signature": "path: Path"
+          },
+          {
+            "kind": "function",
+            "name": "main",
+            "signature": "argv: Sequence[str] | None=None"
+          },
+          {
+            "kind": "function",
+            "name": "measure_noise",
+            "signature": "*, repeats: int=CALIBRATION_REPEATS, clock: Callable[[], float]=time.perf_counter, workload: Callable[[], None]=_probe, ceiling: float=DEFAULT_MAX_NOISE"
+          }
+        ],
+        "test_paths": [],
+        "unit_mentions": [
+          "s"
+        ],
+        "validation_paths": []
+      }
+    },
+    {
       "authority_status": "not-applicable",
       "bytes_lf": 3377,
       "classification": "non-calculation",
