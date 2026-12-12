@@ -156,54 +156,51 @@ def _payload(path: Path, *benchmarks: dict[str, Any]) -> Path:
     return path
 
 
-def test_calibration_uses_median_relative_noise(tmp_path: Path) -> None:
+def test_calibration_uses_median_absolute_deviation() -> None:
     module = _load_gate_module()
-    samples = module.load_samples(
-        _payload(
-            tmp_path / "results.json",
-            _benchmark("a", 1.0, 0.01),
-            _benchmark("b", 1.0, 0.02),
-            _benchmark("c", 1.0, 0.09),
-        )
+    durations = [0.010, 0.012, 0.014, 0.016, 0.030]
+    ticks = iter(
+        tick for duration in durations for tick in (0.0, duration)
     )
 
-    calibration = module.calibrate(samples, min_samples=3, max_relative_noise=0.1)
-
-    assert calibration.samples == 3
-    assert calibration.relative_noise == pytest.approx(0.02)
-
-
-def test_calibration_fails_closed_with_too_few_usable_samples(
-    tmp_path: Path,
-) -> None:
-    module = _load_gate_module()
-    samples = module.load_samples(
-        _payload(
-            tmp_path / "results.json",
-            _benchmark("a", 1.0, 0.01),
-            _benchmark("b", 1.0, 0.01),
-        )
+    calibration = module.measure_runner_noise(
+        repeats=len(durations),
+        clock=lambda: next(ticks),
+        workload=lambda: None,
+        max_relative_noise=0.5,
     )
 
-    with pytest.raises(module.GateError, match="sample"):
-        module.calibrate(samples, min_samples=3, max_relative_noise=0.1)
+    assert calibration.samples == len(durations)
+    assert calibration.relative_noise == pytest.approx(0.002 / 0.014)
 
 
-def test_calibration_fails_closed_when_runner_noise_exceeds_ceiling(
-    tmp_path: Path,
-) -> None:
+def test_calibration_fails_closed_with_too_few_repeats() -> None:
     module = _load_gate_module()
-    samples = module.load_samples(
-        _payload(
-            tmp_path / "results.json",
-            _benchmark("a", 1.0, 0.5),
-            _benchmark("b", 1.0, 0.5),
-            _benchmark("c", 1.0, 0.5),
+    ticks = iter([0.0, 0.010, 0.0, 0.011])
+
+    with pytest.raises(module.GateError, match="repeat"):
+        module.measure_runner_noise(
+            repeats=2,
+            clock=lambda: next(ticks),
+            workload=lambda: None,
+            max_relative_noise=0.5,
         )
+
+
+def test_calibration_fails_closed_when_runner_noise_exceeds_ceiling() -> None:
+    module = _load_gate_module()
+    durations = [0.010, 0.020, 0.030, 0.040, 0.050]
+    ticks = iter(
+        tick for duration in durations for tick in (0.0, duration)
     )
 
     with pytest.raises(module.GateError, match="noise"):
-        module.calibrate(samples, min_samples=3, max_relative_noise=0.1)
+        module.measure_runner_noise(
+            repeats=len(durations),
+            clock=lambda: next(ticks),
+            workload=lambda: None,
+            max_relative_noise=0.1,
+        )
 
 
 def test_gate_flags_regression_beyond_calibrated_threshold(
