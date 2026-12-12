@@ -569,20 +569,6 @@ class TestSyngasWater:
             r = client.post("/api/calc/syngas-water", json=self._payload(method=method))
             assert r.status_code == 200, f"Failed for method={method}"
 
-    def test_high_temp_low_pressure_fails_closed(self, client: TestClient) -> Any:
-        """1 bar is below the water saturation pressure at 200 C.
-
-        The engine clamps the water mole fraction to 1.0 there (pure steam,
-        not syngas), so the router fails closed instead of publishing it
-        (#6206).
-        """
-        r = client.post(
-            "/api/calc/syngas-water",
-            json=self._payload(temperature_c=200.0, pressure_bar=1.0),
-        )
-        assert r.status_code == 422
-        assert r.json()["detail"]["code"] == "PRESSURE_BELOW_SATURATION"
-
     def test_missing_required_field(self, client: TestClient) -> Any:
         payload = self._payload()
         del payload["pressure_bar"]

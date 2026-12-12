@@ -75,9 +75,20 @@ def test_hx_nominal_inputs_still_succeed() -> None:
     assert body["required_area"]["value"] > 0
 
 
-def test_syngas_pressure_below_saturation_fails_closed() -> None:
+@pytest.mark.parametrize(
+    ("temperature_c", "pressure_bar"),
+    [(25.0, 1e-300), (200.0, 1.0)],
+    ids=["near_zero_pressure", "one_bar_at_200c"],
+)
+def test_syngas_pressure_below_saturation_fails_closed(
+    temperature_c: float, pressure_bar: float
+) -> None:
     """Total pressure below Psat(T) clamps mole fraction to pure steam."""
-    inputs = {**SYNGAS_BASE, "temperature_c": 25.0, "pressure_bar": 1e-300}
+    inputs = {
+        **SYNGAS_BASE,
+        "temperature_c": temperature_c,
+        "pressure_bar": pressure_bar,
+    }
     response = TestClient(app).post(SYNGAS_PATH, json=inputs)
     assert response.status_code == 422, response.text
     detail = response.json()["detail"]
