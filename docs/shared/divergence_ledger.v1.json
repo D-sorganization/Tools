@@ -1125,6 +1125,120 @@
       "notes": "Sidekick is synced Tools -> UD (never edit sidekick in UpstreamDrift; fix in Tools). Inventory shows bidirectional drift (63 diverged, 22 Tools-only, 36 UD-only): do NOT blind-mirror; per-file reconciliation is the seam epic's next PR."
     },
     {
+      "module": "sidekick/process_calculators/psa_package/PSA System PFD.jpg",
+      "tools_path": "src/shared/python/sidekick/process_calculators/psa_package/PSA System PFD.jpg",
+      "ud_path": null,
+      "ruling": "tools-canonical",
+      "owner": "Tools shared-layer maintainers",
+      "source_issue": "Tools#6321",
+      "target_pr": "Tools#6346",
+      "status": "tools-only",
+      "rulings": [],
+      "inventory": {
+        "identical": 0,
+        "diverged": 0,
+        "ud_only": 0,
+        "tools_only": 1,
+        "overlap": 0
+      },
+      "notes": "Internal employer PSA process flow diagram; deleted from the public Tools tree by Tools#6346 (Tools#6321). Verified absent from UpstreamDrift origin/main da1116829c9c1a3f89c664c51ed4264c7c049df5 (git ls-tree -r, not truncated): no copy at this path, and the path has no commit history in UpstreamDrift, so no paired UpstreamDrift PR can carry this change. The package:sidekick row above still governs every other path under that package."
+    },
+    {
+      "module": "sidekick/process_calculators/psa_package/README.md",
+      "tools_path": "src/shared/python/sidekick/process_calculators/psa_package/README.md",
+      "ud_path": null,
+      "ruling": "tools-canonical",
+      "owner": "Tools shared-layer maintainers",
+      "source_issue": "Tools#6321",
+      "target_pr": "Tools#6346",
+      "status": "tools-only",
+      "rulings": [],
+      "inventory": {
+        "identical": 0,
+        "diverged": 0,
+        "ud_only": 0,
+        "tools_only": 1,
+        "overlap": 0
+      },
+      "notes": "Public PSA README sanitized by Tools#6346 (Tools#6321): PFD listing and internal-only distribution notice removed. Verified absent from UpstreamDrift origin/main da1116829c9c1a3f89c664c51ed4264c7c049df5 (git ls-tree -r, not truncated): no copy at this path; its only history is 8bb184cfb9, which is not an ancestor of origin/main (reached only by pre-github-migration and v2.1.x tags), so no paired UpstreamDrift PR can carry this change. The package:sidekick row above still governs every other path under that package."
+    },
+    {
+      "module": "sidekick/process_calculators/psa_package/psa_analysis.ipynb",
+      "tools_path": "src/shared/python/sidekick/process_calculators/psa_package/psa_analysis.ipynb",
+      "ud_path": null,
+      "ruling": "tools-canonical",
+      "owner": "Tools shared-layer maintainers",
+      "source_issue": "Tools#6321",
+      "target_pr": "Tools#6346",
+      "status": "tools-only",
+      "rulings": [],
+      "inventory": {
+        "identical": 0,
+        "diverged": 0,
+        "ud_only": 0,
+        "tools_only": 1,
+        "overlap": 0
+      },
+      "notes": "Public PSA notebook; the PFD image reference was dropped by Tools#6346 (Tools#6321). Verified absent from UpstreamDrift origin/main da1116829c9c1a3f89c664c51ed4264c7c049df5 (git ls-tree -r, not truncated): no copy at this path; its only history is 8bb184cfb9, which is not an ancestor of origin/main (reached only by pre-github-migration and v2.1.x tags), so no paired UpstreamDrift PR can carry this change. The package:sidekick row above still governs every other path under that package."
+    },
+    {
+      "module": "sidekick/process_calculators/psa_package/psa_gui.py",
+      "tools_path": "src/shared/python/sidekick/process_calculators/psa_package/psa_gui.py",
+      "ud_path": null,
+      "ruling": "tools-canonical",
+      "owner": "Tools shared-layer maintainers",
+      "source_issue": "Tools#6321",
+      "target_pr": "Tools#6346",
+      "status": "tools-only",
+      "rulings": [],
+      "inventory": {
+        "identical": 0,
+        "diverged": 0,
+        "ud_only": 0,
+        "tools_only": 1,
+        "overlap": 0
+      },
+      "notes": "Public PSA GUI; the PFD image loader was removed by Tools#6346 (Tools#6321). Verified absent from UpstreamDrift origin/main da1116829c9c1a3f89c664c51ed4264c7c049df5 (git ls-tree -r, not truncated): no copy at this path; its history (8bb184cfb9, 93f243f287, 0575fb4b82) is not an ancestor of origin/main (reached only by release tags), so no paired UpstreamDrift PR can carry this change. The package:sidekick row above still governs every other path under that package."
+    },
+    {
+      "module": "sidekick/process_calculators/psa_package/pyproject.toml",
+      "tools_path": "src/shared/python/sidekick/process_calculators/psa_package/pyproject.toml",
+      "ud_path": null,
+      "ruling": "tools-canonical",
+      "owner": "Tools shared-layer maintainers",
+      "source_issue": "Tools#6321",
+      "target_pr": "Tools#6346",
+      "status": "tools-only",
+      "rulings": [],
+      "inventory": {
+        "identical": 0,
+        "diverged": 0,
+        "ud_only": 0,
+        "tools_only": 1,
+        "overlap": 0
+      },
+      "notes": "Public PSA package metadata; proprietary license and internal author fields replaced with the repository license by Tools#6346 (Tools#6321). Verified absent from UpstreamDrift origin/main da1116829c9c1a3f89c664c51ed4264c7c049df5 (git ls-tree -r, not truncated): no copy at this path; its only history is 8bb184cfb9, which is not an ancestor of origin/main (reached only by pre-github-migration and v2.1.x tags), so no paired UpstreamDrift PR can carry this change. The package:sidekick row above still governs every other path under that package."
+    },
+    {
+      "module": "sidekick/process_calculators/psa_package/ui/pfd_widget.py",
+      "tools_path": "src/shared/python/sidekick/process_calculators/psa_package/ui/pfd_widget.py",
+      "ud_path": null,
+      "ruling": "tools-canonical",
+      "owner": "Tools shared-layer maintainers",
+      "source_issue": "Tools#6321",
+      "target_pr": "Tools#6346",
+      "status": "tools-only",
+      "rulings": [],
+      "inventory": {
+        "identical": 0,
+        "diverged": 0,
+        "ud_only": 0,
+        "tools_only": 1,
+        "overlap": 0
+      },
+      "notes": "Public PSA PFD widget; the PFD image loader was removed by Tools#6346 (Tools#6321). Verified absent from UpstreamDrift origin/main da1116829c9c1a3f89c664c51ed4264c7c049df5 (git ls-tree -r, not truncated): no copy at this path; its history (8bb184cfb9, 93f243f287, 0575fb4b82) is not an ancestor of origin/main (reached only by release tags), so no paired UpstreamDrift PR can carry this change. The package:sidekick row above still governs every other path under that package."
+    },
+    {
       "module": "sidekick/process_calculators/psa_package/References/Design Basis for PSA Unit.JPG",
       "tools_path": "src/shared/python/sidekick/process_calculators/psa_package/References/Design Basis for PSA Unit.JPG",
       "ud_path": null,
