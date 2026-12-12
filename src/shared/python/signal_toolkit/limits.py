@@ -16,6 +16,25 @@ import numpy as np  # noqa: E402
 from .core import Signal  # noqa: E402
 
 
+def _require_finite(name: str, value: float) -> None:
+    """Reject NaN/Inf scalar parameters at the API boundary."""
+    if not np.isfinite(value):
+        raise ValueError(f"{name} must be finite, got {value!r}")
+
+
+def _require_positive_finite(name: str, value: float) -> None:
+    """Reject non-positive or non-finite scalar parameters."""
+    _require_finite(name, value)
+    if value <= 0.0:
+        raise ValueError(f"{name} must be positive, got {value!r}")
+
+
+def _require_finite_values(name: str, values: np.ndarray) -> None:
+    """Reject sample arrays containing NaN/Inf values."""
+    if not np.all(np.isfinite(values)):
+        raise ValueError(f"{name} must contain only finite values")
+
+
 class SaturationMode(Enum):
     """Saturation/clipping mode types."""
 
@@ -88,6 +107,12 @@ def _apply_saturation_values(
     """
     if values is None:
         raise ValueError("values must be provided")
+    _require_finite_values("values", values)
+    _require_finite("lower", lower)
+    _require_finite("upper", upper)
+    _require_finite("smoothness", smoothness)
+    if mode is not SaturationMode.HARD:
+        _require_positive_finite("smoothness", smoothness)
     if lower > upper:
         raise ValueError(
             f"lower limit ({lower}) cannot be greater than upper limit ({upper})"
@@ -246,8 +271,12 @@ def apply_rate_limiter(
     """
     if signal is None:
         raise ValueError("signal must be provided")
+    _require_finite_values("signal.values", signal.values)
+    _require_finite("max_rate", max_rate)
     if max_rate < 0:
         raise ValueError(f"max_rate must be non-negative, got {max_rate}")
+    if smooth_transition:
+        _require_positive_finite("transition_time", transition_time)
     values = signal.values.copy()
     dt = signal.dt
 
@@ -312,8 +341,13 @@ def apply_deadband(
     """
     if signal is None:
         raise ValueError("signal must be provided")
+    _require_finite_values("signal.values", signal.values)
+    _require_finite("threshold", threshold)
     if threshold < 0:
         raise ValueError(f"threshold must be non-negative, got {threshold}")
+    _require_finite("center", center)
+    if smooth:
+        _require_positive_finite("smoothness", smoothness)
     values = signal.values.copy()
     offset = values - center
 
@@ -373,6 +407,18 @@ def apply_hysteresis(
     if signal is None:
         raise ValueError("signal must be provided")
     values = signal.values
+    _require_finite_values("signal.values", values)
+    _require_finite("threshold_up", threshold_up)
+    _require_finite("threshold_down", threshold_down)
+    _require_finite("output_high", output_high)
+    _require_finite("output_low", output_low)
+    if threshold_down > threshold_up:
+        raise ValueError(
+            f"threshold_down ({threshold_down}) cannot exceed "
+            f"threshold_up ({threshold_up})"
+        )
+    if smooth:
+        _require_positive_finite("smoothness", smoothness)
     result = np.zeros_like(values)
 
     state = initial_state
@@ -434,12 +480,15 @@ def apply_backlash(
     Raises:
         ValueError: If backlash_width is negative or smoothness is non-positive.
     """
+    if signal is None:
+        raise ValueError("signal must be provided")
+    _require_finite("backlash_width", backlash_width)
     if backlash_width < 0:
         raise ValueError(f"backlash_width must be non-negative, got {backlash_width}")
-    if smoothness <= 0:
-        raise ValueError(f"smoothness must be positive, got {smoothness}")
+    _require_positive_finite("smoothness", smoothness)
 
     values = signal.values
+    _require_finite_values("signal.values", values)
     half_width = backlash_width / 2
     result = np.zeros_like(values)
     result[0] = values[0]
@@ -495,6 +544,11 @@ def create_saturation_function(
 
     if lower is None:
         raise ValueError("lower must be provided")
+    _require_finite("lower", lower)
+    _require_finite("upper", upper)
+    _require_finite("smoothness", smoothness)
+    if mode is not SaturationMode.HARD:
+        _require_positive_finite("smoothness", smoothness)
 
     def saturate(values: np.ndarray) -> np.ndarray:
         return _apply_saturation_values(values, lower, upper, mode, smoothness)

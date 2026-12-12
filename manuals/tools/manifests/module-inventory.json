@@ -825,7 +825,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-sidekick-utils.json"
     },
     {
-      "content_sha256_lf": "17d84fdca7fc576b90d29717231c0e08113e8a3f0d4a34e99b13d5298e41d2f9",
+      "content_sha256_lf": "dab8d56e628c81a079c714b89c4120ae8c8baf99fba975dc40953fa1b0b1459e",
       "entry_count": 18,
       "package": "src/shared/python/signal_toolkit",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-signal-toolkit.json"
