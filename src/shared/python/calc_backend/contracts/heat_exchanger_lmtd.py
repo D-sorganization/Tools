@@ -7,6 +7,7 @@ past the schema boundary. Outputs use the same wrapping in canonical units.
 
 from __future__ import annotations
 
+from abc import ABC, abstractmethod
 from typing import Literal
 
 from pydantic import ConfigDict, Field, field_validator
@@ -39,7 +40,7 @@ def _reject_non_finite(value: object) -> float:
     return float(value)  # type: ignore[arg-type]  # allow_inf_nan rejects NaN/Inf.
 
 
-class _Quantity(FiniteRequest):
+class _Quantity(FiniteRequest, ABC):
     """Base quantity: one finite numeric value plus its unit."""
 
     model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
@@ -52,8 +53,9 @@ class _Quantity(FiniteRequest):
     def _finite_value(cls, value: object) -> float:
         return _reject_non_finite(value)
 
+    @abstractmethod
     def to_si(self) -> float:
-        raise NotImplementedError
+        """Return this quantity converted to its canonical SI unit."""
 
 
 class MassFlowQuantity(_Quantity):

@@ -1047,10 +1047,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 6114,
+      "bytes_lf": 6212,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "f860b03d04b664f0a4beff8d8b5fced876af62d0f4091efba3919c6c2636399b",
+      "content_sha256_lf": "bfd765eec71786c1f439b6cae595a343033fdba8a456a9a987592b7cfa5736a3",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-CONTRACTS-HEAT-EXCHANGER-LMTD-PY-6752DDF67DBF",
       "language": "python",
@@ -1071,7 +1071,7 @@
         "public_surfaces": "mapped",
         "publication": "blocked",
         "routes": "not-applicable",
-        "tests": "not-applicable",
+        "tests": "mapped",
         "units": "mapped",
         "validation": "not-applicable"
       },
@@ -1122,7 +1122,9 @@
             "signature": null
           }
         ],
-        "test_paths": [],
+        "test_paths": [
+          "tests/calc_backend/test_heat_exchanger_lmtd_api.py"
+        ],
         "unit_mentions": [
           "J",
           "W",

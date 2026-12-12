@@ -121,6 +121,14 @@ def test_invalid_inputs_rejected_by_both_projections(mutate) -> None:
     assert result["errors"]
 
 
+def test_base_quantity_cannot_be_instantiated() -> None:
+    from calc_backend.contracts.heat_exchanger_lmtd import _Quantity
+
+    assert _Quantity.__abstractmethods__ == frozenset({"to_si"})
+    with pytest.raises(TypeError):
+        _Quantity(value=1.0, unit="kg/s")  # type: ignore[abstract]
+
+
 def test_discovery_describes_quantity_contract() -> None:
     description = describe_calculator(CALCULATOR_ID)
     assert description["worked_example"]["request"] == GOLDEN
