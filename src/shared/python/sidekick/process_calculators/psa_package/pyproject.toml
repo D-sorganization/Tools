@@ -8,9 +8,9 @@ version = "1.0.0"
 description = "Two-stage Pressure Swing Adsorption (PSA) system analysis tools"
 readme = "README.md"
 requires-python = ">=3.10"
-license = {text = "Proprietary"}
+license = "MIT"
 authors = [
-    {name = "Internal", email = "internal@example.com"}
+    {name = "UpstreamDrift Team"}
 ]
 keywords = ["PSA", "hydrogen", "purification", "pressure swing adsorption"]
 classifiers = [

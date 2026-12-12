@@ -1141,7 +1141,7 @@
         "tools_only": 1,
         "overlap": 0
       },
-      "notes": "Internal employer PSA process-design document, Tools-only; removed from the public Tools tree by Tools#6329 (Tools#6321). Verified absent from UpstreamDrift origin/main 5c104034ec391f47d4dc55e84ef07f5f0f5fc9a0 (recursive tree, not truncated): this path has no commit history in UpstreamDrift, so no paired UpstreamDrift PR can carry this change. The package:sidekick row above still governs every other path under that package; this row is inert once the deletion lands."
+      "notes": "Internal employer PSA process-design document, Tools-only; removed from the public Tools tree by Tools#6329 (Tools#6321) and relocated to Tools_Private#2284; residual public artifacts are cleaned up in the Tools#6321 cleanup PR. Verified absent from UpstreamDrift origin/main 5c104034ec391f47d4dc55e84ef07f5f0f5fc9a0 (recursive tree, not truncated): this path has no commit history in UpstreamDrift, so no paired UpstreamDrift PR can carry this change. The package:sidekick row above still governs every other path under that package; this row is inert once the deletion lands."
     },
     {
       "module": "sidekick/process_calculators/psa_package/References/ICR PSA Logic Summary.docx",
@@ -1160,7 +1160,7 @@
         "tools_only": 1,
         "overlap": 0
       },
-      "notes": "Internal employer PSA process-design document, Tools-only; removed from the public Tools tree by Tools#6329 (Tools#6321). Verified absent from UpstreamDrift origin/main 5c104034ec391f47d4dc55e84ef07f5f0f5fc9a0 (recursive tree, not truncated): this path has no commit history in UpstreamDrift, so no paired UpstreamDrift PR can carry this change. The package:sidekick row above still governs every other path under that package; this row is inert once the deletion lands."
+      "notes": "Internal employer PSA process-design document, Tools-only; removed from the public Tools tree by Tools#6329 (Tools#6321) and relocated to Tools_Private#2284; residual public artifacts are cleaned up in the Tools#6321 cleanup PR. Verified absent from UpstreamDrift origin/main 5c104034ec391f47d4dc55e84ef07f5f0f5fc9a0 (recursive tree, not truncated): this path has no commit history in UpstreamDrift, so no paired UpstreamDrift PR can carry this change. The package:sidekick row above still governs every other path under that package; this row is inert once the deletion lands."
     },
     {
       "module": "sidekick/process_calculators/psa_package/References/PSA Control Narrative.docx",
@@ -1179,7 +1179,7 @@
         "tools_only": 1,
         "overlap": 0
       },
-      "notes": "Internal employer PSA process-design document, Tools-only; removed from the public Tools tree by Tools#6329 (Tools#6321). Verified absent from UpstreamDrift origin/main 5c104034ec391f47d4dc55e84ef07f5f0f5fc9a0 (recursive tree, not truncated): this path has no commit history in UpstreamDrift, so no paired UpstreamDrift PR can carry this change. The package:sidekick row above still governs every other path under that package; this row is inert once the deletion lands."
+      "notes": "Internal employer PSA process-design document, Tools-only; removed from the public Tools tree by Tools#6329 (Tools#6321) and relocated to Tools_Private#2284; residual public artifacts are cleaned up in the Tools#6321 cleanup PR. Verified absent from UpstreamDrift origin/main 5c104034ec391f47d4dc55e84ef07f5f0f5fc9a0 (recursive tree, not truncated): this path has no commit history in UpstreamDrift, so no paired UpstreamDrift PR can carry this change. The package:sidekick row above still governs every other path under that package; this row is inert once the deletion lands."
     },
     {
       "module": "sidekick/process_calculators/psa_package/References/PSA Status Update July 2018.docx",
@@ -1198,7 +1198,7 @@
         "tools_only": 1,
         "overlap": 0
       },
-      "notes": "Internal employer PSA process-design document, Tools-only; removed from the public Tools tree by Tools#6329 (Tools#6321). Verified absent from UpstreamDrift origin/main 5c104034ec391f47d4dc55e84ef07f5f0f5fc9a0 (recursive tree, not truncated): this path has no commit history in UpstreamDrift, so no paired UpstreamDrift PR can carry this change. The package:sidekick row above still governs every other path under that package; this row is inert once the deletion lands."
+      "notes": "Internal employer PSA process-design document, Tools-only; removed from the public Tools tree by Tools#6329 (Tools#6321) and relocated to Tools_Private#2284; residual public artifacts are cleaned up in the Tools#6321 cleanup PR. Verified absent from UpstreamDrift origin/main 5c104034ec391f47d4dc55e84ef07f5f0f5fc9a0 (recursive tree, not truncated): this path has no commit history in UpstreamDrift, so no paired UpstreamDrift PR can carry this change. The package:sidekick row above still governs every other path under that package; this row is inert once the deletion lands."
     },
     {
       "module": "sidekick/process_calculators/psa_package/References/PSA System PFD.jpg",
@@ -1217,7 +1217,7 @@
         "tools_only": 1,
         "overlap": 0
       },
-      "notes": "Internal employer PSA process-design document, Tools-only; removed from the public Tools tree by Tools#6329 (Tools#6321). Verified absent from UpstreamDrift origin/main 5c104034ec391f47d4dc55e84ef07f5f0f5fc9a0 (recursive tree, not truncated): this path has no commit history in UpstreamDrift, so no paired UpstreamDrift PR can carry this change. The package:sidekick row above still governs every other path under that package; this row is inert once the deletion lands."
+      "notes": "Internal employer PSA process-design document, Tools-only; removed from the public Tools tree by Tools#6329 (Tools#6321) and relocated to Tools_Private#2284; residual public artifacts are cleaned up in the Tools#6321 cleanup PR. Verified absent from UpstreamDrift origin/main 5c104034ec391f47d4dc55e84ef07f5f0f5fc9a0 (recursive tree, not truncated): this path has no commit history in UpstreamDrift, so no paired UpstreamDrift PR can carry this change. The package:sidekick row above still governs every other path under that package; this row is inert once the deletion lands."
     },
     {
       "module": "sidekick/process_calculators/psa_package/References/psa_email_lessons_learned_and_large_scale_plan.md",
@@ -1236,7 +1236,7 @@
         "tools_only": 1,
         "overlap": 0
       },
-      "notes": "Internal employer PSA process-design document, Tools-only on UpstreamDrift main; removed from the public Tools tree by Tools#6329 (Tools#6321). Verified absent from UpstreamDrift origin/main 5c104034ec391f47d4dc55e84ef07f5f0f5fc9a0 (recursive tree, not truncated): the file appears upstream only at 8bb184cfb9, which the v2.1.x tags reach but which is not an ancestor of main, so main carries no copy and no paired UpstreamDrift PR can carry this change. The package:sidekick row above still governs every other path under that package; this row is inert once the deletion lands."
+      "notes": "Internal employer PSA process-design document, Tools-only on UpstreamDrift main; removed from the public Tools tree by Tools#6329 (Tools#6321) and relocated to Tools_Private#2284; residual public artifacts are cleaned up in the Tools#6321 cleanup PR. Verified absent from UpstreamDrift origin/main 5c104034ec391f47d4dc55e84ef07f5f0f5fc9a0 (recursive tree, not truncated): the file appears upstream only at 8bb184cfb9, which the v2.1.x tags reach but which is not an ancestor of main, so main carries no copy and no paired UpstreamDrift PR can carry this change. The package:sidekick row above still governs every other path under that package; this row is inert once the deletion lands."
     },
     {
       "module": "sidekick/process_calculators/psa_package/References/psa_stage_removal_sensitivity.ipynb",
@@ -1255,7 +1255,7 @@
         "tools_only": 1,
         "overlap": 0
       },
-      "notes": "Internal employer PSA process-design document, Tools-only on UpstreamDrift main; removed from the public Tools tree by Tools#6329 (Tools#6321). Verified absent from UpstreamDrift origin/main 5c104034ec391f47d4dc55e84ef07f5f0f5fc9a0 (recursive tree, not truncated): the file appears upstream only at 8bb184cfb9, which the v2.1.x tags reach but which is not an ancestor of main, so main carries no copy and no paired UpstreamDrift PR can carry this change. The package:sidekick row above still governs every other path under that package; this row is inert once the deletion lands."
+      "notes": "Internal employer PSA process-design document, Tools-only on UpstreamDrift main; removed from the public Tools tree by Tools#6329 (Tools#6321) and relocated to Tools_Private#2284; residual public artifacts are cleaned up in the Tools#6321 cleanup PR. Verified absent from UpstreamDrift origin/main 5c104034ec391f47d4dc55e84ef07f5f0f5fc9a0 (recursive tree, not truncated): the file appears upstream only at 8bb184cfb9, which the v2.1.x tags reach but which is not an ancestor of main, so main carries no copy and no paired UpstreamDrift PR can carry this change. The package:sidekick row above still governs every other path under that package; this row is inert once the deletion lands."
     },
     {
       "module": "package:signal_toolkit",

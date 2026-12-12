@@ -30,16 +30,20 @@ def _root_allowlist_offenders() -> tuple[str, ...]:
 
 
 def _psa_reference_boundary_offenders() -> tuple[str, ...]:
-    """Internal PSA reference documents tracked in the public tree (#6321)."""
+    """Internal PSA artifacts left in the public psa_package tree (#6321)."""
 
     if str(ROOT) not in sys.path:
         sys.path.insert(0, str(ROOT))
     from scripts.check_psa_reference_boundary import (
         boundary_offenders,
+        check_psa_package_boundary,
         tracked_repository_paths,
     )
 
-    return boundary_offenders(tracked_repository_paths(ROOT))
+    return (
+        *boundary_offenders(tracked_repository_paths(ROOT)),
+        *check_psa_package_boundary(ROOT),
+    )
 
 
 def main() -> int:

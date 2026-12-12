@@ -24,10 +24,6 @@ Two-stage Pressure Swing Adsorption (PSA) system analysis tools for hydrogen pur
 
 - `test_psa_model.py` - Test suite (39 tests)
 
-### Resources
-
-- `PSA System PFD.jpg` - Process flow diagram
-
 ## Installation
 
 ```bash
@@ -182,4 +178,4 @@ new_hash = hashlib.sha256("your_new_password".encode()).hexdigest()
 
 ## License
 
-Internal use only. Contact administrator for distribution permissions.
+Licensed under the repository license; see the root `LICENSE` file.
