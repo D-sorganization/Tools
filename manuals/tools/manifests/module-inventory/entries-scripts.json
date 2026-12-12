@@ -3745,10 +3745,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 2300,
+      "bytes_lf": 2442,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "9438c20979fc6449c035a291a349f6c367ddb54ae10ce715a45b003e6e34647a",
+      "content_sha256_lf": "fe9118d2a04d1bd08b8a5b414483e66d2685cc95be1aec48308f0effa0828d19",
       "family": "repository-tooling-non-calculation",
       "id": "TOOLS-MODULE-SCRIPTS-CHECK-REPO-TOPOLOGY-PY-28DB7674BC91",
       "language": "python",

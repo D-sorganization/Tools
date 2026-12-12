@@ -19,30 +19,27 @@ REQUIRED = [
 def _root_allowlist_offenders() -> tuple[str, ...]:
     """Tracked top-level entries missing from scripts/check_root_allowlist.py."""
 
-    if str(ROOT) not in sys.path:
-        sys.path.insert(0, str(ROOT))
-    from scripts.check_root_allowlist import (
-        disallowed_entries,
-        tracked_top_level_entries,
-    )
+    try:
+        from scripts import check_root_allowlist as root_allowlist
+    except ImportError:  # direct script execution puts scripts/ on sys.path
+        import check_root_allowlist as root_allowlist  # type: ignore[no-redef]
 
-    return disallowed_entries(tracked_top_level_entries(ROOT))
+    return root_allowlist.disallowed_entries(
+        root_allowlist.tracked_top_level_entries(ROOT)
+    )
 
 
 def _psa_reference_boundary_offenders() -> tuple[str, ...]:
     """Internal PSA artifacts left in the public psa_package tree (#6321)."""
 
-    if str(ROOT) not in sys.path:
-        sys.path.insert(0, str(ROOT))
-    from scripts.check_psa_reference_boundary import (
-        boundary_offenders,
-        check_psa_package_boundary,
-        tracked_repository_paths,
-    )
+    try:
+        from scripts import check_psa_reference_boundary as psa_boundary
+    except ImportError:  # direct script execution puts scripts/ on sys.path
+        import check_psa_reference_boundary as psa_boundary  # type: ignore[no-redef]
 
     return (
-        *boundary_offenders(tracked_repository_paths(ROOT)),
-        *check_psa_package_boundary(ROOT),
+        *psa_boundary.boundary_offenders(psa_boundary.tracked_repository_paths(ROOT)),
+        *psa_boundary.check_psa_package_boundary(ROOT),
     )
 
 
