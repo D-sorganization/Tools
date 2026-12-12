@@ -2664,6 +2664,7 @@
           "src/vessel_drafter/tests/test_electrode_advisor_defaults.py",
           "tests/architecture/test_tools_module_inventory_contract.py",
           "tests/calc_backend/test_acid_gas_dewpoint_nonfinite_6206.py",
+          "tests/calc_backend/test_baghouse_fill_time_6206.py",
           "tests/calc_backend/test_baghouse_nonfinite_6206.py",
           "tests/calc_backend/test_calc_request_finite_inputs_6019.py",
           "tests/calc_backend/test_financial_nonfinite_6023.py",
