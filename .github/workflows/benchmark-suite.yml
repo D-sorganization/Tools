@@ -2,8 +2,8 @@ name: Benchmark Suite
 
 on:
   # Run nightly instead of per-PR to reduce CI load.
-  # Benchmark suite is advisory (continue-on-error everywhere) and historically
-  # ran ~50min per PR — much of that time was pip install. Moving to a nightly
+  # Correctness, native execution and calibrated timing are gated; historically
+  # this ran ~50min per PR -- much of that time was pip install. Moving to a nightly
   # cadence + on-demand dispatch retains the data without blocking developers.
   schedule:
     - cron: "0 6 * * 0" # weekly Sunday 06:00 UTC (#5702)
@@ -144,19 +144,14 @@ jobs:
           print("native benchmarks executed:", native)
           PY
 
-      - name: Compare against baseline
-        if: github.event_name == 'pull_request'
+      # Timing is gated only through measured noise (#6206): a repeatable CPU
+      # probe calibrates this runner's variance, each tolerance is widened by the
+      # baseline's noise too, and the gate fails closed when it cannot certify.
+      - name: Calibrate runner variance and gate benchmark timing
         run: |
-          timeout 8m python -m pytest tests/benchmarks/ \
-            --override-ini="addopts=" \
-            --benchmark-enable --benchmark-only \
-            --benchmark-max-time=0.5 \
-            --benchmark-min-rounds=1 \
-            --benchmark-compare=.benchmarks/baseline.json \
-            --benchmark-compare-fail=min:10% \
-            --benchmark-columns=min,max,mean,stddev,median,ops \
-            -v --tb=short
-        continue-on-error: true
+          python scripts/benchmark_timing_gate.py \
+            --results .benchmarks/results.json \
+            --baseline .benchmarks/baseline.json
 
       - name: Generate benchmark report
         if: always()
@@ -254,11 +249,10 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Download benchmark results
-        continue-on-error: true
         uses: actions/download-artifact@v8
         with:
           name: benchmark-results-${{ github.run_id }}
-          path: .benchmarks
+          path: .
 
       - name: Validate SLAs
         run: |
@@ -277,9 +271,9 @@ jobs:
           try:
               with open(results_file) as f:
                   data = json.load(f)
-          except (FileNotFoundError, json.JSONDecodeError):
-              print("No results file found; skipping validation")
-              sys.exit(0)
+          except (FileNotFoundError, json.JSONDecodeError) as error:
+              print(f"No usable results file ({error}); failing closed")
+              sys.exit(1)
 
           violations = []
           for bench in data.get('benchmarks', []):
@@ -309,11 +303,9 @@ jobs:
               print("✓ All benchmarks within SLA")
               sys.exit(0)
           EOF
-        continue-on-error: true
 
       - name: Report validation status
         if: always()
         run: |
           echo "SLA validation completed"
-          # In branch protection, this job can optionally be required
-          # Set continue-on-error: true to make it advisory only
+          # In branch protection, this job can optionally be required.
