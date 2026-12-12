@@ -414,6 +414,7 @@
           "src/shared/python/signal_toolkit/tests/test_bilateral_rust_parity.py",
           "src/shared/python/signal_toolkit/tests/test_bound_validation_3182.py",
           "src/shared/python/signal_toolkit/tests/test_limits.py",
+          "src/shared/python/signal_toolkit/tests/test_limits_finite_guards.py",
           "src/shared/python/signal_toolkit/tests/test_noise.py",
           "src/shared/python/signal_toolkit/tests/test_series.py",
           "src/shared/python/signal_toolkit/tests/test_signal_toolkit.py",
@@ -863,6 +864,7 @@
         ],
         "test_paths": [
           "src/shared/python/signal_toolkit/tests/test_limits.py",
+          "src/shared/python/signal_toolkit/tests/test_limits_finite_guards.py",
           "src/shared/python/signal_toolkit/tests/test_signal_toolkit.py",
           "src/shared/python/signal_toolkit/tests/test_signal_toolkit_extended.py",
           "tests/shared/python/signal_toolkit/test_limits.py",
