@@ -255,12 +255,14 @@ def _non_finite_error(outputs: Any) -> str | None:
     non_finite = sorted(set(_non_finite_paths(outputs)))
     if not non_finite:
         return None
-    return json.dumps(
-        {
-            "errors": [f"Non-finite calculator outputs: {', '.join(non_finite)}"],
-            "non_finite_fields": non_finite,
-        }
-    )
+    msg = f"Non-finite calculator outputs: {', '.join(non_finite)}"
+    return json.dumps({"errors": [msg], "non_finite_fields": non_finite})
+
+
+def _fail(msg: str, exc: Exception, code: int = 3) -> int:
+    logger.error(msg, exc)
+    sys.stderr.write(json.dumps({"errors": [str(exc)]}) + "\n")
+    return code
 
 
 def run_calculator(
@@ -298,12 +300,8 @@ def run_calculator(
         matches = difflib.get_close_matches(
             calculator, sorted(_REGISTRY), n=3, cutoff=0.4
         )
-        sys.stderr.write(
-            json.dumps(
-                {"error": f"Unknown calculator '{calculator}'", "closest": matches}
-            )
-            + "\n"
-        )
+        payload = {"error": f"Unknown calculator '{calculator}'", "closest": matches}
+        sys.stderr.write(json.dumps(payload) + "\n")
         return 4
 
     path = Path(inputs_path)
@@ -328,18 +326,14 @@ def run_calculator(
         try:
             vr = fn.validate_inputs(inputs)
         except (ValueError, AssertionError) as exc:
-            logger.error("Validation failed: %s", exc)
-            sys.stderr.write(json.dumps({"errors": [str(exc)]}) + "\n")
-            return 3
+            return _fail("Validation failed: %s", exc)
         if not vr.valid:
             sys.stderr.write(json.dumps({"errors": vr.errors}) + "\n")
             return 3
         try:
             calc_result = fn.calculate(inputs)
         except (ValueError, AssertionError) as exc:
-            logger.error("Calculation failed: %s", exc)
-            sys.stderr.write(json.dumps({"errors": [str(exc)]}) + "\n")
-            return 3
+            return _fail("Calculation failed: %s", exc)
         values: dict[str, Any] = getattr(calc_result, "values", {})
         units: dict[str, str] = getattr(calc_result, "units", {})
         output_data: Any = {"values": values, "units": units}
@@ -350,9 +344,7 @@ def run_calculator(
         try:
             raw = fn(inputs)
         except (ValueError, AssertionError) as exc:
-            logger.error("Calculation failed: %s", exc)
-            sys.stderr.write(json.dumps({"errors": [str(exc)]}) + "\n")
-            return 3
+            return _fail("Calculation failed: %s", exc)
         values = raw if isinstance(raw, dict) else {}
         units = {}
         output_data = raw
@@ -400,8 +392,4 @@ def list_calculators() -> list[str]:
     return sorted(_REGISTRY.keys())
 
 
-__all__ = [
-    "list_calculators",
-    "register",
-    "run_calculator",
-]
+__all__ = ["list_calculators", "register", "run_calculator"]

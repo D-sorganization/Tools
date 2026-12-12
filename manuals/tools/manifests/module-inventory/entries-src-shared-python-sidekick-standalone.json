@@ -191,10 +191,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 15234,
+      "bytes_lf": 15035,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "a6ec509922b6b68078df25999cb981e44e04d3af387dd41c0390d7071a28eb26",
+      "content_sha256_lf": "04b7486a01eb4178f9e43acc13133e1bce76721358bdbaa573e03ebbc8796cde",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-SIDEKICK-STANDALONE-RUNNER-PY-7524F77880B4",
       "language": "python",
@@ -252,6 +252,7 @@
         "test_paths": [
           "tests/unit/ai/skills/test_runner.py",
           "tests/unit/sidekick/test_standalone_canonical_package.py",
+          "tests/unit/sidekick/test_standalone_runner_finite.py",
           "tests/unit/sidekick/test_standalone_runtime.py"
         ],
         "unit_mentions": [
