@@ -214,6 +214,7 @@
         ],
         "test_paths": [
           "src/shared/python/sidekick/tests/process_calculators/test_acid_gas_dewpoint_calculator.py",
+          "tests/calc_backend/test_acid_gas_dewpoint_nonfinite_outputs_6206.py",
           "tests/shared/python/process_calculators/test_water_vapor_pressure_shared.py",
           "tests/shared/python/sidekick/process_calculators/test_acid_gas_dewpoint_calculator.py"
         ],
