@@ -190,34 +190,37 @@
       }
     },
     {
-      "authority_status": "not-applicable",
-      "bytes_lf": 13517,
-      "classification": "non-calculation",
-      "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "cbe0f4de347dc3c2c0a3fc06d39b7a393f329675b4f18eeacab62274d2fe82cd",
-      "family": "shared-tools-non-calculation",
+      "authority_status": "provisional",
+      "bytes_lf": 15035,
+      "classification": "calculation",
+      "classification_basis": "scientific-library-import",
+      "content_sha256_lf": "04b7486a01eb4178f9e43acc13133e1bce76721358bdbaa573e03ebbc8796cde",
+      "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-SIDEKICK-STANDALONE-RUNNER-PY-7524F77880B4",
       "language": "python",
       "maintainer": "Tools module maintainers",
       "path": "src/shared/python/sidekick/standalone/runner.py",
       "purpose": "Headless calculator runner for ``sidekick run``.",
-      "review_status": "inventory-baseline",
+      "review_status": "review-required",
       "risk_tags": [
         "downstream-consumer-risk",
-        "public-api"
+        "public-api",
+        "scientific-review-required",
+        "source-provenance-unmapped",
+        "unit-contract-review"
       ],
       "states": {
         "adrs": "mapped",
-        "artifacts": "not-applicable",
+        "artifacts": "unmapped-pending-TOOLS-D7",
         "chapters": "unmapped-pending-TOOLS-D4",
-        "citations": "not-applicable",
-        "equation_pathway": "not-applicable",
+        "citations": "unavailable",
+        "equation_pathway": "unmapped-pending-TOOLS-D4",
         "public_surfaces": "mapped",
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
         "units": "mapped",
-        "validation": "not-applicable"
+        "validation": "unavailable"
       },
       "traceability": {
         "adr_paths": [
@@ -249,6 +252,7 @@
         "test_paths": [
           "tests/unit/ai/skills/test_runner.py",
           "tests/unit/sidekick/test_standalone_canonical_package.py",
+          "tests/unit/sidekick/test_standalone_runner_finite.py",
           "tests/unit/sidekick/test_standalone_runtime.py"
         ],
         "unit_mentions": [
