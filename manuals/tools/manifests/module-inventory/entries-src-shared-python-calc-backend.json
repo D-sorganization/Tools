@@ -378,6 +378,7 @@
           "tests/calc_backend/test_syngas_water_unknown_preset_6019.py",
           "tests/calc_backend/test_thermal_profile_physical_guards_6019.py",
           "tests/calc_backend/test_thermal_profile_wave2_6206.py",
+          "tests/calc_backend/test_thermo_degenerate_6206.py",
           "tests/calc_backend/test_thermo_properties_api.py",
           "tests/calc_backend/test_thermo_properties_huge_temperature_6019.py",
           "tests/calc_backend/test_water_vapor_pressure_api.py",
@@ -1734,6 +1735,7 @@
         ],
         "test_paths": [
           "src/shared/python/calc_backend/tests/test_calc_backend.py",
+          "tests/calc_backend/test_thermo_degenerate_6206.py",
           "tests/shared/python/process_calculators/test_syngas_water_overflow.py",
           "tests/unit/test_syngas_water_nonfinite_oracle6.py"
         ],
@@ -2198,6 +2200,7 @@
           "tests/calc_backend/test_syngas_water_method_range_6337.py",
           "tests/calc_backend/test_syngas_water_unknown_preset_6019.py",
           "tests/calc_backend/test_thermal_profile_physical_guards_6019.py",
+          "tests/calc_backend/test_thermo_degenerate_6206.py",
           "tests/calc_backend/test_thermo_properties_api.py",
           "tests/calc_backend/test_water_vapor_pressure_api.py",
           "tests/calc_backend/thermal_profile_mcp_probe.py"
