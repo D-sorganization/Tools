@@ -71,6 +71,35 @@ class TestSymbolicSolve:
         assert response.status_code == 422
 
 
+class TestSymbolicNonFiniteOutputs:
+    """Postcondition (#6206): non-finite symbolic results fail closed."""
+
+    def test_simplify_non_finite_result_fails_closed(self, client: TestClient) -> None:
+        """Simplify returning zoo/nan must be HTTP 422, not a 200 success."""
+        response = client.post(
+            "/api/calc/symbolic/simplify",
+            json={"expression": "1/0"},
+        )
+        if response.json().get("available") is False and response.status_code == 200:
+            pytest.skip("SymPy not available")
+        assert response.status_code == 422
+        assert "non-finite" in response.text.lower()
+
+    def test_derivative_of_non_finite_expression_fails_closed(
+        self, client: TestClient
+    ) -> None:
+        """Derivative that is itself non-finite must be HTTP 422."""
+        response = client.post(
+            "/api/calc/symbolic/derivative",
+            json={"expression": "1/0*x", "variable": "x"},
+        )
+        if response.json().get("available") is False and response.status_code == 200:
+            pytest.skip("SymPy not available")
+        # zoo*x differentiates to zoo; a finite derivative would be 200.
+        assert response.status_code == 422
+        assert "non-finite" in response.text.lower()
+
+
 class TestSymbolicDerivative:
     """Tests for the symbolic derivative endpoint."""
 

@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter
+from typing import Any
+
+from fastapi import APIRouter, HTTPException
 
 from shared.python.safe_eval import validate_expression
 
@@ -31,6 +33,36 @@ except ImportError:
 
 
 router = APIRouter(prefix="/api/calc/symbolic", tags=["symbolic-solver"])
+
+
+def _require_finite_symbolic(value: Any, *, context: str) -> None:
+    """Postcondition (#6206): fail closed on a non-finite symbolic result.
+
+    A finite-looking request can still produce ``zoo``/``oo``/``nan``
+    (for example ``1/0``); returning it as a successful string result would
+    report success without a usable number.
+
+    Args:
+        value: SymPy expression (or list of expressions) about to be returned.
+        context: Operation name used in the error detail.
+
+    Raises:
+        HTTPException: 422 naming the non-finite result.
+    """
+    expressions = value if isinstance(value, list) else [value]
+    for expression in expressions:
+        has_special = expression.has(sp.oo, sp.zoo, sp.nan)
+        has_non_finite_float = any(
+            atom.is_finite is False for atom in expression.atoms(sp.Float)
+        )
+        if has_special or has_non_finite_float:
+            raise HTTPException(
+                status_code=422,
+                detail=(
+                    f"Symbolic {context} result is non-finite "
+                    f"(non-finite: {expression})"
+                ),
+            )
 
 
 @router.get("/help", response_model=SymbolicHelpResponse)
@@ -104,6 +136,7 @@ def solve_equation(request: SymbolicSolveRequest) -> SymbolicSolveResponse:
 
         # Solve the equation
         solutions = sp.solve(equation, variable)
+        _require_finite_symbolic(list(solutions), context="solve")
 
         # Convert solutions to strings
         solution_strings = [str(sol) for sol in solutions]
@@ -113,6 +146,8 @@ def solve_equation(request: SymbolicSolveRequest) -> SymbolicSolveResponse:
             raw_result=str(solutions),
             available=SYMPY_AVAILABLE,
         )
+    except HTTPException:
+        raise
     except Exception as e:  # noqa: BLE001 - user-facing error message
         return SymbolicSolveResponse(error=f"Failed to solve equation: {e!s}")
 
@@ -136,11 +171,14 @@ def compute_derivative(
         )
         variable = sp.Symbol(request.variable)
         derivative = sp.diff(expr, variable)
+        _require_finite_symbolic(derivative, context="derivative")
 
         return SymbolicDerivativeResponse(
             derivative=str(derivative),
             available=SYMPY_AVAILABLE,
         )
+    except HTTPException:
+        raise
     except Exception as e:  # noqa: BLE001 - user-facing error message
         return SymbolicDerivativeResponse(error=f"Failed to compute derivative: {e!s}")
 
@@ -161,10 +199,13 @@ def simplify_expression(request: SymbolicSimplifyRequest) -> SymbolicSimplifyRes
             transformations=standard_transformations + (convert_xor,),
         )
         simplified = sp.simplify(expr)
+        _require_finite_symbolic(simplified, context="simplify")
 
         return SymbolicSimplifyResponse(
             simplified=str(simplified),
             available=SYMPY_AVAILABLE,
         )
+    except HTTPException:
+        raise
     except Exception as e:  # noqa: BLE001 - user-facing error message
         return SymbolicSimplifyResponse(error=f"Failed to simplify expression: {e!s}")
