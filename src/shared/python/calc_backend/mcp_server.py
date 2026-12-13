@@ -4,11 +4,13 @@
 from __future__ import annotations
 
 import logging
+import math
 import sys
 from typing import Any
 
 from .agent_api import (
     CONTRACT_VERSION,
+    MAX_CALL_SECONDS,
     build_provenance,
     build_result,
     parse_inputs,
@@ -24,6 +26,42 @@ logger = logging.getLogger(__name__)
 
 _LIST_DEFAULT_LIMIT = 50
 _CONVERT_UNITS_ID = "flow-rate"
+_TIMEOUT_OPTION = "timeout_s"
+_ALLOWED_OPTIONS = (_TIMEOUT_OPTION,)
+
+
+def _timeout_from_options(options: dict[str, Any] | None) -> float:
+    """Resolve the call timeout from the MCP ``options`` argument.
+
+    Preconditions:
+        ``options`` is ``None`` or a JSON object.
+
+    Postconditions:
+        The result lies in ``(0, MAX_CALL_SECONDS]``: a caller may shorten the
+        bound but cannot extend it.
+
+    Raises:
+        ValueError: when ``options`` is not an object, carries an unknown key,
+            or ``timeout_s`` is not a finite positive number.
+    """
+    if options is None:
+        return MAX_CALL_SECONDS
+    if not isinstance(options, dict):
+        raise ValueError("options must be an object")
+    unknown = sorted(set(options) - set(_ALLOWED_OPTIONS))
+    if unknown:
+        raise ValueError(
+            f"unknown options {unknown}; allowed options: {list(_ALLOWED_OPTIONS)}"
+        )
+    if _TIMEOUT_OPTION not in options:
+        return MAX_CALL_SECONDS
+    raw = options[_TIMEOUT_OPTION]
+    if isinstance(raw, bool) or not isinstance(raw, int | float):
+        raise ValueError(f"{_TIMEOUT_OPTION} must be a number of seconds")
+    timeout_s = float(raw)
+    if not math.isfinite(timeout_s) or timeout_s <= 0:
+        raise ValueError(f"{_TIMEOUT_OPTION} must be a finite positive number")
+    return min(timeout_s, MAX_CALL_SECONDS)
 
 
 def _ensure_registry() -> None:
@@ -111,7 +149,6 @@ def _run_calculator(
     from concurrent.futures import ThreadPoolExecutor
     from concurrent.futures import TimeoutError as FuturesTimeoutError
 
-    from shared.python.calc_backend.agent_api import MAX_CALL_SECONDS
     from shared.python.lifecycle import LifecycleStatus
 
     effective_timeout = MAX_CALL_SECONDS if timeout_s is None else timeout_s
@@ -193,6 +230,37 @@ def _run_calculator(
         }
 
 
+def _run_calculation_tool(
+    calculator_id: str,
+    inputs: dict[str, Any],
+    options: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Run a calculator with validated MCP options, failing closed on bad ones."""
+    try:
+        timeout_s = _timeout_from_options(options)
+    except ValueError as exc:
+        _ensure_registry()
+        entry = CALCULATOR_REGISTRY.get(calculator_id)
+        return {
+            "status": "FAILED",
+            "errors": [
+                {
+                    "field": "options",
+                    "problem": str(exc),
+                    "allowed_range": {
+                        _TIMEOUT_OPTION: f"(0, {MAX_CALL_SECONDS}] seconds"
+                    },
+                    "example": {_TIMEOUT_OPTION: 1.0},
+                }
+            ],
+            "provenance": build_provenance(
+                calculator_id=calculator_id,
+                formula_ids=entry.spec.formula_ids if entry else (),
+            ),
+        }
+    return _run_calculator(calculator_id, inputs, timeout_s=timeout_s)
+
+
 def _build_fastmcp():
     try:
         from mcp.server.fastmcp import FastMCP  # type: ignore[import-not-found]
@@ -234,8 +302,7 @@ def _build_fastmcp():
         id: str, inputs: dict[str, Any], options: dict[str, Any] | None = None
     ) -> dict[str, Any]:
         """Execute one registered calculator with structured validation errors."""
-        _ = options
-        return _run_calculator(id, inputs)
+        return _run_calculation_tool(id, inputs, options)
 
     @mcp.tool(annotations={"readOnlyHint": True, "idempotentHint": True})
     def convert_units(
