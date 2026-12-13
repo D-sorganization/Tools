@@ -147,7 +147,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-swing-core.json"
     },
     {
-      "content_sha256_lf": "374219ba153288069a05c6f83fa145bd2925167f349738023c357421928f14ef",
+      "content_sha256_lf": "18eba7e1242933169c4f61eb8d0b742acc588a40e4f3daf8e0810b96a56f93a9",
       "entry_count": 38,
       "package": "rust_core/tools-core",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-tools-core.json"
@@ -795,7 +795,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-sidekick-persistence.json"
     },
     {
-      "content_sha256_lf": "c7f4aebe311e62fd11c15deae2234e1a6707a4e6aeee2cd2311f808256f4808c",
+      "content_sha256_lf": "ee6de9d43df252286829d508372ff698739740c2158e00d3871c8b560a612edd",
       "entry_count": 59,
       "package": "src/shared/python/sidekick/process_calculators",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-sidekick-process-calculators.json"
