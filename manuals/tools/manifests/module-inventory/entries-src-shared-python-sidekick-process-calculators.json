@@ -1441,6 +1441,7 @@
           "src/shared/python/sidekick/tests/test_process_constants.py",
           "tests/calc_backend/test_water_vapor_pressure_api.py",
           "tests/shared/python/process_calculators/test_syngas_water_overflow.py",
+          "tests/shared/python/process_calculators/test_water_vapor_pressure_nonfinite_6206.py",
           "tests/shared/python/process_calculators/test_water_vapor_pressure_shared.py"
         ],
         "unit_mentions": [
@@ -5956,6 +5957,7 @@
         "test_paths": [
           "tests/shared/python/process_calculators/test_syngas_water_overflow.py",
           "tests/shared/python/process_calculators/test_water_vapor_pressure.py",
+          "tests/shared/python/process_calculators/test_water_vapor_pressure_nonfinite_6206.py",
           "tests/shared/python/process_calculators/test_water_vapor_pressure_shared.py"
         ],
         "unit_mentions": [
