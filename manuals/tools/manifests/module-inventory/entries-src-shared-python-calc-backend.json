@@ -2188,10 +2188,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 11327,
+      "bytes_lf": 13156,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "720dd073a23189ccc250a696afa89b4a475780b84e8f40106fd84935368578c1",
+      "content_sha256_lf": "dddda738d423256512ac419bb655069057949a9bf95a6cb636081fc00c4f8c81",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-MCP-SERVER-PY-C6975E2D2358",
       "language": "python",
@@ -2238,6 +2238,16 @@
           {
             "kind": "constant",
             "name": "_CONVERT_UNITS_ID",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_CURSOR_EXAMPLE",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_CURSOR_PATTERN",
             "signature": null
           },
           {
@@ -2993,6 +3003,7 @@
           "tests/calc_backend/test_epic_6019_registry_acceptance.py",
           "tests/calc_backend/test_heat_exchanger_lmtd_api.py",
           "tests/calc_backend/test_mcp_calculator_bounds_6019.py",
+          "tests/calc_backend/test_mcp_list_cursor_6019.py",
           "tests/calc_backend/test_mcp_registry_projection_parity_6019.py",
           "tests/calc_backend/test_psa_mass_balance_api.py",
           "tests/calc_backend/test_syngas_compression_api.py",

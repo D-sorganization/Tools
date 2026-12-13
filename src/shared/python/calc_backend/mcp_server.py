@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import logging
 import math
+import re
 import sys
 from typing import Any
 
@@ -64,6 +65,46 @@ def _timeout_from_options(options: dict[str, Any] | None) -> float:
     return min(timeout_s, MAX_CALL_SECONDS)
 
 
+_CURSOR_PATTERN = re.compile(r"[0-9]+")
+_CURSOR_EXAMPLE = "0"
+
+
+def _cursor_offset(cursor: str | None) -> int | None:
+    """Return the page offset encoded by ``cursor``, or ``None`` if invalid.
+
+    Preconditions:
+        ``cursor`` is ``None``, ``""`` or a string.
+    Postconditions:
+        ``0`` when no cursor was supplied, the non-negative offset when
+        ``cursor`` is a decimal integer, otherwise ``None``. Cursors are
+        opaque values previously returned as ``next_cursor``.
+    """
+    if cursor in (None, ""):
+        return 0
+    if not _CURSOR_PATTERN.fullmatch(cursor):
+        return None
+    return int(cursor)
+
+
+def _invalid_cursor_envelope(cursor: str) -> dict[str, Any]:
+    """Return a FAILED envelope for a cursor this server never emitted."""
+    return {
+        "status": "FAILED",
+        "errors": [
+            {
+                "field": "cursor",
+                "problem": (
+                    f"invalid cursor {cursor!r}: expected the non-negative "
+                    "integer returned as next_cursor"
+                ),
+                "allowed_range": ">= 0",
+                "example": _CURSOR_EXAMPLE,
+            }
+        ],
+        "contract_version": CONTRACT_VERSION,
+    }
+
+
 def _ensure_registry() -> None:
     from shared.python.calc_backend.agent_api import prime_agent_api_metadata
 
@@ -80,7 +121,21 @@ def _list_page(
     limit: int,
     cursor: str | None,
 ) -> dict[str, Any]:
+    """Return one page of the calculator catalog.
+
+    Preconditions:
+        ``limit`` is an int; it is clamped to ``1.._LIST_DEFAULT_LIMIT``.
+        ``cursor`` is ``None`` or a value previously returned as
+        ``next_cursor`` (a non-negative decimal integer).
+    Postconditions:
+        A valid cursor yields ``calculators``, ``next_cursor`` and
+        ``contract_version``. An invalid cursor yields a FAILED envelope
+        with a ``cursor`` error instead of raising across the MCP surface.
+    """
     _ensure_registry()
+    start = _cursor_offset(cursor)
+    if start is None:
+        return _invalid_cursor_envelope(str(cursor))
     limit = max(1, min(limit, _LIST_DEFAULT_LIMIT))
     items = [
         {
@@ -100,7 +155,6 @@ def _list_page(
             for item in items
             if needle in item["id"].lower() or needle in item["title"].lower()
         ]
-    start = int(cursor or 0)
     page = items[start : start + limit]
     next_cursor = str(start + limit) if start + limit < len(items) else None
     return {
