@@ -370,6 +370,7 @@
           "tests/calc_backend/test_psa_mass_balance_api.py",
           "tests/calc_backend/test_rotation_converter_api.py",
           "tests/calc_backend/test_rotation_nonfinite_6206.py",
+          "tests/calc_backend/test_scrubber_convergence_6206.py",
           "tests/calc_backend/test_scrubber_degenerate_6206.py",
           "tests/calc_backend/test_scrubber_nonfinite_6023.py",
           "tests/calc_backend/test_syngas_compression_api.py",
@@ -2253,6 +2254,7 @@
           "tests/calc_backend/test_flare_nonfinite_6312.py",
           "tests/calc_backend/test_heat_exchanger_lmtd_api.py",
           "tests/calc_backend/test_psa_mass_balance_api.py",
+          "tests/calc_backend/test_scrubber_convergence_6206.py",
           "tests/calc_backend/test_scrubber_degenerate_6206.py",
           "tests/calc_backend/test_syngas_compression_api.py",
           "tests/calc_backend/test_syngas_water_method_range_6337.py",
@@ -3866,34 +3868,37 @@
       }
     },
     {
-      "authority_status": "not-applicable",
-      "bytes_lf": 7875,
-      "classification": "non-calculation",
-      "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "d569a920942d64207d5a7c6dd3955794a3b5ed11a34bf2e669e9568d80f4fe4e",
-      "family": "shared-tools-non-calculation",
+      "authority_status": "provisional",
+      "bytes_lf": 11182,
+      "classification": "calculation",
+      "classification_basis": "scientific-library-import",
+      "content_sha256_lf": "faa25120b22ecfa0f891b9a9f61e9ce2c56ca3a00aa6704847a4356dd492343e",
+      "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-ROUTERS-SCRUBBER-PY-121489E149F4",
       "language": "python",
       "maintainer": "Tools module maintainers",
       "path": "src/shared/python/calc_backend/routers/scrubber.py",
       "purpose": "Scrubber calculator router.  See issue #613.",
-      "review_status": "inventory-baseline",
+      "review_status": "review-required",
       "risk_tags": [
         "downstream-consumer-risk",
-        "public-api"
+        "public-api",
+        "scientific-review-required",
+        "source-provenance-unmapped",
+        "unit-contract-review"
       ],
       "states": {
         "adrs": "mapped",
-        "artifacts": "not-applicable",
+        "artifacts": "unmapped-pending-TOOLS-D7",
         "chapters": "unmapped-pending-TOOLS-D4",
-        "citations": "not-applicable",
-        "equation_pathway": "not-applicable",
+        "citations": "unavailable",
+        "equation_pathway": "unmapped-pending-TOOLS-D4",
         "public_surfaces": "mapped",
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
         "units": "mapped",
-        "validation": "not-applicable"
+        "validation": "unavailable"
       },
       "traceability": {
         "adr_paths": [
@@ -3931,11 +3936,12 @@
           "src/shared/python/calc_backend/tests/test_calc_backend.py",
           "src/shared/python/calc_backend/tests/test_calc_backend_gaps.py",
           "src/shared/python/calc_backend/tests/test_scrubber_convergence_3181.py",
+          "tests/calc_backend/test_scrubber_convergence_6206.py",
           "tests/calc_backend/test_scrubber_nonfinite_6023.py"
         ],
         "unit_mentions": [
-          "g",
           "kg",
+          "m/s",
           "s"
         ],
         "validation_paths": []
