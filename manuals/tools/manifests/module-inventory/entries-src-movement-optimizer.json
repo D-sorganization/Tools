@@ -5722,10 +5722,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 18401,
+      "bytes_lf": 18753,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "881f061f2dedd34e6b3471f91db9b02f028ba4a58038d16b7076673033d8f488",
+      "content_sha256_lf": "f1cde94d47a69605da2df670d3469f73f544ae7bcb184020ef333e266c77d627",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-MOVEMENT-OPTIMIZER-PERSISTENCE-PY-D56764B1C053",
       "language": "python",
@@ -5826,6 +5826,7 @@
         ],
         "test_paths": [
           "src/movement_optimizer/tests/test_import.py",
+          "src/movement_optimizer/tests/test_issue_6003_persistence_convergence.py",
           "src/movement_optimizer/tests/test_persistence.py"
         ],
         "unit_mentions": [

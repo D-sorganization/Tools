@@ -389,9 +389,12 @@ class TestWaterContentCurveGeneration:
         expected_cols = {
             "temperature_c",
             "water_content_mg_nm3",
+            "water_content_g_per_m3",
+            "water_content_lb_per_mmscf",
             "water_content_ppmv",
             "water_mole_fraction",
             "vapor_pressure_bar",
+            "standard_basis",
         }
         assert set(df.columns) == expected_cols
 
