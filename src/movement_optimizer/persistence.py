@@ -71,6 +71,7 @@ _METADATA_FIELDS = (
     "com_horizontal_range_cm",
     "elapsed_s",
     "n_evals",
+    "n_joint_limit_violations",
 )
 
 # Slider keys persisted by ``collect_slider_values`` and the validator
@@ -175,11 +176,19 @@ def _validate_provenance_metadata(meta_dict: dict[str, Any]) -> None:
     st = meta_dict.get("status")
     if st is not None and (not isinstance(st, str) or st not in OptimizationStatus.__members__):
         raise InvalidStateFileError(f"field 'metadata.status': invalid status '{st}'")
+    if st is not None and isinstance(meta_dict.get("success"), bool):
+        converged = st == OptimizationStatus.CONVERGED.name
+        if meta_dict["success"] is not converged:
+            raise InvalidStateFileError(
+                "field 'metadata.success': success must equal "
+                f"(status == 'CONVERGED'), got success={meta_dict['success']} status='{st}'"
+            )
     for k, exp in (
         ("solver_message", str),
         ("backend", str),
         ("n_iterations", int),
         ("n_starts_feasible", int),
+        ("n_joint_limit_violations", int),
     ):
         if k in meta_dict:
             _require_type(meta_dict[k], exp, f"metadata.{k}")
