@@ -346,10 +346,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 8106,
+      "bytes_lf": 9709,
       "classification": "calculation",
       "classification_basis": "path-marker:calculator",
-      "content_sha256_lf": "09c26e3021f9e200d6e115b04e4f052687d881e1d6fa410a2ac3e6aa37c9b4e0",
+      "content_sha256_lf": "5ba890b3ac6652fbf2b15009259aabaf10924021c789943bf7935170c6a0bf1c",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-STEAM-ENGINE-CALCULATOR-PYTHON-STEAM-ENGINE-CALCULATOR-API-PY-70C28A2D556A",
       "language": "python",
@@ -428,6 +428,7 @@
         ],
         "test_paths": [
           "src/steam_engine_calculator/tests/test_api_contract.py",
+          "src/steam_engine_calculator/tests/test_api_finite_guards.py",
           "tests/test_phase2_critical_bugs.py"
         ],
         "unit_mentions": [

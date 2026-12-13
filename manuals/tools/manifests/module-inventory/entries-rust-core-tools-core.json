@@ -2660,6 +2660,7 @@
           "src/solar_system_model/solar_system/tests/test_moon_systems.py",
           "src/solar_system_model/solar_system/tests/test_orbital_mechanics.py",
           "src/solar_system_model/solar_system/tests/test_parametrized.py",
+          "src/steam_engine_calculator/tests/test_api_finite_guards.py",
           "src/vessel_drafter/tests/test_cylindrical_bath_layout.py",
           "src/vessel_drafter/tests/test_electrode_advisor_defaults.py",
           "tests/architecture/test_tools_module_inventory_contract.py",

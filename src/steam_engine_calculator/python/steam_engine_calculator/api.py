@@ -13,11 +13,15 @@ Usage:
 from __future__ import annotations
 
 import logging
+import math
 
 from fastapi import FastAPI, HTTPException
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 from utils.compatibility import StrEnum
 
+from shared.python.calc_backend.validation_errors import (
+    install_validation_error_handler,
+)
 from shared.python.cors import add_cors_middleware
 from shared.python.sidekick.calculators.thermo.steam_engine import (
     SteamCalculationEngine,
@@ -36,6 +40,7 @@ app = FastAPI(
     version="1.0.0",
 )
 add_cors_middleware(app)
+install_validation_error_handler(app)
 
 # Singleton engine (initialised once, reused across requests)
 _engine = SteamCalculationEngine()
@@ -68,6 +73,8 @@ class SteamRequest(BaseModel):
     alone and ``sat_p`` by pressure alone.  Sending the mode-foreign field is
     still accepted so clients that always send both keep working.
     """
+
+    model_config = ConfigDict(allow_inf_nan=False)
 
     mode: CalculationMode = Field(description="Calculation mode")
     temperature: float | None = Field(
@@ -120,6 +127,32 @@ class SteamResponse(BaseModel):
     prandtlNumber: float
     specificHeatRatio: float
     engine: str = Field(description="Which backend engine was used")
+
+    @model_validator(mode="after")
+    def _required_properties_are_finite(self) -> SteamResponse:
+        """DbC postcondition: fail closed on a non-finite engine output.
+
+        A finite request can still overflow inside the engine, and JSON cannot
+        represent ``Infinity``/``NaN``. ``quality`` is excluded because NaN is
+        its documented value when quality does not apply to a single-phase
+        state (see ``SteamCalculationEngine``).
+
+        Raises:
+            ValueError: naming every non-finite property.
+        """
+        non_finite = sorted(
+            name
+            for name, value in self.model_dump().items()
+            if name != "quality"
+            and isinstance(value, float)
+            and not math.isfinite(value)
+        )
+        if non_finite:
+            raise ValueError(
+                "Steam properties exceed the finite numeric range "
+                f"(non-finite: {', '.join(non_finite)})"
+            )
+        return self
 
 
 # ---------------------------------------------------------------------------
@@ -215,6 +248,12 @@ def calculate_steam(request: SteamRequest) -> SteamResponse:
 
     except HTTPException:
         raise
+    except ValidationError as exc:
+        # A finite request overflowed inside the engine; SteamResponse's
+        # postcondition rejected the non-finite numbers (#6206).
+        detail = "; ".join(error["msg"] for error in exc.errors())
+        logger.warning("Steam calculator produced non-finite output: %s", detail)
+        raise HTTPException(status_code=422, detail=detail) from exc
     except ValueError as exc:
         logger.info("Invalid steam calculation request: %s", exc)
         raise HTTPException(status_code=400, detail=str(exc)) from exc

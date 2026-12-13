@@ -147,7 +147,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-swing-core.json"
     },
     {
-      "content_sha256_lf": "18eba7e1242933169c4f61eb8d0b742acc588a40e4f3daf8e0810b96a56f93a9",
+      "content_sha256_lf": "b8fee60ed3996899ac237cd16836737b6413e70ff0618e89a3327cb5a72ca3ba",
       "entry_count": 38,
       "package": "rust_core/tools-core",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-tools-core.json"
@@ -963,7 +963,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-solar-system-model.json"
     },
     {
-      "content_sha256_lf": "04ca4600df3fe64bb73221aa75bb98b63172dc6a6cf6daa5a2868966fdf95584",
+      "content_sha256_lf": "544793733113ddd72654d6f5157fb1616b67785c2e5ba558c51815c61c6458c1",
       "entry_count": 19,
       "package": "src/steam_engine_calculator",
       "path": "manuals/tools/manifests/module-inventory/entries-src-steam-engine-calculator.json"
