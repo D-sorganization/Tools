@@ -779,10 +779,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 17948,
+      "bytes_lf": 18203,
       "classification": "calculation",
       "classification_basis": "path-marker:signal",
-      "content_sha256_lf": "2aaf7211cc7df717c865f7d2e0637a86df6a78a7beb43273c39fae9ae069a3f1",
+      "content_sha256_lf": "c2599254d4aa9c348340efae199ed0250b230000596fc0c8a5ab02b33010d301",
       "family": "signal-processing-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-SIGNAL-TOOLKIT-LIMITS-PY-5C3BD859D321",
       "language": "python",
@@ -807,7 +807,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "unavailable",
+        "units": "mapped",
         "validation": "unavailable"
       },
       "traceability": {
@@ -870,7 +870,9 @@
           "tests/shared/python/signal_toolkit/test_limits.py",
           "tests/shared/python/signal_toolkit/test_widget_mixins.py"
         ],
-        "unit_mentions": [],
+        "unit_mentions": [
+          "s"
+        ],
         "validation_paths": []
       }
     },

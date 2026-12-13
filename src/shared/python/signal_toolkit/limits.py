@@ -123,7 +123,11 @@ def _apply_saturation_values(
         _require_positive_finite("smoothness", smoothness)
     _require_ordered_bounds(lower, upper)
     if mode == SaturationMode.HARD:
-        return np.clip(values, lower, upper)
+        # np.clip's stub degrades to Any on some numpy versions; a typed local
+        # keeps the no-any-return contract without a cast that newer stubs call
+        # redundant (mypy.ini sets warn_redundant_casts).
+        clipped: np.ndarray = np.clip(values, lower, upper)
+        return clipped
 
     # Normalize to [-1, 1] range for smooth functions
     center = (upper + lower) / 2
