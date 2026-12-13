@@ -1561,6 +1561,149 @@ reachable from any live state and `abandoned` from `parked`.
 
 ## Shipped (Last 90 Days)
 
+### DL-#6337 · Syngas-Water Magnus Temperature Window Returns Typed HTTP 422 Instead of HTTP 500
+
+- **State:** shipped
+- **Owner:** unassigned
+- **Issue:** #6337
+- **Branch:** merged via #6338
+- **PR:** #6338
+- **Paths:** see #6338
+- **Started:** 2026-12-13
+- **Last verified:** 2026-12-13 (`0a47acad`; collated from changes/6337-syngas-water-magnus-out-of-range-422.md)
+- **Summary:** syngas-water magnus temperature window returns typed HTTP 422 instead of HTTP 500
+- **Next step:** Shipped in PR #6338.
+
+### DL-#6334 · Capture-Window 160-Putt Sweep Carries Timeout(180) so the Default 60s Deadline Cannot Kill the Xdist Worker and Evict PRs From the Merge Queue; Two Unused Type Ignores in That Test File Removed so the Pre-Push Mypy Hook Passes
+
+- **State:** shipped
+- **Owner:** unassigned
+- **Issue:** #6334
+- **Branch:** merged via #6334
+- **PR:** #6334
+- **Paths:** see #6334
+- **Started:** 2026-12-13
+- **Last verified:** 2026-12-13 (`85e974a6`; collated from changes/6334-capture-window-160-putt-sweep-carries-ti.md)
+- **Summary:** Capture-window 160-putt sweep carries timeout(180) so the default 60s deadline cannot kill the xdist worker and evict PRs from the merge queue; two unused type ignores in that test file removed so the pre-push mypy hook passes
+- **Next step:** Shipped in PR #6334.
+
+### DL-#6332 · Heavy Workflows: Artifact Upload Is Best-Effort so Diagnostics Cannot Override the Test Verdict
+
+- **State:** shipped
+- **Owner:** unassigned
+- **Issue:** #6332
+- **Branch:** merged via #6333
+- **PR:** #6333
+- **Paths:** see #6333
+- **Started:** 2026-12-13
+- **Last verified:** 2026-12-13 (`cdb8ada0`; collated from changes/6332-heavy-artifact-upload-best-effort.md)
+- **Summary:** heavy workflows: artifact upload is best-effort so diagnostics cannot override the test verdict
+- **Next step:** Shipped in PR #6333.
+
+### DL-#6324 · Declare Package:Calc_Backend Tools-Canonical (Tools-Only) per Dieter 2026-12-10 Ruling; Calc_Backend Paths Need No UD-PAIR
+
+- **State:** shipped
+- **Owner:** unassigned
+- **Issue:** #6324
+- **Branch:** merged via #6325
+- **PR:** #6325
+- **Paths:** see #6325
+- **Started:** 2026-12-13
+- **Last verified:** 2026-12-13 (`437288b5`; collated from changes/6324-declare-package-calc-backend-tools-canon.md)
+- **Summary:** Declare package:calc_backend tools-canonical (tools-only) per Dieter 2026-12-10 ruling; calc_backend paths need no UD-PAIR
+- **Next step:** Shipped in PR #6325.
+
+### DL-#6323 · Replace Retired Claude-3-* Anthropic Defaults and Model Lists With Claude-Sonnet-4-5 / Opus-4-5 / Haiku-4-5
+
+- **State:** shipped
+- **Owner:** unassigned
+- **Issue:** #6323
+- **Branch:** muse-ogl-6323
+- **PR:** #6330
+- **Paths:** see #6330
+- **Started:** 2026-12-13
+- **Last verified:** 2026-12-13 (`d800cc9a`; collated from changes/6323-replace-retired-claude-3-model-defaults.md)
+- **Summary:** Replace retired claude-3-* Anthropic defaults and model lists with claude-sonnet-4-5 / opus-4-5 / haiku-4-5
+- **Next step:** CI and merge queue; then one linked UpstreamDrift sync PR per panel th_922453caff61
+
+### DL-#6321 · Harden the PSA Package Boundary Guard (PSA-01..PSA-05) and Remove Residual Internal PSA Artifacts From the Public Package (#6321)
+
+- **State:** shipped
+- **Owner:** unassigned
+- **Issue:** #6321
+- **Branch:** merged via #6348
+- **PR:** #6348, #6346, #6336, #6329
+- **Paths:** see #6348
+- **Started:** 2026-12-13
+- **Last verified:** 2026-12-13 (`80506534`; collated from changes/6321-remove-internal-employer-psa-process-des.md)
+- **Summary:** Harden the PSA package boundary guard (PSA-01..PSA-05) and remove residual internal PSA artifacts from the public package (#6321)
+- **Next step:** Import the removed documents into Tools_Private.
+
+### DL-#6319 · Fix Citation CFF Contract Test to Tolerate PEP 639 License String Form
+
+- **State:** shipped
+- **Owner:** unassigned
+- **Issue:** #6319
+- **Branch:** merged via #6328
+- **PR:** #6328
+- **Paths:** tests/test_citation_cff.py
+- **Started:** 2026-12-13
+- **Last verified:** 2026-12-13 (`db994af3`; collated from changes/6319-fix-citation-cff-contract-test-to-tolera.md)
+- **Summary:** Fix citation CFF contract test to tolerate PEP 639 license string form
+- **Next step:** Shipped in PR #6328.
+
+### DL-#6312 · Flare Endpoint Fails Closed (422/MCP FAILED) on Non-Physical Outputs and Response Contract Rejects Inf/NaN
+
+- **State:** shipped
+- **Owner:** unassigned
+- **Issue:** #6312
+- **Branch:** merged via #6317
+- **PR:** #6317
+- **Paths:** see #6317
+- **Started:** 2026-12-13
+- **Last verified:** 2026-12-13 (`3005990e`; collated from changes/6312-flare-endpoint-fails-closed-422-mcp-fail.md)
+- **Summary:** flare endpoint fails closed (422/MCP FAILED) on non-physical outputs and response contract rejects inf/NaN
+- **Next step:** Shipped in PR #6317.
+
+### DL-#6305 · Make Optional-Dependency Test Gates Verify the Real MCP SDK and Compiled Ai_Backend Wheel Instead of Accepting Shadowing Test Packages or Leaked Stubs.
+
+- **State:** shipped
+- **Owner:** unassigned
+- **Issue:** #6305
+- **Branch:** fix/nightly-full-suite-optional-deps
+- **PR:** #6306
+- **Paths:** tests/calc_backend/test_electrode_advancement_api.py,tests/calc_backend/test_epic_6019_registry_acceptance.py,tests/shared/python/ai/test_rust_adapter_wheel_smoke.py,tests/shared/python/ai/test_rust_adapter_wheel_required_mode.py,tests/shared/python/ai/test_rust_adapter_wheel_smoke_gate.py
+- **Started:** 2026-12-13
+- **Last verified:** 2026-12-13 (`76e74297`; collated from changes/6305-make-optional-dependency-test-gates-veri.md)
+- **Summary:** Make optional-dependency test gates verify the real MCP SDK and compiled ai_backend wheel instead of accepting shadowing test packages or leaked stubs.
+- **Next step:** Merge the PR; the next nightly run confirms the suite is green.
+
+### DL-#6302 · Heal Mixed Opentelemetry Installs in the Conformance Runner so Stale 1.46 Files Cannot Shadow the Pinned 1.45.3 Package.
+
+- **State:** shipped
+- **Owner:** unassigned
+- **Issue:** #6302
+- **Branch:** merged via #6303
+- **PR:** #6303
+- **Paths:** see #6303
+- **Started:** 2026-12-13
+- **Last verified:** 2026-12-13 (`77d8a895`; collated from changes/6302-heal-mixed-opentelemetry-installs-in-the.md)
+- **Summary:** Heal mixed opentelemetry installs in the conformance runner so stale 1.46 files cannot shadow the pinned 1.45.3 package.
+- **Next step:** Shipped in PR #6303.
+
+### DL-#6300 · Name the Ollama Placeholder Token in _Adapter_Lifecycle Instead of Allowlisting It as a Secret, so Allowlist Audits Report Zero Findings.
+
+- **State:** shipped
+- **Owner:** unassigned
+- **Issue:** #6300
+- **Branch:** muse-desk-1/ud16409-ollama-placeholder
+- **PR:** #6301
+- **Paths:** see #6301
+- **Started:** 2026-12-13
+- **Last verified:** 2026-12-13 (`c7cb0af6`; collated from changes/6300-name-the-ollama-placeholder-token-in-ada.md)
+- **Summary:** Name the Ollama placeholder token in _adapter_lifecycle instead of allowlisting it as a secret, so allowlist audits report zero findings.
+- **Next step:** Merge the PR, then bump the vendor/ud-tools pin in UpstreamDrift#16409 and converge its child copy.
+
 ### DL-#5646 · Adversarial Review 2026-10-16: 38 Findings With Draft PR Pitches Under Docs/Development/Adversarial-Review/
 
 - **State:** shipped
@@ -1775,12 +1918,12 @@ reachable from any live state and `abandoned` from `parked`.
 - **Owner:** unassigned
 - **Issue:** #6206
 - **Branch:** cursor/tools-6206-nan-body-params
-- **PR:** #6208, #6207, #6218, #6221, #6220, #6219, #6216, #6244, #6217, #6246, #6215, #6245, #6262, #6261
+- **PR:** #6208, #6207, #6218, #6221, #6220, #6219, #6216, #6244, #6217, #6246, #6215, #6245, #6262, #6261, #6356, #6311, #6345, #6315, #6349, #6355, #6339, #6353, #6313, #6304, #6351, #6314, #6322, #6343, #6350, #6352, #6342, #6334, #6308, #6309
 - **Paths:** src/shared/python/humanoid_character_builder/core/body_parameters.py
 - **Started:** 2026-12-03
-- **Last verified:** 2026-12-05 (`4ebfedeb`; collated from changes/6206-baghouse-feed-contract.md)
+- **Last verified:** 2026-12-13 (`f31ba448`; collated from changes/6206-wgs-reactor-endpoint-fails-closed-422-on-non-finite.md)
 - **Summary:** Reject non-finite height, mass, and scale factors in body validation
-- **Next step:** Independent review of the baghouse feed contract.
+- **Next step:** Independent exact-head review, then arm when checks are green.
 
 ### DL-#6203 · GitHub CLI Provider Refuses Confirmation-Required Writes Until Confirmed=True
 
@@ -2360,10 +2503,10 @@ reachable from any live state and `abandoned` from `parked`.
 - **Owner:** unassigned
 - **Issue:** #5684
 - **Branch:** merged via #6054
-- **PR:** #6054, #6154, #6158, #6036, #6200, #6271, #6295
+- **PR:** #6054, #6154, #6158, #6036, #6200, #6271, #6295, #6341, #6299
 - **Paths:** see #6054
 - **Started:** 2026-11-15
-- **Last verified:** 2026-12-08 (`b2e6fbdd`; collated from changes/5684-commit-native-windows-ai-backend-wheel-e.md)
+- **Last verified:** 2026-12-13 (`2c558bc7`; collated from changes/5684-harness-python310-import.md)
 - **Summary:** Align ai_backend README and onnx preflight ort pin strings with Cargo.toml
 - **Next step:** Collect native macOS wheel evidence on an authorized macOS host
 
@@ -2373,12 +2516,12 @@ reachable from any live state and `abandoned` from `parked`.
 - **Owner:** unassigned
 - **Issue:** #6019
 - **Branch:** merged via #6053
-- **PR:** #6053, #6143, #6153, #6152, #6151, #6161, #6165, #6166, #6173, #6184, #6237, #6235, #6239, #6250, #6238, #6248, #6263, #6260, #6160
+- **PR:** #6053, #6143, #6153, #6152, #6151, #6161, #6165, #6166, #6173, #6184, #6237, #6235, #6239, #6250, #6238, #6248, #6263, #6260, #6160, #6347, #6354, #6335, #6340
 - **Paths:** see #6053
 - **Started:** 2026-11-15
-- **Last verified:** 2026-12-06 (`7881fd1f`; collated from changes/6019-expose-the-existing-electrode-consumptio.md)
+- **Last verified:** 2026-12-13 (`d0f98d61`; collated from changes/6019-thermo-properties-rest-fails-closed-422.md)
 - **Summary:** PR #6053 added registry-backed provenance.calculation_status to MCP FAILED envelopes (UD-PAIR UpstreamDrift#14976 for package calc_backend); PR #6143 aligned CalculatorSpec catalog worked examples and units with request contracts.
-- **Next step:** Independent review; leave PR unarmed per owner instruction.
+- **Next step:** Merge the PR after exact-head review.
 
 ### DL-#6045 · Stabilize CLI Subprocess Timeout Tree-Kill Oracle and Windows Test Portability
 
@@ -2464,12 +2607,12 @@ reachable from any live state and `abandoned` from `parked`.
 - **Owner:** unassigned
 - **Issue:** #6003
 - **Branch:** merged via #6012
-- **PR:** #6012, #6015, #6014, #6017, #6163
+- **PR:** #6012, #6015, #6014, #6017, #6163, #6357
 - **Paths:** see #6012
 - **Started:** 2026-11-10
-- **Last verified:** 2026-11-24 (`5f7b1898`; collated from changes/6003-trendline-fit-method-provenance.md)
+- **Last verified:** 2026-12-13 (`fb252061`; collated from changes/6003-round-trip-convergence-provenance-unit-t.md)
 - **Summary:** Add canonical lifecycle contract ADR, shared.python.lifecycle kernel, and syngas water boolean type checks
-- **Next step:** Shipped in PR #6012.
+- **Next step:** independent exact-head review, then arm via safe_arm_pr.py
 
 ### DL-#6004 · Fix Syngas Water Unit Conversions in G/M3 and Lb/MMscf, Router Fallback, Standard Basis, and Strict Finite Input Validation
 
@@ -3374,10 +3517,10 @@ reachable from any live state and `abandoned` from `parked`.
 - **Owner:** unassigned
 - **Issue:** #5727
 - **Branch:** merged via #5785
-- **PR:** #5785, #6042, #6039, #6043, #6055, #6062, #6155, #6162
+- **PR:** #5785, #6042, #6039, #6043, #6055, #6062, #6155, #6162, #6310
 - **Paths:** see #5785
 - **Started:** 2026-10-25
-- **Last verified:** 2026-11-24 (`975fec8e`; collated from changes/5727-probe-codex-exec-help-for-adapter-flags.md)
+- **Last verified:** 2026-12-13 (`c0a9ee66`; collated from changes/5727-forget-a-rejected-attachment-in-the-inta.md)
 - **Summary:** Wire Antigravity (agy) CLI adapter to nonce-bound tool bridge and add AgenticAppHost protocol.
 - **Next step:** Shipped in PR #5785.
 
