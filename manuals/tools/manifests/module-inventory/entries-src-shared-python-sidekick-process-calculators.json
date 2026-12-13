@@ -5870,10 +5870,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 8288,
+      "bytes_lf": 9550,
       "classification": "calculation",
       "classification_basis": "path-marker:calculator",
-      "content_sha256_lf": "c8fe882b682df4ff077d547a28c91ee9af9c015f925f0068f890588772bf8125",
+      "content_sha256_lf": "50659a2de3f40e7c59b9f6683eedbab4ed52e6bbfdc98f1635efd8b52ed10eca",
       "family": "process-calculators-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-SIDEKICK-PROCESS-CALCULATORS-WATER-VAPOR-PRESSURE-PY-D5FD51A4BC05",
       "language": "python",

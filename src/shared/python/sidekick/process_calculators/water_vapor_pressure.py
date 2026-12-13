@@ -68,6 +68,24 @@ _EXP_MIN_VAL: float = math.exp(-_EXP_MAX_ARG)
 _LN10: float = math.log(10.0)
 
 
+def _require_finite(value: float, name: str) -> float:
+    """DbC: reject a non-finite calculator input or result.
+
+    Args:
+        value: Numeric value crossing a calculator boundary.
+        name: Human-readable boundary name used in the error message.
+
+    Returns:
+        The unchanged value when it is finite.
+
+    Raises:
+        ValueError: If ``value`` is NaN or infinite.
+    """
+    if not math.isfinite(value):
+        raise ValueError(f"{name} must be finite, got {value}")
+    return value
+
+
 def safe_exp(x: float) -> float:
     """Compute ``exp(x)`` with clamping to prevent float64 overflow.
 
@@ -84,6 +102,7 @@ def safe_exp(x: float) -> float:
     """
     if x is None:
         raise ValueError("x must be provided")
+    _require_finite(x, "x")
     if x > _EXP_MAX_ARG:
         return _EXP_MAX_VAL
     if x < -_EXP_MAX_ARG:
@@ -107,9 +126,13 @@ def antoine_pressure_pa(a: float, b: float, c: float, temperature_c: float) -> f
     """
     if temperature_c is None:
         raise ValueError("temperature_c must be provided")
+    _require_finite(a, "a")
+    _require_finite(b, "b")
+    _require_finite(c, "c")
+    _require_finite(temperature_c, "temperature_c")
     log10_p_mmhg = a - b / (c + temperature_c)
     p_mmhg = safe_exp(log10_p_mmhg * _LN10)
-    return float(p_mmhg * MMHG_TO_PA_CONV)
+    return _require_finite(float(p_mmhg * MMHG_TO_PA_CONV), "antoine pressure")
 
 
 def antoine_temperature_c(a: float, b: float, c: float, pressure_pa: float) -> float:
@@ -131,6 +154,10 @@ def antoine_temperature_c(a: float, b: float, c: float, pressure_pa: float) -> f
     """
     if pressure_pa is None:
         raise ValueError("pressure_pa must be provided")
+    _require_finite(a, "a")
+    _require_finite(b, "b")
+    _require_finite(c, "c")
+    _require_finite(pressure_pa, "pressure_pa")
     if not (pressure_pa > 0):
         raise ValueError(f"pressure_pa must be > 0, got {pressure_pa}")
     p_mmhg = pressure_pa / MMHG_TO_PA_CONV
@@ -143,7 +170,7 @@ def antoine_temperature_c(a: float, b: float, c: float, pressure_pa: float) -> f
         raise ValueError(
             f"Antoine inverse has zero denominator for pressure_pa={pressure_pa}"
         )
-    return float(b / denominator - c)
+    return _require_finite(float(b / denominator - c), "antoine temperature")
 
 
 def buck_pressure_pa(
@@ -166,9 +193,14 @@ def buck_pressure_pa(
     """
     if temperature_c is None:
         raise ValueError("temperature_c must be provided")
+    _require_finite(a_kpa, "a_kpa")
+    _require_finite(b, "b")
+    _require_finite(c, "c")
+    _require_finite(d, "d")
+    _require_finite(temperature_c, "temperature_c")
     exponent = (b - temperature_c / d) * temperature_c / (c + temperature_c)
     p_kpa = a_kpa * safe_exp(exponent)
-    return float(p_kpa * PA_PER_KPA)
+    return _require_finite(float(p_kpa * PA_PER_KPA), "buck pressure")
 
 
 def iapws_pressure_pa(temperature_c: float) -> float:
@@ -190,6 +222,7 @@ def iapws_pressure_pa(temperature_c: float) -> float:
     """
     if temperature_c is None:
         raise ValueError("temperature_c must be provided")
+    _require_finite(temperature_c, "temperature_c")
     if (
         temperature_c < WATER_VAPOR_SCHEMA_MIN_C
         or temperature_c > WATER_VAPOR_SCHEMA_MAX_C
@@ -216,7 +249,7 @@ def iapws_pressure_pa(temperature_c: float) -> float:
             + a[5] * theta**7.5
         )
     )
-    return float(pc * safe_exp(ln_p))
+    return _require_finite(float(pc * safe_exp(ln_p)), "iapws pressure")
 
 
 def magnus_pressure_pa(temperature_c: float) -> float:
@@ -235,10 +268,11 @@ def magnus_pressure_pa(temperature_c: float) -> float:
     """
     if temperature_c is None:
         raise ValueError("temperature_c must be provided")
+    _require_finite(temperature_c, "temperature_c")
     if temperature_c < 0 or temperature_c > 100:
         raise ValueError(
             f"Magnus equation valid for 0°C to 100°C, got {temperature_c}°C"
         )
     exponent = MAGNUS_B * temperature_c / (temperature_c + MAGNUS_C)
     p_hpa = MAGNUS_A * safe_exp(exponent)
-    return float(p_hpa * PA_PER_HPA)
+    return _require_finite(float(p_hpa * PA_PER_HPA), "magnus pressure")
