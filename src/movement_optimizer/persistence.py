@@ -176,13 +176,10 @@ def _validate_provenance_metadata(meta_dict: dict[str, Any]) -> None:
     st = meta_dict.get("status")
     if st is not None and (not isinstance(st, str) or st not in OptimizationStatus.__members__):
         raise InvalidStateFileError(f"field 'metadata.status': invalid status '{st}'")
-    if st is not None and isinstance(meta_dict.get("success"), bool):
-        converged = st == OptimizationStatus.CONVERGED.name
-        if meta_dict["success"] is not converged:
-            raise InvalidStateFileError(
-                "field 'metadata.success': success must equal "
-                f"(status == 'CONVERGED'), got success={meta_dict['success']} status='{st}'"
-            )
+    success = meta_dict.get("success")
+    converged = st == OptimizationStatus.CONVERGED.name
+    if st is not None and isinstance(success, bool) and success is not converged:
+        raise InvalidStateFileError(f"metadata.success={success} != (status == 'CONVERGED'): {st}")
     for k, exp in (
         ("solver_message", str),
         ("backend", str),

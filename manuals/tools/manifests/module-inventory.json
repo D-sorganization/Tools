@@ -111,7 +111,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-matlab.json"
     },
     {
-      "content_sha256_lf": "1ef4ae1f631fdd3f9bfe5e4c10a984c5a201aadd36508a1b95eb8c3b44b28ca5",
+      "content_sha256_lf": "4787a0a6c71457475652e9fb464486c3f4409d97575529997050aba9e278e35e",
       "entry_count": 13,
       "package": "root",
       "path": "manuals/tools/manifests/module-inventory/entries-root.json"
@@ -357,7 +357,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-model-generation.json"
     },
     {
-      "content_sha256_lf": "60a3d0fe40f2954e70b99f9c274aa3a1d5c01855c988cc093b95c545eff7586f",
+      "content_sha256_lf": "1d5c8e401dd5049e596423ce8598a01608d987cefdd18cf5ecadc98aef56d486",
       "entry_count": 96,
       "package": "src/movement_optimizer",
       "path": "manuals/tools/manifests/module-inventory/entries-src-movement-optimizer.json"
@@ -795,7 +795,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-sidekick-persistence.json"
     },
     {
-      "content_sha256_lf": "81165d7f14a7398ba80ea8d47bbf8863da725ac3b5102767725b60f0a3232afe",
+      "content_sha256_lf": "c7f4aebe311e62fd11c15deae2234e1a6707a4e6aeee2cd2311f808256f4808c",
       "entry_count": 59,
       "package": "src/shared/python/sidekick/process_calculators",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-sidekick-process-calculators.json"
