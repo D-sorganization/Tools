@@ -2247,6 +2247,7 @@
           "tests/calc_backend/baghouse_mcp_probe.py",
           "tests/calc_backend/flare_mcp_probe.py",
           "tests/calc_backend/mcp_probe.py",
+          "tests/calc_backend/temperature_conversion_mcp_probe.py",
           "tests/calc_backend/test_baghouse_fill_time_6206.py",
           "tests/calc_backend/test_baghouse_nonfinite_6206.py",
           "tests/calc_backend/test_electrode_advancement_api.py",
