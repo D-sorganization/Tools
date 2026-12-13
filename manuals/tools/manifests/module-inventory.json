@@ -963,7 +963,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-solar-system-model.json"
     },
     {
-      "content_sha256_lf": "04ca4600df3fe64bb73221aa75bb98b63172dc6a6cf6daa5a2868966fdf95584",
+      "content_sha256_lf": "2354e8c33b71152322ce8c36f95690b42a9bce1ecda3ee6dbf86448f13b5913d",
       "entry_count": 19,
       "package": "src/steam_engine_calculator",
       "path": "manuals/tools/manifests/module-inventory/entries-src-steam-engine-calculator.json"
