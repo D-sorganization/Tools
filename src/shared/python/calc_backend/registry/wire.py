@@ -18,6 +18,8 @@ from ..routers.flare import calculate_flare
 from ..routers.flare import router as flare_router
 from ..routers.flow_rate import convert_flow_rate
 from ..routers.flow_rate import router as flow_rate_router
+from ..routers.gas_flow import convert_gas_flow
+from ..routers.gas_flow import router as gas_flow_router
 from ..routers.heat_exchanger_lmtd import calculate_heat_exchanger_lmtd
 from ..routers.heat_exchanger_lmtd import router as heat_exchanger_router
 from ..routers.ode_solver import router as ode_router
@@ -69,6 +71,7 @@ def wire_calculator_registry() -> None:
         ("financial", financial_router, calculate_financial),
         ("flare", flare_router, calculate_flare),
         ("flow-rate", flow_rate_router, convert_flow_rate),
+        ("gas-flow", gas_flow_router, convert_gas_flow),
         (
             "heat-exchanger-lmtd",
             heat_exchanger_router,
