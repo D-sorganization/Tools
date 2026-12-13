@@ -123,7 +123,7 @@ def _apply_saturation_values(
         _require_positive_finite("smoothness", smoothness)
     _require_ordered_bounds(lower, upper)
     if mode == SaturationMode.HARD:
-        return cast(np.ndarray, np.clip(values, lower, upper))
+        return np.clip(values, lower, upper)
 
     # Normalize to [-1, 1] range for smooth functions
     center = (upper + lower) / 2

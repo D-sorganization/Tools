@@ -779,10 +779,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 17966,
+      "bytes_lf": 17948,
       "classification": "calculation",
       "classification_basis": "path-marker:signal",
-      "content_sha256_lf": "65d24c63f42eec9ddd9a3235a9881d38921e1d79b1928f89a08e55d74e5c93ad",
+      "content_sha256_lf": "2aaf7211cc7df717c865f7d2e0637a86df6a78a7beb43273c39fae9ae069a3f1",
       "family": "signal-processing-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-SIGNAL-TOOLKIT-LIMITS-PY-5C3BD859D321",
       "language": "python",
