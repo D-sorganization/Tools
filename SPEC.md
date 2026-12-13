@@ -5947,6 +5947,47 @@ Rows are keyed by pull request, not by a serial spec version: `| YYYY-MM-DD | #<
 
 | Date       | PR         | Changes    |
 | ---------- | ---------- | ---------- |
+| 2026-12-13 | #6338 | syngas-water magnus temperature window returns typed HTTP 422 instead of HTTP 500 |
+| 2026-12-13 | #6333 | heavy workflows: artifact upload is best-effort so diagnostics cannot override the test verdict |
+| 2026-12-13 | #6325 | Declare package:calc_backend tools-canonical (tools-only) per Dieter 2026-12-10 ruling; calc_backend paths need no UD-PAIR |
+| 2026-12-13 | #6330 | Replace retired claude-3-* Anthropic defaults and model lists with claude-sonnet-4-5 / opus-4-5 / haiku-4-5 |
+| 2026-12-13 | #6329 | Remove internal/employer PSA process-design docs from the public Tools tree (moved to Tools_Private) |
+| 2026-12-13 | #6336 | Add a reference-boundary guard and hygiene test that keep internal PSA process-design documents out of public Tools |
+| 2026-12-13 | #6346 | Purge residual internal PSA artifacts from the public psa_package surface and reconcile the divergence ledger (#6321) |
+| 2026-12-13 | #6348 | Harden the PSA package boundary guard (PSA-01..PSA-05) and remove residual internal PSA artifacts from the public package (#6321); Import sibling guard modules in check_repo_topology without mutating sys.path (#6321) |
+| 2026-12-13 | #6328 | Fix citation CFF contract test to tolerate PEP 639 license string form |
+| 2026-12-13 | #6317 | flare endpoint fails closed (422/MCP FAILED) on non-physical outputs and response contract rejects inf/NaN |
+| 2026-12-13 | #6306 | Make optional-dependency test gates verify the real MCP SDK and compiled ai_backend wheel instead of accepting shadowing test packages or leaked stubs. |
+| 2026-12-13 | #6303 | Heal mixed opentelemetry installs in the conformance runner so stale 1.46 files cannot shadow the pinned 1.45.3 package. |
+| 2026-12-13 | #6301 | Name the Ollama placeholder token in _adapter_lifecycle instead of allowlisting it as a secret, so allowlist audits report zero findings. |
+| 2026-12-13 | #6309 | wgs-reactor endpoint fails closed (422) when a finite request overflows to non-finite equilibrium or sizing outputs instead of returning 200 with null fields |
+| 2026-12-13 | #6308 | water-vapor-pressure endpoint fails closed (422) when the correlation returns a non-finite or negative saturation pressure |
+| 2026-12-13 | #6334 | Thermal-profile contract fails closed below absolute zero and on unknown power profiles; router rejects overflowing steady-state values; thermal error-path test builds unknown-profile request without validation; Capture-window 160-putt sweep carries timeout(180) so the default 60s deadline cannot kill the xdist worker and evict PRs from the merge queue; two unused type ignores in that test file removed so the pre-push mypy hook passes |
+| 2026-12-13 | #6342 | fix(calc-backend): fail closed on non-finite syngas-compression outputs |
+| 2026-12-13 | #6352 | sidekick run fails closed on non-finite calculator outputs instead of writing NaN/Infinity |
+| 2026-12-13 | #6350 | Scrubber router fails closed (422) on degenerate zero flooding velocity/diameter outputs; response contract rejects non-finite values |
+| 2026-12-13 | #6343 | rotation-converter endpoints fail closed (422) on non-finite engine outputs from finite extreme inputs instead of returning 200 with null fields |
+| 2026-12-13 | #6322 | pressure-drop-v2 endpoint fails closed (422) when Darcy-Weisbach outputs are non-finite |
+| 2026-12-13 | #6314 | pressure-drop endpoint fails closed (422 CALCULATION_ERROR) when a finite request overflows to non-finite pressure drop, velocity or Reynolds number instead of returning 200 success with null fields |
+| 2026-12-13 | #6351 | Heat-exchanger and syngas-water routers fail closed (422) on degenerate thermo outputs (zero duty/area underflow; pressure below saturation clamping mole fraction to 1.0); syngas-water response contract rejects non-finite values |
+| 2026-12-13 | #6304 | flow-rate endpoint fails closed (422) when conversion of a finite input overflows to a non-finite result |
+| 2026-12-13 | #6313 | flare endpoint fails closed (422) when heat release or radiation-zone outputs are non-finite |
+| 2026-12-13 | #6353 | Fail closed on non-finite signal_toolkit limiter inputs; record the retired UpstreamDrift signal_toolkit copy |
+| 2026-12-13 | #6339 | launch-monitor estimate_summary rejects non-finite strokes-gained values instead of reporting a NaN mean and interval as a successful estimate |
+| 2026-12-13 | #6355 | benchmark CI gates timing through a calibrated, fail-closed runner-noise probe instead of a masked or skipped comparison |
+| 2026-12-13 | #6349 | baghouse drum fill times publish null for exactly-zero removed streams instead of failing closed; overflow with a positive stream still returns HTTP 422 |
+| 2026-12-13 | #6315 | baghouse endpoint fails closed (422) when flow outputs are non-finite; baghouse MCP probe inputs stay finite for non-finite guard rebase |
+| 2026-12-13 | #6345 | Acid-gas dewpoint: present-component and overall/margin non-finite outputs fail closed (422); absent components keep null dewpoints |
+| 2026-12-13 | #6311 | acid-gas-dewpoint endpoint fails closed (422) when a finite request overflows to non-finite pressure outputs instead of returning 200 with null fields |
+| 2026-12-13 | #6356 | Scrubber flux solve verifies convergence (flag, finite residual, iterations within budget) and fails closed 422 instead of publishing the last iterate |
+| 2026-12-13 | #6340 | thermo-properties REST fails closed 422 on non-finite engine outputs instead of 500 |
+| 2026-12-13 | #6335 | MCP calculator outputs fail closed on non-finite values; thermal-profile rejects overflowing heat-loss coefficients |
+| 2026-12-13 | #6354 | expose temperature conversion over REST/MCP and route the MCP convert_units temperature category to it |
+| 2026-12-13 | #6347 | Add heat-exchanger-lmtd calculator (Band 1 TC-B1-005) over REST and MCP with quantity-wrapped units, L'Hopital equal-approach limit, and crossover rejection; Regenerate Tools module inventory for heat exchanger LMTD calculator (PR #6347 CI fix) |
+| 2026-12-13 | #6357 | Movement optimizer state files now round-trip n_joint_limit_violations and fail closed when success contradicts the solver status, and syngas water curve rows carry unit-tagged columns |
+| 2026-12-13 | #6310 | Forget a rejected attachment in the intake manifest so retrying the same file resends it instead of reporting it as deduplicated; refresh the Tools module inventory and chat drift baseline for the changed chat module. |
+| 2026-12-13 | #6299 | Keep the ai_backend wheel qualification harness importable on Python 3.10 by dropping the 3.11-only datetime.UTC alias. |
+| 2026-12-13 | #6341 | Hash math-primitives sources, platform, Python ABI and toolchain into the tools_core wheel cache key, and discard a restored wheel whose source fingerprint no longer matches. |
 | 2026-12-08 | #6295 | Commit native Windows ai_backend wheel evidence (3.10-3.13) so the maturin summary reports Windows QUALIFIED while macOS stays OPEN |
 | 2026-12-08 | #6293 | Night Watch: reconcile stale DL-#5646 entry to shipped (PR #5646 merged 2026-10-16 at 6d094b4b6) |
 | 2026-12-08 | #6288 | Refuse non-regular AI memory paths on Windows and export the guard error |
