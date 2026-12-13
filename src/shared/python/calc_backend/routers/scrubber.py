@@ -208,6 +208,14 @@ def calculate_scrubber(request: ScrubberRequest) -> ScrubberResponse:
             request.gas_pressure_pa,
             request.gas_molecular_weight,
         )
+        # Attribute an overflowed density to its own field before the solve;
+        # otherwise it only surfaces as a generic non-convergence (#6023).
+        try:
+            require_finite_outputs(
+                {"gas_density_kg_m3": gas_density}, context="Scrubber"
+            )
+        except NonFiniteOutputError as exc:
+            raise HTTPException(status_code=422, detail=exc.as_detail()) from exc
         # Gas viscosity calculated for reference but not directly needed by
         # the column-sizing functions called below.
         _ = calculate_gas_viscosity(
