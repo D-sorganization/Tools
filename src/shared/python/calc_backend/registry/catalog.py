@@ -49,6 +49,7 @@ from ..routers.syngas_compression import (
     SyngasCompressionResponse,
 )
 from .electrode_catalog import ELECTRODE_ADVANCEMENT_ENTRY
+from .gas_flow_catalog import GAS_FLOW_ENTRY
 from .heat_exchanger_catalog import HEAT_EXCHANGER_LMTD_ENTRY
 from .spec import WorkedExample
 from .temperature_catalog import TEMPERATURE_CONVERSION_ENTRY
@@ -167,6 +168,7 @@ CATALOG: dict[str, CatalogEntry] = {
         ),
         "route_subpath": "",
     },
+    "gas-flow": GAS_FLOW_ENTRY,
     "heat-exchanger-lmtd": HEAT_EXCHANGER_LMTD_ENTRY,
     "ode-solver": {
         "id": "ode-solver",
