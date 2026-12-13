@@ -416,6 +416,8 @@ class GitHubCliProvider(BaseAgentAdapter):
             [GH_EXECUTABLE, "auth", "status"],
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             timeout=self._timeout,
             check=False,
         )
@@ -516,6 +518,8 @@ class GitHubCliProvider(BaseAgentAdapter):
                 args,
                 capture_output=True,
                 text=True,
+                encoding="utf-8",
+                errors="replace",
                 timeout=self._timeout,
                 check=False,
             )
@@ -589,6 +593,8 @@ class GitHubCliProvider(BaseAgentAdapter):
                 stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE,
                 text=True,
+                encoding="utf-8",
+                errors="replace",
                 bufsize=1,
             )
         except (OSError, subprocess.SubprocessError) as exc:
