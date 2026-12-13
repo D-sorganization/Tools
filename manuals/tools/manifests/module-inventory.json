@@ -147,7 +147,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-swing-core.json"
     },
     {
-      "content_sha256_lf": "af1ab247f2e6e74b2a335a06d5addf312f425edc03a78ec894dd8d5ed82c48f0",
+      "content_sha256_lf": "ee798ed9fc3fce7d48b99a72de216065bb61d9523863853c953b6d923e88ba37",
       "entry_count": 38,
       "package": "rust_core/tools-core",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-tools-core.json"
@@ -825,7 +825,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-sidekick-utils.json"
     },
     {
-      "content_sha256_lf": "17d84fdca7fc576b90d29717231c0e08113e8a3f0d4a34e99b13d5298e41d2f9",
+      "content_sha256_lf": "1a6758d885febe534a1762604c201e5403ffd762297dfd07b836a6c31f242ed9",
       "entry_count": 18,
       "package": "src/shared/python/signal_toolkit",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-signal-toolkit.json"

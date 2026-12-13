@@ -2,7 +2,7 @@
   "schema_version": "divergence-ledger/1.0.0",
   "authority": "D-sorganization/Tools",
   "title": "Shadowed-module divergence ledger",
-  "updated": "2026-12-06",
+  "updated": "2026-12-12",
   "pins": {
     "tools": "c0a395d5",
     "upstreamdrift": "27b6eeadbbd970bebb8926a3c83aeaea1f6ee4da"
@@ -1398,7 +1398,7 @@
       "owner": "seam epic UpstreamDrift#9406",
       "source_issue": "UpstreamDrift#9406",
       "target_pr": "UpstreamDrift#9432",
-      "status": "pending-inventory",
+      "status": "ud-copy-deleted",
       "rulings": [],
       "inventory": {
         "identical": 21,
@@ -1407,7 +1407,7 @@
         "tools_only": 0,
         "overlap": 27
       },
-      "notes": "6 diverged of 27 overlapping; owner ruling recorded in the seam SSOT."
+      "notes": "6 diverged of 27 overlapping; UD copy retired by UpstreamDrift#12418 (shot-pattern integration; seam SSOT records status cleaned), so the pinned Tools tree answers for this module and Tools-side edits need no paired UpstreamDrift PR."
     },
     {
       "module": "package:swing_sim",
