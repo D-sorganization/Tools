@@ -36,13 +36,16 @@ class TestScrubberFluxConvergence:
         gas_density = calculate_gas_density(400.0, 101325.0, 28.0)
         liquid_flow_kg_hr = 5000.0
 
-        flooding_velocity, column_result = _solve_flux_flooding_diameter(
+        solution = _solve_flux_flooding_diameter(
             gas_flow_kg_hr=10000.0,
             liquid_flow_kg_hr=liquid_flow_kg_hr,
             gas_density=gas_density,
             percent_of_flood=70.0,
             packing=packing,
         )
+        assert solution.converged is True
+        flooding_velocity = solution.flooding_velocity
+        column_result = solution.column_result
 
         solved_area = column_result["cross_section_m2"]
         assert solved_area > 0.0
