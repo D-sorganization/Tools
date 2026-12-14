@@ -227,10 +227,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 5117,
+      "bytes_lf": 10192,
       "classification": "calculation",
       "classification_basis": "path-marker:calculator",
-      "content_sha256_lf": "1ced990fe4be3b51ca9a7f8097928e210885b7e56137597256e1ec8f35b770e9",
+      "content_sha256_lf": "ac6614c343144654dad64d5d2782b333b8c591d2a24923ae9804a4e41f33c3a2",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-SIDEKICK-CALCULATORS-CONVERSION-CORE-PY-9151CC8DA4DE",
       "language": "python",
@@ -255,7 +255,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "unavailable",
+        "units": "mapped",
         "validation": "unavailable"
       },
       "traceability": {
@@ -270,9 +270,39 @@
         "public_routes": [],
         "public_surfaces": [
           {
+            "kind": "class",
+            "name": "DimensionMismatchError",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "PressureBasis",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "PressureBasisError",
+            "signature": null
+          },
+          {
             "kind": "function",
             "name": "actual_to_standard_flow",
             "signature": "acfm_value: float, temperature_k: float, pressure_pa: float, standard: StandardCondition"
+          },
+          {
+            "kind": "function",
+            "name": "convert_angle",
+            "signature": "value: float, from_unit: str, to_unit: str"
+          },
+          {
+            "kind": "function",
+            "name": "convert_angular_velocity",
+            "signature": "value: float, from_unit: str, to_unit: str"
+          },
+          {
+            "kind": "function",
+            "name": "convert_pressure",
+            "signature": "value: float, from_unit: str, to_unit: str, *, atmospheric_pressure_pa: float | None=None"
           },
           {
             "kind": "function",
@@ -283,6 +313,11 @@
             "kind": "function",
             "name": "convert_via_table",
             "signature": "value: float, from_unit: str, to_unit: str, table: Mapping[str, float]"
+          },
+          {
+            "kind": "function",
+            "name": "pressure_basis",
+            "signature": "unit: str"
           },
           {
             "kind": "function",
@@ -301,9 +336,16 @@
           }
         ],
         "test_paths": [
+          "src/shared/python/sidekick/tests/calculators/conversion/test_dimensional_guards.py",
           "src/shared/python/sidekick/tests/test_pure_calc_modules.py"
         ],
-        "unit_mentions": [],
+        "unit_mentions": [
+          "deg",
+          "rad",
+          "rad/s",
+          "rpm",
+          "s"
+        ],
         "validation_paths": []
       }
     },
@@ -660,6 +702,7 @@
           "src/shared/python/sidekick/tests/calculators/conversion/test_conversion.py",
           "src/shared/python/sidekick/tests/calculators/conversion/test_conversion_accuracy_3384_3388_3389.py",
           "src/shared/python/sidekick/tests/calculators/conversion/test_conversion_service.py",
+          "src/shared/python/sidekick/tests/calculators/conversion/test_dimensional_guards.py",
           "src/shared/python/sidekick/tests/test_unit_converter_widget.py",
           "tests/shared/python/calculators/conversion/test_service.py",
           "tests/unit/agent_context/test_service.py"

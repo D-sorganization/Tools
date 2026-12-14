@@ -1349,6 +1349,7 @@
         ],
         "test_paths": [
           "src/pendulum_simulator/tests/test_unit_converter.py",
+          "src/shared/python/sidekick/tests/calculators/conversion/test_dimensional_guards.py",
           "src/shared/python/sidekick/tests/process_calculators/test_mmhg_constant_unified_3676.py",
           "tests/calc_backend/test_gas_flow_api.py",
           "tests/shared/python/process_calculators/test_syngas_water_overflow.py",
