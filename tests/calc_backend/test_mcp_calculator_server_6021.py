@@ -24,9 +24,9 @@ def test_calculation_status_reads_registry_and_enforces_approval_gate(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     """calculation_status resolves calculation/equation IDs dynamically."""
-    default_status = agent_api.DEFAULT_CALCULATION_STATUS
-    assert agent_api.calculation_status(()) == default_status
-    assert agent_api.calculation_status(("UNKNOWN-ID",)) == default_status
+    provisional = agent_api.PROVISIONAL_CALCULATION_STATUS
+    assert agent_api.calculation_status(()) == provisional
+    assert agent_api.calculation_status(("UNKNOWN-ID",)) == provisional
     assert (
         agent_api.calculation_status(("TOOLS-DPLANE-GEOMETRY",)) == "model-conditioned"
     )

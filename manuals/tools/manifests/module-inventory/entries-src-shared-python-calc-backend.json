@@ -65,10 +65,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 7096,
+      "bytes_lf": 8193,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "4375cba1f3b2ba92732a60e8dc285316c4e6818644d2d810e5eb97716a96ef27",
+      "content_sha256_lf": "46d2cdf3daa342a885cc48bf12d6c976a518a33e6e4f6edb8f47e1830bd1b5f9",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-AGENT-API-PY-C3DE0A077D91",
       "language": "python",
@@ -122,6 +122,11 @@
           {
             "kind": "constant",
             "name": "MAX_OUTPUT_BYTES",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "PROVISIONAL_CALCULATION_STATUS",
             "signature": null
           },
           {
@@ -195,7 +200,8 @@
           "tests/calc_backend/test_epic_6019_registry_acceptance.py"
         ],
         "unit_mentions": [
-          "g"
+          "g",
+          "s"
         ],
         "validation_paths": []
       }
