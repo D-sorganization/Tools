@@ -64,7 +64,7 @@ def test_base_case_matches_excel_on_rest_and_mcp() -> None:
     assert result["status"] == "SUCCEEDED", result
     assert result["outputs"] == body
     assert result["units"]["total_feed_scfm"] == "SCFM"
-    assert result["provenance"]["calculation_status"] == "verified-unapproved"
+    assert result["provenance"]["calculation_status"] == "provisional"
     assert result["provenance"]["formula_ids"] == []
 
 

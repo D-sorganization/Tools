@@ -16,7 +16,10 @@ from shared.python.lifecycle import CANONICAL_LIFECYCLE_WORDS
 CONTRACT_VERSION = "fleet-agent-api/v1"
 MAX_OUTPUT_BYTES = 32 * 1024
 MAX_CALL_SECONDS = 10
+# AGENTS.md reserves "verified-unapproved" for fully traced exemplars; an
+# envelope whose formula ids never resolved must not claim that (#6191 finding 1).
 DEFAULT_CALCULATION_STATUS = "verified-unapproved"
+PROVISIONAL_CALCULATION_STATUS = "provisional"
 _REGISTRY_PATH = (
     Path(__file__).resolve().parents[4]
     / "manuals"
@@ -62,7 +65,14 @@ def git_sha() -> str:
 
 @lru_cache(maxsize=1)
 def _calculation_registry_status_index() -> dict[str, str]:
-    """Load calculation/equation ID -> status mapping with approval gate enforcement."""
+    """Load calculation/equation ID -> status mapping with approval gate enforcement.
+
+    Postconditions:
+        Every value is either the entry's declared status, the
+        ``DEFAULT_CALCULATION_STATUS`` downgrade of an unapproved
+        ``"approved"`` claim, or ``PROVISIONAL_CALCULATION_STATUS`` for a
+        resolved entry that declares no usable status.
+    """
     if not _REGISTRY_PATH.is_file():
         return {}
     try:
@@ -73,16 +83,20 @@ def _calculation_registry_status_index() -> dict[str, str]:
     for entry in payload.get("calculations", []):
         if not isinstance(entry, dict):
             continue
-        raw_status = str(entry.get("status") or DEFAULT_CALCULATION_STATUS)
+        declared_status = entry.get("status")
+        raw_status = declared_status.strip() if isinstance(declared_status, str) else ""
         approval = entry.get("approval")
         approval_state = (
             str(approval.get("state") or "") if isinstance(approval, dict) else ""
         )
-        effective = (
-            DEFAULT_CALCULATION_STATUS
-            if raw_status == "approved" and approval_state != "approved"
-            else raw_status
-        )
+        if not raw_status:
+            effective = PROVISIONAL_CALCULATION_STATUS
+        else:
+            effective = (
+                DEFAULT_CALCULATION_STATUS
+                if raw_status == "approved" and approval_state != "approved"
+                else raw_status
+            )
         calc_id = entry.get("calculation_id")
         if isinstance(calc_id, str) and calc_id:
             index[calc_id] = effective
@@ -102,13 +116,23 @@ def prime_agent_api_metadata() -> None:
 
 
 def calculation_status(formula_ids: tuple[str, ...]) -> str:
-    """Resolve calculation approval status from calculation-registry.json."""
+    """Resolve calculation approval status from calculation-registry.json.
+
+    Preconditions:
+        ``formula_ids`` are the Agent API formula bindings of one calculator.
+
+    Postconditions:
+        Weakest-by-default: ``PROVISIONAL_CALCULATION_STATUS`` when nothing is
+        bound or any id fails to resolve, else the weakest non-approved entry
+        status, else ``"approved"``. A stronger status always implies every
+        id resolved in the design-manual registry (#6191 finding 1).
+    """
     if not formula_ids:
-        return DEFAULT_CALCULATION_STATUS
+        return PROVISIONAL_CALCULATION_STATUS
     index = _calculation_registry_status_index()
     resolved = [index.get(fid) for fid in formula_ids]
     if any(status is None for status in resolved):
-        return DEFAULT_CALCULATION_STATUS
+        return PROVISIONAL_CALCULATION_STATUS
     for status in resolved:
         if status is not None and status != "approved":
             return status

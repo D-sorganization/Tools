@@ -72,7 +72,7 @@ def test_consumption_matches_independent_values(
     assert result["status"] == "SUCCEEDED", result
     assert result["outputs"] == response.json()
     assert result["units"]["current_ka"] == "kA"
-    assert result["provenance"]["calculation_status"] == "verified-unapproved"
+    assert result["provenance"]["calculation_status"] == "provisional"
 
 
 @pytest.mark.parametrize(

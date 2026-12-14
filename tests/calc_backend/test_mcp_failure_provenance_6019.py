@@ -8,12 +8,12 @@ from shared.python.calc_backend import agent_api, mcp_server
 
 
 @pytest.mark.unit
-def test_unknown_calculator_failure_includes_default_calculation_status() -> None:
+def test_unknown_calculator_failure_includes_provisional_calculation_status() -> None:
     mcp_server._ensure_registry()
     result = mcp_server._run_calculator("no-such-calculator", {})
     assert result["status"] == "FAILED"
     provenance = result["provenance"]
-    assert provenance["calculation_status"] == agent_api.DEFAULT_CALCULATION_STATUS
+    assert provenance["calculation_status"] == agent_api.PROVISIONAL_CALCULATION_STATUS
     assert provenance["formula_ids"] == []
     assert provenance["contract_version"] == agent_api.CONTRACT_VERSION
 
