@@ -145,6 +145,8 @@ class BitnetAdapter(BaseAgentAdapter):
                 [self.llama_cli, "--help"],
                 capture_output=True,
                 text=True,
+                encoding="utf-8",
+                errors="replace",
                 check=False,
                 timeout=5.0,
             )
@@ -231,6 +233,8 @@ class BitnetAdapter(BaseAgentAdapter):
                 cmd,
                 capture_output=True,
                 text=True,
+                encoding="utf-8",
+                errors="replace",
                 check=True,
                 timeout=self.timeout,
             )
@@ -278,6 +282,8 @@ class BitnetAdapter(BaseAgentAdapter):
                 stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE,
                 text=True,
+                encoding="utf-8",
+                errors="replace",
                 bufsize=1,  # Line buffered
             )
 

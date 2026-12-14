@@ -14,6 +14,11 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import IO, Any
 
+from shared.python.ai.adapters.cli_hygiene import (  # noqa: F401
+    managed_temp_file,
+    normalize_sandbox_path,
+    run_cli_argv,
+)
 from shared.python.ai.adapters.cli_subprocess_termination import (
     DEFAULT_GRACE_KILL_SECONDS,
     terminate_cli_process_group,

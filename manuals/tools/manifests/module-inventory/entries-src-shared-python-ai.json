@@ -610,10 +610,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 13173,
+      "bytes_lf": 13377,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "f59587f5b2f8199ecc2d9b235c976b0af53403ee7b7ea3a24ae355ebfa1e8779",
+      "content_sha256_lf": "1a72ac7010e2a39d0496636eac2eed51ef757349b13f076fd9e3607307a18de5",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-AI-ADAPTERS-BITNET-ADAPTER-PY-35C5AC4E879F",
       "language": "python",
@@ -751,6 +751,122 @@
           "g",
           "s"
         ],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "provisional",
+      "bytes_lf": 6720,
+      "classification": "calculation",
+      "classification_basis": "scientific-library-import",
+      "content_sha256_lf": "9aa1e8bd32b7809fc45035f55c61d0bd910d4f09275d7788637d2aa714831ad2",
+      "family": "shared-tools-calculation",
+      "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-AI-ADAPTERS-CLI-HYGIENE-PY-96101F498B4E",
+      "language": "python",
+      "maintainer": "Tools module maintainers",
+      "path": "src/shared/python/ai/adapters/cli_hygiene.py",
+      "purpose": "DbC hygiene primitives for CLI subprocess, tempfile, and sandbox paths.",
+      "review_status": "review-required",
+      "risk_tags": [
+        "downstream-consumer-risk",
+        "public-api",
+        "scientific-review-required",
+        "source-provenance-unmapped",
+        "test-evidence-unmapped",
+        "unit-contract-review"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "unmapped-pending-TOOLS-D7",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "unavailable",
+        "equation_pathway": "unmapped-pending-TOOLS-D4",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "unavailable",
+        "units": "unavailable",
+        "validation": "unavailable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md",
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "class",
+            "name": "PathTraversalError",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "SubprocessContractError",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "SubprocessResult",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "SubprocessTransportError",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "MAX_SUBPROCESS_TIMEOUT_SEC",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_CMD_METACHARS",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_FORBIDDEN_PATH_CHARS",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_RESERVED_STEMS",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_UNLINK_RETRIES",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_UNLINK_RETRY_DELAY_SEC",
+            "signature": null
+          },
+          {
+            "kind": "function",
+            "name": "managed_temp_file",
+            "signature": "*, dir: Path | str | None=None, prefix: str | None=None, suffix: str | None=None"
+          },
+          {
+            "kind": "function",
+            "name": "normalize_sandbox_path",
+            "signature": "base_dir: Path, rel_path: str | PurePath"
+          },
+          {
+            "kind": "function",
+            "name": "run_cli_argv",
+            "signature": "argv: Sequence[str], *, timeout_sec: float=60.0, cwd: Path | str | None=None"
+          }
+        ],
+        "test_paths": [],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -934,10 +1050,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 16003,
+      "bytes_lf": 16140,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "97e925411849221f85d527a8482049acb0e3204839161c590b8e56cd4e84f405",
+      "content_sha256_lf": "7becbbb95367ce641c8aa138c4d0f1adf4807d65212a753bb8b0518278ea72a9",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-AI-ADAPTERS-CLI-SUBPROCESS-RUNNER-PY-73F30E6F7DA8",
       "language": "python",
@@ -1033,6 +1149,7 @@
           "tests/shared/python/ai/test_claude_code_adapter.py",
           "tests/shared/python/ai/test_codex_cli_adapter.py",
           "tests/shared/python/ai/test_gemini_cli_adapter.py",
+          "tests/test_subprocess_path_hygiene_audit.py",
           "tests/unit/ai/adapters/test_antigravity_and_staff_adapter.py",
           "tests/unit/ai/adapters/test_claude_code_adapter.py",
           "tests/unit/ai/adapters/test_cli_adapters_tool_bridge.py",
@@ -1694,10 +1811,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 25874,
+      "bytes_lf": 26070,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "67cded5c94ed0c54e60155b413297a75270a7a1c6972a77a98b8f80c53d991b0",
+      "content_sha256_lf": "ca88ecbc4b3daf0cf0b9b5cecededbd568d2b6e584a61c8d043ffafbeeb3f3d3",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-AI-ADAPTERS-GITHUB-CLI-PROVIDER-PY-037FDEDC5B48",
       "language": "python",
