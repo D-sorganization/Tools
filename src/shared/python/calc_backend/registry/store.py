@@ -39,6 +39,31 @@ def _join_path(prefix: str, subpath: str) -> str:
     return f"{base}/{suffix}" if base else f"/{suffix}"
 
 
+def validate_units_coverage(
+    calculator_id: str,
+    request_model: type[BaseModel],
+    units: Any,
+) -> None:
+    """Fail closed unless ``units`` covers every request field exactly once.
+
+    Preconditions: ``request_model`` is a pydantic model and ``units`` maps
+    field names to unit strings (``"—"`` marks dimensionless fields).
+    Postcondition: no request field lacks a unit and no unit names an
+    unknown field, so ``describe`` never emits a blank unit for a field.
+    """
+    declared = set(units)
+    model_fields = set(request_model.model_fields)
+    missing = sorted(model_fields - declared)
+    if missing:
+        raise ValueError(f"{calculator_id}: missing units for fields: {missing}")
+    stale = sorted(declared - model_fields)
+    if stale:
+        raise ValueError(f"{calculator_id}: stale units for unknown fields: {stale}")
+    blanks = sorted(name for name, unit in dict(units).items() if not str(unit).strip())
+    if blanks:
+        raise ValueError(f"{calculator_id}: blank units for fields: {blanks}")
+
+
 def _field_metadata(
     model: type[BaseModel], units: dict[str, str]
 ) -> tuple[FieldMetadata, ...]:
@@ -211,4 +236,5 @@ def register_from_catalog(
     if catalog_id in bindings:
         meta["formula_ids"] = bindings[catalog_id]
     spec = CalculatorSpec(fn=fn, **meta)
+    validate_units_coverage(spec.id, spec.request_model, spec.units)
     bind_calculator_route(spec, router=router)

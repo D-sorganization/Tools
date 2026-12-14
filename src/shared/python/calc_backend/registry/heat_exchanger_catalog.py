@@ -23,6 +23,7 @@ HEAT_EXCHANGER_LMTD_ENTRY: dict[str, Any] = {
     "maturity": "beta",
     "formula_ids": (),
     "units": {
+        "arrangement": "—",
         "hot_mass_flow": "kg/s|kg/h|lb/h",
         "hot_cp": "J/(kg*K)|kJ/(kg*K)|BTU/(lb*degF)",
         "t_hot_in": "K|degC|degF",
@@ -30,6 +31,7 @@ HEAT_EXCHANGER_LMTD_ENTRY: dict[str, Any] = {
         "t_cold_in": "K|degC|degF",
         "t_cold_out": "K|degC|degF",
         "overall_u": "W/(m2*K)|BTU/(h*ft2*degF)",
+        "correction_factor_f": "—",
     },
     "worked_example": WorkedExample(
         request={
