@@ -720,10 +720,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 3699,
+      "bytes_lf": 3925,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "cc5ae8b075aa9fee63fc447896c4e38b32d328408ed67ee7e11aca154080af5c",
+      "content_sha256_lf": "45def747f24c47ad57e37b28f64126bfb6d13f101f79eadb678c4cfc932ad657",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-CONTRACTS-BASE-PY-589C1CAB6A5F",
       "language": "python",
@@ -784,7 +784,8 @@
           }
         ],
         "test_paths": [
-          "tests/calc_backend/test_financial_nonfinite_6023.py"
+          "tests/calc_backend/test_financial_nonfinite_6023.py",
+          "tests/calc_backend/test_schema_strictness_6021.py"
         ],
         "unit_mentions": [
           "s"
@@ -3180,6 +3181,7 @@
           "tests/calc_backend/test_mcp_list_cursor_6019.py",
           "tests/calc_backend/test_mcp_registry_projection_parity_6019.py",
           "tests/calc_backend/test_psa_mass_balance_api.py",
+          "tests/calc_backend/test_schema_strictness_6021.py",
           "tests/calc_backend/test_syngas_compression_api.py",
           "tests/calc_backend/test_temperature_conversion_api.py",
           "tests/calc_backend/test_thermo_properties_api.py",

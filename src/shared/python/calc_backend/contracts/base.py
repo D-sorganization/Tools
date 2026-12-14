@@ -15,14 +15,17 @@ from pydantic import BaseModel, ConfigDict
 
 
 class FiniteRequest(BaseModel):
-    """Request base that rejects NaN and +/-Infinity in every float field.
+    """Request base that rejects NaN/Infinity and undeclared fields.
 
     Pydantic's ``gt``/``ge`` bounds accept ``inf`` and an unbounded ``float``
     accepts ``nan``; without this, calculators answered such inputs with
     SUCCEEDED and non-finite outputs instead of failing closed.
+    ``extra="forbid"`` likewise makes the published JSON Schema strict
+    (``additionalProperties: false``), so a typo'd input name over REST or
+    MCP fails closed instead of being silently dropped (#6021 audit).
     """
 
-    model_config = ConfigDict(allow_inf_nan=False)
+    model_config = ConfigDict(allow_inf_nan=False, extra="forbid")
 
 
 class FiniteResponse(BaseModel):
