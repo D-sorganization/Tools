@@ -298,6 +298,7 @@
           "tests/test_shared_package_api_stability.py",
           "tests/test_sidekick_public_api_stability.py",
           "tests/test_signal_processing_expanded.py",
+          "tests/test_subprocess_path_hygiene_audit.py",
           "tests/test_subprocess_utils.py",
           "tests/tools/gui/test_search_engine.py",
           "tests/tools/test_config_loader.py",
