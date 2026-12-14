@@ -43,7 +43,7 @@ HEAD_DATE = "2026-08-13T20:35:02Z"
 PR_AUTHOR = "d-sorgcodexagent[bot]"
 INDEPENDENT_AGENT = "d-sorgclaudeagent[bot]"
 OWNER = "dieterolson"
-OTHER_SHA = "def456789"
+OTHER_SHA = "def456789"  # pragma: allowlist secret
 
 
 def _completed(
