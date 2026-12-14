@@ -1,6 +1,9 @@
 # Maturin CI — ai_backend Python wheels
 #
 # Builds Python extension wheels for `ai_backend` on the native Linux fleet.
+# `d-sorg-fleet` spans Linux, Windows and macOS hosts, so every job here that
+# assumes Linux pins the Linux label explicitly; the build and qualify jobs also
+# pin X64 because artifact names embed runner.arch.
 # Windows/macOS qualification remains open in issue #5684; the Linux build
 # matrix does not claim those platforms are qualified.
 #
@@ -56,7 +59,7 @@ jobs:
       (!github.event.pull_request ||
       github.event.pull_request.head.repo.full_name == github.repository)
     name: Build native Linux wheel (Python ${{ matrix.python-version }})
-    runs-on: d-sorg-fleet
+    runs-on: [self-hosted, Linux, X64, d-sorg-fleet]
     timeout-minutes: 30
     env:
       RUSTUP_HOME: ${{ github.workspace }}/.rustup-home
@@ -79,6 +82,17 @@ jobs:
         uses: actions/setup-python@v6
         with:
           python-version: ${{ matrix.python-version }}
+
+      - name: Assert native Linux host
+        shell: bash
+        run: |
+          set -euo pipefail
+          system=$(python -c 'import platform; print(platform.system())')
+          if [ "$system" != "Linux" ]; then
+            echo "build-wheels must run on native Linux, not $system" >&2
+            exit 1
+          fi
+          python -c 'import platform; print("native Linux host confirmed:", platform.machine())'
 
       - name: Purge pip cache
         run: python -m pip cache purge || true
@@ -215,7 +229,7 @@ jobs:
       github.event.pull_request.head.repo.full_name == github.repository)
     name: Linux wheel qualify (Python ${{ matrix.python-version }})
     needs: build-wheels
-    runs-on: d-sorg-fleet
+    runs-on: [self-hosted, Linux, X64, d-sorg-fleet]
     timeout-minutes: 20
     strategy:
       fail-fast: false
@@ -330,7 +344,7 @@ jobs:
       (!github.event.pull_request ||
       github.event.pull_request.head.repo.full_name == github.repository)
     name: ai_backend adapter Rust-path gate
-    runs-on: d-sorg-fleet
+    runs-on: [d-sorg-fleet, Linux]
     timeout-minutes: 30
     env:
       RUSTUP_HOME: ${{ github.workspace }}/.rustup-home
@@ -391,7 +405,7 @@ jobs:
   # ── Optional: build with local-embeddings feature (Linux only, heavy) ────────
   build-local-embeddings:
     name: Build wheel with local-embeddings (Linux)
-    runs-on: d-sorg-fleet
+    runs-on: [d-sorg-fleet, Linux]
     timeout-minutes: 45
     env:
       RUSTUP_HOME: ${{ github.workspace }}/.rustup-home
@@ -464,7 +478,7 @@ jobs:
     timeout-minutes: 60
     name: Wheel build summary
     needs: [build-wheels, linux-wheel-qualify]
-    runs-on: d-sorg-fleet
+    runs-on: [d-sorg-fleet, Linux]
     # Fork PRs never run on the self-hosted fleet (#4464).
     if: >-
       (!github.event.pull_request ||
