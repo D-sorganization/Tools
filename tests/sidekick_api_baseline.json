@@ -4145,14 +4145,48 @@
   },
   "calculators/conversion/core.py": {
     "__all__": [
+      "DimensionMismatchError",
+      "PressureBasis",
+      "PressureBasisError",
       "actual_to_standard_flow",
+      "convert_angle",
+      "convert_angular_velocity",
+      "convert_pressure",
       "convert_temperature",
       "convert_via_table",
+      "pressure_basis",
       "scfm_to_standard_m3_per_hour",
       "standard_m3_per_hour_to_scfm",
       "standard_to_actual_flow"
     ],
     "symbols": {
+      "DimensionMismatchError": {
+        "type": "class",
+        "info": {
+          "bases": [
+            "ValueError"
+          ],
+          "methods": {}
+        }
+      },
+      "PressureBasis": {
+        "type": "class",
+        "info": {
+          "bases": [
+            "Enum"
+          ],
+          "methods": {}
+        }
+      },
+      "PressureBasisError": {
+        "type": "class",
+        "info": {
+          "bases": [
+            "ValueError"
+          ],
+          "methods": {}
+        }
+      },
       "actual_to_standard_flow": {
         "type": "function",
         "signature": {
@@ -4180,6 +4214,90 @@
               "annotation": "StandardCondition",
               "default": null,
               "kind": "arg"
+            }
+          ],
+          "returns": "float"
+        }
+      },
+      "convert_angle": {
+        "type": "function",
+        "signature": {
+          "args": [
+            {
+              "name": "value",
+              "annotation": "float",
+              "default": null,
+              "kind": "arg"
+            },
+            {
+              "name": "from_unit",
+              "annotation": "str",
+              "default": null,
+              "kind": "arg"
+            },
+            {
+              "name": "to_unit",
+              "annotation": "str",
+              "default": null,
+              "kind": "arg"
+            }
+          ],
+          "returns": "float"
+        }
+      },
+      "convert_angular_velocity": {
+        "type": "function",
+        "signature": {
+          "args": [
+            {
+              "name": "value",
+              "annotation": "float",
+              "default": null,
+              "kind": "arg"
+            },
+            {
+              "name": "from_unit",
+              "annotation": "str",
+              "default": null,
+              "kind": "arg"
+            },
+            {
+              "name": "to_unit",
+              "annotation": "str",
+              "default": null,
+              "kind": "arg"
+            }
+          ],
+          "returns": "float"
+        }
+      },
+      "convert_pressure": {
+        "type": "function",
+        "signature": {
+          "args": [
+            {
+              "name": "value",
+              "annotation": "float",
+              "default": null,
+              "kind": "arg"
+            },
+            {
+              "name": "from_unit",
+              "annotation": "str",
+              "default": null,
+              "kind": "arg"
+            },
+            {
+              "name": "to_unit",
+              "annotation": "str",
+              "default": null,
+              "kind": "arg"
+            },
+            {
+              "name": "atmospheric_pressure_pa",
+              "annotation": "float | None",
+              "default": "None",
+              "kind": "kwonlyarg"
             }
           ],
           "returns": "float"
@@ -4241,6 +4359,20 @@
             }
           ],
           "returns": "float"
+        }
+      },
+      "pressure_basis": {
+        "type": "function",
+        "signature": {
+          "args": [
+            {
+              "name": "unit",
+              "annotation": "str",
+              "default": null,
+              "kind": "arg"
+            }
+          ],
+          "returns": "PressureBasis"
         }
       },
       "scfm_to_standard_m3_per_hour": {
