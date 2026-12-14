@@ -13,6 +13,7 @@ from ..contracts.wgs_reactor import (
     WGSReactorResponse,
     WGSSizingOut,
 )
+from ..validation_errors import build_contract_stage
 
 router = APIRouter(prefix="/api/calc/wgs-reactor", tags=["wgs-reactor"])
 
@@ -77,12 +78,16 @@ def calculate_wgs(request: WGSReactorRequest) -> WGSReactorResponse:
         },
     )
 
-    equilibrium = WGSEquilibriumOut(
-        conversion_pct=eq["conversion"],
-        composition=eq["composition"],
-        h2_co_ratio=eq["h2_co_ratio"],
-        equilibrium_constant=eq["equilibrium_constant"],
-        heat_released_kj=eq["heat_released"],
+    equilibrium = build_contract_stage(
+        WGSEquilibriumOut,
+        {
+            "conversion_pct": eq["conversion"],
+            "composition": eq["composition"],
+            "h2_co_ratio": eq["h2_co_ratio"],
+            "equilibrium_constant": eq["equilibrium_constant"],
+            "heat_released_kj": eq["heat_released"],
+        },
+        stage="WGS equilibrium",
     )
 
     sizing = None
@@ -105,6 +110,6 @@ def calculate_wgs(request: WGSReactorRequest) -> WGSReactorResponse:
         except (KeyError, ValueError, TypeError, ArithmeticError) as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
         _require_finite_outputs("sizing", sizing_values)
-        sizing = WGSSizingOut(**sizing_values)
+        sizing = build_contract_stage(WGSSizingOut, sizing_values, stage="WGS sizing")
 
     return WGSReactorResponse(equilibrium=equilibrium, sizing=sizing)

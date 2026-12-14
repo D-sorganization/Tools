@@ -478,7 +478,7 @@ CATALOG: dict[str, CatalogEntry] = {
         "maturity": "stable",
         "formula_ids": (),
         "units": {
-            "inlet_composition": "mol%",
+            "inlet_composition": "mol",
             "temperature_k": "K",
             "pressure_bar": "bar",
             "steam_ratio": "—",
