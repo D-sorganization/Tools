@@ -6,8 +6,9 @@ import importlib.util
 import json
 import subprocess
 import sys
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -38,6 +39,12 @@ def _app_token_env(monkeypatch: pytest.MonkeyPatch) -> None:
 HEAD_SHA = "abc123"
 HEAD_DATE = "2026-08-13T20:35:02Z"
 
+# Actor logins for the #6370 admission gate. Fake identities only.
+PR_AUTHOR = "d-sorgcodexagent[bot]"
+INDEPENDENT_AGENT = "d-sorgclaudeagent[bot]"
+OWNER = "dieterolson"
+OTHER_SHA = "def456789"
+
 
 def _completed(
     stdout: str = "", returncode: int = 0, stderr: str = ""
@@ -45,6 +52,16 @@ def _completed(
     return subprocess.CompletedProcess(
         args=[], returncode=returncode, stdout=stdout, stderr=stderr
     )
+
+
+def _review(
+    state: str = "APPROVED",
+    login: str = INDEPENDENT_AGENT,
+    account_type: str = "Bot",
+    commit_id: str = HEAD_SHA,
+) -> tuple[str, str, str, str]:
+    """One ``state/login/account type/commit id`` review record, as gh prints it."""
+    return (state, login, account_type, commit_id)
 
 
 class FakeGh:
@@ -66,13 +83,20 @@ class FakeGh:
         force_pushes: Sequence[str] = (),
         force_push_fails: bool = False,
         merge_returncode: int = 0,
+        head_sha: str = HEAD_SHA,
+        author_login: str = PR_AUTHOR,
+        reviews: Sequence[tuple[str, str, str, str]] | None = None,
+        check_runs: Sequence[tuple[str, str]] | None = None,
+        reviews_fails: bool = False,
+        check_runs_fails: bool = False,
     ) -> None:
         self.pull = {
             "draft": draft,
             "labels": [{"name": name} for name in labels],
             "body": body,
+            "user": {"login": author_login},
             "head": {
-                "sha": HEAD_SHA,
+                "sha": head_sha,
                 "ref": "feat/x",
                 "repo": {"full_name": "o/r"},
             },
@@ -89,6 +113,14 @@ class FakeGh:
         self.force_pushes = list(force_pushes)
         self.force_push_fails = force_push_fails
         self.merge_returncode = merge_returncode
+        #: Default evidence: an independent agent approval on the exact head
+        #: with green CI, so the pre-#6370 tests keep exercising admitted paths.
+        self.reviews = [_review()] if reviews is None else list(reviews)
+        self.check_runs = (
+            [("completed", "success")] if check_runs is None else list(check_runs)
+        )
+        self.reviews_fails = reviews_fails
+        self.check_runs_fails = check_runs_fails
         self.calls: list[list[str]] = []
 
     def __call__(self, cmd: Sequence[str]) -> subprocess.CompletedProcess[str]:
@@ -110,10 +142,20 @@ class FakeGh:
             return _completed(self._arm_events())
         if "/check-suites" in joined:
             return _completed(self.head_date)
+        if "/check-runs" in joined:
+            if self.check_runs_fails:
+                return _completed(returncode=1, stderr="check runs boom")
+            return _completed(
+                "\n".join(f"{status}\t{concl}" for status, concl in self.check_runs)
+            )
         if "/commits/" in joined:
             return _completed(self.committer_date)
         if "/files" in joined:
             return _completed("\n".join(self.removed))
+        if "/reviews" in joined:
+            if self.reviews_fails:
+                return _completed(returncode=1, stderr="reviews boom")
+            return _completed("\n".join("\t".join(r) for r in self.reviews))
         if "/pulls/" in joined:
             return _completed(json.dumps(self.pull))
         raise AssertionError(f"unexpected gh call: {joined}")
@@ -1204,9 +1246,13 @@ def test_malformed_head_field_yields_a_verdict_not_a_crash() -> None:
     fake = FakeGh()
     fake.pull["head"] = "not-an-object"
     verdict = automerge_guard.evaluate_hold("o/r", 7, runner=fake)
-    assert verdict.held is False
     assert verdict.head_sha == "" and verdict.head_ref == ""
     assert verdict.head_in_base_repo is False
+    # #6370: a head that cannot be named cannot carry review evidence, so the
+    # PR is not admitted — the payload is still read without raising.
+    assert verdict.held is True
+    assert verdict.reasons == ()
+    assert "head SHA is unknown" in verdict.describe()
 
 
 def test_no_guard_function_exceeds_the_consumer_function_budget() -> None:
@@ -1237,3 +1283,178 @@ def test_guard_has_no_builtin_print_calls() -> None:
         and node.func.id == "print"
     ]
     assert calls == []
+
+
+# --------------------------------------------------------------------------
+# #6370: the admission gate. Every path that can move a PR must admit nothing
+# without evidence pinned to the exact head: a missing, stale, human, ambiguous
+# or contradicted review, or a CI that is not green on that head.
+# --------------------------------------------------------------------------
+
+#: Each row is (case id, FakeGh kwargs, substring expected in the reason).
+#: ``labels`` is already empty by default, so the owner rows also prove that a
+#: human lifting a hold clears nothing (issue #6370: neither required nor
+#: sufficient).
+REJECTIONS: list[tuple[str, dict[str, object], str]] = [
+    ("no_reviews", {"reviews": []}, "no independent agent review"),
+    ("not_an_approval", {"reviews": [_review(state="COMMENTED")]}, "no independent"),
+    ("stale_sha", {"reviews": [_review(commit_id=OTHER_SHA)]}, "pinned"),
+    ("human_only", {"reviews": [_review(login="pat", account_type="User")]}, "human"),
+    ("owner_human", {"reviews": [_review(login=OWNER, account_type="User")]}, "owner"),
+    ("owner_bot", {"reviews": [_review(login=f"{OWNER}[bot]")]}, "owner"),
+    ("author_self", {"reviews": [_review(login=PR_AUTHOR)]}, "the PR author"),
+    (
+        "bot_suffix",
+        {"reviews": [_review(login="z[bot]", account_type="User")]},
+        "contradicts",
+    ),
+    ("no_account_type", {"reviews": [_review(account_type="")]}, "account type"),
+    ("no_login", {"reviews": [_review(login="")]}, "no login"),
+    ("changes_req", {"reviews": [_review(state="CHANGES_REQUESTED")]}, "requested"),
+    ("ci_pending", {"check_runs": [("in_progress", "")]}, "not green"),
+    ("ci_red", {"check_runs": [("completed", "failure")]}, "not green"),
+    ("ci_missing", {"check_runs": []}, "no check runs"),
+    ("ci_unreadable", {"check_runs_fails": True}, "unreadable"),
+    ("reviews_unreadable", {"reviews_fails": True}, "unreadable"),
+    ("unknown_head", {"head_sha": ""}, "head SHA is unknown"),
+]
+
+#: A reviewer hold stays a hold even when the review predicate is satisfied.
+ACTIVE_HOLD_CASES: list[tuple[str, dict[str, object], str]] = [
+    ("label", {"labels": ["do-not-merge"]}, "`do-not-merge` label"),
+    ("draft", {"draft": True}, "draft"),
+    ("blocked_body", {"body": "Blocked: waiting on upstream"}, "Blocked:"),
+    ("reviewer_disarm", {"disarms": ["2026-08-14T04:14:21Z"]}, "disabled auto-merge"),
+    ("unacked_deletions", {"removed": ["a.py"]}, "deletes 1 tracked file"),
+]
+
+#: The four writes this module can make, each a separate admission path.
+_PATHS = ("arm", "fallback_merge", "enqueue", "stalled_reenqueue")
+
+
+def _fake_for(path: str, case: Mapping[str, object]) -> FakeGh:
+    """Build the fake that reaches the write ``path`` would perform."""
+    if path == "arm":
+        return FakeGh(**case)  # type: ignore[arg-type]
+    return CleanGh(queue=path != "fallback_merge", **case)  # type: ignore[arg-type]
+
+
+def _attempt(path: str, fake: FakeGh) -> Any:
+    """Run one admission path and hand back its ``ArmResult``."""
+    if path == "stalled_reenqueue":
+        return automerge_guard.enqueue_stalled_pr("o/r", 7, runner=fake)
+    return automerge_guard.arm_auto_merge("o/r", 7, runner=fake)
+
+
+def _write_calls(fake: FakeGh) -> list[list[str]]:
+    """Every recorded call that would change GitHub state."""
+    writes: list[list[str]] = []
+    for call in fake.calls:
+        if "graphql" in call or "--auto" in call:
+            writes.append(call)
+        elif "-X" in call and ("PUT" in call or "DELETE" in call):
+            writes.append(call)
+    return writes
+
+
+@pytest.mark.parametrize("path", _PATHS)
+@pytest.mark.parametrize("case", REJECTIONS, ids=[c[0] for c in REJECTIONS])
+def test_zero_admission(path: str, case: tuple[str, dict[str, object], str]) -> None:
+    _, kwargs, needle = case
+    fake = _fake_for(path, kwargs)
+    result = _attempt(path, fake)
+    assert result.armed is False and result.merged is False
+    assert _write_calls(fake) == [], "no GitHub state may change without admission"
+    assert needle in result.reason()
+
+
+@pytest.mark.parametrize("path", _PATHS)
+@pytest.mark.parametrize(
+    "case", ACTIVE_HOLD_CASES, ids=[c[0] for c in ACTIVE_HOLD_CASES]
+)
+def test_active_hold_admits_nothing_despite_valid_agent_review(
+    path: str, case: tuple[str, dict[str, object], str]
+) -> None:
+    """The predicate never overrides a hold, and a hold stays a hold."""
+    _, kwargs, needle = case
+    fake = _fake_for(path, kwargs)
+    result = _attempt(path, fake)
+    assert result.armed is False and result.merged is False
+    assert _write_calls(fake) == []
+    assert result.detail == "held"
+    assert needle in result.verdict.describe()
+
+
+def test_human_clearance_admits_nothing_and_no_human_is_needed() -> None:
+    """#6370: a human lifting a hold clears nothing, and no human is required."""
+    human = CleanGh(queue=False, reviews=[_review(login=OWNER, account_type="User")])
+    assert automerge_guard.arm_auto_merge("o/r", 7, runner=human).merged is False
+    assert _write_calls(human) == []
+    agent_only = CleanGh(queue=False)
+    assert automerge_guard.arm_auto_merge("o/r", 7, runner=agent_only).merged is True
+
+
+def test_admission_miss_is_apart_from_a_hold_and_can_be_waived() -> None:
+    held = automerge_guard.evaluate_hold("o/r", 7, runner=FakeGh(reviews=[]))
+    assert held.held is True and held.reasons == () and held.admission
+    waived = automerge_guard.evaluate_hold(
+        "o/r", 7, runner=FakeGh(reviews=[]), require_agent_review=False
+    )
+    assert waived.held is False and waived.admission == ()
+
+
+def test_cli_reports_an_admission_miss(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr(
+        automerge_guard,
+        "evaluate_hold",
+        lambda repo, pr, **kw: automerge_guard.HoldVerdict(
+            True, (), admission=("no independent agent review at the current head",)
+        ),
+    )
+    assert automerge_guard.main(["o/r", "1"]) == 1
+    assert "no independent agent review" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(
+    ("argv", "expected"),
+    [
+        (["o/r", "7", "--arm"], True),
+        (["o/r", "7", "--arm", "--allow-unreviewed"], False),
+    ],
+)
+def test_cli_predicate_flag(
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    argv: list[str],
+    expected: bool,
+) -> None:
+    seen: dict[str, object] = {}
+
+    def arm(repo: str, pr: int, **kw: object) -> Any:
+        seen.update(kw)
+        return automerge_guard.ArmResult(
+            True, automerge_guard.HoldVerdict(False), "armed"
+        )
+
+    monkeypatch.setattr(automerge_guard, "arm_auto_merge", arm)
+    with caplog.at_level("WARNING"):
+        assert automerge_guard.main(argv) == 0
+    assert seen["require_agent_review"] is expected
+    assert ("waive" in caplog.text) is (not expected)
+
+
+_WORKFLOW_PATH = (
+    _MODULE_PATH.parents[1] / ".github" / "workflows" / "collate-changes.yml"
+)
+
+
+def test_collate_workflow_routes_to_the_local_guard() -> None:
+    """The Dec 14 RD/RM freeze means the weekly collator must not depend on a
+    Repository_Management checkout; the repo's own vendored guard is local, and
+    a generated collation diff states its review waiver out loud."""
+    text = _WORKFLOW_PATH.read_text(encoding="utf-8")
+    assert "GUARD: scripts/automerge_guard.py" in text
+    assert ".rm-tools" not in text
+    assert "--allow-unreviewed" in text

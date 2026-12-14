@@ -716,10 +716,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 33607,
+      "bytes_lf": 43917,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "e0d50d22f498b5c9dcde5e8c8dacdb425193d4849eccf7a367381b5e61265646",
+      "content_sha256_lf": "0956f5d304ee72d80efdf21615337ee398fee6bde459d730aec1fd465b7581e4",
       "family": "repository-tooling-non-calculation",
       "id": "TOOLS-MODULE-SCRIPTS-AUTOMERGE-GUARD-PY-589614C8BDE2",
       "language": "python",
@@ -765,7 +765,27 @@
           },
           {
             "kind": "constant",
+            "name": "APPROVED_STATE",
+            "signature": null
+          },
+          {
+            "kind": "constant",
             "name": "APP_TOKEN_PREFIXES",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "BOT_LOGIN_SUFFIX",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "CHANGES_REQUESTED_STATE",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "CI_GREEN_CONCLUSIONS",
             "signature": null
           },
           {
@@ -810,6 +830,16 @@
           },
           {
             "kind": "constant",
+            "name": "KNOWN_ACCOUNT_TYPES",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "OWNER_ACCOUNT",
+            "signature": null
+          },
+          {
+            "kind": "constant",
             "name": "TOKEN_ENV_VARS",
             "signature": null
           },
@@ -821,6 +851,11 @@
           {
             "kind": "constant",
             "name": "_BLOCKED_SECTION",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_CHECK_RUN_JQ",
             "signature": null
           },
           {
@@ -839,6 +874,11 @@
             "signature": null
           },
           {
+            "kind": "constant",
+            "name": "_REVIEW_JQ",
+            "signature": null
+          },
+          {
             "kind": "function",
             "name": "active_token_kind",
             "signature": "env: Mapping[str, str] | None=None, *, runner: CommandRunner=_default_runner"
@@ -846,7 +886,7 @@
           {
             "kind": "function",
             "name": "arm_auto_merge",
-            "signature": "repo: str, pr: int, *, strategy: str='squash', delete_branch: bool=False, runner: CommandRunner | None=None"
+            "signature": "repo: str, pr: int, *, strategy: str='squash', delete_branch: bool=False, runner: CommandRunner | None=None, require_agent_review: bool=True"
           },
           {
             "kind": "function",
@@ -861,12 +901,12 @@
           {
             "kind": "function",
             "name": "enqueue_stalled_pr",
-            "signature": "repo: str, pr: int, *, strategy: str='squash', runner: CommandRunner | None=None"
+            "signature": "repo: str, pr: int, *, strategy: str='squash', runner: CommandRunner | None=None, require_agent_review: bool=True"
           },
           {
             "kind": "function",
             "name": "evaluate_hold",
-            "signature": "repo: str, pr: int, *, runner: CommandRunner | None=None"
+            "signature": "repo: str, pr: int, *, runner: CommandRunner | None=None, require_agent_review: bool=True"
           },
           {
             "kind": "function",
