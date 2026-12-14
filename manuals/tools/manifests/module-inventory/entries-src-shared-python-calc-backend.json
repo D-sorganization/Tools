@@ -2643,10 +2643,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 16987,
+      "bytes_lf": 17107,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "a37748063e1a7a57d4bb009c240be04e7bbbad49e8536400eafd6d736beb176e",
+      "content_sha256_lf": "ef70849117e7bc811253221449387af4b2d915dce8ef2ad02719cd202442901e",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-REGISTRY-CATALOG-PY-F93F79962E77",
       "language": "python",
@@ -2689,15 +2689,16 @@
           }
         ],
         "test_paths": [
+          "src/shared/python/calc_backend/tests/test_units_safety_6020.py",
           "tests/calc_backend/test_calculator_registry_contract.py"
         ],
         "unit_mentions": [
-          "J",
           "Pa",
           "W",
           "bar",
           "kPa",
           "kg",
+          "rad",
           "s"
         ],
         "validation_paths": [
@@ -2759,6 +2760,58 @@
         "validation_paths": [
           "tests/calc_backend/test_calculator_registry_contract.py"
         ]
+      }
+    },
+    {
+      "authority_status": "not-applicable",
+      "bytes_lf": 2102,
+      "classification": "non-calculation",
+      "classification_basis": "no-conservative-calculation-signal",
+      "content_sha256_lf": "aa7889f1d17fe558aa40549e9733ca9e2865fb8e4fc9afe68e1b823e0ac5f494",
+      "family": "shared-tools-non-calculation",
+      "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-REGISTRY-FINANCIAL-CATALOG-PY-140A8E4D7C4B",
+      "language": "python",
+      "maintainer": "Tools module maintainers",
+      "path": "src/shared/python/calc_backend/registry/financial_catalog.py",
+      "purpose": "Financial-analysis catalog metadata (Tools #6020).",
+      "review_status": "inventory-baseline",
+      "risk_tags": [
+        "downstream-consumer-risk",
+        "public-api"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "not-applicable",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "not-applicable",
+        "equation_pathway": "not-applicable",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "not-applicable",
+        "units": "not-applicable",
+        "validation": "not-applicable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md",
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "constant",
+            "name": "FINANCIAL_ENTRY",
+            "signature": null
+          }
+        ],
+        "test_paths": [],
+        "unit_mentions": [],
+        "validation_paths": []
       }
     },
     {
@@ -2898,10 +2951,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 1711,
+      "bytes_lf": 1779,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "3cb1a8af2369b778c62eaecc84b35972d3ec378db528ab0d6eb5b960ba38919a",
+      "content_sha256_lf": "bc60abc77f6eeff87c2a8446e34ac71a096df2cc7b56f4e711cc2e61a1996565",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-REGISTRY-HEAT-EXCHANGER-CATALOG-PY-4C511B54C22C",
       "language": "python",
@@ -3019,10 +3072,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 7194,
+      "bytes_lf": 8306,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "2a9d3a4ebbb92215ed43e25c2c1363ea506e33075371b11e3f2179f277ec0214",
+      "content_sha256_lf": "676c7580d293ceceff823364e5b516d597044ab246f500faea5155bd3b7665bc",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-REGISTRY-STORE-PY-F9111F6BE813",
       "language": "python",
@@ -3107,9 +3160,15 @@
             "kind": "function",
             "name": "registered_calculators",
             "signature": ""
+          },
+          {
+            "kind": "function",
+            "name": "validate_units_coverage",
+            "signature": "calculator_id: str, request_model: type[BaseModel], units: Any"
           }
         ],
         "test_paths": [
+          "src/shared/python/calc_backend/tests/test_units_safety_6020.py",
           "tests/calc_backend/test_calc_backend_formula_ids_6019.py",
           "tests/calc_backend/test_calc_request_finite_inputs_6019.py",
           "tests/calc_backend/test_calculator_registry_contract.py",
@@ -3183,6 +3242,62 @@
         ],
         "test_paths": [],
         "unit_mentions": [],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "not-applicable",
+      "bytes_lf": 1428,
+      "classification": "non-calculation",
+      "classification_basis": "no-conservative-calculation-signal",
+      "content_sha256_lf": "46a90c9ca5a28b9f2593ceec36505b6936ef0d91cec82d4f7fa5a7958d19cf47",
+      "family": "shared-tools-non-calculation",
+      "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-REGISTRY-THERMAL-PROFILE-CATALOG-PY-029A71598095",
+      "language": "python",
+      "maintainer": "Tools module maintainers",
+      "path": "src/shared/python/calc_backend/registry/thermal_profile_catalog.py",
+      "purpose": "Thermal-profile catalog metadata (Tools #6020).",
+      "review_status": "inventory-baseline",
+      "risk_tags": [
+        "downstream-consumer-risk",
+        "public-api"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "not-applicable",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "not-applicable",
+        "equation_pathway": "not-applicable",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "not-applicable",
+        "units": "mapped",
+        "validation": "not-applicable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md",
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "constant",
+            "name": "THERMAL_PROFILE_ENTRY",
+            "signature": null
+          }
+        ],
+        "test_paths": [],
+        "unit_mentions": [
+          "J",
+          "W",
+          "s"
+        ],
         "validation_paths": []
       }
     },
