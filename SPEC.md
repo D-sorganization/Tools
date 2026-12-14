@@ -5947,6 +5947,16 @@ Rows are keyed by pull request, not by a serial spec version: `| YYYY-MM-DD | #<
 
 | Date       | PR         | Changes    |
 | ---------- | ---------- | ---------- |
+| 2026-12-14 | #6372 | fix(automerge-guard): require an independent exact-head agent review before arming |
+| 2026-12-14 | #6371 | AGENTS.md drops the retired Jules Control Tower, develop branch and black formatter references |
+| 2026-12-14 | #6364 | water-vapor-pressure kernels reject non-finite inputs and never publish a non-finite result |
+| 2026-12-14 | #6363 | steam calculator API fails closed on non-finite inputs and engine outputs |
+| 2026-12-14 | #6367 | Forbid unknown fields on every registered calculator request schema (extra=forbid on FiniteRequest base) so REST and MCP fail closed on typoed inputs instead of silently dropping them |
+| 2026-12-14 | #6368 | Split financial and thermal-profile catalog entries into sibling modules so catalog.py stays within the 500-LOC budget, and regenerate the calc_backend module inventory shard. |
+| 2026-12-14 | #6358 | MCP list_calculators fails closed on an invalid cursor instead of raising a protocol error or wrapping a negative offset |
+| 2026-12-14 | #6361 | fix(calc-backend): honour run_calculation MCP options timeout |
+| 2026-12-14 | #6362 | expose gas flow conversion (SCFM/ACFM/Nm3) over REST/MCP |
+| 2026-12-14 | #6359 | Add a stdio MCP acceptance probe for the temperature-conversion calculator, covering list/describe/run, structured invalid-unit failures, and convert_units temperature routing. |
 | 2026-12-13 | #6338 | syngas-water magnus temperature window returns typed HTTP 422 instead of HTTP 500 |
 | 2026-12-13 | #6333 | heavy workflows: artifact upload is best-effort so diagnostics cannot override the test verdict |
 | 2026-12-13 | #6325 | Declare package:calc_backend tools-canonical (tools-only) per Dieter 2026-12-10 ruling; calc_backend paths need no UD-PAIR |
