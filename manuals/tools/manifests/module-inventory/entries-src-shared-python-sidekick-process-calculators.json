@@ -3335,10 +3335,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 1965,
+      "bytes_lf": 1889,
       "classification": "calculation",
       "classification_basis": "path-marker:calculator",
-      "content_sha256_lf": "2b089f32a556a2b66c8ce761f76432e557f8d91931853b51bccd5af3fc11af40",
+      "content_sha256_lf": "25e15f4c3325a2c702519739552233059dac18771a65d2e0d197bd6ee0c0ac8b",
       "family": "process-calculators-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-SIDEKICK-PROCESS-CALCULATORS-PRESSURE-DROP-CALCULATOR-PRESSURE-DROP-UNITS-PY-5A1CD737954E",
       "language": "python",
@@ -3351,7 +3351,6 @@
         "public-api",
         "scientific-review-required",
         "source-provenance-unmapped",
-        "test-evidence-unmapped",
         "unit-contract-review"
       ],
       "states": {
@@ -3363,8 +3362,8 @@
         "public_surfaces": "mapped",
         "publication": "blocked",
         "routes": "not-applicable",
-        "tests": "unavailable",
-        "units": "mapped",
+        "tests": "mapped",
+        "units": "unavailable",
         "validation": "unavailable"
       },
       "traceability": {
@@ -3384,13 +3383,10 @@
             "signature": null
           }
         ],
-        "test_paths": [],
-        "unit_mentions": [
-          "MPa",
-          "Pa",
-          "bar",
-          "kPa"
+        "test_paths": [
+          "src/shared/python/sidekick/tests/calculators/conversion/test_dimensional_guards.py"
         ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },

@@ -147,7 +147,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-swing-core.json"
     },
     {
-      "content_sha256_lf": "b8fee60ed3996899ac237cd16836737b6413e70ff0618e89a3327cb5a72ca3ba",
+      "content_sha256_lf": "e4664bc8294bca759aea43f4aaf2f53881ed656116d8592fc3c09a5112cd6872",
       "entry_count": 38,
       "package": "rust_core/tools-core",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-tools-core.json"
@@ -771,7 +771,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-sidekick-api.json"
     },
     {
-      "content_sha256_lf": "a8e78a083e7b395208d166616049b5eb6a6c4eb7884ec0704b5bb00773f33fb4",
+      "content_sha256_lf": "40d2b1c60d6bb88d59e3588ccf6f651169b7487f7e4ae0f51447e87bab6927a1",
       "entry_count": 20,
       "package": "src/shared/python/sidekick/calculators",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-sidekick-calculators.json"
@@ -795,7 +795,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-sidekick-persistence.json"
     },
     {
-      "content_sha256_lf": "ee6de9d43df252286829d508372ff698739740c2158e00d3871c8b560a612edd",
+      "content_sha256_lf": "1f345a7b298997c92f796429fd8dd47be185ccceadbbeefcbb5769ca242e6305",
       "entry_count": 59,
       "package": "src/shared/python/sidekick/process_calculators",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-sidekick-process-calculators.json"
@@ -819,7 +819,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-sidekick-ui.json"
     },
     {
-      "content_sha256_lf": "11cdca2c83d9a3c0291ae61a877146077dd9bec9750c1ca848bf7adbb54589d8",
+      "content_sha256_lf": "a6e2422bc499dfbe5d4c9f758a27bc2d89e86ce4cf4b806cdd717b48d2c58f2b",
       "entry_count": 7,
       "package": "src/shared/python/sidekick/utils",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-sidekick-utils.json"
