@@ -229,6 +229,17 @@ test("every registered React tab exposes its primary visual in the initial viewp
           }
           await expect(page.getByRole("slider", { name: "Putt Time" })).toBeVisible();
         }
+        if (entry.tabId === "simulation") {
+          // #6385: the plane-tilts readout and its display toggles are part of
+          // the registered Simulation surface, so the authority viewport must
+          // expose them rather than leaving them behind disclosure.
+          for (const toggle of ["Hand Path", "Plane Axis Guide"]) {
+            await expect(page.getByRole("checkbox", { name: toggle, exact: true }))
+              .toBeVisible();
+          }
+          await expect(page.locator("p[aria-label='Plane axis guide']")).toBeVisible();
+          await expect(page.locator("ul[aria-label='Plane axis directions']")).toBeVisible();
+        }
         if (entry.tabId === "launch-monitor-analytics") {
           // ADR-0048 G1-D3: source-backed strokes gained reports its excluded
           // rows (status plus per-reason counts) beside the result rather than

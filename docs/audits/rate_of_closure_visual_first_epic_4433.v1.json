@@ -274,7 +274,7 @@
       "requirement_id": "V4.2",
       "requirement": "Use Playwright to verify every React tab, geometry, overflow, overlap, and supported states.",
       "status": "partial",
-      "rationale": "Every initial tab and viewport is protected, including the React putting playback transport (#4800 P8), and Launch Monitor Analytics re-measures its scatter landmark through result, error, pending-import loading, and demonstration (empty) states at all three reference viewports; all supported state transitions are not exercised for the other tabs.",
+      "rationale": "Every initial tab and viewport is protected, including the React putting playback transport (#4800 P8), and Launch Monitor Analytics re-measures its scatter landmark through result, error, pending-import loading, and demonstration (empty) states at all three reference viewports; the Simulation tab's Hand Path and Plane Axis Guide toggles and its labelled plane-axis guide readout are asserted at the 1440x900 authority viewport (#6385); all supported state transitions are not exercised for the other tabs.",
       "evidence_files": [
         "src/rate_of_closure/web/e2e/putting-sample-inspector.spec.ts",
         "src/rate_of_closure/web/e2e/visualization-tab-visibility.spec.ts"
