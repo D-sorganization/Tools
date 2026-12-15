@@ -372,6 +372,7 @@
           "src/shared/python/swing_sim/flight/tests/test_flight_termination.py",
           "src/shared/python/swing_sim/flight/tests/test_parity_rust_flight.py",
           "src/shared/python/swing_sim/flight/tests/test_result_contract.py",
+          "tests/architecture/test_cross_repo_governance_adr_6023.py",
           "tests/rate_of_closure/test_flight_playback.py",
           "tests/rate_of_closure/test_units.py"
         ],
@@ -3492,7 +3493,7 @@
         "public_surfaces": "mapped",
         "publication": "blocked",
         "routes": "not-applicable",
-        "tests": "not-applicable",
+        "tests": "mapped",
         "units": "mapped",
         "validation": "not-applicable"
       },
@@ -3539,7 +3540,9 @@
             "signature": null
           }
         ],
-        "test_paths": [],
+        "test_paths": [
+          "tests/architecture/test_cross_repo_governance_adr_6023.py"
+        ],
         "unit_mentions": [
           "s"
         ],
