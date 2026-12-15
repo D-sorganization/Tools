@@ -727,10 +727,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 15601,
+      "bytes_lf": 17430,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "2ea47972f79171ab1b88010678bfcdd002c152171aced812ba931c61eae5199e",
+      "content_sha256_lf": "8c07e797623a2acd7ab1b25478bc7d47a2ffa1cc27f0e21e6229a686923e377d",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-SIDEKICK-AGENT-CLI-BRIDGE-PY-55C5DD26D464",
       "language": "python",
@@ -753,7 +753,7 @@
         "routes": "not-applicable",
         "tests": "mapped",
         "units": "mapped",
-        "validation": "not-applicable"
+        "validation": "mapped"
       },
       "traceability": {
         "adr_paths": [
@@ -848,7 +848,7 @@
           },
           {
             "kind": "constant",
-            "name": "_SENSITIVE_ENV_SUFFIXES",
+            "name": "_SENSITIVE_ENV_MARKERS",
             "signature": null
           },
           {
@@ -919,12 +919,15 @@
         ],
         "test_paths": [
           "tests/unit/ai/adapters/test_cli_bridge_and_optin_oracles.py",
-          "tests/unit/sidekick/agent/test_cli_bridge.py"
+          "tests/unit/sidekick/agent/test_cli_bridge.py",
+          "tests/unit/sidekick/agent/test_cli_bridge_contract_5727.py"
         ],
         "unit_mentions": [
           "s"
         ],
-        "validation_paths": []
+        "validation_paths": [
+          "tests/unit/sidekick/agent/test_cli_bridge_contract_5727.py"
+        ]
       }
     },
     {
@@ -1225,7 +1228,7 @@
         "routes": "not-applicable",
         "tests": "mapped",
         "units": "mapped",
-        "validation": "not-applicable"
+        "validation": "mapped"
       },
       "traceability": {
         "adr_paths": [
@@ -1266,12 +1269,15 @@
         ],
         "test_paths": [
           "tests/unit/ai/gui/test_assistant_panel_sidekick_bridge.py",
+          "tests/unit/sidekick/agent/test_cli_bridge_contract_5727.py",
           "tests/unit/sidekick/agent/test_planner.py"
         ],
         "unit_mentions": [
           "s"
         ],
-        "validation_paths": []
+        "validation_paths": [
+          "tests/unit/sidekick/agent/test_cli_bridge_contract_5727.py"
+        ]
       }
     },
     {

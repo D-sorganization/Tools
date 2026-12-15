@@ -37,18 +37,19 @@ def test_capability_probe_rejects_non_string_inputs() -> None:
 
 
 def test_env_scrub_is_fail_closed_for_embedded_secret_markers() -> None:
+    dummy_value = "leak"
     env = {
         "PATH": "/usr/bin",
-        "MY_SECRET_TOKEN_VALUE": "leak",
-        "OPENAI_API_KEY_EXTRA": "leak",
+        "MY_SECRET_TOKEN_VALUE": dummy_value,
+        "OPENAI_API_KEY_EXTRA": dummy_value,
         "AWS_CREDENTIALS_FILE": "/tmp/creds",
-        "DATABASE_PASSWORD_RO": "leak",
+        "DATABASE_PASSWORD_RO": dummy_value,
         "VAULT_ADDR": "https://vault.example",
         "NORMAL_FLAG": "1",
     }
     scrubbed = scrub_cli_environment(env)
     assert scrubbed == {"PATH": "/usr/bin", "NORMAL_FLAG": "1"}
-    assert env["MY_SECRET_TOKEN_VALUE"] == "leak"  # input not mutated
+    assert env["MY_SECRET_TOKEN_VALUE"] == dummy_value  # input not mutated
     with pytest.raises((TypeError, ValueError)):
         scrub_cli_environment(None)  # type: ignore[arg-type]
 
