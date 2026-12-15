@@ -25,7 +25,28 @@ MAX_TOOL_OUTPUT_BYTES = 2048
 _NONCE_BYTES = 8
 _LOOKALIKE_TAG_RE = re.compile(r"<\s*(/?)\s*sidekick_tool_call\b", re.IGNORECASE)
 _VAULT_HANDLE_RE = re.compile(r"\$vault:([A-Za-z0-9_.-]{1,64})")
-_SENSITIVE_ENV_SUFFIXES = ("_API_KEY", "_SECRET", "_TOKEN", "_PASSWORD", "_PRIVATE_KEY")
+_SENSITIVE_ENV_MARKERS = (
+    "API_KEY",
+    "SECRET",
+    "TOKEN",
+    "PASSWORD",
+    "PRIVATE_KEY",
+    "CREDENTIAL",
+)
+
+
+def _require_int(value: object, name: str) -> int:
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise TypeError(f"{name} must be an int")
+    return value
+
+
+def _require_str(value: object, name: str) -> str:
+    if not isinstance(value, str):
+        raise TypeError(f"{name} must be a string")
+    return value
+
+
 _PINNED_CLI_VERSION_PREFIXES: dict[str, tuple[str, ...]] = {
     "claude": ("1.", "2.", "claude-code/"),
     "claude_code": ("1.", "2.", "claude-code/"),
@@ -56,6 +77,8 @@ class ToolStubSpec:
             raise ValueError("ToolStubSpec.name must be a non-empty string")
         if not isinstance(self.description, str):
             raise TypeError("ToolStubSpec.description must be a string")
+        if not isinstance(self.parameters_schema, Mapping):
+            raise TypeError("ToolStubSpec.parameters_schema must be a mapping")
 
 
 @dataclass(frozen=True, slots=True)
@@ -113,6 +136,8 @@ def format_minified_tool_stubs(
     tools: Sequence[ToolStubSpec], *, fallback_full_schema: bool = False
 ) -> str:
     """Serialize tool schemas into compact TypeScript stubs or full JSON fallback."""
+    if tools is None:
+        raise TypeError("tools must be a sequence, not None")
     if not tools:
         return "// No tools registered."
     if fallback_full_schema:
@@ -158,6 +183,8 @@ def neutralize_and_truncate_tool_output(
     raw_output: str, *, max_bytes: int = MAX_TOOL_OUTPUT_BYTES
 ) -> NeutralizedToolOutput:
     """Neutralize lookalike ``<sidekick_tool_call`` tags and cap at ``max_bytes``."""
+    _require_str(raw_output, "raw_output")
+    _require_int(max_bytes, "max_bytes")
     if max_bytes <= 0:
         raise ValueError("max_bytes must be positive")
     neutralized_count = 0
@@ -219,8 +246,6 @@ def parse_nonce_tool_envelopes(
     """Parse ``<sidekick_tool_call nonce="...">`` strictly from ``assistant``."""
     if not expected_nonce:
         raise ValueError("expected_nonce must be non-empty")
-    if channel != "assistant":
-        return ParsedEnvelopeBatch(calls=(), errors=(), rejected_nonce_count=0)
     pattern = re.compile(
         r'<sidekick_tool_call\s+nonce="([^"]+)"\s*>(.*?)</sidekick_tool_call>',
         re.DOTALL,
@@ -228,6 +253,16 @@ def parse_nonce_tool_envelopes(
     calls: list[ToolCall] = []
     errors: list[str] = []
     rejected_nonce = 0
+    if channel != "assistant":
+        rejected = sum(1 for _ in pattern.finditer(text or ""))
+        channel_errors: tuple[str, ...] = (
+            (f"tool envelopes rejected: channel '{channel}' is not 'assistant'",)
+            if rejected
+            else ()
+        )
+        return ParsedEnvelopeBatch(
+            calls=(), errors=channel_errors, rejected_nonce_count=rejected
+        )
     for match in pattern.finditer(text or ""):
         found_nonce, raw_json = match.group(1), match.group(2).strip()
         if not secrets.compare_digest(found_nonce, expected_nonce):
@@ -251,7 +286,11 @@ def probe_cli_tool_capability(
     provider: str, version_output: str
 ) -> CliCapabilityReport:
     """Verify whether a CLI version string matches a known fixture-tested prefix."""
-    norm, clean = provider.strip().lower(), (version_output or "").strip()
+    _require_str(provider, "provider")
+    _require_str(version_output, "version_output")
+    if not provider.strip():
+        raise ValueError("provider must be a non-empty string")
+    norm, clean = provider.strip().lower(), version_output.strip()
     prefixes = _PINNED_CLI_VERSION_PREFIXES.get(norm)
     if not prefixes:
         return CliCapabilityReport(norm, clean, False, f"unknown CLI provider '{norm}'")
@@ -266,20 +305,30 @@ def probe_cli_tool_capability(
 
 
 def scrub_cli_environment(env: Mapping[str, str]) -> dict[str, str]:
-    """Return a copy of ``env`` stripped of raw API keys, secrets, and vault values."""
-    return {
-        k: v
-        for k, v in env.items()
-        if not any(k.upper().endswith(s) for s in _SENSITIVE_ENV_SUFFIXES)
-        and not k.upper().startswith("VAULT_SECRET_")
-    }
+    """Return a copy of ``env`` stripped of raw API keys, secrets, and vault values.
+
+    Fail-closed: any key containing a sensitive marker anywhere (not only as a
+    suffix) or starting with ``VAULT_`` is dropped. The input is not mutated.
+    """
+    if not isinstance(env, Mapping):
+        raise TypeError("env must be a mapping")
+    scrubbed: dict[str, str] = {}
+    for key, value in env.items():
+        if not isinstance(key, str):
+            raise TypeError("env keys must be strings")
+        upper = key.upper()
+        if upper.startswith("VAULT_"):
+            continue
+        if any(marker in upper for marker in _SENSITIVE_ENV_MARKERS):
+            continue
+        scrubbed[key] = value
+    return scrubbed
 
 
 def extract_vault_key_names(text: str) -> tuple[str, ...]:
     """Return deduplicated ``$vault:<KEY>`` key names for audit logs (never values)."""
-    return tuple(
-        dict.fromkeys(m.group(1) for m in _VAULT_HANDLE_RE.finditer(text or ""))
-    )
+    _require_str(text, "text")
+    return tuple(dict.fromkeys(m.group(1) for m in _VAULT_HANDLE_RE.finditer(text)))
 
 
 class FakeCliAdapter:
@@ -306,6 +355,8 @@ class FakeCliAdapter:
 
 def validate_cli_goal_loop_bounds(max_steps: int, max_repairs: int) -> None:
     """Validate bounded CLI goal-loop step and repair limits."""
+    _require_int(max_steps, "max_steps")
+    _require_int(max_repairs, "max_repairs")
     if not 1 <= max_steps <= DEFAULT_MAX_GOAL_STEPS:
         raise ValueError(f"max_steps must be between 1 and {DEFAULT_MAX_GOAL_STEPS}")
     if not 0 <= max_repairs <= MAX_GOAL_REPAIRS:
@@ -414,6 +465,8 @@ def dispatch_app_host_tool_call(host: AgenticAppHost, call: ToolCall) -> str:
     if call.action_id == "read_simulation_state":
         out = host.read_simulation_state(str(p.get("section", "all")))
     elif call.action_id == "mutate_parameter":
+        if "name" not in p or not str(p["name"]).strip():
+            raise ValueError("mutate_parameter requires a non-empty 'name' param")
         out = host.mutate_parameter(str(p["name"]), p.get("value"))
     elif call.action_id == "trigger_solver":
         out = host.trigger_solver(str(p.get("mode", "steady")))
