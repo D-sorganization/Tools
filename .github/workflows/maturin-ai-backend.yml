@@ -493,15 +493,31 @@ jobs:
   # the harness refuse to file evidence from another OS. A Linux wheel under a
   # macOS label is exactly the fake pass #5684 rejects.
   native-wheel-qualify:
+    # Fork PRs never run on the self-hosted fleet (#4464).
     if: >-
+      (!github.event.pull_request ||
+      github.event.pull_request.head.repo.full_name == github.repository) &&
       github.event_name == 'workflow_dispatch' &&
       inputs.native_runner != ''
     name: Native wheel qualify (${{ inputs.native_platform }})
     runs-on: ${{ fromJSON(inputs.native_runner) }}
     timeout-minutes: 120
+    env:
+      RUSTUP_HOME: ${{ github.workspace }}/.rustup-home
+      CARGO_HOME: ${{ github.workspace }}/.cargo-home
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
+
+      - name: Isolate Rust homes
+        uses: ./.github/actions/isolate-rust-homes
+      - name: Bootstrap rustup without editing shell profiles
+        if: runner.os != 'Windows'
+        uses: ./.github/actions/bootstrap-rustup-no-modify-path
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@29eef336d9b2848a0b548edc03f92a220660cdb8 # stable
+        with:
+          components: rustfmt, clippy
 
       - name: Assert native host platform
         shell: bash
