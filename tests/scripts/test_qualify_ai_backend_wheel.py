@@ -447,6 +447,11 @@ def _qualify_setup(
     monkeypatch.setattr(
         module, "resolve_interpreter", lambda version: f"/opt/cpython-{version}/bin/itp"
     )
+    monkeypatch.setattr(
+        module,
+        "interpreter_candidates",
+        lambda version: [f"/opt/cpython-{version}/bin/itp"],
+    )
     dist = tmp_path / "dist" / "3.12"
     wheel = dist / _win_wheel("3.12")
     venv_exe = tmp_path / "venv" / "3.12" / "Scripts" / "python.exe"
@@ -750,3 +755,213 @@ def test_harness_avoids_python_311_only_datetime_utc_import() -> None:
     source = SCRIPT.read_text(encoding="utf-8")
     assert "from datetime import UTC" not in source
     assert "UTC = timezone.utc" in source
+
+
+# --- re-collecting #5684 evidence on a real host: a launcher that reports a lie ---
+
+ENSUREPIP_103 = (
+    "Error: Command '['C:/venv/Scripts/python.exe', '-m', 'ensurepip', "
+    "'--upgrade', '--default-pip']' returned non-zero exit status 103"
+)
+
+
+def _two_interpreters(tmp_path: Path) -> tuple[str, str]:
+    """Paths of two existing CPythons that both report the requested version."""
+    paths = []
+    for name in ("python3.exe", "python-org.exe"):
+        path = tmp_path / name
+        path.write_text("", encoding="utf-8")
+        paths.append(str(path))
+    return paths[0], paths[1]
+
+
+def test_interpreter_candidates_yields_every_cpython_reporting_the_version(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """A host can hold a working install behind a launcher that cannot serve it.
+
+    Handing back only the first hit is what made the version uncollectable: the
+    caller never learned that a second interpreter of the same release existed.
+    """
+    module = _load()
+    shim, cpython = _two_interpreters(tmp_path)
+    monkeypatch.setattr(module, "os", _os("nt"))
+    monkeypatch.setattr(
+        module, "shutil", _shutil({"uv": str(tmp_path / "uv"), "python3.13": shim})
+    )
+    monkeypatch.setattr(
+        module,
+        "_run",
+        _runner(
+            [
+                ("version_info", _process(0, "3.13")),
+                ("python find 3.13", _process(0, shim)),
+                ("-3.13 -c", _process(0, cpython)),
+                ("python3.exe -c", _process(0, shim)),
+            ]
+        ),
+    )
+    assert list(module.interpreter_candidates("3.13")) == [shim, cpython]
+
+
+def _two_candidate_setup(
+    module: Any,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    venv_answers: dict[str, Any],
+    *,
+    candidates: Callable[[str], Any] | None = None,
+) -> tuple[Any, str, str]:
+    """Drive the 3.13 flow over two candidate interpreters of the same version.
+
+    ``venv_answers`` maps a candidate to what its ``-m venv`` answers, defaulting
+    to success for those left out: building the venv is the only proof the harness
+    accepts that a launcher can serve the version it reported.
+    """
+    broken, working = _two_interpreters(tmp_path)
+    answers = {broken: _process(0), working: _process(0)} | venv_answers
+    dist = tmp_path / "dist" / "3.13"
+    wheel = dist / _win_wheel("3.13")
+    venv_exe = tmp_path / "venv" / "3.13" / "Scripts" / "python.exe"
+
+    def emit_wheel() -> None:
+        dist.mkdir(parents=True, exist_ok=True)
+        wheel.write_bytes(b"")
+
+    def emit_venv() -> None:
+        venv_exe.parent.mkdir(parents=True, exist_ok=True)
+        venv_exe.write_text("", encoding="utf-8")
+
+    facts = _facts(module, wheel_file=wheel.name)
+    pairs = [(f"{path} -m venv", answer) for path, answer in answers.items()]
+    effects = {"-m maturin": emit_wheel}
+    effects |= {needle: emit_venv for needle, answer in pairs if answer.returncode == 0}
+    runner = _runner(
+        pairs
+        + [
+            ("-m maturin", _process(0)),
+            ("install --no-index", _process(0, "Successfully installed")),
+            ("import json, platform, sys", _process(0, json.dumps(facts))),
+            ("install -q pytest", _process(0)),
+            ("-m pytest", _process(0, "5 passed")),
+            (
+                "--no-deps --dry-run",
+                _process(
+                    1, "", f"{wheel.name} is not a supported wheel on this platform."
+                ),
+            ),
+        ],
+        effects=effects,
+    )
+    monkeypatch.setattr(module, "os", _os("nt"))
+    monkeypatch.setattr(
+        module,
+        "interpreter_candidates",
+        candidates or (lambda version: [broken, working]),
+    )
+    monkeypatch.setattr(
+        module, "resolve_interpreter", lambda version: f"/opt/cpython-{version}/bin/itp"
+    )
+    monkeypatch.setattr(module, "_run", runner)
+    return runner, broken, working
+
+
+def _venv_attempts(runner: Any) -> list[str]:
+    return [cmd for cmd in runner.cmds if "-m venv" in cmd]
+
+
+def test_qualify_interpreter_moves_past_a_launcher_that_cannot_build_a_venv(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """The blocker met while re-collecting the #5684 Windows matrix.
+
+    ``uv python find`` answered with a launcher reporting the right version whose
+    base executable is gone, so its venv died in ``ensurepip``. Accepting that
+    first answer made a host holding a working CPython claim no native evidence.
+    """
+    module = _load()
+    runner, broken, _ = _two_candidate_setup(
+        module,
+        monkeypatch,
+        tmp_path,
+        {str(tmp_path / "python3.exe"): _process(1, "", ENSUREPIP_103)},
+    )
+    record, gaps = module.qualify_interpreter("3.13", tmp_path, other_version="3.12")
+    assert record is not None, gaps
+    assert gaps == [] and record["qualified"] is True
+    attempts = _venv_attempts(runner)
+    assert len(attempts) == 2 and broken in attempts[0]
+
+
+def test_qualify_interpreter_builds_with_the_interpreter_it_verified(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """A wheel credited to an interpreter that never worked is not evidence.
+
+    The clean venv is proven before the compile, and the same interpreter is the
+    one handed to ``maturin -i`` and named in the record.
+    """
+    module = _load()
+    runner, broken, working = _two_candidate_setup(
+        module,
+        monkeypatch,
+        tmp_path,
+        {str(tmp_path / "python3.exe"): _process(1, "", ENSUREPIP_103)},
+    )
+    record, gaps = module.qualify_interpreter("3.13", tmp_path, other_version="3.12")
+    assert record is not None, gaps
+    builds = [index for index, cmd in enumerate(runner.cmds) if "-m maturin" in cmd]
+    attempts = [index for index, cmd in enumerate(runner.cmds) if "-m venv" in cmd]
+    assert len(builds) == 1 and len(attempts) == 2
+    assert max(attempts) < builds[0]
+    built = runner.cmds[builds[0]]
+    assert working in built and broken not in built
+    assert working in record["notes"]
+
+
+def test_qualify_interpreter_never_reaches_for_a_fallback_it_does_not_need(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """Enumeration stays lazy: a runner may delete what it lists next.
+
+    Preferring uv over the ``py`` launcher exists because the launcher enumerates
+    interpreters parked in a runner's ``_work/_tool`` directory, so falling
+    through only on a proven failure keeps the preferred interpreter preferred.
+    """
+    module = _load()
+    advanced: list[bool] = []
+
+    def candidates(version: str) -> Any:
+        yield str(tmp_path / "python3.exe")
+        advanced.append(True)
+        yield str(tmp_path / "python-org.exe")
+
+    runner, _, _ = _two_candidate_setup(
+        module, monkeypatch, tmp_path, {}, candidates=candidates
+    )
+    record, gaps = module.qualify_interpreter("3.13", tmp_path, other_version="3.12")
+    assert record is not None, gaps
+    assert advanced == []
+    assert len(_venv_attempts(runner)) == 1
+
+
+def test_qualify_interpreter_gives_up_only_after_every_candidate(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """No usable interpreter means no record, and the gap names what was tried."""
+    module = _load()
+    refusal = _process(1, "", ENSUREPIP_103)
+    runner, _, _ = _two_candidate_setup(
+        module,
+        monkeypatch,
+        tmp_path,
+        {
+            str(tmp_path / "python3.exe"): refusal,
+            str(tmp_path / "python-org.exe"): refusal,
+        },
+    )
+    record, gaps = module.qualify_interpreter("3.13", tmp_path, other_version="3.12")
+    assert record is None
+    assert len(gaps) == 1 and "clean virtualenv" in gaps[0]
+    assert len(_venv_attempts(runner)) == 2
+    assert not [cmd for cmd in runner.cmds if "-m maturin" in cmd]

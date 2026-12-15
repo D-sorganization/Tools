@@ -9,7 +9,9 @@ evidence on a real workstation instead.
 Two rules are enforced by code, not prose: a wheel whose platform tags are foreign
 to the host raises :class:`NativeMismatchError` (a ``manylinux`` wheel filed under a
 Windows label is the fake pass #5684 warns about), and a system stays ``OPEN`` until
-every documented Python version has a passing native build.
+every documented Python version has a passing native build. An interpreter only
+counts once it has actually built a clean venv, because a launcher can report a
+version it cannot serve.
 
 Evidence written on one host retains the other platforms' records from
 ``--retain-from`` (default: the committed crate evidence), while the host's own
@@ -22,12 +24,14 @@ failed macOS run cannot keep an old macOS pass alive.
 from __future__ import annotations
 
 import argparse
+import itertools
 import json
 import os
 import platform
 import shutil
 import subprocess
 import sys
+from collections.abc import Iterable, Iterator
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -252,17 +256,67 @@ def _reports_version(executable: str, version: str) -> bool:
 def resolve_interpreter(version: str) -> str | None:
     """Absolute path to the requested CPython, or None when it is absent.
 
+    This is the best-*reported* interpreter, which need not be a usable one;
+    :func:`interpreter_candidates` is the answer for a caller that has to build
+    with the interpreter it selected.
+    """
+    return next(interpreter_candidates(version), None)
+
+
+def interpreter_candidates(version: str) -> Iterator[str]:
+    """Yield each interpreter this host reports as ``version``, best source first.
+
     uv-managed installs come first: the Windows ``py`` launcher also enumerates
     interpreters parked in a CI runner's ``_work/_tool`` directory, which that
     runner can delete mid-qualification. A plain ``python<version>`` on ``PATH``
     closes the gap for a Mac or Linux box with python.org/Homebrew CPython and
     no uv, which previously resolved to nothing and left Darwin permanently OPEN.
+
+    Lazy by design: a shim can report a version it cannot serve, and the caller
+    stops as soon as one candidate proves usable, so a working uv install never
+    pays for a second launcher.
     """
+    seen: set[str] = set()
     for cmd in _candidate_launchers(version):
         proc = _run(cmd)
         path = proc.stdout.strip().splitlines()[-1] if proc.stdout.strip() else ""
-        if proc.returncode == 0 and _reports_version(path, version):
-            return path
+        if (
+            proc.returncode == 0
+            and _reports_version(path, version)
+            and path not in seen
+        ):
+            seen.add(path)
+            yield path
+
+
+def _clean_venv(python: str, venv_dir: Path) -> Path | None:
+    """The venv interpreter ``python`` produces, or None when it cannot make one.
+
+    A launcher whose base executable is missing answers the version probe and then
+    dies inside ``venv``'s own ``ensurepip`` step. Every oracle past resolution
+    runs in that venv, so building it -- not the version it reports -- is the
+    proof that an interpreter can carry #5684's evidence.
+    """
+    shutil.rmtree(venv_dir, ignore_errors=True)
+    windows = os.name == "nt"
+    venv_python = (
+        venv_dir
+        / ("Scripts" if windows else "bin")
+        / ("python.exe" if windows else "python")
+    )
+    if _run([python, "-m", "venv", str(venv_dir)]).returncode != 0:
+        return None
+    return venv_python if venv_python.is_file() else None
+
+
+def _first_clean_venv(
+    candidates: Iterable[str], venv_dir: Path
+) -> tuple[str, str] | None:
+    """First candidate that builds a usable venv, as (interpreter, venv python)."""
+    for python in candidates:
+        venv_python = _clean_venv(python, venv_dir)
+        if venv_python is not None:
+            return python, str(venv_python)
     return None
 
 
@@ -293,9 +347,18 @@ def qualify_interpreter(
     version: str, outdir: Path, *, other_version: str
 ) -> tuple[dict[str, Any] | None, list[str]]:
     """Build, clean-install and probe one interpreter; never infer the result."""
-    python = resolve_interpreter(version)
-    if python is None:
+    candidates = iter(interpreter_candidates(version))
+    reported = next(candidates, "")
+    if not reported:
         return None, [f"Python {version}: interpreter not found on this host"]
+    venv_dir = outdir / "venv" / version
+    selected = _first_clean_venv(itertools.chain((reported,), candidates), venv_dir)
+    if selected is None:
+        return None, [
+            f"Python {version}: no interpreter reporting {version} on this host can "
+            "create a clean virtualenv"
+        ]
+    python, venv_python = selected
     other_python = resolve_interpreter(other_version)
 
     dist_dir = outdir / "dist" / version
@@ -315,17 +378,6 @@ def qualify_interpreter(
     if len(wheels) != 1:
         return None, [f"Python {version}: build failed ({_tail(build, 'no wheel')})"]
     wheel = wheels[0]
-
-    venv_dir = outdir / "venv" / version
-    shutil.rmtree(venv_dir, ignore_errors=True)
-    folder = "Scripts" if os.name == "nt" else "bin"
-    venv_python = str(
-        venv_dir / folder / ("python.exe" if os.name == "nt" else "python")
-    )
-    if _run([python, "-m", "venv", str(venv_dir)]).returncode != 0:
-        return None, [f"Python {version}: could not create a clean virtualenv"]
-    if not Path(venv_python).is_file():
-        return None, [f"Python {version}: the virtualenv has no interpreter"]
 
     install = _run([venv_python, "-m", "pip", "install", "--no-index", str(wheel)])
     facts: dict[str, Any] = {}

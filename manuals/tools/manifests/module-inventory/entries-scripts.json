@@ -8600,10 +8600,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 24533,
+      "bytes_lf": 26478,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "d96f57e0f82ff1056773eb7b3edf65ef0976ebc77f957a67bcef879fbb5a40fa",
+      "content_sha256_lf": "8caebb03e66180c13e4033d9326326fb406b2fde5c96f70cd76ec2618c901ddf",
       "family": "repository-tooling-non-calculation",
       "id": "TOOLS-MODULE-SCRIPTS-QUALIFY-AI-BACKEND-WHEEL-PY-DE55E8688E53",
       "language": "python",
@@ -8726,6 +8726,11 @@
             "kind": "function",
             "name": "evidence_record",
             "signature": "facts: dict[str, Any], *, python_requested: str, oracles: dict[str, str], notes: str=''"
+          },
+          {
+            "kind": "function",
+            "name": "interpreter_candidates",
+            "signature": "version: str"
           },
           {
             "kind": "function",

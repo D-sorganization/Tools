@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-08T13:25:42+00:00",
+  "generated_at": "2026-12-15T12:25:43+00:00",
   "host": {
     "system": "Windows",
     "machine": "AMD64",
@@ -105,7 +105,7 @@
       "runner_arch": "AMD64",
       "machine": "AMD64",
       "python_executable": "venv/Scripts/python.exe",
-      "python_version": "3.13.5",
+      "python_version": "3.13.3",
       "wheel_file": "ai_backend-2.1.0-cp313-cp313-win_amd64.whl",
       "wheel_tags": [
         "cp313-cp313-win_amd64"
