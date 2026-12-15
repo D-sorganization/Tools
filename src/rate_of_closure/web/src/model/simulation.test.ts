@@ -24,6 +24,12 @@ import {
   type SimulationInput,
   type SimulationRunTs,
 } from "./simulation";
+import {
+  ZERO_PLANE_TILTS, clubheadWorldState, effectiveInPlaneGravity, simulateTiltCoupledPendulum,
+  tiltCoupledDerivatives, tiltCoupledEnergy, tiltCoupledRk4Step,
+  type PendulumState, type PlaneTilts, type TiltCoupledParams, type TiltCoupledState,
+} from "./doublePendulum";
+import { GRAVITY_M_S2, type Vec3 } from "./impactPhysics";
 
 const MANUAL_INPUT: SimulationInput = {
   sourceKind: "manual",
@@ -341,5 +347,146 @@ describe("session orchestration", () => {
     expect(run.flight[0].position[0]).toBeCloseTo(BALL_POSITION[0], 9);
     expect(run.flight[0].position[1]).toBeCloseTo(BALL_POSITION[1], 9);
     expect(run.flight[0].position[2]).toBeCloseTo(BALL_POSITION[2], 9);
+  });
+});
+
+describe("tilt-coupled double pendulum invariants (Panel th_bba5775c13e7)", () => {
+  const RAD = Math.PI / 180;
+  const tiltFromDeg = (yaw: number, side: number, forward: number): PlaneTilts => ({
+    yawRad: yaw * RAD, sideTiltRad: side * RAD, forwardTiltRad: forward * RAD,
+  });
+  const conservative = (rollInertia = 0.05, rollDamping = 0): TiltCoupledParams => ({
+    ...golfDefaultParams(), d1: 0, d2: 0, rollInertia, rollDamping,
+  });
+  const stateOf = (p: PendulumState, roll = 0, rollRate = 0): TiltCoupledState =>
+    [p[0], p[1], roll, p[2], p[3], rollRate];
+  const planar = (s: TiltCoupledState): PendulumState => [s[0], s[1], s[3], s[4]];
+  const close = (actual: readonly number[], expected: readonly number[], digits: number): void =>
+    actual.forEach((value, index) => expect(value).toBeCloseTo(expected[index], digits));
+
+  it("conserves energy at zero tilt and zero torque, including roll kinetic energy", () => {
+    const params = conservative();
+    const gravity = effectiveInPlaneGravity(ZERO_PLANE_TILTS);
+    const initial: TiltCoupledState = [-Math.PI / 2, 0.3, 0.15, 0, 0, 1.4];
+    const samples = simulateTiltCoupledPendulum(params, initial, 1e-3, 1500);
+    const initialEnergy = tiltCoupledEnergy(params, initial, gravity);
+    const scale = Math.max(1, Math.abs(initialEnergy));
+    for (const sample of samples) {
+      expect(Math.abs(tiltCoupledEnergy(params, sample, gravity) - initialEnergy) / scale)
+        .toBeLessThan(1e-8);
+    }
+  });
+
+  it("matches the existing tilt gravity projection", () => {
+    for (const config of [
+      tiltFromDeg(0, 0, 0), tiltFromDeg(0, -45, 0),
+      tiltFromDeg(35, -45, 18), tiltFromDeg(-70, 22, -12),
+    ]) {
+      const expected = inPlaneGravity(config.yawRad, config.sideTiltRad, config.forwardTiltRad, GRAVITY_M_S2);
+      close(effectiveInPlaneGravity(config), expected, 12);
+    }
+  });
+
+  it("preserves speed and in-plane motion under pure vertical yaw", () => {
+    const params: TiltCoupledParams = { ...golfDefaultParams(), rollInertia: 0.05, rollDamping: 0.02 };
+    const baseTilts = tiltFromDeg(0, -45, 14);
+    const yawRad = 32 * RAD;
+    const yawedTilts = { ...baseTilts, yawRad };
+    const initial: TiltCoupledState = [-Math.PI / 2, 0.15, 0.1, 0, 0, 0.8];
+    const steps = 700;
+    const dt = 1e-3;
+    const baseline = simulateTiltCoupledPendulum(params, initial, dt, steps, { tilts: baseTilts });
+    const yawed = simulateTiltCoupledPendulum(params, initial, dt, steps, { tilts: yawedTilts });
+    const cosine = Math.cos(yawRad);
+    const sine = Math.sin(yawRad);
+    let lastSpeed = 0;
+    for (let index = 0; index <= steps; index += 1) {
+      close(yawed[index], baseline[index], 11);
+      const baseHead = clubheadWorldState(params, baseline[index], baseTilts);
+      const yawedHead = clubheadWorldState(params, yawed[index], yawedTilts);
+      lastSpeed = baseHead.speedMps;
+      expect(yawedHead.speedMps).toBeCloseTo(baseHead.speedMps, 10);
+      close(yawedHead.velocity, [
+        baseHead.velocity[0] * cosine + baseHead.velocity[2] * sine,
+        baseHead.velocity[1],
+        -baseHead.velocity[0] * sine + baseHead.velocity[2] * cosine,
+      ], 10);
+    }
+    expect(lastSpeed).toBeGreaterThan(0.5);
+  });
+
+  it("reproduces the baseline double pendulum when hub acceleration is zero", () => {
+    const baseParams = golfDefaultParams();
+    const params: TiltCoupledParams = { ...baseParams, rollInertia: 0.05, rollDamping: 0.03 };
+    const initialPlanar: PendulumState = [-Math.PI / 2, 0, 0, 0];
+    const dt = 1e-3;
+    const steps = 500;
+    for (const config of [tiltFromDeg(0, -45, 0), tiltFromDeg(25, -45, 12), tiltFromDeg(0, 0, 0)]) {
+      const gravity = inPlaneGravity(config.yawRad, config.sideTiltRad, config.forwardTiltRad, GRAVITY_M_S2);
+      const expected = simulatePendulum(baseParams, initialPlanar, gravity, dt, steps);
+      const actual = simulateTiltCoupledPendulum(
+        params, stateOf(initialPlanar, 0.2, 1.1), dt, steps,
+        { tilts: config, hubAccelerationAt: () => [0, 0, 0] },
+      );
+      for (let index = 0; index <= steps; index += 1) {
+        close(planar(actual[index]), expected[index], 12);
+      }
+    }
+    const config = tiltFromDeg(12, -40, 18);
+    const gravity = inPlaneGravity(config.yawRad, config.sideTiltRad, config.forwardTiltRad, GRAVITY_M_S2);
+    const initial: TiltCoupledState = [-Math.PI / 2, 0.1, 0, 0.2, -0.1, 0];
+    const step = tiltCoupledRk4Step(params, initial, 0, 1e-3, { tilts: config });
+    close(planar(step), simulatePendulum(baseParams, planar(initial), gravity, 1e-3, 1)[1], 12);
+  });
+
+  it("hooks hub acceleration through R^T(g - r0'') with time-varying RK4 stages", () => {
+    const down: Vec3 = [0, -GRAVITY_M_S2, 0];
+    close(effectiveInPlaneGravity(ZERO_PLANE_TILTS, down), [0, 0], 12);
+    close(effectiveInPlaneGravity(ZERO_PLANE_TILTS, [0, GRAVITY_M_S2, 0]), [0, -2 * GRAVITY_M_S2], 11);
+    close(effectiveInPlaneGravity(ZERO_PLANE_TILTS, [2.5, 0, 0]), [-2.5, -GRAVITY_M_S2], 11);
+    const rest: TiltCoupledState = [0, 0, 0, 0, 0, 0];
+    expect(tiltCoupledRk4Step(conservative(), rest, 0, 1e-3, { hubAccelerationAt: () => down })).toEqual(rest);
+    const baseParams = golfDefaultParams();
+    const params: TiltCoupledParams = { ...baseParams, rollInertia: 0.05, rollDamping: 0.02 };
+    const config = tiltFromDeg(20, -45, 15);
+    const hubAcceleration: Vec3 = [2.5, -1, 0.75];
+    const initialPlanar: PendulumState = [-Math.PI / 2, 0.1, 0, 0];
+    const dt = 1e-3;
+    const steps = 300;
+    const expected = simulatePendulum(baseParams, initialPlanar, effectiveInPlaneGravity(config, hubAcceleration), dt, steps);
+    const actual = simulateTiltCoupledPendulum(
+      params, stateOf(initialPlanar), dt, steps,
+      { tilts: config, hubAccelerationAt: () => hubAcceleration },
+    );
+    for (let index = 0; index <= steps; index += 1) close(planar(actual[index]), expected[index], 12);
+    const times: number[] = [];
+    simulateTiltCoupledPendulum(conservative(), [-Math.PI / 2, 0, 0, 0, 0, 0], 0.01, 2, {
+      hubAccelerationAt: (timeS) => { times.push(timeS); return [2 * timeS, 0, 0]; },
+    });
+    expect(times.length).toBe(8);
+    close(times.slice(0, 4), [0, 0.005, 0.005, 0.01], 12);
+  });
+
+  it("integrates axial roll torque/damping independently and enforces contracts", () => {
+    const params = conservative();
+    const initial: TiltCoupledState = [-Math.PI / 2, 0, 0.1, 0, 0, 0];
+    const dt = 1e-3;
+    const steps = 200;
+    const rollTorque = 0.2;
+    const driven = simulateTiltCoupledPendulum(params, initial, dt, steps, { torqueAt: () => [0, 0, rollTorque] });
+    const passive = simulateTiltCoupledPendulum(params, initial, dt, steps);
+    const timeS = steps * dt;
+    expect(driven[steps][2]).toBeCloseTo(0.1 + 0.5 * (rollTorque / params.rollInertia) * timeS ** 2, 10);
+    expect(driven[steps][5]).toBeCloseTo((rollTorque / params.rollInertia) * timeS, 10);
+    for (let index = 0; index <= steps; index += 1) close(planar(driven[index]), planar(passive[index]), 12);
+    const damped: TiltCoupledParams = { ...params, rollDamping: 0.2 };
+    expect(tiltCoupledDerivatives(damped, [0, 0, 0, 0, 0, 3], [0, -GRAVITY_M_S2])[5]).toBeCloseTo(-12, 12);
+    expect(() => tiltCoupledDerivatives({ ...params, rollInertia: 0 }, initial, [0, -GRAVITY_M_S2])).toThrow(/rollInertia/);
+    expect(() => tiltCoupledDerivatives({ ...params, rollDamping: -0.1 }, initial, [0, -GRAVITY_M_S2])).toThrow(/rollDamping/);
+    expect(() => effectiveInPlaneGravity({ ...ZERO_PLANE_TILTS, yawRad: Number.NaN })).toThrow();
+    expect(() => effectiveInPlaneGravity(ZERO_PLANE_TILTS, [0, Number.NaN, 0])).toThrow();
+    expect(() => tiltCoupledDerivatives(params, [0, 0, 0, 0, 0, Number.NaN], [0, -9.8])).toThrow();
+    expect(() => simulateTiltCoupledPendulum(params, initial, 0, 1)).toThrow();
+    expect(() => simulateTiltCoupledPendulum(params, initial, 1e-3, 1, { torqueAt: () => [0, Number.NaN, 0] })).toThrow();
   });
 });

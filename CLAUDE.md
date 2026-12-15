@@ -220,7 +220,7 @@ those paths are disabled in this project (see comment in
 ### CI — Maturin Wheel Build
 
 The workflow `.github/workflows/maturin-ai-backend.yml` builds wheels on the
-native **Linux** fleet runner (`d-sorg-fleet`) only:
+native **Linux** fleet runner (`[self-hosted, Linux, X64, d-sorg-fleet]`) only:
 
 - **Qualified today:** native Linux × Python 3.10, 3.11, 3.12, 3.13 (`python`
   feature; smoke import + wheel-tag evidence per matrix cell). Native Windows ×
@@ -233,7 +233,10 @@ native **Linux** fleet runner (`d-sorg-fleet`) only:
   that platform. Do not document or imply three-OS CI coverage until that
   issue closes with real native import evidence.
 - **Optional manual path:** `workflow_dispatch` job `build-local-embeddings`
-  (Linux, `python,local-embeddings` only).
+  (Linux, `python,local-embeddings` only), and `native-wheel-qualify`, which runs
+  only when a dispatch supplies an authorised native runner label array plus the
+  platform that runner must report. It uploads evidence; macOS stays OPEN until
+  that evidence is committed.
 
 Triggers on push/PR to `main` when `rust_core/ai_backend/**`, `Cargo.toml`, or
 related adapter/smoke paths change. Artifacts use

@@ -25,9 +25,12 @@ REQUIRED_SPARSE_PATHS = {
         "scripts",
         "src/__init__.py",
         "src/bunkershot3d",
+        "src/config",
         "src/engines/__init__.py",
         "src/engines/pendulum_models/python/__init__.py",
         "src/engines/pendulum_models/python/double_pendulum_model",
+        "src/launchers",
+        "src/motion_capture",
         "src/shared",
         "tests/conftest.py",
         "tests/helpers",
@@ -97,6 +100,24 @@ def test_upstream_scope_includes_every_imported_contract_package_root() -> None:
         "src/engines/pendulum_models/python/__init__.py",
         "src/engines/pendulum_models/python/double_pendulum_model",
     } <= scope
+
+
+def test_upstream_scope_covers_cross_engine_parity_import_chain() -> None:
+    """Tools #6375: UD#16683 made the physics package eagerly import its cross-engine
+    parity contract, whose src roots must be checked out or collection aborts with
+    ModuleNotFoundError: No module named 'src.config'."""
+    workflow = _workflow()
+    downstreams = workflow["jobs"]["downstream-consumer-contracts"]["strategy"][
+        "matrix"
+    ]["downstream"]
+    upstream = next(
+        downstream
+        for downstream in downstreams
+        if downstream["repo"] == "D-sorganization/UpstreamDrift"
+    )
+
+    scope = set(upstream["sparse_checkout"].splitlines())
+    assert {"src/config", "src/launchers", "src/motion_capture"} <= scope
 
 
 def test_upstream_install_uses_current_tools_without_repackaging_pinned_snapshot() -> (

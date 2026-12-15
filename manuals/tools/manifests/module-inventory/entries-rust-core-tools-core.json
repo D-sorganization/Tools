@@ -372,6 +372,7 @@
           "src/shared/python/swing_sim/flight/tests/test_flight_termination.py",
           "src/shared/python/swing_sim/flight/tests/test_parity_rust_flight.py",
           "src/shared/python/swing_sim/flight/tests/test_result_contract.py",
+          "tests/architecture/test_cross_repo_governance_adr_6023.py",
           "tests/rate_of_closure/test_flight_playback.py",
           "tests/rate_of_closure/test_units.py"
         ],
@@ -713,6 +714,7 @@
           "src/p1am_control_system/backend/tests/test_power_supply_integration.py",
           "src/p1am_control_system/backend/tests/test_power_supply_sensor_units.py",
           "src/shared/python/ai/tests/test_adapter_factory.py",
+          "src/shared/python/sidekick/tests/calculators/conversion/test_dimensional_guards.py",
           "src/shared/python/swing_sim/ground/tests/test_upstream_terrain_adapter.py",
           "tests/architecture/test_design_manual_governance_contract.py",
           "tests/architecture/test_phased_production_inventory.py",
@@ -2606,6 +2608,7 @@
           "src/shared/python/calc_backend/tests/test_calc_backend.py",
           "src/shared/python/calc_backend/tests/test_calc_backend_properties.py",
           "src/shared/python/humanoid_character_builder/tests/test_inertia_calculator.py",
+          "src/shared/python/sidekick/tests/calculators/conversion/test_dimensional_guards.py",
           "src/shared/python/sidekick/tests/calculators/electrical/test_electrical_model.py",
           "src/shared/python/sidekick/tests/calculators/mechanical/test_trc_geometry.py",
           "src/shared/python/sidekick/tests/process_calculators/test_analysis_utils.py",
@@ -2682,6 +2685,7 @@
           "tests/calc_backend/test_scrubber_convergence_6206.py",
           "tests/calc_backend/test_scrubber_degenerate_6206.py",
           "tests/calc_backend/test_scrubber_nonfinite_6023.py",
+          "tests/calc_backend/test_scrubber_unit_invariants_6023.py",
           "tests/calc_backend/test_syngas_compression_api.py",
           "tests/calc_backend/test_syngas_compression_efficiency_6189.py",
           "tests/calc_backend/test_thermal_profile_wave2_6206.py",
@@ -2689,6 +2693,7 @@
           "tests/calc_backend/test_thermo_properties_api.py",
           "tests/calc_backend/test_water_vapor_pressure_api.py",
           "tests/calc_backend/test_wgs_reactor_nonfinite_6206.py",
+          "tests/calc_backend/test_wgs_unit_invariants_6023.py",
           "tests/helpers/numerical.py",
           "tests/integration/sidekick/test_sidekick_host_integration.py",
           "tests/programmatic_pid/test_geometry_extra.py",
@@ -2896,6 +2901,7 @@
           "src/shared/python/ai/tests/test_rag_context_provider.py",
           "src/shared/python/calc_backend/tests/test_calc_backend.py",
           "tests/calc_backend/test_wgs_reactor_nonfinite_6206.py",
+          "tests/calc_backend/test_wgs_unit_invariants_6023.py",
           "tests/programmatic_pid/test_title_block.py",
           "tests/shared/python/process_calculators/test_wave1_process_numerics.py",
           "tests/shared/python/process_calculators/test_wgs_reactor_engine.py",
@@ -3488,7 +3494,7 @@
         "public_surfaces": "mapped",
         "publication": "blocked",
         "routes": "not-applicable",
-        "tests": "not-applicable",
+        "tests": "mapped",
         "units": "mapped",
         "validation": "not-applicable"
       },
@@ -3535,7 +3541,9 @@
             "signature": null
           }
         ],
-        "test_paths": [],
+        "test_paths": [
+          "tests/architecture/test_cross_repo_governance_adr_6023.py"
+        ],
         "unit_mentions": [
           "s"
         ],

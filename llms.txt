@@ -7,6 +7,10 @@
 - MCP entry: `.mcp.json` registers `ud-tools-mcp` (stdio calculator server).
 - Console script: `ud-tools-mcp` (optional install: `pip install '.[calc-mcp]'`).
 - Operator guide: `AGENTS.md` section "Agent API (engineering calculators over MCP)".
+- Linkage state: no calculator is bound to a design-manual formula yet
+  (`manuals/tools/agent_api_calculator_bindings.json` ships `"bindings": {}`),
+  so every `run_calculation` envelope reports
+  `provenance.calculation_status == "provisional"` until a binding resolves.
 
 ## Catalog and schemas
 

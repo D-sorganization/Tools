@@ -58,7 +58,7 @@ def test_iapws_matches_published_steam_tables(temperature_c: float) -> None:
     assert result["status"] == "SUCCEEDED", result
     assert result["outputs"] == response.json()
     assert result["units"]["temperature_c"] == "degC"
-    assert result["provenance"]["calculation_status"] == "verified-unapproved"
+    assert result["provenance"]["calculation_status"] == "provisional"
 
 
 @pytest.mark.parametrize(

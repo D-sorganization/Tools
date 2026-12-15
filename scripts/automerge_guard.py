@@ -27,6 +27,15 @@ This is the *arming* side of the fix. The enforcing side is the
 ``Merge-Hold-Guard.yml`` workflow deployed to each repo, which revokes arms this
 module failed to prevent (for example, from an agent that shells out on its
 own). Neither replaces the other: this one avoids the fight, the guard wins it.
+
+Admission is not merely the absence of a hold (#6370). This module arms with the
+same App token that could arm an unreviewed diff, so arming also demands positive
+evidence: an ``APPROVED`` review pinned to the *exact* current head by a
+GitHub-authenticated App account that is neither the PR author nor the owner's
+personal account, no ``CHANGES_REQUESTED`` review there, and every check run on
+that head green. The owner's standing rule is zero human review gates, so a human
+approval neither admits a PR nor is needed for one. ``--allow-unreviewed`` waives
+this predicate — and only this predicate — for generated automation PRs.
 """
 
 from __future__ import annotations
@@ -64,6 +73,31 @@ _BLOCKED_SECTION = re.compile(r"^#{0,3}\s*Blocked:\s*", re.MULTILINE | re.IGNORE
 #: Substring of the 403 body Claude Code cloud sessions get for any GraphQL call
 #: (which ``gh pr merge --auto`` uses). Only this message selects the REST route.
 GRAPHQL_BLOCKED_MARKER = "GitHub GraphQL is not available from Claude Code sessions"
+
+#: Login suffix GitHub appends to App accounts. Checked together with the
+#: account ``type``: either alone is a claim, both agreeing is evidence (#6370).
+BOT_LOGIN_SUFFIX = "[bot]"
+
+#: ``user.type`` values GitHub reports. Anything else leaves the reviewer's kind
+#: unestablished, which cannot carry an approval.
+KNOWN_ACCOUNT_TYPES = frozenset({"bot", "user", "anonymous"})
+
+#: Compared on the bare login (suffix stripped) so ``dieterolson[bot]`` cannot
+#: imitate an agent. The owner's standing rule is zero human review gates, so a
+#: human approval — the owner's included — admits nothing (#6370).
+OWNER_ACCOUNT = "dieterolson"
+
+#: Check-run conclusions that count as green on the exact head (#6370).
+CI_GREEN_CONCLUSIONS = frozenset({"success", "skipped"})
+
+#: ``state<TAB>login<TAB>account type<TAB>commit id`` per review. Built from
+#: scalars because ``gh api --jq`` over ``--paginate`` prints one JSON document
+#: per page, which a page of objects would spread over several lines.
+_REVIEW_JQ = (
+    '.[] | "\\(.state // "")\\t\\(.user.login // "")\\t'
+    '\\(.user.type // "")\\t\\(.commit_id // "")"'
+)
+_CHECK_RUN_JQ = '.check_runs[] | "\\(.status)\\t\\(.conclusion // "")"'
 
 #: Injected in tests so the whole module runs hermetically — no gh, no network.
 CommandRunner = Callable[[Sequence[str]], "subprocess.CompletedProcess[str]"]
@@ -198,11 +232,15 @@ class HoldVerdict:
     #: must never be deleted via the base repo's refs).
     head_ref: str = ""
     head_in_base_repo: bool = False
+    #: Why the PR was never admitted in the first place (#6370): missing
+    #: independent review evidence, kept apart from ``reasons`` so a reviewer
+    #: hold stays reportable as a hold.
+    admission: tuple[str, ...] = ()
 
     def describe(self) -> str:
         if not self.held:
             return "no hold in effect"
-        return "; ".join(self.reasons) or "unknown hold"
+        return "; ".join(self.reasons + self.admission) or "unknown hold"
 
 
 @dataclass(frozen=True)
@@ -231,6 +269,7 @@ class _PullRequest:
     labels: list[str] = field(default_factory=list)
     body: str = ""
     head_sha: str = ""
+    author_login: str = ""
 
 
 def _gh_json(runner: CommandRunner, args: Sequence[str]) -> object:
@@ -315,6 +354,7 @@ def _pull_from(raw: dict[str, Any], pr: int) -> _PullRequest:
         labels=[str(_obj(item).get("name", "")) for item in labels],
         body=str(raw.get("body") or ""),
         head_sha=str(_obj(raw.get("head")).get("sha") or ""),
+        author_login=str(_obj(raw.get("user")).get("login") or ""),
     )
 
 
@@ -430,28 +470,201 @@ def _deletion_reasons(
     ]
 
 
+#: GitHub review states the admission gate reads (#6370).
+APPROVED_STATE = "APPROVED"
+CHANGES_REQUESTED_STATE = "CHANGES_REQUESTED"
+
+
+@dataclass(frozen=True)
+class _Review:
+    """One review as GitHub reported it, reduced to what admission needs."""
+
+    state: str
+    login: str
+    account_type: str
+    commit_id: str
+
+    @property
+    def approved(self) -> bool:
+        return self.state.upper() == APPROVED_STATE
+
+    @property
+    def blocked(self) -> bool:
+        return self.state.upper() == CHANGES_REQUESTED_STATE
+
+
+def _reviews_at(run: CommandRunner, repo: str, pr: int) -> list[_Review]:
+    """Every review GitHub recorded for ``repo#pr``. Raises if unreadable.
+
+    A line with fewer than four TAB fields means the payload is not what the
+    gate was promised, so ``_Review`` raises and admission fails closed.
+    """
+    args = [
+        "api",
+        f"repos/{repo}/pulls/{pr}/reviews?per_page=100",
+        "--paginate",
+        "--jq",
+        _REVIEW_JQ,
+    ]
+    return [
+        _Review(*[part.strip() for part in line.split("\t", 3)])
+        for line in _gh_lines(run, args)
+    ]
+
+
+def _bare_login(login: str) -> str:
+    """``login`` lower-cased with any ``[bot]`` suffix removed."""
+    return login.strip().lower().removesuffix(BOT_LOGIN_SUFFIX)
+
+
+def _identity_reason(review: _Review) -> str:
+    """Return "" when GitHub authenticated the author as a bot account.
+
+    Fails closed: a missing login, an unreported account type, and a login that
+    contradicts its own type are refusals, not guesses.
+    """
+    if not review.login:
+        return "a review carries no login, so its author cannot be established"
+    kind = review.account_type.lower()
+    if kind not in KNOWN_ACCOUNT_TYPES:
+        return (
+            f"GitHub reports no known account type for reviewer "
+            f"{review.login!r} ({review.account_type!r})"
+        )
+    if (kind == "bot") != review.login.lower().endswith(BOT_LOGIN_SUFFIX):
+        return (
+            f"the reviewer identity {review.login!r} contradicts its account "
+            f"type {review.account_type!r}"
+        )
+    if kind != "bot":
+        return f"the reviewer {review.login!r} is a human account, not an agent"
+    return ""
+
+
+def _approval_rejection(review: _Review, author_login: str) -> str:
+    """Why this approval may not admit an arm; "" when it may."""
+    if _bare_login(review.login) == OWNER_ACCOUNT:
+        return (
+            f"the reviewer {review.login!r} is the owner's personal account, "
+            "which cannot stand in for an independent agent review"
+        )
+    reason = _identity_reason(review)
+    if reason:
+        return reason
+    if review.login.lower() == author_login.strip().lower():
+        return (
+            f"the reviewer {review.login!r} is the PR author, so the review "
+            "is not independent"
+        )
+    return ""
+
+
+def _missing_approval_reason(reviews: Sequence[_Review], head_sha: str) -> str:
+    """Tell "no approval anywhere" from "approval on a superseded commit"."""
+    pinned = next((r.commit_id for r in reviews if r.approved and r.commit_id), "")
+    if pinned:
+        return (
+            f"the approval on record is pinned to {pinned}, not the current "
+            f"head {head_sha}"
+        )
+    return f"no independent agent review of the current head {head_sha} is on record"
+
+
+def _review_reasons(
+    reviews: Sequence[_Review], head_sha: str, author_login: str
+) -> list[str]:
+    """Signal 6a: an independent agent approval pinned to exactly ``head_sha``."""
+    exact = [r for r in reviews if r.commit_id.lower() == head_sha.lower()]
+    blocker = next((r for r in exact if r.blocked), None)
+    if blocker is not None:
+        return [f"{blocker.login or 'A reviewer'} requested changes at the head"]
+    approvals = [r for r in exact if r.approved]
+    if not approvals:
+        return [_missing_approval_reason(reviews, head_sha)]
+    rejections = [_approval_rejection(r, author_login) for r in approvals]
+    if any(not why for why in rejections):
+        return []
+    return [why for why in rejections if why]
+
+
+def _ci_reasons(run: CommandRunner, repo: str, sha: str) -> list[str]:
+    """Signal 6b: every check run on ``sha`` completed green (#6370)."""
+    args = [
+        "api",
+        f"repos/{repo}/commits/{sha}/check-runs?per_page=100",
+        "--paginate",
+        "--jq",
+        _CHECK_RUN_JQ,
+    ]
+    try:
+        lines = _gh_lines(run, args)
+    except (RuntimeError, OSError):
+        return [f"check runs on the current head {sha} are unreadable"]
+    if not lines:
+        return [f"no check runs are reported for the current head {sha}"]
+    not_green: list[str] = []
+    for status, _, conclusion in (line.partition("\t") for line in lines):
+        if status.strip().lower() != "completed":
+            not_green.append(status.strip() or "unknown")
+        elif conclusion.strip().lower() not in CI_GREEN_CONCLUSIONS:
+            not_green.append(conclusion.strip() or "none")
+    if not_green:
+        shown = ", ".join(sorted(set(not_green)))
+        return [f"CI is not green on the current head {sha} ({shown})"]
+    return []
+
+
+def _admission_reasons(
+    run: CommandRunner, repo: str, pr: int, pull: _PullRequest
+) -> list[str]:
+    """Signal 6 (#6370): positive evidence that the exact head was reviewed.
+
+    Never raises: unreadable evidence is itself a refusal, so a rate limit or a
+    partial payload cannot open the gate.
+    """
+    if not pull.head_sha:
+        return ["the current head SHA is unknown, so no review can be pinned to it"]
+    reasons: list[str] = []
+    try:
+        reviews = _reviews_at(run, repo, pr)
+    except (RuntimeError, OSError, TypeError, ValueError):
+        reasons.append("pull request reviews are unreadable")
+    else:
+        reasons += _review_reasons(reviews, pull.head_sha, pull.author_login)
+    reasons += _ci_reasons(run, repo, pull.head_sha)
+    return reasons
+
+
 def _verdict_from(
-    raw: dict[str, Any], pull: _PullRequest, reasons: list[str]
+    raw: dict[str, Any],
+    pull: _PullRequest,
+    reasons: list[str],
+    admission: Sequence[str] = (),
 ) -> HoldVerdict:
     """Build the verdict, carrying the PR facts later merge steps pin to."""
     head, base = _obj(raw.get("head")), _obj(raw.get("base"))
     head_repo = str(_obj(head.get("repo")).get("full_name") or "").lower()
     base_repo = str(_obj(base.get("repo")).get("full_name") or "").lower()
     return HoldVerdict(
-        bool(reasons),
+        bool(reasons or admission),
         tuple(reasons),
         head_sha=pull.head_sha,
         base_ref=str(base.get("ref") or ""),
         node_id=str(raw.get("node_id") or ""),
         head_ref=str(head.get("ref") or ""),
         head_in_base_repo=bool(head_repo) and head_repo == base_repo,
+        admission=tuple(admission),
     )
 
 
 def evaluate_hold(
-    repo: str, pr: int, *, runner: CommandRunner | None = None
+    repo: str,
+    pr: int,
+    *,
+    runner: CommandRunner | None = None,
+    require_agent_review: bool = True,
 ) -> HoldVerdict:
-    """Decide whether ``repo#pr`` is held back from auto-merge.
+    """Decide whether ``repo#pr`` may have auto-merge armed at all.
 
     ``repo`` is ``owner/name``. Signals mirror ``Merge-Hold-Guard.yml`` exactly,
     so the arming side and the enforcing side never disagree:
@@ -462,6 +675,10 @@ def evaluate_hold(
     4. auto-merge disabled by a non-bot account more recently than the head
        commit — a reviewer said no and nobody has pushed since
     5. the diff deletes tracked files with no acknowledgement
+
+    Signal 6 (#6370) is not a hold but absent admission: no independent agent
+    approval on the exact head, or no green CI on it. ``require_agent_review``
+    waives signal 6 only, for generated PRs that have no reviewer of their own.
 
     Fails closed: any error computing the verdict returns ``held=True``.
     """
@@ -479,10 +696,13 @@ def evaluate_hold(
             reasons.append("PR body contains a `Blocked:` section")
         reasons += _disarm_reasons(run, repo, pr, pull.head_sha)
         reasons += _deletion_reasons(run, repo, pr, pull)
+        admission = (
+            _admission_reasons(run, repo, pr, pull) if require_agent_review else ()
+        )
     except (RuntimeError, json.JSONDecodeError, OSError) as exc:
         # Fail closed. An unknown state is not a licence to arm.
         return HoldVerdict(True, (), error=str(exc))
-    return _verdict_from(raw, pull, reasons)
+    return _verdict_from(raw, pull, reasons, admission)
 
 
 def _deletions_acknowledged(lowered_labels: set[str], body: str) -> bool:
@@ -689,6 +909,17 @@ def _delete_head_branch(repo: str, verdict: HoldVerdict, run: CommandRunner) -> 
     return ""
 
 
+def _withheld_detail(verdict: HoldVerdict) -> str:
+    """``held`` for a reviewer hold; the missing evidence for an admission miss.
+
+    Kept apart because "someone said no" and "nobody has reviewed this head"
+    need different follow-ups (#6370).
+    """
+    if verdict.reasons:
+        return "held"
+    return f"not admitted: {'; '.join(verdict.admission)}"
+
+
 def arm_auto_merge(
     repo: str,
     pr: int,
@@ -696,6 +927,7 @@ def arm_auto_merge(
     strategy: str = "squash",
     delete_branch: bool = False,
     runner: CommandRunner | None = None,
+    require_agent_review: bool = True,
 ) -> ArmResult:
     """Arm auto-merge on ``repo#pr`` unless a reviewer has held it back.
 
@@ -716,14 +948,21 @@ def arm_auto_merge(
     unless the base branch has a merge queue (or that cannot be determined), in
     which case one GraphQL ``enqueuePullRequest`` is attempted and never a
     direct merge.
+
+    ``require_agent_review`` (#6370, default ``True``) demands an authenticated
+    independent agent approval on the exact head with green CI before any of the
+    writes above is attempted; all of them read one verdict, so that gate covers
+    the arm, the fallback merge and the enqueue together.
     """
     run = runner or _default_runner
-    verdict = evaluate_hold(repo, pr, runner=run)
+    verdict = evaluate_hold(
+        repo, pr, runner=run, require_agent_review=require_agent_review
+    )
     if verdict.held:
         logger.warning(
             "Refusing to arm auto-merge on %s#%s: %s", repo, pr, verdict.describe()
         )
-        return ArmResult(False, verdict, "held")
+        return ArmResult(False, verdict, _withheld_detail(verdict))
 
     cmd = ["gh", "pr", "merge", str(pr), "--repo", repo, f"--{strategy}", "--auto"]
     if delete_branch:
@@ -781,6 +1020,7 @@ def enqueue_stalled_pr(
     *,
     strategy: str = "squash",
     runner: CommandRunner | None = None,
+    require_agent_review: bool = True,
 ) -> ArmResult:
     """Enqueue a green, already-armed PR that the merge queue never picked up.
 
@@ -793,12 +1033,16 @@ def enqueue_stalled_pr(
     Postconditions: nothing is enqueued unless :func:`evaluate_hold` returned
     not-held AND the base branch has a merge queue; a base without a queue is
     left alone (never merged directly); at most one GraphQL call is made.
+    ``require_agent_review`` (#6370) applies here too — an existing arm is not
+    evidence of a review, and re-enqueueing is a write of its own.
     """
     run = runner or _default_runner
-    verdict = evaluate_hold(repo, pr, runner=run)
+    verdict = evaluate_hold(
+        repo, pr, runner=run, require_agent_review=require_agent_review
+    )
     if verdict.held:
         logger.warning("Refusing to enqueue %s#%s: %s", repo, pr, verdict.describe())
-        return ArmResult(False, verdict, "held")
+        return ArmResult(False, verdict, _withheld_detail(verdict))
     if not _base_has_merge_queue(repo, verdict.base_ref, run):
         return ArmResult(False, verdict, "base has no merge queue; left as is")
     return _enqueue_clean_pr(repo, pr, strategy, verdict, run)
@@ -813,8 +1057,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     """CLI: ``automerge_guard.py <owner/repo> <pr> [--arm] [--strategy squash]``.
 
     Without ``--arm`` this only reports. Exit code 0 means "safe to arm", 1
-    means held (or, with ``--arm``, that arming did not happen), 2 means
-    ``--require-app-token`` refused a non-App token (GOV-1, #1917), 3 means
+    means held or not admitted (with ``--arm``, that arming did not happen), 2
+    means ``--require-app-token`` refused a non-App token (GOV-1, #1917), 3 means
     an unverified REST arm could not be revoked (auto-merge may still be ON).
     """
     import argparse
@@ -832,6 +1076,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         action="store_true",
         help="exit 2 unless the active token is a GitHub App installation token",
     )
+    parser.add_argument(
+        "--allow-unreviewed",
+        action="store_true",
+        help="waive the independent exact-head agent review requirement (#6370) "
+        "for generated automation PRs; reviewer holds still apply",
+    )
     args = parser.parse_args(argv)
 
     logging.basicConfig(level=logging.INFO, format="%(message)s")
@@ -839,12 +1089,22 @@ def main(argv: Sequence[str] | None = None) -> int:
     if not check_token_identity(require_app_token=args.require_app_token):
         return EXIT_IDENTITY_REFUSED
 
+    require_agent_review = not args.allow_unreviewed
+    if not require_agent_review:
+        logger.warning(
+            "WARNING: --allow-unreviewed waives the exact-head agent review "
+            "requirement on %s#%s (#6370).",
+            args.repo,
+            args.pr,
+        )
+
     if args.arm:
         result = arm_auto_merge(
             args.repo,
             args.pr,
             strategy=args.strategy,
             delete_branch=args.delete_branch,
+            require_agent_review=require_agent_review,
         )
         if result.armed:
             _emit(f"armed {args.repo}#{args.pr}")
@@ -860,7 +1120,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         _emit(f"NOT armed {args.repo}#{args.pr}: {result.reason()}")
         return 1
 
-    verdict = evaluate_hold(args.repo, args.pr)
+    verdict = evaluate_hold(
+        args.repo, args.pr, require_agent_review=require_agent_review
+    )
     _emit(f"{args.repo}#{args.pr}: {verdict.describe()}")
     return 1 if verdict.held else 0
 

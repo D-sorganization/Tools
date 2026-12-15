@@ -7,6 +7,8 @@ need unit conversion utilities.
 
 from __future__ import annotations
 
+from ...calculators.conversion.core import convert_pressure as _guarded_convert_pressure
+
 __all__ = [
     "annotations",
 ]
@@ -39,28 +41,21 @@ def convert_temperature(value: float, from_unit: str, to_unit: str) -> float:
     raise ValueError(f"Unknown temperature unit: {to_unit}")
 
 
-def convert_pressure(value: float, from_unit: str, to_unit: str) -> float:
-    """Convert pressure between units."""
-    # Conversion factors to Pa
-    to_pa = {
-        "Pa": 1.0,
-        "kPa": 1000.0,
-        "MPa": 1e6,
-        "bar": 1e5,
-        "mbar": 100.0,
-        "atm": 101325.0,
-        "psi": 6894.76,
-        "psia": 6894.76,
-        "psig": 6894.76,  # Note: gauge pressure, user should handle
-    }
+def convert_pressure(
+    value: float,
+    from_unit: str,
+    to_unit: str,
+    *,
+    atmospheric_pressure_pa: float | None = None,
+) -> float:
+    """Convert pressure between units, keeping gauge and absolute distinct.
 
-    if from_unit not in to_pa:
-        raise ValueError(f"Unknown pressure unit: {from_unit}")
-    if to_unit not in to_pa:
-        raise ValueError(f"Unknown pressure unit: {to_unit}")
-
-    pa = value * to_pa[from_unit]
-    return pa / to_pa[to_unit]
+    Gauge units (psig, barg, kPag) are never silently treated as absolute;
+    crossing between the bases requires ``atmospheric_pressure_pa``.
+    """
+    return _guarded_convert_pressure(
+        value, from_unit, to_unit, atmospheric_pressure_pa=atmospheric_pressure_pa
+    )
 
 
 # Backward compatibility aliases for existing tests/callers

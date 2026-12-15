@@ -123,7 +123,7 @@ def test_stage_matches_ideal_gas_relations(kind: str, species: str) -> None:
         assert result["status"] == "SUCCEEDED", result
         assert result["outputs"] == body
         assert result["units"]["flow_rate_kmol_h"] == "kmol/h"
-        assert result["provenance"]["calculation_status"] == "verified-unapproved"
+        assert result["provenance"]["calculation_status"] == "provisional"
 
 
 def test_percentage_composition_normalizes_to_the_same_power() -> None:

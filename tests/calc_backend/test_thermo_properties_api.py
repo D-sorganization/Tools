@@ -143,7 +143,7 @@ def test_mixture_matches_constant_cp_ideal_gas(payload: dict[str, object]) -> No
     assert result["status"] == "SUCCEEDED", result
     assert result["outputs"] == body
     assert result["units"]["pressure_kpa"] == "kPa"
-    assert result["provenance"]["calculation_status"] == "verified-unapproved"
+    assert result["provenance"]["calculation_status"] == "provisional"
 
 
 def test_percentage_composition_matches_mole_fractions() -> None:

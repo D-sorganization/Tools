@@ -65,10 +65,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 7096,
+      "bytes_lf": 8193,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "4375cba1f3b2ba92732a60e8dc285316c4e6818644d2d810e5eb97716a96ef27",
+      "content_sha256_lf": "46d2cdf3daa342a885cc48bf12d6c976a518a33e6e4f6edb8f47e1830bd1b5f9",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-AGENT-API-PY-C3DE0A077D91",
       "language": "python",
@@ -122,6 +122,11 @@
           {
             "kind": "constant",
             "name": "MAX_OUTPUT_BYTES",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "PROVISIONAL_CALCULATION_STATUS",
             "signature": null
           },
           {
@@ -195,7 +200,8 @@
           "tests/calc_backend/test_epic_6019_registry_acceptance.py"
         ],
         "unit_mentions": [
-          "g"
+          "g",
+          "s"
         ],
         "validation_paths": []
       }
@@ -375,6 +381,7 @@
           "tests/calc_backend/test_scrubber_convergence_6206.py",
           "tests/calc_backend/test_scrubber_degenerate_6206.py",
           "tests/calc_backend/test_scrubber_nonfinite_6023.py",
+          "tests/calc_backend/test_scrubber_unit_invariants_6023.py",
           "tests/calc_backend/test_syngas_compression_api.py",
           "tests/calc_backend/test_syngas_compression_efficiency_6189.py",
           "tests/calc_backend/test_syngas_water_method_range_6337.py",
@@ -387,6 +394,7 @@
           "tests/calc_backend/test_thermo_properties_huge_temperature_6019.py",
           "tests/calc_backend/test_water_vapor_pressure_api.py",
           "tests/calc_backend/test_wgs_reactor_nonfinite_6206.py",
+          "tests/calc_backend/test_wgs_unit_invariants_6023.py",
           "tests/unit/test_syngas_water_nonfinite_oracle6.py"
         ],
         "unit_mentions": [],
@@ -721,10 +729,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 3699,
+      "bytes_lf": 8264,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "cc5ae8b075aa9fee63fc447896c4e38b32d328408ed67ee7e11aca154080af5c",
+      "content_sha256_lf": "08453c55c11a5cfc75e0525703d78bb69853e6fa7b7ac8247c1a86031dc2abb0",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-CONTRACTS-BASE-PY-589C1CAB6A5F",
       "language": "python",
@@ -779,15 +787,47 @@
             "signature": null
           },
           {
+            "kind": "constant",
+            "name": "GEOMETRY_REL_TOL",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "UNIT_REL_TOL",
+            "signature": null
+          },
+          {
+            "kind": "function",
+            "name": "contract_problems",
+            "signature": "exc: ValidationError"
+          },
+          {
             "kind": "function",
             "name": "require_finite_outputs",
             "signature": "values: Any, *, context: str='Calculator'"
+          },
+          {
+            "kind": "function",
+            "name": "require_matches",
+            "signature": "actual: float, recomputed: float, *, label: str, rel_tol: float=UNIT_REL_TOL"
+          },
+          {
+            "kind": "function",
+            "name": "require_not_above",
+            "signature": "value: float, ceiling: float, *, label: str, rel_tol: float=UNIT_REL_TOL"
+          },
+          {
+            "kind": "function",
+            "name": "require_supported_keys",
+            "signature": "values: Mapping[str, object], supported: Sequence[str], *, label: str, normalize: Callable[[str], str] | None=None"
           }
         ],
         "test_paths": [
-          "tests/calc_backend/test_financial_nonfinite_6023.py"
+          "tests/calc_backend/test_financial_nonfinite_6023.py",
+          "tests/calc_backend/test_schema_strictness_6021.py"
         ],
         "unit_mentions": [
+          "g",
           "s"
         ],
         "validation_paths": []
@@ -1572,34 +1612,37 @@
       }
     },
     {
-      "authority_status": "not-applicable",
-      "bytes_lf": 1697,
-      "classification": "non-calculation",
-      "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "1008ac37d1a3929538a82aea13ab47d8c956a677b86ea71c2b4000ee14a9b989",
-      "family": "shared-tools-non-calculation",
+      "authority_status": "provisional",
+      "bytes_lf": 5194,
+      "classification": "calculation",
+      "classification_basis": "scientific-library-import",
+      "content_sha256_lf": "c7fc84939c519ff091fdd9aff52457077bcc3cf4a6de1fa35ce32875a946d5b1",
+      "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-CONTRACTS-SCRUBBER-PY-3B1E6E801213",
       "language": "python",
       "maintainer": "Tools module maintainers",
       "path": "src/shared/python/calc_backend/contracts/scrubber.py",
-      "purpose": "Pydantic contracts for scrubber calculator endpoints.  See issue #613.",
-      "review_status": "inventory-baseline",
+      "purpose": "Pydantic contracts for scrubber calculator endpoints.  See issues #613, #6023.",
+      "review_status": "review-required",
       "risk_tags": [
         "downstream-consumer-risk",
-        "public-api"
+        "public-api",
+        "scientific-review-required",
+        "source-provenance-unmapped",
+        "unit-contract-review"
       ],
       "states": {
         "adrs": "mapped",
-        "artifacts": "not-applicable",
+        "artifacts": "unmapped-pending-TOOLS-D7",
         "chapters": "unmapped-pending-TOOLS-D4",
-        "citations": "not-applicable",
-        "equation_pathway": "not-applicable",
+        "citations": "unavailable",
+        "equation_pathway": "unmapped-pending-TOOLS-D4",
         "public_surfaces": "mapped",
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
         "units": "mapped",
-        "validation": "not-applicable"
+        "validation": "unavailable"
       },
       "traceability": {
         "adr_paths": [
@@ -1621,16 +1664,28 @@
             "kind": "class",
             "name": "ScrubberResponse",
             "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "ACID_GAS_SPECIES",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "METRES_PER_FOOT",
+            "signature": null
           }
         ],
         "test_paths": [
           "src/shared/python/calc_backend/tests/test_calc_backend.py",
           "src/shared/python/calc_backend/tests/test_calc_backend_gaps.py",
-          "tests/calc_backend/test_scrubber_degenerate_6206.py"
+          "tests/calc_backend/test_scrubber_degenerate_6206.py",
+          "tests/calc_backend/test_scrubber_unit_invariants_6023.py"
         ],
         "unit_mentions": [
           "Pa",
-          "kg"
+          "kg",
+          "m/s"
         ],
         "validation_paths": []
       }
@@ -2089,34 +2144,37 @@
       }
     },
     {
-      "authority_status": "not-applicable",
-      "bytes_lf": 2178,
-      "classification": "non-calculation",
-      "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "526fd0cb968307988283454faa87ab2c3291813581a7d76ac9037bc2b635c956",
-      "family": "shared-tools-non-calculation",
+      "authority_status": "provisional",
+      "bytes_lf": 5088,
+      "classification": "calculation",
+      "classification_basis": "scientific-library-import",
+      "content_sha256_lf": "0dccdb625f7621bd3609931ac0a5b9a15035eacdc46585c47a0d33d2b9709d26",
+      "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-CONTRACTS-WGS-REACTOR-PY-FB98DFF08201",
       "language": "python",
       "maintainer": "Tools module maintainers",
       "path": "src/shared/python/calc_backend/contracts/wgs_reactor.py",
-      "purpose": "Pydantic contracts for WGS reactor calculator endpoints.  See issue #613.",
-      "review_status": "inventory-baseline",
+      "purpose": "Pydantic contracts for WGS reactor calculator endpoints.  See issues #613, #6023.",
+      "review_status": "review-required",
       "risk_tags": [
         "downstream-consumer-risk",
-        "public-api"
+        "public-api",
+        "scientific-review-required",
+        "source-provenance-unmapped",
+        "unit-contract-review"
       ],
       "states": {
         "adrs": "mapped",
-        "artifacts": "not-applicable",
+        "artifacts": "unmapped-pending-TOOLS-D7",
         "chapters": "unmapped-pending-TOOLS-D4",
-        "citations": "not-applicable",
-        "equation_pathway": "not-applicable",
+        "citations": "unavailable",
+        "equation_pathway": "unmapped-pending-TOOLS-D4",
         "public_surfaces": "mapped",
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
         "units": "mapped",
-        "validation": "not-applicable"
+        "validation": "unavailable"
       },
       "traceability": {
         "adr_paths": [
@@ -2148,11 +2206,17 @@
             "kind": "class",
             "name": "WGSSizingOut",
             "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "WGS_SPECIES",
+            "signature": null
           }
         ],
         "test_paths": [
           "src/shared/python/calc_backend/tests/test_calc_backend.py",
-          "src/shared/python/calc_backend/tests/test_calc_backend_gaps.py"
+          "src/shared/python/calc_backend/tests/test_calc_backend_gaps.py",
+          "tests/calc_backend/test_wgs_unit_invariants_6023.py"
         ],
         "unit_mentions": [
           "bar"
@@ -2343,6 +2407,7 @@
           "tests/calc_backend/test_psa_mass_balance_api.py",
           "tests/calc_backend/test_scrubber_convergence_6206.py",
           "tests/calc_backend/test_scrubber_degenerate_6206.py",
+          "tests/calc_backend/test_scrubber_unit_invariants_6023.py",
           "tests/calc_backend/test_syngas_compression_api.py",
           "tests/calc_backend/test_syngas_water_method_range_6337.py",
           "tests/calc_backend/test_syngas_water_unknown_preset_6019.py",
@@ -2350,6 +2415,7 @@
           "tests/calc_backend/test_thermo_degenerate_6206.py",
           "tests/calc_backend/test_thermo_properties_api.py",
           "tests/calc_backend/test_water_vapor_pressure_api.py",
+          "tests/calc_backend/test_wgs_unit_invariants_6023.py",
           "tests/calc_backend/thermal_profile_mcp_probe.py"
         ],
         "unit_mentions": [
@@ -2646,10 +2712,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 17171,
+      "bytes_lf": 17290,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "fb6f0bfcbb784c9c29d06d702b8a51311d6ba72fca8cfc18a6c820f927026909",
+      "content_sha256_lf": "8d82bda8e4dede61440f76b934602e278f7ce12fae8cc4206abfb25de4c45add",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-REGISTRY-CATALOG-PY-F93F79962E77",
       "language": "python",
@@ -2692,15 +2758,17 @@
           }
         ],
         "test_paths": [
-          "tests/calc_backend/test_calculator_registry_contract.py"
+          "src/shared/python/calc_backend/tests/test_units_safety_6020.py",
+          "tests/calc_backend/test_calculator_registry_contract.py",
+          "tests/calc_backend/test_wgs_unit_invariants_6023.py"
         ],
         "unit_mentions": [
-          "J",
           "Pa",
           "W",
           "bar",
           "kPa",
           "kg",
+          "rad",
           "s"
         ],
         "validation_paths": [
@@ -2827,6 +2895,58 @@
         "validation_paths": [
           "tests/calc_backend/test_calculator_registry_contract.py"
         ]
+      }
+    },
+    {
+      "authority_status": "not-applicable",
+      "bytes_lf": 2102,
+      "classification": "non-calculation",
+      "classification_basis": "no-conservative-calculation-signal",
+      "content_sha256_lf": "aa7889f1d17fe558aa40549e9733ca9e2865fb8e4fc9afe68e1b823e0ac5f494",
+      "family": "shared-tools-non-calculation",
+      "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-REGISTRY-FINANCIAL-CATALOG-PY-140A8E4D7C4B",
+      "language": "python",
+      "maintainer": "Tools module maintainers",
+      "path": "src/shared/python/calc_backend/registry/financial_catalog.py",
+      "purpose": "Financial-analysis catalog metadata (Tools #6020).",
+      "review_status": "inventory-baseline",
+      "risk_tags": [
+        "downstream-consumer-risk",
+        "public-api"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "not-applicable",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "not-applicable",
+        "equation_pathway": "not-applicable",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "not-applicable",
+        "units": "not-applicable",
+        "validation": "not-applicable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md",
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "constant",
+            "name": "FINANCIAL_ENTRY",
+            "signature": null
+          }
+        ],
+        "test_paths": [],
+        "unit_mentions": [],
+        "validation_paths": []
       }
     },
     {
@@ -2966,10 +3086,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 1711,
+      "bytes_lf": 1779,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "3cb1a8af2369b778c62eaecc84b35972d3ec378db528ab0d6eb5b960ba38919a",
+      "content_sha256_lf": "bc60abc77f6eeff87c2a8446e34ac71a096df2cc7b56f4e711cc2e61a1996565",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-REGISTRY-HEAT-EXCHANGER-CATALOG-PY-4C511B54C22C",
       "language": "python",
@@ -3087,10 +3207,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 7194,
+      "bytes_lf": 8306,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "2a9d3a4ebbb92215ed43e25c2c1363ea506e33075371b11e3f2179f277ec0214",
+      "content_sha256_lf": "676c7580d293ceceff823364e5b516d597044ab246f500faea5155bd3b7665bc",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-REGISTRY-STORE-PY-F9111F6BE813",
       "language": "python",
@@ -3175,9 +3295,15 @@
             "kind": "function",
             "name": "registered_calculators",
             "signature": ""
+          },
+          {
+            "kind": "function",
+            "name": "validate_units_coverage",
+            "signature": "calculator_id: str, request_model: type[BaseModel], units: Any"
           }
         ],
         "test_paths": [
+          "src/shared/python/calc_backend/tests/test_units_safety_6020.py",
           "tests/calc_backend/test_calc_backend_formula_ids_6019.py",
           "tests/calc_backend/test_calc_request_finite_inputs_6019.py",
           "tests/calc_backend/test_calculator_registry_contract.py",
@@ -3190,6 +3316,7 @@
           "tests/calc_backend/test_mcp_registry_projection_parity_6019.py",
           "tests/calc_backend/test_pressure_drop_v2_mcp.py",
           "tests/calc_backend/test_psa_mass_balance_api.py",
+          "tests/calc_backend/test_schema_strictness_6021.py",
           "tests/calc_backend/test_syngas_compression_api.py",
           "tests/calc_backend/test_temperature_conversion_api.py",
           "tests/calc_backend/test_thermo_properties_api.py",
@@ -3252,6 +3379,62 @@
         ],
         "test_paths": [],
         "unit_mentions": [],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "not-applicable",
+      "bytes_lf": 1428,
+      "classification": "non-calculation",
+      "classification_basis": "no-conservative-calculation-signal",
+      "content_sha256_lf": "46a90c9ca5a28b9f2593ceec36505b6936ef0d91cec82d4f7fa5a7958d19cf47",
+      "family": "shared-tools-non-calculation",
+      "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-REGISTRY-THERMAL-PROFILE-CATALOG-PY-029A71598095",
+      "language": "python",
+      "maintainer": "Tools module maintainers",
+      "path": "src/shared/python/calc_backend/registry/thermal_profile_catalog.py",
+      "purpose": "Thermal-profile catalog metadata (Tools #6020).",
+      "review_status": "inventory-baseline",
+      "risk_tags": [
+        "downstream-consumer-risk",
+        "public-api"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "not-applicable",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "not-applicable",
+        "equation_pathway": "not-applicable",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "not-applicable",
+        "units": "mapped",
+        "validation": "not-applicable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md",
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "constant",
+            "name": "THERMAL_PROFILE_ENTRY",
+            "signature": null
+          }
+        ],
+        "test_paths": [],
+        "unit_mentions": [
+          "J",
+          "W",
+          "s"
+        ],
         "validation_paths": []
       }
     },
@@ -4134,10 +4317,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 11182,
+      "bytes_lf": 11368,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "faa25120b22ecfa0f891b9a9f61e9ce2c56ca3a00aa6704847a4356dd492343e",
+      "content_sha256_lf": "1c611fdaa0875083b44e4500767b5b0e0d61a51870c1884d78b53d9ecfa43ee7",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-ROUTERS-SCRUBBER-PY-121489E149F4",
       "language": "python",
@@ -4721,10 +4904,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 4026,
+      "bytes_lf": 4238,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "b3f392c71789e55e20458e770bf7ee7ff0b7dcbda1d74bfb7c14518251a4c2e4",
+      "content_sha256_lf": "fcc19529baad440011bbf6df36b039b469dd5a2627f77b9502c908d1f2b38ce4",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-ROUTERS-WGS-REACTOR-PY-CFA5610D6D63",
       "language": "python",
@@ -4778,16 +4961,16 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 1467,
+      "bytes_lf": 2851,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "beb532931e22a2a09a1e3955645e85ba1bc3f4135379cc6abd54cccd9d0b1395",
+      "content_sha256_lf": "448aa86d400c9f925d39f5a77b9e9c41f9eb399023d386a61c0b360d90f6b05a",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-VALIDATION-ERRORS-PY-74F16C2D70A0",
       "language": "python",
       "maintainer": "Tools module maintainers",
       "path": "src/shared/python/calc_backend/validation_errors.py",
-      "purpose": "JSON-safe 422 responses for calculator request validation (Tools #6019).",
+      "purpose": "JSON-safe 422 responses for calculator contract violations (Tools #6019, #6023).",
       "review_status": "review-required",
       "risk_tags": [
         "downstream-consumer-risk",
@@ -4828,6 +5011,11 @@
           },
           {
             "kind": "function",
+            "name": "build_contract_stage",
+            "signature": "model: type[ContractModelT], values: dict[str, Any], *, stage: str"
+          },
+          {
+            "kind": "function",
             "name": "install_validation_error_handler",
             "signature": "app: FastAPI"
           },
@@ -4839,6 +5027,7 @@
         ],
         "test_paths": [],
         "unit_mentions": [
+          "g",
           "s"
         ],
         "validation_paths": []

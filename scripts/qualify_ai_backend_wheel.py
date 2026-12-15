@@ -9,7 +9,18 @@ evidence on a real workstation instead.
 Two rules are enforced by code, not prose: a wheel whose platform tags are foreign
 to the host raises :class:`NativeMismatchError` (a ``manylinux`` wheel filed under a
 Windows label is the fake pass #5684 warns about), and a system stays ``OPEN`` until
-every documented Python version has a passing native build.
+every documented Python version has a passing native build. An interpreter only
+counts once it has actually built a clean venv, because a launcher can report a
+version it cannot serve.
+
+Evidence written on one host retains the other platforms' records from
+``--retain-from`` (default: the committed crate evidence), while the host's own
+records are replaced. A macOS run therefore cannot erase the Windows matrix, and a
+failed macOS run cannot keep an old macOS pass alive.
+
+``--require-platform`` is the dispatch contract: a run asked for macOS refuses to
+write anything unless the host really reports Darwin, so a renamed Linux or
+Windows build can never be filed under another platform's name.
 
     python scripts/qualify_ai_backend_wheel.py --outdir dist/native-evidence
 """
@@ -17,12 +28,14 @@ every documented Python version has a passing native build.
 from __future__ import annotations
 
 import argparse
+import itertools
 import json
 import os
 import platform
 import shutil
 import subprocess
 import sys
+from collections.abc import Iterable, Iterator
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -51,6 +64,24 @@ WHEEL_OS_TAG_PREFIXES: dict[str, tuple[str, ...]] = {
 # pip's own refusal wording. It is the only output that proves an interpreter
 # rejected a wheel on its platform tags rather than failing before the check.
 INCOMPATIBLE_WHEEL_MARKERS = ("is not a supported wheel on this platform",)
+# OS-reported architecture -> wheel-tag family. A wheel tag and the host must
+# name the same family or the record is not native evidence.
+_ARCH_FAMILIES = {
+    "amd64": "x86_64",
+    "x86_64": "x86_64",
+    "x64": "x86_64",
+    "arm64": "arm64",
+    "aarch64": "arm64",
+}
+# Longest token first so macosx_13_0_x86_64 is not read as "64".
+_ARCH_TOKENS = (
+    ("universal2", frozenset({"x86_64", "arm64"})),
+    ("x86_64", frozenset({"x86_64"})),
+    ("aarch64", frozenset({"arm64"})),
+    ("amd64", frozenset({"x86_64"})),
+    ("arm64", frozenset({"arm64"})),
+    ("i686", frozenset({"x86"})),
+)
 # Asked of every candidate path: the launcher's answer is not proof of release.
 _VERSION_PROBE = "import sys; print('%d.%d' % sys.version_info[:2])"
 # Key names the workflow's "Record native wheel evidence" step writes, so local and
@@ -229,17 +260,67 @@ def _reports_version(executable: str, version: str) -> bool:
 def resolve_interpreter(version: str) -> str | None:
     """Absolute path to the requested CPython, or None when it is absent.
 
+    This is the best-*reported* interpreter, which need not be a usable one;
+    :func:`interpreter_candidates` is the answer for a caller that has to build
+    with the interpreter it selected.
+    """
+    return next(interpreter_candidates(version), None)
+
+
+def interpreter_candidates(version: str) -> Iterator[str]:
+    """Yield each interpreter this host reports as ``version``, best source first.
+
     uv-managed installs come first: the Windows ``py`` launcher also enumerates
     interpreters parked in a CI runner's ``_work/_tool`` directory, which that
     runner can delete mid-qualification. A plain ``python<version>`` on ``PATH``
     closes the gap for a Mac or Linux box with python.org/Homebrew CPython and
     no uv, which previously resolved to nothing and left Darwin permanently OPEN.
+
+    Lazy by design: a shim can report a version it cannot serve, and the caller
+    stops as soon as one candidate proves usable, so a working uv install never
+    pays for a second launcher.
     """
+    seen: set[str] = set()
     for cmd in _candidate_launchers(version):
         proc = _run(cmd)
         path = proc.stdout.strip().splitlines()[-1] if proc.stdout.strip() else ""
-        if proc.returncode == 0 and _reports_version(path, version):
-            return path
+        if (
+            proc.returncode == 0
+            and _reports_version(path, version)
+            and path not in seen
+        ):
+            seen.add(path)
+            yield path
+
+
+def _clean_venv(python: str, venv_dir: Path) -> Path | None:
+    """The venv interpreter ``python`` produces, or None when it cannot make one.
+
+    A launcher whose base executable is missing answers the version probe and then
+    dies inside ``venv``'s own ``ensurepip`` step. Every oracle past resolution
+    runs in that venv, so building it -- not the version it reports -- is the
+    proof that an interpreter can carry #5684's evidence.
+    """
+    shutil.rmtree(venv_dir, ignore_errors=True)
+    windows = os.name == "nt"
+    venv_python = (
+        venv_dir
+        / ("Scripts" if windows else "bin")
+        / ("python.exe" if windows else "python")
+    )
+    if _run([python, "-m", "venv", str(venv_dir)]).returncode != 0:
+        return None
+    return venv_python if venv_python.is_file() else None
+
+
+def _first_clean_venv(
+    candidates: Iterable[str], venv_dir: Path
+) -> tuple[str, str] | None:
+    """First candidate that builds a usable venv, as (interpreter, venv python)."""
+    for python in candidates:
+        venv_python = _clean_venv(python, venv_dir)
+        if venv_python is not None:
+            return python, str(venv_python)
     return None
 
 
@@ -270,9 +351,18 @@ def qualify_interpreter(
     version: str, outdir: Path, *, other_version: str
 ) -> tuple[dict[str, Any] | None, list[str]]:
     """Build, clean-install and probe one interpreter; never infer the result."""
-    python = resolve_interpreter(version)
-    if python is None:
+    candidates = iter(interpreter_candidates(version))
+    reported = next(candidates, "")
+    if not reported:
         return None, [f"Python {version}: interpreter not found on this host"]
+    venv_dir = outdir / "venv" / version
+    selected = _first_clean_venv(itertools.chain((reported,), candidates), venv_dir)
+    if selected is None:
+        return None, [
+            f"Python {version}: no interpreter reporting {version} on this host can "
+            "create a clean virtualenv"
+        ]
+    python, venv_python = selected
     other_python = resolve_interpreter(other_version)
 
     dist_dir = outdir / "dist" / version
@@ -292,17 +382,6 @@ def qualify_interpreter(
     if len(wheels) != 1:
         return None, [f"Python {version}: build failed ({_tail(build, 'no wheel')})"]
     wheel = wheels[0]
-
-    venv_dir = outdir / "venv" / version
-    shutil.rmtree(venv_dir, ignore_errors=True)
-    folder = "Scripts" if os.name == "nt" else "bin"
-    venv_python = str(
-        venv_dir / folder / ("python.exe" if os.name == "nt" else "python")
-    )
-    if _run([python, "-m", "venv", str(venv_dir)]).returncode != 0:
-        return None, [f"Python {version}: could not create a clean virtualenv"]
-    if not Path(venv_python).is_file():
-        return None, [f"Python {version}: the virtualenv has no interpreter"]
 
     install = _run([venv_python, "-m", "pip", "install", "--no-index", str(wheel)])
     facts: dict[str, Any] = {}
@@ -381,6 +460,38 @@ def _wheel_matches_python(wheel_file: str, version: str) -> bool:
     return len(fields) == 5 and fields[2] == tag and fields[3] == tag
 
 
+def _architecture_family(value: str) -> str | None:
+    """Normalise an OS-reported architecture to a wheel-tag family."""
+    return _ARCH_FAMILIES.get(value.strip().lower())
+
+
+def _wheel_architecture_families(wheel_file: str) -> set[str]:
+    """Architecture families the wheel's platform tags can run on."""
+    families: set[str] = set()
+    for tag in wheel_platform_tags(wheel_file):
+        for token, token_families in _ARCH_TOKENS:
+            if tag == token or tag.endswith(f"_{token}"):
+                families |= token_families
+                break
+    return families
+
+
+def _record_matches_host(record: dict[str, Any], wheel_file: str) -> bool:
+    """Compatible tags and host architecture must describe this wheel.
+
+    A record that claims a foreign compatible tag, or a wheel the recorded host
+    cannot run, is the renamed-wheel fake pass #5684 warns about.
+    """
+    compatible = record.get("compatible_tags")
+    if not isinstance(compatible, list) or not compatible:
+        return False
+    wheel_platforms = set(wheel_platform_tags(wheel_file))
+    if any(str(tag).rsplit("-", 1)[-1] not in wheel_platforms for tag in compatible):
+        return False
+    host = _architecture_family(str(record.get("machine", "")))
+    return host is not None and host in _wheel_architecture_families(wheel_file)
+
+
 def _trusted_native_records(records: list[Any]) -> list[dict[str, Any]]:
     """Keep records a committed file may use. Ignore a stored qualified flag."""
     trusted: list[dict[str, Any]] = []
@@ -404,11 +515,36 @@ def _trusted_native_records(records: list[Any]) -> list[dict[str, Any]]:
             continue
         try:
             native = wheel_is_native(wheel, system)
+            host_ok = _record_matches_host(record, wheel)
         except ValueError:
             continue
-        if native:
+        if native and host_ok:
             trusted.append({**record, "qualified": True, "failed_oracles": []})
     return trusted
+
+
+def merge_evidence_records(
+    existing: list[Any], new_records: list[dict[str, Any]], host_system: str
+) -> list[dict[str, Any]]:
+    """Keep other platforms' trusted records and replace the host's own.
+
+    Collecting macOS evidence on a workstation must not erase the committed
+    Windows matrix, but a failed run on a system must not leave its old pass in
+    place either -- so only records from *other* systems are retained.
+    """
+    retained = [
+        record
+        for record in _trusted_native_records(existing)
+        if record["system"] != host_system
+    ]
+    order = {system: index for index, system in enumerate(DOCUMENTED_SYSTEMS)}
+    return sorted(
+        retained + new_records,
+        key=lambda record: (
+            order.get(str(record["system"]), len(order)),
+            str(record["python_requested"]),
+        ),
+    )
 
 
 def _read_evidence_records(path: Path) -> list[Any]:
@@ -484,6 +620,23 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--outdir", default="dist/native-evidence", help="evidence directory"
     )
+    parser.add_argument(
+        "--retain-from",
+        default=str(NATIVE_WHEEL_EVIDENCE),
+        help=(
+            "Evidence JSON whose other-platform records are kept "
+            "(default: the committed crate evidence; pass '' to disable)"
+        ),
+    )
+    parser.add_argument(
+        "--require-platform",
+        choices=DOCUMENTED_SYSTEMS,
+        default="",
+        help=(
+            "Fail closed unless the host reports this platform before any "
+            "build or evidence is written"
+        ),
+    )
     args = parser.parse_args(argv)
     if args.render_summary:
         evidence = Path(args.evidence) if args.evidence else None
@@ -491,6 +644,15 @@ def main(argv: list[str] | None = None) -> int:
             render_wheel_summary(args.linux_build, args.linux_qualify, evidence)
         )
         return 0
+    host_system = platform.system()
+    if args.require_platform and host_system != args.require_platform:
+        print(
+            f"refusing to collect {args.require_platform} evidence on "
+            f"{host_system}: native evidence must come from the platform it "
+            "claims (issue #5684)",
+            file=sys.stderr,
+        )
+        return 2
     outdir = Path(args.outdir).resolve()
     outdir.mkdir(parents=True, exist_ok=True)
     versions = [v for v in args.python_versions if v]
@@ -503,9 +665,14 @@ def main(argv: list[str] | None = None) -> int:
         records += [record] if record else []
         gaps += version_gaps
 
+    retained_source = Path(args.retain_from) if args.retain_from else None
+    retained = (
+        _read_evidence_records(retained_source) if retained_source is not None else []
+    )
+    records = merge_evidence_records(retained, records, host_system)
     verdicts = platform_verdicts(records)
     host = {
-        "system": platform.system(),
+        "system": host_system,
         "machine": platform.machine(),
         "orchestrator_python": sys.executable,
     }
@@ -513,6 +680,7 @@ def main(argv: list[str] | None = None) -> int:
         "generated_at": datetime.now(UTC).isoformat(timespec="seconds"),
         "host": host,
         "requested_python_versions": versions,
+        "retained_from": args.retain_from or None,
         "records": records,
         "gaps": gaps,
         "verdicts": verdicts,
@@ -524,7 +692,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"{system}: {verdict}")
     for gap in gaps:
         print(f"GAP: {gap}", file=sys.stderr)
-    here = platform.system()
+    here = host_system
     if verdicts.get(here) != QUALIFIED:
         print(f"{here} wheels remain OPEN (issue #5684)", file=sys.stderr)
         return 1

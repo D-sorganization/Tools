@@ -1561,6 +1561,32 @@ reachable from any live state and `abandoned` from `parked`.
 
 ## Shipped (Last 90 Days)
 
+### DL-#6370 · Fix(Automerge-Guard): Require an Independent Exact-Head Agent Review Before Arming
+
+- **State:** shipped
+- **Owner:** unassigned
+- **Issue:** #6370
+- **Branch:** qwen/6370-automerge-guard-head
+- **PR:** #6372
+- **Paths:** scripts/automerge_guard.py,tests/ops/test_automerge_guard.py,.github/workflows/collate-changes.yml,manuals/tools/manifests/module-inventory.json,manuals/tools/manifests/module-inventory/entries-scripts.json
+- **Started:** 2026-12-14
+- **Last verified:** 2026-12-14 (`73375b83`; collated from changes/6370-fix-automerge-guard-require-an-independe.md)
+- **Summary:** fix(automerge-guard): require an independent exact-head agent review before arming
+- **Next step:** Independent exact-head review by another provider, then arm via the guard.
+
+### DL-#6369 · AGENTS.md Drops the Retired Jules Control Tower, Develop Branch and Black Formatter References
+
+- **State:** shipped
+- **Owner:** unassigned
+- **Issue:** #6369
+- **Branch:** qwen/6369-agents-md-cleanup
+- **PR:** #6371
+- **Paths:** AGENTS.md,tests/unit/repo_hygiene/test_agents_md_hygiene_6369.py
+- **Started:** 2026-12-14
+- **Last verified:** 2026-12-14 (`15d1b181`; collated from changes/6369-agents-md-drops-the-retired-jules-contro.md)
+- **Summary:** AGENTS.md drops the retired Jules Control Tower, develop branch and black formatter references
+- **Next step:** Independent exact-head review, then arm through automerge_guard.
+
 ### DL-#6337 · Syngas-Water Magnus Temperature Window Returns Typed HTTP 422 Instead of HTTP 500
 
 - **State:** shipped
@@ -1918,12 +1944,12 @@ reachable from any live state and `abandoned` from `parked`.
 - **Owner:** unassigned
 - **Issue:** #6206
 - **Branch:** cursor/tools-6206-nan-body-params
-- **PR:** #6208, #6207, #6218, #6221, #6220, #6219, #6216, #6244, #6217, #6246, #6215, #6245, #6262, #6261, #6356, #6311, #6345, #6315, #6349, #6355, #6339, #6353, #6313, #6304, #6351, #6314, #6322, #6343, #6350, #6352, #6342, #6334, #6308, #6309
+- **PR:** #6208, #6207, #6218, #6221, #6220, #6219, #6216, #6244, #6217, #6246, #6215, #6245, #6262, #6261, #6356, #6311, #6345, #6315, #6349, #6355, #6339, #6353, #6313, #6304, #6351, #6314, #6322, #6343, #6350, #6352, #6342, #6334, #6308, #6309, #6363, #6364
 - **Paths:** src/shared/python/humanoid_character_builder/core/body_parameters.py
 - **Started:** 2026-12-03
-- **Last verified:** 2026-12-13 (`f31ba448`; collated from changes/6206-wgs-reactor-endpoint-fails-closed-422-on-non-finite.md)
+- **Last verified:** 2026-12-14 (`e018e348`; collated from changes/6206-vapor-finite-guards.md)
 - **Summary:** Reject non-finite height, mass, and scale factors in body validation
-- **Next step:** Independent exact-head review, then arm when checks are green.
+- **Next step:** open PR and verify required checks
 
 ### DL-#6203 · GitHub CLI Provider Refuses Confirmation-Required Writes Until Confirmed=True
 
@@ -2516,12 +2542,12 @@ reachable from any live state and `abandoned` from `parked`.
 - **Owner:** unassigned
 - **Issue:** #6019
 - **Branch:** merged via #6053
-- **PR:** #6053, #6143, #6153, #6152, #6151, #6161, #6165, #6166, #6173, #6184, #6237, #6235, #6239, #6250, #6238, #6248, #6263, #6260, #6160, #6347, #6354, #6335, #6340
+- **PR:** #6053, #6143, #6153, #6152, #6151, #6161, #6165, #6166, #6173, #6184, #6237, #6235, #6239, #6250, #6238, #6248, #6263, #6260, #6160, #6347, #6354, #6335, #6340, #6359, #6362, #6361, #6358
 - **Paths:** see #6053
 - **Started:** 2026-11-15
-- **Last verified:** 2026-12-13 (`d0f98d61`; collated from changes/6019-thermo-properties-rest-fails-closed-422.md)
+- **Last verified:** 2026-12-14 (`24896cce`; collated from changes/6019-mcp-list-cursor-fails-closed.md)
 - **Summary:** PR #6053 added registry-backed provenance.calculation_status to MCP FAILED envelopes (UD-PAIR UpstreamDrift#14976 for package calc_backend); PR #6143 aligned CalculatorSpec catalog worked examples and units with request contracts.
-- **Next step:** Merge the PR after exact-head review.
+- **Next step:** Review exact-head; arm via automerge_guard after green checks.
 
 ### DL-#6045 · Stabilize CLI Subprocess Timeout Tree-Kill Oracle and Windows Test Portability
 
@@ -2555,10 +2581,10 @@ reachable from any live state and `abandoned` from `parked`.
 - **Owner:** unassigned
 - **Issue:** #6021
 - **Branch:** merged via #6038
-- **PR:** #6038
+- **PR:** #6038, #6367
 - **Paths:** see #6038
 - **Started:** 2026-11-13
-- **Last verified:** 2026-11-13 (`3462749d`; collated from changes/6021-stdio-mcp-calculator-bounds-provenance.md)
+- **Last verified:** 2026-12-14 (`65efabc6`; collated from changes/6021-forbid-unknown-fields-on-every-registere.md)
 - **Summary:** Harden stdio MCP calculator server provenance, timeout/output bounds, read-only hints, and mcp extras parity
 - **Next step:** Shipped in PR #6038.
 
@@ -2581,10 +2607,10 @@ reachable from any live state and `abandoned` from `parked`.
 - **Owner:** unassigned
 - **Issue:** #6020
 - **Branch:** cursor/calculator-spec-registry-f98f
-- **PR:** #6029
+- **PR:** #6029, #6368
 - **Paths:** see #6029
 - **Started:** 2026-11-13
-- **Last verified:** 2026-11-13 (`193c1349`; collated from changes/6020-add-calculatorspec-registry-wiring-all-c.md)
+- **Last verified:** 2026-12-14 (`95f6253f`; collated from changes/6020-split-financial-and-thermal-profile-cata.md)
 - **Summary:** Add CalculatorSpec registry wiring all calc_backend routers with OpenAPI parity tests
 - **Next step:** Merge after CI green.
 

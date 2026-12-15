@@ -25,6 +25,16 @@ WORKFLOW = REPO_ROOT / ".github" / "workflows" / "maturin-ai-backend.yml"
 AI_BACKEND_WORKFLOW_NAME = "maturin-ai-backend.yml"
 PYTHON_VERSIONS = ["3.10", "3.11", "3.12", "3.13"]
 LINUX_QUALIFY_JOB = "linux-wheel-qualify"
+# d-sorg-fleet spans Linux, Windows and macOS hosts, so a bare fleet label can
+# schedule a Linux-only job on a foreign OS. Build and qualify must also agree on
+# architecture because artifact names embed runner.arch.
+LINUX_ONLY_RUNNER = ["d-sorg-fleet", "Linux"]
+LINUX_X64_RUNNER = ["self-hosted", "Linux", "X64", "d-sorg-fleet"]
+LINUX_ONLY_JOBS = (
+    "adapter-rust-path",
+    "build-local-embeddings",
+    "summary",
+)
 ORT_CARGO_TOML = REPO_ROOT / "rust_core" / "ai_backend" / "Cargo.toml"
 AI_BACKEND_WORKFLOW_NAME = "maturin-ai-backend.yml"
 AI_BACKEND_SETUP_DOC = REPO_ROOT / "docs" / "ai_backend_setup.md"
@@ -104,9 +114,86 @@ def test_required_wheel_build_matrix_is_four_python_versions_on_one_native_runne
     """Platform labels must not multiply Linux executions into fake OS cells."""
     build = _workflow()["jobs"]["build-wheels"]
 
-    assert build["runs-on"] == "d-sorg-fleet"
+    assert build["runs-on"] == LINUX_X64_RUNNER
     assert build["strategy"]["fail-fast"] is False
     assert build["strategy"]["matrix"] == {"python-version": PYTHON_VERSIONS}
+
+
+@pytest.mark.unit
+def test_linux_only_jobs_pin_a_linux_fleet_runner() -> None:
+    """A bare d-sorg-fleet label may pick a Windows or macOS host (#5684)."""
+    jobs = _workflow()["jobs"]
+
+    assert jobs["build-wheels"]["runs-on"] == LINUX_X64_RUNNER
+    assert jobs[LINUX_QUALIFY_JOB]["runs-on"] == LINUX_X64_RUNNER
+    for job_name in LINUX_ONLY_JOBS:
+        assert jobs[job_name]["runs-on"] == LINUX_ONLY_RUNNER, job_name
+        assert not any(
+            str(label).endswith("-latest") for label in jobs[job_name]["runs-on"]
+        ), f"{job_name}: hosted runners are not authorised for this issue"
+
+
+@pytest.mark.unit
+def test_build_job_asserts_the_host_really_is_native_linux() -> None:
+    """The Linux contract must fail closed if routing ever lands elsewhere."""
+    build = _workflow()["jobs"]["build-wheels"]
+    step = _step(build, "Assert native Linux host")
+
+    assert "platform.system()" in step["run"]
+    assert '"Linux"' in step["run"]
+    assert "exit 1" in step["run"]
+
+
+@pytest.mark.unit
+def test_native_qualification_is_dispatch_only_with_an_operator_supplied_runner() -> (
+    None
+):
+    """#5684: native OS selection exists without inventing macOS capacity."""
+    workflow = _workflow()
+    dispatch = _workflow_triggers(workflow)["workflow_dispatch"]
+    inputs = dispatch["inputs"]
+
+    assert inputs["native_runner"]["default"] == ""
+    assert set(inputs["native_platform"]["options"]) == {"Windows", "Darwin", "Linux"}
+
+    job = workflow["jobs"]["native-wheel-qualify"]
+    assert job["runs-on"] == "${{ fromJSON(inputs.native_runner) }}"
+    assert "github.event_name == 'workflow_dispatch'" in job["if"]
+    assert "inputs.native_runner != ''" in job["if"]
+    assert "needs" not in job, "native evidence must not depend on a Linux build"
+
+
+@pytest.mark.unit
+def test_native_qualification_asserts_the_host_and_retains_its_evidence() -> None:
+    """A Linux wheel under a macOS label is the fake pass #5684 rejects."""
+    job = _workflow()["jobs"]["native-wheel-qualify"]
+    assert_step = _step(job, "Assert native host platform")
+    assert "platform.system()" in assert_step["run"]
+    assert "${{ inputs.native_platform }}" in assert_step["run"]
+    assert "exit 1" in assert_step["run"]
+
+    qualify = _step(job, "Qualify native wheel")["run"]
+    assert "qualify_ai_backend_wheel.py" in qualify
+    assert '--require-platform "${{ inputs.native_platform }}"' in qualify
+
+    upload = _step(job, "Upload native wheel evidence")["with"]
+    assert upload["name"] == "native-wheel-evidence-${{ inputs.native_platform }}"
+    assert "native-wheel-evidence.json" in upload["path"]
+
+
+@pytest.mark.unit
+def test_no_job_hard_codes_native_or_hosted_runner_capacity() -> None:
+    """Only the dispatch input may select a non-Linux runner (#5684)."""
+    jobs = _workflow()["jobs"]
+    for name, job in jobs.items():
+        runs_on = job["runs-on"]
+        labels = runs_on if isinstance(runs_on, list) else [runs_on]
+        for label in labels:
+            text = str(label)
+            assert not text.endswith("-latest"), f"{name}: hosted runner {text}"
+            assert text not in {"Windows", "macOS", "Darwin"}, (
+                f"{name}: hard-coded native OS label {text}"
+            )
 
 
 @pytest.mark.unit
@@ -237,7 +324,7 @@ def test_linux_wheel_qualify_job_runs_clean_install_auditwheel_smoke_and_mismatc
     if isinstance(needs, str):
         needs = [needs]
     assert needs == ["build-wheels"]
-    assert qualify["runs-on"] == "d-sorg-fleet"
+    assert qualify["runs-on"] == LINUX_X64_RUNNER
     assert qualify["strategy"]["matrix"]["python-version"] == PYTHON_VERSIONS
     qualify_steps = {step.get("name"): step for step in qualify["steps"]}
 
@@ -340,15 +427,15 @@ def test_workflow_keeps_windows_and_macos_qualification_explicitly_open() -> Non
 
 
 @pytest.mark.unit
-def test_workflow_dispatch_has_no_dead_publish_input() -> None:
-    """Slice 4: remove or wire `publish`; today nothing consumes a dispatch input."""
-    on_block = _workflow_triggers(_workflow())
-    assert "workflow_dispatch" in on_block
-    dispatch = on_block["workflow_dispatch"]
-    assert dispatch is None or "inputs" not in (dispatch or {}), (
-        "workflow_dispatch.inputs.publish is unused — "
-        "drop inputs or implement PyPI publish"
-    )
+def test_workflow_dispatch_inputs_are_all_consumed() -> None:
+    """Slice 4 + #5684: no dead dispatch input; native routing is wired."""
+    workflow = _workflow()
+    dispatch = _workflow_triggers(workflow)["workflow_dispatch"] or {}
+    inputs = dispatch.get("inputs") or {}
+    assert "publish" not in inputs
+    rendered_jobs = yaml.safe_dump(workflow["jobs"])
+    for name in inputs:
+        assert f"inputs.{name}" in rendered_jobs, f"dispatch input {name} is unused"
 
 
 @pytest.mark.unit
@@ -422,10 +509,10 @@ def test_maturin_ci_covers_all_platforms():
         parsed = cast(dict[str, Any], yaml.safe_load(raw))
         if wf_path.name == AI_BACKEND_WORKFLOW_NAME:
             build = parsed["jobs"]["build-wheels"]
-            assert build["runs-on"] == "d-sorg-fleet"
+            assert build["runs-on"] == LINUX_X64_RUNNER
             on_block = _workflow_triggers(parsed)
-            dispatch = on_block.get("workflow_dispatch")
-            assert dispatch is None or "inputs" not in (dispatch or {})
+            dispatch = on_block.get("workflow_dispatch") or {}
+            assert "publish" not in (dispatch.get("inputs") or {})
             continue
 
         content = wf_path.read_text(encoding="utf-8").lower()

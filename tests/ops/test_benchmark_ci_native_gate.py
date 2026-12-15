@@ -24,6 +24,9 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 WORKFLOWS = REPO_ROOT / ".github" / "workflows"
 BILATERAL_BENCHMARK = REPO_ROOT / "tests" / "benchmarks" / "test_bilateral_rust_perf.py"
 GATE_SCRIPT = REPO_ROOT / "scripts" / "benchmark_timing_gate.py"
+# Well below the gate's 25% ceiling: at this noise the 3-sigma tolerance stays
+# under the synthetic 50% regression the exit-code test injects.
+STUB_PROBE_NOISE = 0.01
 
 # (workflow file, job id, name of the step that runs the benchmarks)
 BENCHMARK_JOBS = [
@@ -216,6 +219,11 @@ def test_gate_fails_closed_without_enough_comparable_benchmarks(
 
 def _run_main(monkeypatch: pytest.MonkeyPatch, *args: str) -> int:
     module = _load_gate_module()
+    # The calibration probe is wall-clock based, so a noisy shared runner can
+    # widen the 3-sigma tolerance past the synthetic 50% regression and flip
+    # the expected exit code. Calibration is covered by the injected-clock
+    # tests above; pin the noise here so exit codes are deterministic.
+    monkeypatch.setattr(module, "measure_noise", lambda: STUB_PROBE_NOISE)
     monkeypatch.setattr(sys, "argv", ["benchmark_timing_gate.py", *args])
     return int(module.main())
 

@@ -11,6 +11,7 @@ from fastapi import APIRouter, HTTPException
 
 from ..contracts.base import NonFiniteOutputError, require_finite_outputs
 from ..contracts.scrubber import ScrubberRequest, ScrubberResponse
+from ..validation_errors import build_contract_stage
 
 router = APIRouter(prefix="/api/calc/scrubber", tags=["scrubber"])
 
@@ -278,12 +279,16 @@ def calculate_scrubber(request: ScrubberRequest) -> ScrubberResponse:
             status_code=422,
             detail=f"Non-physical scrubber outputs: {', '.join(non_positive)}",
         )
-    return ScrubberResponse(
-        gas_density_kg_m3=sizing["gas_density_kg_m3"],
-        flooding_velocity_m_s=sizing["flooding_velocity_m_s"],
-        design_velocity_m_s=sizing["design_velocity_m_s"],
-        column_diameter_m=sizing["column_diameter_m"],
-        column_diameter_ft=sizing["column_diameter_ft"],
-        cross_section_m2=sizing["cross_section_m2"],
-        caustic_requirement=caustic_result,
+    return build_contract_stage(
+        ScrubberResponse,
+        {
+            "gas_density_kg_m3": sizing["gas_density_kg_m3"],
+            "flooding_velocity_m_s": sizing["flooding_velocity_m_s"],
+            "design_velocity_m_s": sizing["design_velocity_m_s"],
+            "column_diameter_m": sizing["column_diameter_m"],
+            "column_diameter_ft": sizing["column_diameter_ft"],
+            "cross_section_m2": sizing["cross_section_m2"],
+            "caustic_requirement": caustic_result,
+        },
+        stage="Scrubber column",
     )

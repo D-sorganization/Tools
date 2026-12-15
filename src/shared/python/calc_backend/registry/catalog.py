@@ -9,7 +9,6 @@ from ..contracts.acid_gas_dewpoint import (
     AcidGasDewpointResponse,
 )
 from ..contracts.baghouse import BaghouseRequest, BaghouseResponse
-from ..contracts.financial import FinancialRequest, FinancialResponse
 from ..contracts.flare import FlareRequest, FlareResponse
 from ..contracts.flow_rate import FlowRateConvertRequest, FlowRateConvertResponse
 from ..contracts.ode_solver import ODESolverRequest, ODESolverResponse
@@ -33,7 +32,6 @@ from ..contracts.symbolic_solver import (
     SymbolicSolveResponse,
 )
 from ..contracts.syngas_water import SyngasWaterRequest, SyngasWaterResponse
-from ..contracts.thermal_profile import ThermalProfileRequest, ThermalProfileResponse
 from ..contracts.thermo_properties import (
     ThermoPropertiesRequest,
     ThermoPropertiesResponse,
@@ -50,10 +48,12 @@ from ..routers.syngas_compression import (
 )
 from .catalog_pressure_drop_v2 import PRESSURE_DROP_V2, PRESSURE_DROP_V2_VALIDATE
 from .electrode_catalog import ELECTRODE_ADVANCEMENT_ENTRY
+from .financial_catalog import FINANCIAL_ENTRY
 from .gas_flow_catalog import GAS_FLOW_ENTRY
 from .heat_exchanger_catalog import HEAT_EXCHANGER_LMTD_ENTRY
 from .spec import WorkedExample
 from .temperature_catalog import TEMPERATURE_CONVERSION_ENTRY
+from .thermal_profile_catalog import THERMAL_PROFILE_ENTRY
 
 CatalogEntry = dict[str, Any]
 
@@ -66,7 +66,15 @@ CATALOG: dict[str, CatalogEntry] = {
         "response_model": AcidGasDewpointResponse,
         "maturity": "stable",
         "formula_ids": (),
-        "units": {"temperature_c": "degC", "pressure_bar": "bar"},
+        "units": {
+            "temperature_c": "degC",
+            "pressure_bar": "bar",
+            "h2o_fraction": "mol fraction",
+            "hf_fraction": "mol fraction",
+            "hcl_fraction": "mol fraction",
+            "h2s_fraction": "mol fraction",
+            "method": "—",
+        },
         "worked_example": WorkedExample(
             request={"temperature_c": 150.0, "pressure_bar": 1.0, "method": "antoine"},
             response_summary={"condensation_risk": "Low"},
@@ -85,6 +93,15 @@ CATALOG: dict[str, CatalogEntry] = {
             "gas_flow_kg_s": "kg/s",
             "inlet_temp_k": "K",
             "pressure_pa": "Pa",
+            "composition": "mol fraction",
+            "solid_carbon_in_kg_hr": "kg/hr",
+            "ash_in_kg_hr": "kg/hr",
+            "carbon_removal_efficiency": "—",
+            "ash_removal_efficiency": "—",
+            "heat_loss_w": "W",
+            "drum_volume_m3": "m3",
+            "solid_density_kg_m3": "kg/m3",
+            "bag_area_ft2": "ft2",
         },
         "worked_example": WorkedExample(
             request={
@@ -99,32 +116,7 @@ CATALOG: dict[str, CatalogEntry] = {
         "route_subpath": "",
     },
     "electrode-advancement": ELECTRODE_ADVANCEMENT_ENTRY,
-    "financial": {
-        "id": "financial",
-        "title": "Financial analysis",
-        "category": "economics",
-        "request_model": FinancialRequest,
-        "response_model": FinancialResponse,
-        "maturity": "stable",
-        "formula_ids": (),
-        "units": {
-            "plant_capacity_tpd": "ton/day",
-            "product_price_per_ton": "USD/ton",
-            "total_capital_investment": "USD",
-        },
-        "worked_example": WorkedExample(
-            request={
-                "plant_capacity_tpd": 100.0,
-                "operating_days_per_year": 330,
-                "capacity_utilization": 0.85,
-                "product_price_per_ton": 500.0,
-                "feedstock_cost_per_ton": 100.0,
-                "total_capital_investment": 1_000_000.0,
-            },
-            response_summary={"results.total_revenue": "> 0"},
-        ),
-        "route_subpath": "",
-    },
+    "financial": FINANCIAL_ENTRY,
     "flare": {
         "id": "flare",
         "title": "Flare design",
@@ -135,6 +127,7 @@ CATALOG: dict[str, CatalogEntry] = {
         "formula_ids": (),
         "units": {
             "total_flow_kg_hr": "kg/hr",
+            "gas_composition": "mol%",
             "temperature_k": "K",
             "pressure_bar": "bar",
         },
@@ -157,7 +150,12 @@ CATALOG: dict[str, CatalogEntry] = {
         "response_model": FlowRateConvertResponse,
         "maturity": "stable",
         "formula_ids": (),
-        "units": {"value": "varies", "from_unit": "—", "to_unit": "—"},
+        "units": {
+            "value": "varies",
+            "from_unit": "—",
+            "to_unit": "—",
+            "category": "—",
+        },
         "worked_example": WorkedExample(
             request={
                 "value": 100.0,
@@ -179,7 +177,14 @@ CATALOG: dict[str, CatalogEntry] = {
         "response_model": ODESolverResponse,
         "maturity": "stable",
         "formula_ids": (),
-        "units": {"t_start": "s", "t_end": "s"},
+        "units": {
+            "derivatives": "—",
+            "parameters": "—",
+            "initial_conditions": "—",
+            "t_start": "s",
+            "t_end": "s",
+            "num_points": "—",
+        },
         "worked_example": WorkedExample(
             request={
                 "derivatives": {"y": "-0.1*y"},
@@ -207,6 +212,9 @@ CATALOG: dict[str, CatalogEntry] = {
             "flow_rate_kg_s": "kg/s",
             "temperature_k": "K",
             "pressure_pa": "Pa",
+            "roughness_m": "m",
+            "molecular_weight_kg_mol": "kg/mol",
+            "viscosity_pa_s": "Pa*s",
         },
         "worked_example": WorkedExample(
             request={
@@ -236,6 +244,7 @@ CATALOG: dict[str, CatalogEntry] = {
             "total_feed_scfm": "SCFM",
             "s2_tail_recycle_frac": "—",
             "product_recycle_frac": "—",
+            "components": "—",
         },
         "worked_example": WorkedExample(
             request={
@@ -255,7 +264,7 @@ CATALOG: dict[str, CatalogEntry] = {
         "response_model": RotationConverterResponse,
         "maturity": "stable",
         "formula_ids": (),
-        "units": {"type": "—", "value": "varies"},
+        "units": {"type": "—", "value": "varies", "euler_convention": "—"},
         "worked_example": WorkedExample(
             request={
                 "type": "quaternion",
@@ -274,7 +283,15 @@ CATALOG: dict[str, CatalogEntry] = {
         "response_model": ReferenceFrameConversionResponse,
         "maturity": "stable",
         "formula_ids": (),
-        "units": {"operation": "—"},
+        "units": {
+            "operation": "—",
+            "transform": "varies",
+            "twist": "varies",
+            "rotation_matrix": "—",
+            "translation": "m",
+            "so3_vector": "rad",
+            "so3_matrix": "rad",
+        },
         "worked_example": WorkedExample(
             request={
                 "operation": "so3_so3_maps",
@@ -296,6 +313,12 @@ CATALOG: dict[str, CatalogEntry] = {
             "gas_flow_kg_hr": "kg/hr",
             "gas_temperature_k": "K",
             "gas_pressure_pa": "Pa",
+            "gas_molecular_weight": "kg/kmol",
+            "liquid_flow_kg_hr": "kg/hr",
+            "packing_type": "—",
+            "percent_of_flood": "%",
+            "acid_gas_removed_kg_hr": "kg/hr",
+            "caustic_concentration_pct": "wt%",
         },
         "worked_example": WorkedExample(
             request={
@@ -369,6 +392,7 @@ CATALOG: dict[str, CatalogEntry] = {
             "flow_rate_kmol_h": "kmol/h",
             "isentropic_efficiency": "—",
             "composition": "mol fraction",
+            "compression_type": "—",
         },
         "worked_example": WorkedExample(
             request={
@@ -392,7 +416,12 @@ CATALOG: dict[str, CatalogEntry] = {
         "response_model": SyngasWaterResponse,
         "maturity": "stable",
         "formula_ids": (),
-        "units": {"temperature_c": "C", "pressure_bar": "bar"},
+        "units": {
+            "temperature_c": "degC",
+            "pressure_bar": "bar",
+            "composition_key": "—",
+            "method": "—",
+        },
         "worked_example": WorkedExample(
             request={
                 "temperature_c": 200.0,
@@ -404,33 +433,7 @@ CATALOG: dict[str, CatalogEntry] = {
         "route_subpath": "",
     },
     "temperature-conversion": TEMPERATURE_CONVERSION_ENTRY,
-    "thermal-profile": {
-        "id": "thermal-profile",
-        "title": "Thermal profile prediction",
-        "category": "process",
-        "request_model": ThermalProfileRequest,
-        "response_model": ThermalProfileResponse,
-        "maturity": "stable",
-        "formula_ids": (),
-        "units": {
-            "thermal_mass_j_per_k": "J/K",
-            "heat_loss_coeff_w_per_k": "W/K",
-            "power_w": "W",
-            "t_end_s": "s",
-        },
-        "worked_example": WorkedExample(
-            request={
-                "thermal_mass_j_per_k": 1_000_000.0,
-                "heat_loss_coeff_w_per_k": 50.0,
-                "initial_temp_c": 25.0,
-                "ambient_temp_c": 20.0,
-                "power_w": 50_000.0,
-                "t_end_s": 3600.0,
-            },
-            response_summary={"final_temp_c": "> initial"},
-        ),
-        "route_subpath": "",
-    },
+    "thermal-profile": THERMAL_PROFILE_ENTRY,
     "thermo-properties": {
         "id": "thermo-properties",
         "title": "Ideal-gas mixture properties",
@@ -462,7 +465,7 @@ CATALOG: dict[str, CatalogEntry] = {
         "response_model": WaterVaporPressureResponse,
         "maturity": "beta",
         "formula_ids": (),
-        "units": {"temperature_c": "degC"},
+        "units": {"temperature_c": "degC", "method": "—"},
         "worked_example": WorkedExample(
             request={"temperature_c": 20.0, "method": "iapws"},
             response_summary={"pressure_pa": "~2339 (steam tables)"},
@@ -477,7 +480,14 @@ CATALOG: dict[str, CatalogEntry] = {
         "response_model": WGSReactorResponse,
         "maturity": "stable",
         "formula_ids": (),
-        "units": {"temperature_k": "K", "pressure_bar": "bar"},
+        "units": {
+            "inlet_composition": "mol",
+            "temperature_k": "K",
+            "pressure_bar": "bar",
+            "steam_ratio": "—",
+            "feed_rate_kmol_hr": "kmol/hr",
+            "catalyst_type": "—",
+        },
         "worked_example": WorkedExample(
             request={
                 "temperature_k": 500.0,

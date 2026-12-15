@@ -96,8 +96,9 @@ print(ai_backend.__doc__)            # should print the crate doc string
 ## CI wheel qualification (in-repo today)
 
 Several maturin workflows build and smoke-test wheels on the **fleet Linux
-runner** (`d-sorg-fleet`). They upload PR artifacts; they do **not** ship wheels
-on every `pip install tools`.
+runner** (`d-sorg-fleet`, pinned as `[self-hosted, Linux, X64]` where the job
+assumes Linux or needs a stable architecture). They upload PR artifacts; they do
+**not** ship wheels on every `pip install tools`.
 
 | Crate / package | Workflow | Qualified today |
 | --- | --- | --- |
@@ -112,6 +113,16 @@ qualified from evidence collected on a real Windows host and committed to
 `rust_core/ai_backend/native-wheel-evidence.json`; the workflow summary reads
 that file. Do not document or imply three-OS `ai_backend` coverage until #5684
 closes with real macOS evidence.
+
+There is no standing native Windows/macOS fleet capacity. An operator who has an
+authorised native runner can dispatch `maturin-ai-backend.yml` with
+`native_runner` (a JSON label array) and `native_platform` (`Windows`, `Darwin`
+or `Linux`). The `native-wheel-qualify` job is skipped when `native_runner` is
+empty, asserts the host really reports the requested OS, runs
+`scripts/qualify_ai_backend_wheel.py --require-platform ...`, and uploads
+`native-wheel-evidence-<platform>` for review. Evidence becomes qualification
+only when it is committed to `rust_core/ai_backend/native-wheel-evidence.json`.
+The workflow does not imply a runner label, hosted runner, or capacity.
 
 `CLAUDE.md` matches this contract (Linux fleet runner only for
 `maturin-ai-backend.yml`).
