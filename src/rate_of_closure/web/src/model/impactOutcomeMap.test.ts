@@ -31,13 +31,13 @@ import {
 // SHA-256 of the committed fixture bytes (LF); regenerating the golden from a
 // different Python revision must update this pin in review.
 const FIXTURE_SHA256 =
-  "9b3572b8c5f673f0566ea5597a66aabf5c0e9a611776b6f22e2a9f22a32b8ccc";
+  "9b3572b8c5f673f0566ea5597a66aabf5c0e9a611776b6f22e2a9f22a32b8ccc"; // pragma: allowlist secret
 
 // Regression pin for this port's own output (canonical JSON, 12 significant
 // digits per number, sorted keys). Values are additionally checked against
 // the Python golden below, so this pin only detects silent TS drift.
 const PORT_DIGEST =
-  "730068257c080d22f60e0c2dfd80addd66d97e3f01f35f38e164b39dedd7817e";
+  "730068257c080d22f60e0c2dfd80addd66d97e3f01f35f38e164b39dedd7817e"; // pragma: allowlist secret
 
 interface MapExpectation {
   names: string[];
