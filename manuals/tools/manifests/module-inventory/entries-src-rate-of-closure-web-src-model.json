@@ -14812,6 +14812,159 @@
     },
     {
       "authority_status": "not-applicable",
+      "bytes_lf": 4209,
+      "classification": "non-calculation",
+      "classification_basis": "no-conservative-calculation-signal",
+      "content_sha256_lf": "7252fa0b1f88141ff5ec4b25e12889930f1836d540c80f07c789ad95780ce166",
+      "family": "rate-of-closure-non-calculation",
+      "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-PLANETILTSLAB-TEST-TS-51AC44C6415F",
+      "language": "typescript",
+      "maintainer": "Rate of Closure maintainers",
+      "path": "src/rate_of_closure/web/src/model/planeTiltsLab.test.ts",
+      "purpose": null,
+      "review_status": "inventory-baseline",
+      "risk_tags": [],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "not-applicable",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "not-applicable",
+        "equation_pathway": "not-applicable",
+        "public_surfaces": "unavailable",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "not-applicable",
+        "units": "not-applicable",
+        "validation": "not-applicable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [],
+        "test_paths": [],
+        "unit_mentions": [],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "not-applicable",
+      "bytes_lf": 6134,
+      "classification": "non-calculation",
+      "classification_basis": "no-conservative-calculation-signal",
+      "content_sha256_lf": "5369698929994853737b0d233d9421ca3b898ceb9eb488158d65b83012cda7f1",
+      "family": "rate-of-closure-non-calculation",
+      "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-PLANETILTSLAB-TS-85C43F5EE9F4",
+      "language": "typescript",
+      "maintainer": "Rate of Closure maintainers",
+      "path": "src/rate_of_closure/web/src/model/planeTiltsLab.ts",
+      "purpose": null,
+      "review_status": "inventory-baseline",
+      "risk_tags": [
+        "public-api"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "not-applicable",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "not-applicable",
+        "equation_pathway": "not-applicable",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "not-applicable",
+        "units": "not-applicable",
+        "validation": "not-applicable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md",
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "export",
+            "name": "APPROVED_VISUAL_CLUB_MESHES",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "ApprovedVisualClubMesh",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "PathTraces",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "PlaneAxis",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "PlaneAxisGuide",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "PlaneAxisName",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "PlaneTiltsDeg",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "SwingTraceSample",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "buildPathTraces",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "buildPlaneAxisGuide",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "findApprovedVisualMesh",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "isExcludedOrHiddenClubMesh",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "visualOnlyMeshLabel",
+            "signature": null
+          }
+        ],
+        "test_paths": [],
+        "unit_mentions": [],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "not-applicable",
       "bytes_lf": 8511,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",

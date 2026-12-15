@@ -70,7 +70,7 @@
     {
       "surface": "react",
       "tab_id": "simulation",
-      "purpose": "Explore configured mechanism motion and screw-axis geometry without treating the preview as measured evidence.",
+      "purpose": "Explore configured mechanism motion, screw-axis geometry, hand and clubhead path traces, and the tilted-plane axis guide without treating the preview as measured evidence.",
       "data_prerequisites": [
         "Mechanism geometry and bounded motion parameters."
       ],
@@ -82,7 +82,7 @@
       "states": {
         "empty": "not-run-preview",
         "loading": "synchronous-not-observable",
-        "result": "simulation-scene",
+        "result": "simulation-scene;plane-axis-guide-and-path-trace-readout",
         "error": "status-and-prior-or-empty-scene"
       }
     },
