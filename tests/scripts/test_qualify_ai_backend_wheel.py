@@ -309,6 +309,75 @@ def test_main_reports_the_blockers_this_host_cannot_close(tmp_path: Path) -> Non
     assert all(v.startswith("OPEN") for v in payload["verdicts"].values())
 
 
+# --- #5684: a dispatch names a platform, so the host must actually be it ---
+
+
+def test_require_platform_refuses_a_host_that_is_not_the_requested_one(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """A macOS dispatch must never file evidence from a Windows/Linux host."""
+    module = _load()
+    monkeypatch.setattr(module.platform, "system", lambda: "Windows")
+    outdir = tmp_path / "out"
+
+    assert (
+        module.main(
+            [
+                "--python-versions",
+                "",
+                "--outdir",
+                str(outdir),
+                "--retain-from",
+                "",
+                "--require-platform",
+                "Darwin",
+            ]
+        )
+        == 2
+    )
+    assert not outdir.exists(), "a refused run must not create evidence"
+
+
+def test_require_platform_accepts_the_host_that_reports_it(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """The positive control: Darwin on Darwin still writes the OPEN payload."""
+    module = _load()
+    monkeypatch.setattr(module.platform, "system", lambda: "Darwin")
+    outdir = tmp_path / "out"
+
+    assert (
+        module.main(
+            [
+                "--python-versions",
+                "",
+                "--outdir",
+                str(outdir),
+                "--retain-from",
+                "",
+                "--require-platform",
+                "Darwin",
+            ]
+        )
+        == 1
+    )
+    payload = json.loads(
+        (outdir / "native-wheel-evidence.json").read_text(encoding="utf-8")
+    )
+    assert payload["host"]["system"] == "Darwin"
+    assert payload["verdicts"]["Darwin"].startswith("OPEN")
+
+
+def test_require_platform_rejects_an_undocumented_platform(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Guessing a platform would be the same fake pass as guessing wheel tags."""
+    module = _load()
+    with pytest.raises(SystemExit):
+        module.main(["--require-platform", "FreeBSD", "--outdir", str(tmp_path)])
+    assert "invalid choice" in capsys.readouterr().err
+
+
 # --- review item 2: a POSIX host with a plain CPython found no interpreter ---
 
 

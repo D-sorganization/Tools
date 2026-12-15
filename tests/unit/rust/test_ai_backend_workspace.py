@@ -145,6 +145,58 @@ def test_build_job_asserts_the_host_really_is_native_linux() -> None:
 
 
 @pytest.mark.unit
+def test_native_qualification_is_dispatch_only_with_an_operator_supplied_runner() -> (
+    None
+):
+    """#5684: native OS selection exists without inventing macOS capacity."""
+    workflow = _workflow()
+    dispatch = _workflow_triggers(workflow)["workflow_dispatch"]
+    inputs = dispatch["inputs"]
+
+    assert inputs["native_runner"]["default"] == ""
+    assert set(inputs["native_platform"]["options"]) == {"Windows", "Darwin", "Linux"}
+
+    job = workflow["jobs"]["native-wheel-qualify"]
+    assert job["runs-on"] == "${{ fromJSON(inputs.native_runner) }}"
+    assert "github.event_name == 'workflow_dispatch'" in job["if"]
+    assert "inputs.native_runner != ''" in job["if"]
+    assert "needs" not in job, "native evidence must not depend on a Linux build"
+
+
+@pytest.mark.unit
+def test_native_qualification_asserts_the_host_and_retains_its_evidence() -> None:
+    """A Linux wheel under a macOS label is the fake pass #5684 rejects."""
+    job = _workflow()["jobs"]["native-wheel-qualify"]
+    assert_step = _step(job, "Assert native host platform")
+    assert "platform.system()" in assert_step["run"]
+    assert "${{ inputs.native_platform }}" in assert_step["run"]
+    assert "exit 1" in assert_step["run"]
+
+    qualify = _step(job, "Qualify native wheel")["run"]
+    assert "qualify_ai_backend_wheel.py" in qualify
+    assert '--require-platform "${{ inputs.native_platform }}"' in qualify
+
+    upload = _step(job, "Upload native wheel evidence")["with"]
+    assert upload["name"] == "native-wheel-evidence-${{ inputs.native_platform }}"
+    assert "native-wheel-evidence.json" in upload["path"]
+
+
+@pytest.mark.unit
+def test_no_job_hard_codes_native_or_hosted_runner_capacity() -> None:
+    """Only the dispatch input may select a non-Linux runner (#5684)."""
+    jobs = _workflow()["jobs"]
+    for name, job in jobs.items():
+        runs_on = job["runs-on"]
+        labels = runs_on if isinstance(runs_on, list) else [runs_on]
+        for label in labels:
+            text = str(label)
+            assert not text.endswith("-latest"), f"{name}: hosted runner {text}"
+            assert text not in {"Windows", "macOS", "Darwin"}, (
+                f"{name}: hard-coded native OS label {text}"
+            )
+
+
+@pytest.mark.unit
 def test_wheel_cache_output_and_artifact_key_use_actual_runner_identity() -> None:
     """Cache, file and upload identities must use runner OS/architecture."""
     build = _workflow()["jobs"]["build-wheels"]
@@ -375,15 +427,15 @@ def test_workflow_keeps_windows_and_macos_qualification_explicitly_open() -> Non
 
 
 @pytest.mark.unit
-def test_workflow_dispatch_has_no_dead_publish_input() -> None:
-    """Slice 4: remove or wire `publish`; today nothing consumes a dispatch input."""
-    on_block = _workflow_triggers(_workflow())
-    assert "workflow_dispatch" in on_block
-    dispatch = on_block["workflow_dispatch"]
-    assert dispatch is None or "inputs" not in (dispatch or {}), (
-        "workflow_dispatch.inputs.publish is unused — "
-        "drop inputs or implement PyPI publish"
-    )
+def test_workflow_dispatch_inputs_are_all_consumed() -> None:
+    """Slice 4 + #5684: no dead dispatch input; native routing is wired."""
+    workflow = _workflow()
+    dispatch = _workflow_triggers(workflow)["workflow_dispatch"] or {}
+    inputs = dispatch.get("inputs") or {}
+    assert "publish" not in inputs
+    rendered_jobs = yaml.safe_dump(workflow["jobs"])
+    for name in inputs:
+        assert f"inputs.{name}" in rendered_jobs, f"dispatch input {name} is unused"
 
 
 @pytest.mark.unit
@@ -459,8 +511,8 @@ def test_maturin_ci_covers_all_platforms():
             build = parsed["jobs"]["build-wheels"]
             assert build["runs-on"] == LINUX_X64_RUNNER
             on_block = _workflow_triggers(parsed)
-            dispatch = on_block.get("workflow_dispatch")
-            assert dispatch is None or "inputs" not in (dispatch or {})
+            dispatch = on_block.get("workflow_dispatch") or {}
+            assert "publish" not in (dispatch.get("inputs") or {})
             continue
 
         content = wf_path.read_text(encoding="utf-8").lower()
