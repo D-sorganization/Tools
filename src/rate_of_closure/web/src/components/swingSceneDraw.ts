@@ -18,6 +18,7 @@ import { withAlpha } from "../model/theme";
 import { screwPresentation } from "./screwPresentation";
 import { drawWedgeGroundOverlay } from "./wedgeGroundOverlay";
 import type { WedgeGroundClearancePayloadTs } from "../model/wedgeGroundClearance";
+import type { PlaneAxisGuide } from "../model/planeTiltsLab";
 
 export interface SwingSceneOptions {
   time: number;
@@ -29,6 +30,10 @@ export interface SwingSceneOptions {
   showFlight: boolean;
   /** Opt-in clubhead trajectory; off prevents the path from obscuring the mechanism. */
   showSwingTrail: boolean;
+  /** Opt-in hand (penultimate joint) path, distinct from the clubhead trail. */
+  showHandTrail?: boolean;
+  /** Opt-in 3-D plane axis guide (tilted target/up/right axes). */
+  planeAxisGuide?: PlaneAxisGuide | null;
   /** Engineering screw glyph for the selected club or joint. */
   showScrew: boolean;
   screwEntityId: string;
@@ -93,7 +98,7 @@ export function drawSwingScene(
   run: SimulationRunTs | null,
   {
     time, showBall, showGround, showCourse, showFlight, showSwingTrail,
-    showScrew, screwEntityId, layout, wedgeClearance,
+    showScrew, screwEntityId, layout, wedgeClearance, showHandTrail, planeAxisGuide,
   }: SwingSceneOptions,
 ): void {
   const ctx = canvas.getContext("2d");
@@ -242,6 +247,28 @@ export function drawSwingScene(
     Math.round(progress * (run.swing.length - 1)),
   ));
   if (showSwingTrail) drawPath(run.swing.slice(0, swingIndex + 1), "#38bdf8", 2);
+  if (showHandTrail) {
+    // Hand = penultimate joint (pivot -> ... -> hand -> clubhead).
+    const handPoints = run.swing.slice(0, swingIndex + 1)
+      .filter((frame) => frame.joints.length >= 2)
+      .map((frame) => frame.joints[frame.joints.length - 2]);
+    strokePolyline(ctx, handPoints, (p) => [px(p[0]), py(p[1])], "#fbbf24", 2);
+  }
+  if (planeAxisGuide && !inFlight) {
+    const project3d = (point: Vec3): ScreenPoint => [
+      px(point[0] + 0.25 * point[2]), py(point[1] + 0.15 * point[2]),
+    ];
+    const axisColors: Record<string, string> = {
+      target: "#38bdf8", up: "#34d399", right: "#fbbf24",
+    };
+    for (const axis of planeAxisGuide.axes) {
+      strokePolyline(ctx, [planeAxisGuide.origin, axis.tip], project3d, axisColors[axis.name], 2);
+      const [tipX, tipY] = project3d(axis.tip);
+      ctx.fillStyle = axisColors[axis.name];
+      ctx.font = "600 11px sans-serif";
+      ctx.fillText(axis.name, tipX + 3, tipY - 3);
+    }
+  }
   const head = run.swing[swingIndex].position;
   ctx.fillStyle = "#f472b6";
   ctx.beginPath();
