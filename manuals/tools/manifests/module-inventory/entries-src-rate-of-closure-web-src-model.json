@@ -8947,6 +8947,526 @@
     },
     {
       "authority_status": "provisional",
+      "bytes_lf": 6982,
+      "classification": "calculation",
+      "classification_basis": "path-marker:geometry",
+      "content_sha256_lf": "e018b87b9a2b838e32e8fce98382fc7b6961aaee9d978f19994413383421f41a",
+      "family": "rate-of-closure-calculation",
+      "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-IMPACTMAPGEOMETRY-TS-294A5DD03EB5",
+      "language": "typescript",
+      "maintainer": "Rate of Closure maintainers",
+      "path": "src/rate_of_closure/web/src/model/impactMapGeometry.ts",
+      "purpose": null,
+      "review_status": "review-required",
+      "risk_tags": [
+        "public-api",
+        "scientific-review-required",
+        "source-provenance-unmapped",
+        "test-evidence-unmapped",
+        "unit-contract-review"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "unmapped-pending-TOOLS-D7",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "unavailable",
+        "equation_pathway": "unmapped-pending-TOOLS-D4",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "unavailable",
+        "units": "mapped",
+        "validation": "unavailable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md",
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "export",
+            "name": "BallPlaneEvent",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "ClubFaceSpec",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "ClubFaceSpecOptions",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "DEFAULT_TARGET_FRAME",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "NATIVE_CLUB_FACE",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "RigidClubState",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "RigidClubStateOptions",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "STATE_DIM",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "TargetFrame",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "TargetFrameOptions",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "advanceConstantTwist",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "constantTwistFlow",
+            "signature": null
+          }
+        ],
+        "test_paths": [],
+        "unit_mentions": [
+          "g"
+        ],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "provisional",
+      "bytes_lf": 7458,
+      "classification": "calculation",
+      "classification_basis": "path-marker:impact",
+      "content_sha256_lf": "f77d24b6a5ba0dcfd21121b08140a58e1b309d5ef4335af1e008c09b105f58f5",
+      "family": "rate-of-closure-calculation",
+      "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-IMPACTMAPJACOBIANS-TS-D8291E056151",
+      "language": "typescript",
+      "maintainer": "Rate of Closure maintainers",
+      "path": "src/rate_of_closure/web/src/model/impactMapJacobians.ts",
+      "purpose": null,
+      "review_status": "review-required",
+      "risk_tags": [
+        "public-api",
+        "scientific-review-required",
+        "source-provenance-unmapped",
+        "test-evidence-unmapped",
+        "unit-contract-review"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "unmapped-pending-TOOLS-D7",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "unavailable",
+        "equation_pathway": "unmapped-pending-TOOLS-D4",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "unavailable",
+        "units": "unavailable",
+        "validation": "unavailable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md",
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "export",
+            "name": "KinematicJacobian",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "analyticOutcomeJacobian",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "centralDifferenceJacobian",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "eventProjection",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "eventTimeShiftRow",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "rigidKinematicJacobian",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "transversality",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "wrappedDifference",
+            "signature": null
+          }
+        ],
+        "test_paths": [],
+        "unit_mentions": [],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "provisional",
+      "bytes_lf": 4538,
+      "classification": "calculation",
+      "classification_basis": "path-marker:impact",
+      "content_sha256_lf": "57b011f53f2c0e2bf9fb2002e9c47423abbcfff59d0d020f62219736b826f515",
+      "family": "rate-of-closure-calculation",
+      "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-IMPACTMAPMATH-TS-90FFF13506CC",
+      "language": "typescript",
+      "maintainer": "Rate of Closure maintainers",
+      "path": "src/rate_of_closure/web/src/model/impactMapMath.ts",
+      "purpose": null,
+      "review_status": "review-required",
+      "risk_tags": [
+        "public-api",
+        "scientific-review-required",
+        "source-provenance-unmapped",
+        "test-evidence-unmapped",
+        "unit-contract-review"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "unmapped-pending-TOOLS-D7",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "unavailable",
+        "equation_pathway": "unmapped-pending-TOOLS-D4",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "unavailable",
+        "units": "unavailable",
+        "validation": "unavailable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md",
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "export",
+            "name": "EPSILON",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "Matrix",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "Vec3",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "add",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "clipUnit",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "cross",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "determinant",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "dot",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "expSo3",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "finiteVec3",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "finiteVector",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "identity",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "matMul",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "matVec",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "norm",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "requireRotation",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "rowTimesMatrix",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "scale",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "skew",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "sub",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "transpose",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "unitVec3",
+            "signature": null
+          }
+        ],
+        "test_paths": [],
+        "unit_mentions": [],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "provisional",
+      "bytes_lf": 11669,
+      "classification": "calculation",
+      "classification_basis": "path-marker:impact",
+      "content_sha256_lf": "18d6b04f88f187f8081cd671ab31f87f4de564f5e8f3598d10191c99b959b48c",
+      "family": "rate-of-closure-calculation",
+      "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-IMPACTOUTCOMEMAP-TEST-TS-908A82B77DCB",
+      "language": "typescript",
+      "maintainer": "Rate of Closure maintainers",
+      "path": "src/rate_of_closure/web/src/model/impactOutcomeMap.test.ts",
+      "purpose": null,
+      "review_status": "review-required",
+      "risk_tags": [
+        "scientific-review-required",
+        "source-provenance-unmapped",
+        "test-evidence-unmapped",
+        "unit-contract-review"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "unmapped-pending-TOOLS-D7",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "unavailable",
+        "equation_pathway": "unmapped-pending-TOOLS-D4",
+        "public_surfaces": "unavailable",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "unavailable",
+        "units": "mapped",
+        "validation": "unavailable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [],
+        "test_paths": [],
+        "unit_mentions": [
+          "s"
+        ],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "provisional",
+      "bytes_lf": 9166,
+      "classification": "calculation",
+      "classification_basis": "path-marker:impact",
+      "content_sha256_lf": "eaedda00142a70a64fc2f76150f610ae5ebb0bac59bd7400411821ce9b0970fa",
+      "family": "rate-of-closure-calculation",
+      "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-IMPACTOUTCOMEMAP-TS-6EE8383698D3",
+      "language": "typescript",
+      "maintainer": "Rate of Closure maintainers",
+      "path": "src/rate_of_closure/web/src/model/impactOutcomeMap.ts",
+      "purpose": null,
+      "review_status": "review-required",
+      "risk_tags": [
+        "public-api",
+        "scientific-review-required",
+        "source-provenance-unmapped",
+        "test-evidence-unmapped",
+        "unit-contract-review"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "unmapped-pending-TOOLS-D7",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "unavailable",
+        "equation_pathway": "unmapped-pending-TOOLS-D4",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "unavailable",
+        "units": "mapped",
+        "validation": "unavailable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md",
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "export",
+            "name": "DEFAULT_STEP",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "EVENT_TOLERANCE_M",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "FIXED_TIME_LABEL",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "GRAZING_TRANSVERSALITY",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "ImpactOutcomeMapOptions",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "ImpactOutcomeMapTs",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "MIN_IMPACT_SPEED_MPS",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "OUTCOME_NAMES",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "OutcomeName",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "OutcomeRecord",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "impactOutcomeMap",
+            "signature": null
+          }
+        ],
+        "test_paths": [],
+        "unit_mentions": [
+          "deg",
+          "g",
+          "m/s"
+        ],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "provisional",
       "bytes_lf": 6210,
       "classification": "calculation",
       "classification_basis": "path-marker:impact",
