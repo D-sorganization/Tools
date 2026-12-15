@@ -8,7 +8,9 @@ import type { SpatialTargetTs } from "../model/spatialTarget";
 import { spatialTargetForGroundWorkflow } from "../model/spatialTargetWorkflow";
 import { wedgeGroundClearance } from "../model/wedgeGroundClearance";
 import { FIELD_GUIDANCE } from "../model/units";
+import { buildPathTraces, buildPlaneAxisGuide } from "../model/planeTiltsLab";
 import { BallSetupDiagram } from "./BallSetupDiagram";
+import { PlaneTiltsVisuals } from "./PlaneTiltsVisuals";
 import { FlightCanvases } from "./FlightCanvases";
 import { ImpactKinematicsPanel } from "./ImpactKinematicsPanel";
 import { ImpactSceneCanvas } from "./ImpactSceneCanvas";
@@ -67,6 +69,8 @@ export function SimulationDisplay({
   const [screwEntityId, setScrewEntityId] = useState("club");
   const [showFlight, setShowFlight] = useState(false);
   const [showSwingTrail, setShowSwingTrail] = useState(false);
+  const [showHandTrail, setShowHandTrail] = useState(false);
+  const [showPlaneAxisGuide, setShowPlaneAxisGuide] = useState(true);
   const [view, setView] = useState<ViewName>("Swing");
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const screwEntities = useMemo(() => screwEntityOptions(run), [run]);
@@ -76,6 +80,19 @@ export function SimulationDisplay({
   const wedgeClearance = useMemo(() =>
     run && clubSpec ? wedgeGroundClearance(run, scenario, clubSpec) : null,
   [run, scenario, clubSpec]);
+  const planeTilts = {
+    yawDeg: input.planeYawDeg,
+    sideTiltDeg: input.planeSideTiltDeg,
+    forwardTiltDeg: input.planeForwardTiltDeg,
+  };
+  const { yawDeg, sideTiltDeg, forwardTiltDeg } = planeTilts;
+  const planeAxisGuide = useMemo(() => (showPlaneAxisGuide
+    ? buildPlaneAxisGuide(
+        { yawDeg, sideTiltDeg, forwardTiltDeg }, [0, 0, 0], 0.75)
+    : null), [showPlaneAxisGuide, yawDeg, sideTiltDeg, forwardTiltDeg]);
+  const pathTraces = useMemo(() => (run && run.swing.length > 0
+    ? buildPathTraces(run.swing, time)
+    : null), [run, time]);
 
   const groundTarget = useMemo(
     () => spatialTargetForGroundWorkflow(spatialTarget, "solver").targetRegion,
@@ -132,12 +149,12 @@ export function SimulationDisplay({
     if (canvasRef.current) {
       drawSwingScene(canvasRef.current, run, {
         time, showBall, showGround, showCourse, showFlight, showSwingTrail,
-        showScrew, screwEntityId, wedgeClearance,
+        showScrew, screwEntityId, wedgeClearance, showHandTrail, planeAxisGuide,
       });
     }
   }, [
     run, time, showBall, showGround, showCourse, showFlight, showSwingTrail,
-    showScrew, screwEntityId, view, wedgeClearance,
+    showScrew, screwEntityId, view, wedgeClearance, showHandTrail, planeAxisGuide,
   ]);
 
   return (
@@ -186,8 +203,18 @@ export function SimulationDisplay({
               ["Screw Axis", showScrew, setShowScrew, TOGGLE_GUIDANCE.screw, "text-fuchsia-300"],
               ["Path Trail", showSwingTrail, setShowSwingTrail,
                 "Show the clubhead path travelled up to the current frame.", "text-sky-300"],
+              ["Hand Path", showHandTrail, setShowHandTrail,
+                "Show the hand path travelled up to the current frame.", "text-amber-300"],
+              ["Plane Axis Guide", showPlaneAxisGuide, setShowPlaneAxisGuide,
+                "Show the tilted plane target, up and right axes in 3D.", "text-emerald-300"],
               ["Show Ball Flight", showFlight, setShowFlight, TOGGLE_GUIDANCE.flight, "text-amber-300/90"],
             ]} />
+          <PlaneTiltsVisuals
+            tilts={planeTilts}
+            handSampleCount={pathTraces?.handSampleCount ?? 0}
+            clubheadSampleCount={pathTraces?.clubheadSampleCount ?? 0}
+            clubName={clubSpec?.name}
+          />
           {run && clubSpec && (
             <>
               <ImpactKinematicsPanel run={run} scenario={scenario} club={clubSpec} />
