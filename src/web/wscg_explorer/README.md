@@ -1,8 +1,10 @@
-# WSCG ZTCF/ZVCF Explorer (Phase 1)
-Phase 1 reference view for Tools#6389. A1 is the default 141-frame reference sequence (100 Hz, 0.00 s to 1.40 s); the pinned fixture and SHA-256 manifest live in `tests/fixtures/wscg_explorer/a1_141_reference.v1.json`.
-- `contracts.ts`: typed fixture/manifest contracts, `WscgContractError`, DbC guards, canonical JSON hashing, and bit-identical Float64Array extractors.
-- `WscgExplorerView.tsx`: description-first walkthrough, approved caption, sticky frame controls, hand-midpoint trace, net wrench, and provenance footer.
-- CI pins: `det(R) = +1`, targetward alignment, closure residual `|BASE - ZTCF - DELTA| <= 1.3e-13 N*m`, RMS velocity `0.39 m/s` (+/- 0.005).
+# WSCG ZTCF/ZVCF Explorer (Phase 1 & Phase 2)
+Phase 1 (`Tools#6389`) and Phase 2 (`Tools#6390`) explorer for `Tools#6388`. A1 is the default 141-frame reference sequence (100 Hz, 0.00 s to 1.40 s); the pinned fixture and SHA-256 manifest live in `tests/fixtures/wscg_explorer/a1_141_reference.v1.json`.
+- `contracts.ts`: typed A1 fixture/manifest contracts, `WscgContractError`, DbC guards, canonical JSON hashing, and bit-identical Float64Array extractors.
+- `a2_contracts.ts`: deterministic A2 construction rule (`DEFAULT_A2_CONSTRUCTION_RULE`, WSCG anthropometric segment lengths, fixed stance shoulder anchors, pure per-frame no-smoothing/no-filtering guards), mandatory A2 provenance caption, and neutral-schematic asset hold checks.
+- `a2_golfer.ts`: pure per-frame analytical two-bone IK solver (`solveTwoBoneArmPose`, `solveA2FramePose`), 141-frame grip-registration (`<= 1e-12 m`) and reach checks (no clamping/stretching; reach failure blocks A2 only while preserving A1), visual sign-off manifest (`pending_owner_signoff` by default, SHA-bound owner gate for default promotion), and neutral schematic SVG renderer for `face-on`, `down-the-line`, and `overhead` presets.
+- `WscgExplorerView.tsx`: description-first walkthrough, approved caption, sticky frame controls with A1/A2 toggle and camera presets, toggleable A2 illustrative golfer overlay with mandatory caption and published methods footnote, hand-midpoint trace, net wrench, and provenance footer.
+- CI pins: `det(R) = +1`, targetward alignment, closure residual `|BASE - ZTCF - DELTA| <= 1.3e-13 N*m`, RMS velocity `0.39 m/s` (+/- 0.005), 141/141 A2 grip registration and reach, bit-identical scientific overlays with A2 off vs on.
 - ZVCF is displayed pointwise as DRIFT + CONTROL with no integrated trajectory; quivers share one fixed MATLAB scale across frames.
 - No storefront, checkout, or payment links are rendered until an official store exists.
-- Run: `npx vitest run tests/web/wscg_explorer/wscg_explorer_phase1.test.ts`
+- Run: `npx vitest run tests/web/wscg_explorer/wscg_explorer_phase1.test.ts tests/web/wscg_explorer/wscg_explorer_phase2.test.ts`

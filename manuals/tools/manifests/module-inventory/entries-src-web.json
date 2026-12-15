@@ -3,10 +3,10 @@
   "entries": [
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 3295,
+      "bytes_lf": 7988,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "3d3a6998d5ac828283dcd3cb641b280275fbfe7d05d1d13683c7b0ee54192834",
+      "content_sha256_lf": "ad0e5f6ba76696b7e19e8b8f351fe325465db9336882482ed24925ab13b3ed8d",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-WEB-WSCG-EXPLORER-WSCGEXPLORERVIEW-TSX-AB0D9A755200",
       "language": "typescript-react",
@@ -43,15 +43,287 @@
         "public_surfaces": [
           {
             "kind": "export",
+            "name": "WscgExplorerRenderOptions",
+            "signature": null
+          },
+          {
+            "kind": "export",
             "name": "renderWscgExplorerMarkup",
             "signature": null
           }
         ],
         "test_paths": [
-          "tests/web/wscg_explorer/wscg_explorer_phase1.test.ts"
+          "tests/web/wscg_explorer/wscg_explorer_phase1.test.ts",
+          "tests/web/wscg_explorer/wscg_explorer_phase2.test.ts"
         ],
         "unit_mentions": [
           "g"
+        ],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "not-applicable",
+      "bytes_lf": 7992,
+      "classification": "non-calculation",
+      "classification_basis": "no-conservative-calculation-signal",
+      "content_sha256_lf": "ab2fb87e90ca99a8d12a6c352128aec06d08ba9a3b8cc23ee306b55156fad5af",
+      "family": "shared-tools-non-calculation",
+      "id": "TOOLS-MODULE-SRC-WEB-WSCG-EXPLORER-A2-CONTRACTS-TS-C4AED5436B9C",
+      "language": "typescript",
+      "maintainer": "Tools module maintainers",
+      "path": "src/web/wscg_explorer/a2_contracts.ts",
+      "purpose": null,
+      "review_status": "inventory-baseline",
+      "risk_tags": [
+        "public-api"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "not-applicable",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "not-applicable",
+        "equation_pathway": "not-applicable",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "not-applicable",
+        "units": "not-applicable",
+        "validation": "not-applicable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md",
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "export",
+            "name": "A2ArmPose",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "A2ArmSide",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "A2CameraPreset",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "A2FramePose",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "A2GolferAnchors",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "A2GolferConstructionRule",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "A2GolferSegments",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "A2GripFailure",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "A2KeyframeSnapshot",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "A2OverlayEvaluation",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "A2ProjectedKeyframe",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "A2ReachFailure",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "A2ValidationReport",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "A2VisualSignoffManifest",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "A2VisualSignoffRecord",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "A2_CAMERA_PRESETS",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "A2_DEGENERATE_POLE_EPS",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "A2_FORBIDDEN_ASSET_TOKENS",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "A2_GRIP_REGISTRATION_TOL_M",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "A2_MANDATORY_CAPTION",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "A2_SEGMENT_LENGTH_TOL_M",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "A2_SIGNOFF_KEYFRAME_INDICES",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "DEFAULT_A2_CONSTRUCTION_RULE",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "assertContract",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "assertFiniteVec3",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "assertNoForbiddenAssetTokens",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "validateA2ConstructionRule",
+            "signature": null
+          }
+        ],
+        "test_paths": [],
+        "unit_mentions": [],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "not-applicable",
+      "bytes_lf": 17986,
+      "classification": "non-calculation",
+      "classification_basis": "no-conservative-calculation-signal",
+      "content_sha256_lf": "0c74f19863931820fd6d7e0b518b3ac4a474b403111e4f4ed78369b5a6814a6f",
+      "family": "shared-tools-non-calculation",
+      "id": "TOOLS-MODULE-SRC-WEB-WSCG-EXPLORER-A2-GOLFER-TS-1AF157EB711B",
+      "language": "typescript",
+      "maintainer": "Tools module maintainers",
+      "path": "src/web/wscg_explorer/a2_golfer.ts",
+      "purpose": null,
+      "review_status": "inventory-baseline",
+      "risk_tags": [
+        "public-api"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "not-applicable",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "not-applicable",
+        "equation_pathway": "not-applicable",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "mapped",
+        "units": "mapped",
+        "validation": "not-applicable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md",
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "export",
+            "name": "assertA2DefaultAllowed",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "evaluateA2GolferOverlay",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "formatA2MethodsFootnote",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "projectPointForPreset",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "renderA2SchematicSvg",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "solveA2FramePose",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "solveTwoBoneArmPose",
+            "signature": null
+          }
+        ],
+        "test_paths": [
+          "tests/web/wscg_explorer/wscg_explorer_phase2.test.ts"
+        ],
+        "unit_mentions": [
+          "s"
         ],
         "validation_paths": []
       }
@@ -203,7 +475,8 @@
           "tests/unit/ai/peer_review/test_contracts.py",
           "tests/unit/ai/skills/test_contracts.py",
           "tests/unit/test_contracts.py",
-          "tests/web/wscg_explorer/wscg_explorer_phase1.test.ts"
+          "tests/web/wscg_explorer/wscg_explorer_phase1.test.ts",
+          "tests/web/wscg_explorer/wscg_explorer_phase2.test.ts"
         ],
         "unit_mentions": [
           "N*m"
