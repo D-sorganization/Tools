@@ -1,9 +1,9 @@
 # Maturin CI — ai_backend Python wheels
 #
 # Builds Python extension wheels for `ai_backend` on the native Linux fleet.
-# `d-sorg-fleet` spans Linux, Windows and macOS hosts, so every job here that
-# assumes Linux pins the Linux label explicitly; the build and qualify jobs also
-# pin X64 because artifact names embed runner.arch.
+# `d-sorg-fleet` spans Linux, Windows and macOS hosts, so every job here pins the
+# same explicit `[self-hosted, Linux, X64, d-sorg-fleet]` labels; X64 matters for
+# the build and qualify jobs because artifact names embed runner.arch.
 # Windows/macOS qualification remains open in issue #5684; the Linux build
 # matrix does not claim those platforms are qualified.
 #
@@ -344,7 +344,7 @@ jobs:
       (!github.event.pull_request ||
       github.event.pull_request.head.repo.full_name == github.repository)
     name: ai_backend adapter Rust-path gate
-    runs-on: [d-sorg-fleet, Linux]
+    runs-on: [self-hosted, Linux, X64, d-sorg-fleet]
     timeout-minutes: 30
     env:
       RUSTUP_HOME: ${{ github.workspace }}/.rustup-home
@@ -405,7 +405,7 @@ jobs:
   # ── Optional: build with local-embeddings feature (Linux only, heavy) ────────
   build-local-embeddings:
     name: Build wheel with local-embeddings (Linux)
-    runs-on: [d-sorg-fleet, Linux]
+    runs-on: [self-hosted, Linux, X64, d-sorg-fleet]
     timeout-minutes: 45
     env:
       RUSTUP_HOME: ${{ github.workspace }}/.rustup-home
@@ -478,7 +478,7 @@ jobs:
     timeout-minutes: 60
     name: Wheel build summary
     needs: [build-wheels, linux-wheel-qualify]
-    runs-on: [d-sorg-fleet, Linux]
+    runs-on: [self-hosted, Linux, X64, d-sorg-fleet]
     # Fork PRs never run on the self-hosted fleet (#4464).
     if: >-
       (!github.event.pull_request ||
