@@ -16,6 +16,7 @@ import {
   PASSIVE_DOUBLE_PENDULUM_RUN,
   type DoublePendulumRunConfig,
 } from "./doublePendulumRun";
+import { GRAVITY_M_S2, cross, dot, type Vec3 } from "./impactPhysics";
 
 export type { LocalizedTorqueOffsetTs } from "./localizedTorque";
 export {
@@ -134,13 +135,13 @@ function pendulumSystem(
   return { m11, m12, m22, rhs1, rhs2 };
 }
 
-function pendulumDerivatives(
+/** Generalized accelerations [alpha1, alpha2] for the planar double pendulum. */
+function pendulumAccelerations(
   p: PendulumParams,
   state: PendulumState,
   gravity: [number, number],
   torques: JointTorquesNm,
-): PendulumState {
-  const [, , omega1, omega2] = state;
+): [number, number] {
   const { m11, m12, m22, rhs1, rhs2 } = pendulumSystem(
     p,
     state,
@@ -148,11 +149,20 @@ function pendulumDerivatives(
     torques,
   );
   const det = m11 * m22 - m12 ** 2;
+  return [(m22 * rhs1 - m12 * rhs2) / det, (-m12 * rhs1 + m11 * rhs2) / det];
+}
+
+function pendulumDerivatives(
+  p: PendulumParams,
+  state: PendulumState,
+  gravity: [number, number],
+  torques: JointTorquesNm,
+): PendulumState {
+  const [, , omega1, omega2] = state;
   return [
     omega1,
     omega2,
-    (m22 * rhs1 - m12 * rhs2) / det,
-    (-m12 * rhs1 + m11 * rhs2) / det,
+    ...pendulumAccelerations(p, state, gravity, torques),
   ];
 }
 
@@ -337,4 +347,244 @@ export function simulateConfiguredPendulum(
     output.push(current);
   }
   return output;
+}
+
+// --- Tilt-coupled double pendulum + axial roll DOF (Panel th_bba5775c13e7) ---
+// App frame x target, y up, z right; swing plane R = Rz(yaw) Rx(side) Ry(fwd).
+// In-plane gravity is R^T g (yaw rotates world delivery only); hub acceleration
+// r0''(t) enters as -r0''(t). Axial roll is orthogonal to the planar links.
+export interface PlaneTilts { readonly yawRad: number; readonly sideTiltRad: number; readonly forwardTiltRad: number; }
+export const ZERO_PLANE_TILTS: PlaneTilts = Object.freeze({ yawRad: 0, sideTiltRad: 0, forwardTiltRad: 0 });
+export interface TiltCoupledParams extends PendulumParams { readonly rollInertia: number; readonly rollDamping: number; }
+/** [theta1, theta2, roll, omega1, omega2, rollRate] in SI units. */
+export type TiltCoupledState = [number, number, number, number, number, number];
+interface TiltCoupledSimulationOptions {
+  tilts?: PlaneTilts; gravity?: number;
+  hubAccelerationAt?: (timeS: number) => Vec3;
+  torqueAt?: (timeS: number) => readonly [number, number, number];
+}
+interface PlaneBasis { readonly horizontal: Vec3; readonly normal: Vec3; readonly up: Vec3; }
+interface ClubheadWorldState { readonly position: Vec3; readonly velocity: Vec3; readonly speedMps: number; }
+type TiltCoupledTorques = readonly [number, number, number];
+const ZERO_TILT_TORQUES: TiltCoupledTorques = Object.freeze([0, 0, 0]);
+
+function requireTiltContract(condition: boolean, message: string): void {
+  if (!condition) throw new RangeError(message);
+}
+const finiteTilt = (value: number): boolean => Number.isFinite(value);
+function validateTilts(tilts: PlaneTilts): void {
+  requireTiltContract(finiteTilt(tilts.yawRad), "yawRad must be finite");
+  requireTiltContract(finiteTilt(tilts.sideTiltRad), "sideTiltRad must be finite");
+  requireTiltContract(finiteTilt(tilts.forwardTiltRad), "forwardTiltRad must be finite");
+}
+function validateTiltVec3(vector: Vec3, name: string): void {
+  requireTiltContract(vector.length === 3 && vector.every(finiteTilt), `${name} must contain three finite components`);
+}
+function validateTiltParams(p: TiltCoupledParams): void {
+  const positive: Array<[string, number]> = [
+    ["m1", p.m1], ["l1", p.l1], ["lc1", p.lc1], ["i1", p.i1],
+    ["m2", p.m2], ["l2", p.l2], ["lc2", p.lc2], ["i2", p.i2], ["rollInertia", p.rollInertia],
+  ];
+  for (const [name, value] of positive) requireTiltContract(finiteTilt(value) && value > 0, `${name} must be finite and > 0`);
+  requireTiltContract(p.lc1 <= p.l1, "lc1 must not exceed l1");
+  requireTiltContract(p.lc2 <= p.l2, "lc2 must not exceed l2");
+  for (const [name, value] of [["d1", p.d1], ["d2", p.d2], ["rollDamping", p.rollDamping]] as Array<[string, number]>) {
+    requireTiltContract(finiteTilt(value) && value >= 0, `${name} must be finite and >= 0`);
+  }
+}
+function validateTiltState(state: TiltCoupledState): void {
+  requireTiltContract(state.length === 6 && state.every(finiteTilt), "state must contain six finite components");
+}
+function validateTiltTorques(torques: TiltCoupledTorques): void {
+  requireTiltContract(torques.length === 3 && torques.every(finiteTilt), "torques must contain three finite values");
+}
+function validateTiltGravity(gravity: readonly [number, number]): void {
+  requireTiltContract(gravity.length === 2 && gravity.every(finiteTilt), "in-plane gravity must contain two finite components");
+}
+/** Orthonormal swing-plane basis in the app frame from the three tilts. */
+function planeBasis(tilts: PlaneTilts): PlaneBasis {
+  validateTilts(tilts);
+  const cy = Math.cos(tilts.yawRad), sy = Math.sin(tilts.yawRad);
+  const cs = Math.cos(tilts.sideTiltRad), ss = Math.sin(tilts.sideTiltRad);
+  const cf = Math.cos(tilts.forwardTiltRad), sf = Math.sin(tilts.forwardTiltRad);
+  const horizontal: Vec3 = [cy * cf - sy * ss * sf, -cs * sf, -(sy * cf + cy * ss * sf)];
+  const up: Vec3 = [cy * sf + sy * ss * cf, cs * cf, -(sy * sf - cy * ss * cf)];
+  return { horizontal, normal: cross(up, horizontal), up };
+}
+
+/** Project R^T(g - r0'') into the plane as [horizontal, up] components. */
+export function effectiveInPlaneGravity(
+  tilts: PlaneTilts,
+  hubAcceleration: Vec3 = [0, 0, 0],
+  gravity: number = GRAVITY_M_S2,
+): [number, number] {
+  validateTilts(tilts);
+  validateTiltVec3(hubAcceleration, "hub acceleration");
+  requireTiltContract(finiteTilt(gravity) && gravity >= 0, "gravity must be finite and >= 0");
+  const base = inPlaneGravity(
+    tilts.yawRad, tilts.sideTiltRad, tilts.forwardTiltRad, gravity,
+  );
+  if (hubAcceleration.every((value) => value === 0)) return base;
+  const basis = planeBasis(tilts);
+  return [
+    base[0] - dot(hubAcceleration, basis.horizontal),
+    base[1] - dot(hubAcceleration, basis.up),
+  ];
+}
+
+/** Derivative [omega1, omega2, rollRate, alpha1, alpha2, alphaRoll]. */
+export function tiltCoupledDerivatives(
+  params: TiltCoupledParams,
+  state: TiltCoupledState,
+  gravityInPlane: readonly [number, number],
+  torques: TiltCoupledTorques = ZERO_TILT_TORQUES,
+): TiltCoupledState {
+  validateTiltParams(params);
+  validateTiltState(state);
+  validateTiltGravity(gravityInPlane);
+  validateTiltTorques(torques);
+  const [theta1, theta2, , omega1, omega2, rollRate] = state;
+  const planarState: PendulumState = [theta1, theta2, omega1, omega2];
+  const [alpha1, alpha2] = pendulumAccelerations(
+    params, planarState, [gravityInPlane[0], gravityInPlane[1]],
+    [torques[0], torques[1]],
+  );
+  requireTiltContract(finiteTilt(alpha1) && finiteTilt(alpha2),
+    "singular tilt-coupled double-pendulum mass matrix");
+  return [
+    omega1, omega2, rollRate, alpha1, alpha2,
+    (torques[2] - params.rollDamping * rollRate) / params.rollInertia,
+  ];
+}
+
+/** Total mechanical energy [J]: planar kinetic + roll kinetic + potential. */
+export function tiltCoupledEnergy(
+  params: TiltCoupledParams,
+  state: TiltCoupledState,
+  gravityInPlane: readonly [number, number],
+): number {
+  validateTiltParams(params);
+  validateTiltState(state);
+  validateTiltGravity(gravityInPlane);
+  const { l1, lc1, lc2, m1, m2 } = params;
+  const [theta1, theta2, , omega1, omega2, rollRate] = state;
+  const cos2 = Math.cos(theta2);
+  const m11 = params.i1 + params.i2 + m2 * l1 ** 2 + 2 * m2 * l1 * lc2 * cos2;
+  const m12 = params.i2 + m2 * l1 * lc2 * cos2;
+  const planarKinetic = 0.5 * (
+    m11 * omega1 ** 2 + 2 * m12 * omega1 * omega2 + params.i2 * omega2 ** 2
+  );
+  const [gx, gy] = gravityInPlane;
+  const e1x = Math.sin(theta1), e1y = -Math.cos(theta1);
+  const total = theta1 + theta2;
+  const e2x = Math.sin(total), e2y = -Math.cos(total);
+  const p1x = lc1 * e1x, p1y = lc1 * e1y;
+  const p2x = l1 * e1x + lc2 * e2x, p2y = l1 * e1y + lc2 * e2y;
+  const potential = -(m1 * (gx * p1x + gy * p1y) + m2 * (gx * p2x + gy * p2y));
+  return planarKinetic + 0.5 * params.rollInertia * rollRate ** 2 + potential;
+}
+
+interface TiltForcing {
+  readonly gravityAt: (timeS: number) => readonly [number, number];
+  readonly torqueAt: (timeS: number) => TiltCoupledTorques;
+}
+function resolveTiltForcing(options: TiltCoupledSimulationOptions): TiltForcing {
+  const tilts = options.tilts ?? ZERO_PLANE_TILTS;
+  validateTilts(tilts);
+  const gravity = options.gravity ?? GRAVITY_M_S2;
+  requireTiltContract(finiteTilt(gravity) && gravity >= 0, "gravity must be finite and >= 0");
+  const hubAt = options.hubAccelerationAt ?? (() => [0, 0, 0] as Vec3);
+  const torqueAt = options.torqueAt ?? (() => ZERO_TILT_TORQUES);
+  return {
+    gravityAt: (timeS) => {
+      const hubAcceleration = hubAt(timeS);
+      validateTiltVec3(hubAcceleration, "hub acceleration");
+      return effectiveInPlaneGravity(tilts, hubAcceleration, gravity);
+    },
+    torqueAt: (timeS) => {
+      const torques = torqueAt(timeS);
+      validateTiltTorques(torques);
+      return torques;
+    },
+  };
+}
+
+const addScaledTilt = (state: TiltCoupledState, scale: number, slope: TiltCoupledState):
+  TiltCoupledState => state.map((value, index) =>
+    value + scale * slope[index]) as TiltCoupledState;
+
+function rk4TiltStep(
+  params: TiltCoupledParams,
+  state: TiltCoupledState,
+  timeS: number,
+  dt: number,
+  forcing: TiltForcing,
+): TiltCoupledState {
+  const slope = (time: number, value: TiltCoupledState): TiltCoupledState =>
+    tiltCoupledDerivatives(params, value, forcing.gravityAt(time), forcing.torqueAt(time));
+  const k1 = slope(timeS, state);
+  const k2 = slope(timeS + dt / 2, addScaledTilt(state, dt / 2, k1));
+  const k3 = slope(timeS + dt / 2, addScaledTilt(state, dt / 2, k2));
+  const k4 = slope(timeS + dt, addScaledTilt(state, dt, k3));
+  return state.map((value, index) =>
+    value + (dt / 6) * (k1[index] + 2 * k2[index] + 2 * k3[index] + k4[index]),
+  ) as TiltCoupledState;
+}
+function validateTiltStep(dt: number, nSteps: number): void {
+  requireTiltContract(finiteTilt(dt) && dt > 0, "dt must be finite and > 0");
+  requireTiltContract(Number.isInteger(nSteps) && nSteps >= 0,
+    "nSteps must be an integer >= 0");
+}
+
+/** One forced RK4 step at simulation time timeS. */
+export function tiltCoupledRk4Step(
+  params: TiltCoupledParams, state: TiltCoupledState, timeS: number,
+  dt: number, options: TiltCoupledSimulationOptions = {},
+): TiltCoupledState {
+  validateTiltParams(params);
+  validateTiltState(state);
+  requireTiltContract(finiteTilt(timeS), "timeS must be finite");
+  validateTiltStep(dt, 0);
+  return rk4TiltStep(params, state, timeS, dt, resolveTiltForcing(options));
+}
+
+/** Integrate nSteps fixed RK4 steps of size dt. */
+export function simulateTiltCoupledPendulum(
+  params: TiltCoupledParams, initial: TiltCoupledState, dt: number,
+  nSteps: number, options: TiltCoupledSimulationOptions = {},
+): TiltCoupledState[] {
+  validateTiltParams(params);
+  validateTiltState(initial);
+  validateTiltStep(dt, nSteps);
+  const forcing = resolveTiltForcing(options);
+  const output: TiltCoupledState[] = [initial];
+  let current = initial;
+  for (let index = 0; index < nSteps; index += 1) {
+    current = rk4TiltStep(params, current, index * dt, dt, forcing);
+    output.push(current);
+  }
+  return output;
+}
+
+/** Clubhead world position/velocity in the app frame, relative to the hub. */
+export function clubheadWorldState(
+  params: TiltCoupledParams, state: TiltCoupledState, tilts: PlaneTilts,
+): ClubheadWorldState {
+  validateTiltParams(params);
+  validateTiltState(state);
+  const basis = planeBasis(tilts);
+  const { l1, l2 } = params;
+  const [theta1, theta2, , omega1, omega2] = state;
+  const total = theta1 + theta2;
+  const x = l1 * Math.sin(theta1) + l2 * Math.sin(total);
+  const y = -l1 * Math.cos(theta1) - l2 * Math.cos(total);
+  const jointRate = omega1 + omega2;
+  const vx = l1 * Math.cos(theta1) * omega1 + l2 * Math.cos(total) * jointRate;
+  const vy = l1 * Math.sin(theta1) * omega1 + l2 * Math.sin(total) * jointRate;
+  const toWorld = (fx: number, fy: number): Vec3 => [
+    basis.horizontal[0] * fx + basis.up[0] * fy,
+    basis.horizontal[1] * fx + basis.up[1] * fy,
+    basis.horizontal[2] * fx + basis.up[2] * fy,
+  ];
+  return { position: toWorld(x, y), velocity: toWorld(vx, vy), speedMps: Math.hypot(vx, vy) };
 }

@@ -5229,10 +5229,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 10551,
+      "bytes_lf": 21953,
       "classification": "calculation",
       "classification_basis": "path-marker:pendulum",
-      "content_sha256_lf": "ca803ed8a0009d665387d4f86ffd2460745b31fedca84e99f96325c915f68c21",
+      "content_sha256_lf": "4f1f1ef65a176203d7bf5e5467a15b5472a3299febc318bd4dd2196e9e708def",
       "family": "rate-of-closure-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-DOUBLEPENDULUM-TS-AA055A0DF18C",
       "language": "typescript",
@@ -5293,7 +5293,37 @@
           },
           {
             "kind": "export",
+            "name": "PlaneTilts",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "TiltCoupledParams",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "TiltCoupledState",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "ZERO_PLANE_TILTS",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "clubheadWorldState",
+            "signature": null
+          },
+          {
+            "kind": "export",
             "name": "effectiveDoublePendulumDurationS",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "effectiveInPlaneGravity",
             "signature": null
           },
           {
@@ -5325,10 +5355,32 @@
             "kind": "export",
             "name": "simulatePendulum",
             "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "simulateTiltCoupledPendulum",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "tiltCoupledDerivatives",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "tiltCoupledEnergy",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "tiltCoupledRk4Step",
+            "signature": null
           }
         ],
         "test_paths": [],
         "unit_mentions": [
+          "J",
+          "g",
           "ms",
           "rad"
         ],
@@ -20424,10 +20476,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 13264,
+      "bytes_lf": 21566,
       "classification": "calculation",
       "classification_basis": "path-marker:simulation",
-      "content_sha256_lf": "b425e936c5425bb8a47dc3c492d28885de8a6fd8da53f6a3f369b7cb7c474e6e",
+      "content_sha256_lf": "e5ae049d39eca3b4082a6303dff91c82395cbf34d8b9ee5c631eec085d2e23a7",
       "family": "rate-of-closure-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-SIMULATION-TEST-TS-1784ABF5CB08",
       "language": "typescript",
