@@ -96,8 +96,9 @@ print(ai_backend.__doc__)            # should print the crate doc string
 ## CI wheel qualification (in-repo today)
 
 Several maturin workflows build and smoke-test wheels on the **fleet Linux
-runner** (`d-sorg-fleet`). They upload PR artifacts; they do **not** ship wheels
-on every `pip install tools`.
+runner** (`d-sorg-fleet`, pinned as `[self-hosted, Linux, X64]` where the job
+assumes Linux or needs a stable architecture). They upload PR artifacts; they do
+**not** ship wheels on every `pip install tools`.
 
 | Crate / package | Workflow | Qualified today |
 | --- | --- | --- |

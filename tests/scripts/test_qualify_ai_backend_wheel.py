@@ -78,6 +78,30 @@ def _win_wheel(version: str) -> str:
     return f"ai_backend-2.1.0-{tag}-{tag}-win_amd64.whl"
 
 
+def _mac_wheel(version: str) -> str:
+    """Wheel basename a native macOS arm64 build of ``version`` produces."""
+    tag = f"cp{version.replace('.', '')}"
+    return f"ai_backend-2.1.0-{tag}-{tag}-macosx_11_0_arm64.whl"
+
+
+def _mac_record(module: Any, version: str = "3.12", **fact_overrides: Any) -> Any:
+    """A trusted-looking macOS arm64 record for ``version``."""
+    tag = f"cp{version.replace('.', '')}"
+    facts = _facts(
+        module,
+        runner_os="Darwin",
+        runner_arch="ARM64",
+        machine="arm64",
+        wheel_file=_mac_wheel(version),
+        wheel_tags=[f"{tag}-{tag}-macosx_11_0_arm64"],
+        compatible_tags=[f"{tag}-{tag}-macosx_11_0_arm64"],
+        **fact_overrides,
+    )
+    return module.evidence_record(
+        facts, python_requested=version, oracles=_pass(module)
+    )
+
+
 def _windows(
     module: Any, versions: tuple[str, ...] = ("3.12",), **kwargs: Any
 ) -> list[dict[str, Any]]:
@@ -263,7 +287,21 @@ def test_summary_points_the_native_blocker_at_the_harness() -> None:
 def test_main_reports_the_blockers_this_host_cannot_close(tmp_path: Path) -> None:
     """No requested interpreter means no evidence: exit 1 and every row OPEN."""
     module = _load()
-    assert module.main(["--python-versions", "", "--outdir", str(tmp_path)]) == 1
+    # Isolate this host's run: retention from committed evidence is covered by
+    # test_main_retains_other_platforms_records_when_a_host_writes_evidence.
+    assert (
+        module.main(
+            [
+                "--python-versions",
+                "",
+                "--outdir",
+                str(tmp_path),
+                "--retain-from",
+                "",
+            ]
+        )
+        == 1
+    )
     payload = json.loads(
         (tmp_path / "native-wheel-evidence.json").read_text(encoding="utf-8")
     )
@@ -583,6 +621,94 @@ def test_summary_retains_partial_borrowed_and_foreign_wheels(tmp_path: Path) -> 
     foreign_path.write_text(json.dumps(_evidence(foreign)), encoding="utf-8")
     foreign_text = module.render_wheel_summary("success", "success", foreign_path)
     _open_row(foreign_text, "Native Windows Python matrix")
+
+
+def test_trusted_records_reject_compatible_tags_from_another_platform() -> None:
+    """A hand-edited record cannot borrow a macOS tag for a Windows wheel."""
+    module = _load()
+    record = _record(module, compatible_tags=["cp312-cp312-macosx_11_0_arm64"])
+    assert module._trusted_native_records([record]) == []
+
+
+def test_trusted_records_reject_a_wheel_architecture_the_host_cannot_run() -> None:
+    """win_amd64 filed from an ARM64 host is not native evidence."""
+    module = _load()
+    record = _record(module, runner_arch="ARM64", machine="ARM64")
+    assert module._trusted_native_records([record]) == []
+
+
+def test_trusted_records_keep_a_matching_native_wheel() -> None:
+    """The positive control: Windows AMD64 evidence still qualifies."""
+    module = _load()
+    records = _windows(module, versions=module.DOCUMENTED_PYTHONS)
+    assert len(module._trusted_native_records(records)) == len(records)
+
+
+def test_main_retains_other_platforms_records_when_a_host_writes_evidence(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """Collecting on macOS must not erase the committed Windows matrix."""
+    module = _load()
+    committed = tmp_path / "committed.json"
+    committed.write_text(
+        json.dumps(_evidence(_windows(module, versions=module.DOCUMENTED_PYTHONS))),
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(module.platform, "system", lambda: "Darwin")
+    outdir = tmp_path / "out"
+
+    assert (
+        module.main(
+            [
+                "--python-versions",
+                "",
+                "--outdir",
+                str(outdir),
+                "--retain-from",
+                str(committed),
+            ]
+        )
+        == 1
+    )
+    payload = json.loads(
+        (outdir / "native-wheel-evidence.json").read_text(encoding="utf-8")
+    )
+    assert {record["system"] for record in payload["records"]} == {"Windows"}
+    assert payload["verdicts"]["Windows"] == "QUALIFIED"
+    assert payload["verdicts"]["Darwin"].startswith("OPEN")
+
+
+def test_main_drops_stale_records_for_the_host_it_is_running_on(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """A failed macOS run must not keep an old macOS pass alive."""
+    module = _load()
+    committed = tmp_path / "committed.json"
+    records = [
+        _mac_record(module, version=version) for version in module.DOCUMENTED_PYTHONS
+    ]
+    committed.write_text(json.dumps(_evidence(records)), encoding="utf-8")
+    monkeypatch.setattr(module.platform, "system", lambda: "Darwin")
+    outdir = tmp_path / "out"
+
+    assert (
+        module.main(
+            [
+                "--python-versions",
+                "",
+                "--outdir",
+                str(outdir),
+                "--retain-from",
+                str(committed),
+            ]
+        )
+        == 1
+    )
+    payload = json.loads(
+        (outdir / "native-wheel-evidence.json").read_text(encoding="utf-8")
+    )
+    assert payload["records"] == []
+    assert payload["verdicts"]["Darwin"].startswith("OPEN")
 
 
 def test_summary_qualifies_only_a_complete_native_platform(tmp_path: Path) -> None:

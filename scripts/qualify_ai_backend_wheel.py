@@ -11,6 +11,11 @@ to the host raises :class:`NativeMismatchError` (a ``manylinux`` wheel filed und
 Windows label is the fake pass #5684 warns about), and a system stays ``OPEN`` until
 every documented Python version has a passing native build.
 
+Evidence written on one host retains the other platforms' records from
+``--retain-from`` (default: the committed crate evidence), while the host's own
+records are replaced. A macOS run therefore cannot erase the Windows matrix, and a
+failed macOS run cannot keep an old macOS pass alive.
+
     python scripts/qualify_ai_backend_wheel.py --outdir dist/native-evidence
 """
 
@@ -51,6 +56,24 @@ WHEEL_OS_TAG_PREFIXES: dict[str, tuple[str, ...]] = {
 # pip's own refusal wording. It is the only output that proves an interpreter
 # rejected a wheel on its platform tags rather than failing before the check.
 INCOMPATIBLE_WHEEL_MARKERS = ("is not a supported wheel on this platform",)
+# OS-reported architecture -> wheel-tag family. A wheel tag and the host must
+# name the same family or the record is not native evidence.
+_ARCH_FAMILIES = {
+    "amd64": "x86_64",
+    "x86_64": "x86_64",
+    "x64": "x86_64",
+    "arm64": "arm64",
+    "aarch64": "arm64",
+}
+# Longest token first so macosx_13_0_x86_64 is not read as "64".
+_ARCH_TOKENS = (
+    ("universal2", frozenset({"x86_64", "arm64"})),
+    ("x86_64", frozenset({"x86_64"})),
+    ("aarch64", frozenset({"arm64"})),
+    ("amd64", frozenset({"x86_64"})),
+    ("arm64", frozenset({"arm64"})),
+    ("i686", frozenset({"x86"})),
+)
 # Asked of every candidate path: the launcher's answer is not proof of release.
 _VERSION_PROBE = "import sys; print('%d.%d' % sys.version_info[:2])"
 # Key names the workflow's "Record native wheel evidence" step writes, so local and
@@ -381,6 +404,38 @@ def _wheel_matches_python(wheel_file: str, version: str) -> bool:
     return len(fields) == 5 and fields[2] == tag and fields[3] == tag
 
 
+def _architecture_family(value: str) -> str | None:
+    """Normalise an OS-reported architecture to a wheel-tag family."""
+    return _ARCH_FAMILIES.get(value.strip().lower())
+
+
+def _wheel_architecture_families(wheel_file: str) -> set[str]:
+    """Architecture families the wheel's platform tags can run on."""
+    families: set[str] = set()
+    for tag in wheel_platform_tags(wheel_file):
+        for token, token_families in _ARCH_TOKENS:
+            if tag == token or tag.endswith(f"_{token}"):
+                families |= token_families
+                break
+    return families
+
+
+def _record_matches_host(record: dict[str, Any], wheel_file: str) -> bool:
+    """Compatible tags and host architecture must describe this wheel.
+
+    A record that claims a foreign compatible tag, or a wheel the recorded host
+    cannot run, is the renamed-wheel fake pass #5684 warns about.
+    """
+    compatible = record.get("compatible_tags")
+    if not isinstance(compatible, list) or not compatible:
+        return False
+    wheel_platforms = set(wheel_platform_tags(wheel_file))
+    if any(str(tag).rsplit("-", 1)[-1] not in wheel_platforms for tag in compatible):
+        return False
+    host = _architecture_family(str(record.get("machine", "")))
+    return host is not None and host in _wheel_architecture_families(wheel_file)
+
+
 def _trusted_native_records(records: list[Any]) -> list[dict[str, Any]]:
     """Keep records a committed file may use. Ignore a stored qualified flag."""
     trusted: list[dict[str, Any]] = []
@@ -404,11 +459,36 @@ def _trusted_native_records(records: list[Any]) -> list[dict[str, Any]]:
             continue
         try:
             native = wheel_is_native(wheel, system)
+            host_ok = _record_matches_host(record, wheel)
         except ValueError:
             continue
-        if native:
+        if native and host_ok:
             trusted.append({**record, "qualified": True, "failed_oracles": []})
     return trusted
+
+
+def merge_evidence_records(
+    existing: list[Any], new_records: list[dict[str, Any]], host_system: str
+) -> list[dict[str, Any]]:
+    """Keep other platforms' trusted records and replace the host's own.
+
+    Collecting macOS evidence on a workstation must not erase the committed
+    Windows matrix, but a failed run on a system must not leave its old pass in
+    place either -- so only records from *other* systems are retained.
+    """
+    retained = [
+        record
+        for record in _trusted_native_records(existing)
+        if record["system"] != host_system
+    ]
+    order = {system: index for index, system in enumerate(DOCUMENTED_SYSTEMS)}
+    return sorted(
+        retained + new_records,
+        key=lambda record: (
+            order.get(str(record["system"]), len(order)),
+            str(record["python_requested"]),
+        ),
+    )
 
 
 def _read_evidence_records(path: Path) -> list[Any]:
@@ -484,6 +564,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--outdir", default="dist/native-evidence", help="evidence directory"
     )
+    parser.add_argument(
+        "--retain-from",
+        default=str(NATIVE_WHEEL_EVIDENCE),
+        help=(
+            "Evidence JSON whose other-platform records are kept "
+            "(default: the committed crate evidence; pass '' to disable)"
+        ),
+    )
     args = parser.parse_args(argv)
     if args.render_summary:
         evidence = Path(args.evidence) if args.evidence else None
@@ -494,6 +582,7 @@ def main(argv: list[str] | None = None) -> int:
     outdir = Path(args.outdir).resolve()
     outdir.mkdir(parents=True, exist_ok=True)
     versions = [v for v in args.python_versions if v]
+    host_system = platform.system()
 
     records: list[dict[str, Any]] = []
     gaps: list[str] = []
@@ -503,9 +592,14 @@ def main(argv: list[str] | None = None) -> int:
         records += [record] if record else []
         gaps += version_gaps
 
+    retained_source = Path(args.retain_from) if args.retain_from else None
+    retained = (
+        _read_evidence_records(retained_source) if retained_source is not None else []
+    )
+    records = merge_evidence_records(retained, records, host_system)
     verdicts = platform_verdicts(records)
     host = {
-        "system": platform.system(),
+        "system": host_system,
         "machine": platform.machine(),
         "orchestrator_python": sys.executable,
     }
@@ -513,6 +607,7 @@ def main(argv: list[str] | None = None) -> int:
         "generated_at": datetime.now(UTC).isoformat(timespec="seconds"),
         "host": host,
         "requested_python_versions": versions,
+        "retained_from": args.retain_from or None,
         "records": records,
         "gaps": gaps,
         "verdicts": verdicts,
@@ -524,7 +619,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"{system}: {verdict}")
     for gap in gaps:
         print(f"GAP: {gap}", file=sys.stderr)
-    here = platform.system()
+    here = host_system
     if verdicts.get(here) != QUALIFIED:
         print(f"{here} wheels remain OPEN (issue #5684)", file=sys.stderr)
         return 1

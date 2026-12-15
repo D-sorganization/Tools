@@ -25,6 +25,16 @@ WORKFLOW = REPO_ROOT / ".github" / "workflows" / "maturin-ai-backend.yml"
 AI_BACKEND_WORKFLOW_NAME = "maturin-ai-backend.yml"
 PYTHON_VERSIONS = ["3.10", "3.11", "3.12", "3.13"]
 LINUX_QUALIFY_JOB = "linux-wheel-qualify"
+# d-sorg-fleet spans Linux, Windows and macOS hosts, so a bare fleet label can
+# schedule a Linux-only job on a foreign OS. Build and qualify must also agree on
+# architecture because artifact names embed runner.arch.
+LINUX_ONLY_RUNNER = ["d-sorg-fleet", "Linux"]
+LINUX_X64_RUNNER = ["self-hosted", "Linux", "X64", "d-sorg-fleet"]
+LINUX_ONLY_JOBS = (
+    "adapter-rust-path",
+    "build-local-embeddings",
+    "summary",
+)
 ORT_CARGO_TOML = REPO_ROOT / "rust_core" / "ai_backend" / "Cargo.toml"
 AI_BACKEND_WORKFLOW_NAME = "maturin-ai-backend.yml"
 AI_BACKEND_SETUP_DOC = REPO_ROOT / "docs" / "ai_backend_setup.md"
@@ -104,9 +114,34 @@ def test_required_wheel_build_matrix_is_four_python_versions_on_one_native_runne
     """Platform labels must not multiply Linux executions into fake OS cells."""
     build = _workflow()["jobs"]["build-wheels"]
 
-    assert build["runs-on"] == "d-sorg-fleet"
+    assert build["runs-on"] == LINUX_X64_RUNNER
     assert build["strategy"]["fail-fast"] is False
     assert build["strategy"]["matrix"] == {"python-version": PYTHON_VERSIONS}
+
+
+@pytest.mark.unit
+def test_linux_only_jobs_pin_a_linux_fleet_runner() -> None:
+    """A bare d-sorg-fleet label may pick a Windows or macOS host (#5684)."""
+    jobs = _workflow()["jobs"]
+
+    assert jobs["build-wheels"]["runs-on"] == LINUX_X64_RUNNER
+    assert jobs[LINUX_QUALIFY_JOB]["runs-on"] == LINUX_X64_RUNNER
+    for job_name in LINUX_ONLY_JOBS:
+        assert jobs[job_name]["runs-on"] == LINUX_ONLY_RUNNER, job_name
+        assert not any(
+            str(label).endswith("-latest") for label in jobs[job_name]["runs-on"]
+        ), f"{job_name}: hosted runners are not authorised for this issue"
+
+
+@pytest.mark.unit
+def test_build_job_asserts_the_host_really_is_native_linux() -> None:
+    """The Linux contract must fail closed if routing ever lands elsewhere."""
+    build = _workflow()["jobs"]["build-wheels"]
+    step = _step(build, "Assert native Linux host")
+
+    assert "platform.system()" in step["run"]
+    assert '"Linux"' in step["run"]
+    assert "exit 1" in step["run"]
 
 
 @pytest.mark.unit
@@ -237,7 +272,7 @@ def test_linux_wheel_qualify_job_runs_clean_install_auditwheel_smoke_and_mismatc
     if isinstance(needs, str):
         needs = [needs]
     assert needs == ["build-wheels"]
-    assert qualify["runs-on"] == "d-sorg-fleet"
+    assert qualify["runs-on"] == LINUX_X64_RUNNER
     assert qualify["strategy"]["matrix"]["python-version"] == PYTHON_VERSIONS
     qualify_steps = {step.get("name"): step for step in qualify["steps"]}
 
@@ -422,7 +457,7 @@ def test_maturin_ci_covers_all_platforms():
         parsed = cast(dict[str, Any], yaml.safe_load(raw))
         if wf_path.name == AI_BACKEND_WORKFLOW_NAME:
             build = parsed["jobs"]["build-wheels"]
-            assert build["runs-on"] == "d-sorg-fleet"
+            assert build["runs-on"] == LINUX_X64_RUNNER
             on_block = _workflow_triggers(parsed)
             dispatch = on_block.get("workflow_dispatch")
             assert dispatch is None or "inputs" not in (dispatch or {})

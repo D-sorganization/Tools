@@ -8600,10 +8600,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 20795,
+      "bytes_lf": 24533,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "c725e44d200e3f682915a74bdbc4e86eda0db3480fce846bb1ebb449caefc845",
+      "content_sha256_lf": "d96f57e0f82ff1056773eb7b3edf65ef0976ebc77f957a67bcef879fbb5a40fa",
       "family": "repository-tooling-non-calculation",
       "id": "TOOLS-MODULE-SCRIPTS-QUALIFY-AI-BACKEND-WHEEL-PY-DE55E8688E53",
       "language": "python",
@@ -8699,6 +8699,16 @@
           },
           {
             "kind": "constant",
+            "name": "_ARCH_FAMILIES",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_ARCH_TOKENS",
+            "signature": null
+          },
+          {
+            "kind": "constant",
             "name": "_IDENTITY_PROBE",
             "signature": null
           },
@@ -8721,6 +8731,11 @@
             "kind": "function",
             "name": "main",
             "signature": "argv: list[str] | None=None"
+          },
+          {
+            "kind": "function",
+            "name": "merge_evidence_records",
+            "signature": "existing: list[Any], new_records: list[dict[str, Any]], host_system: str"
           },
           {
             "kind": "function",
