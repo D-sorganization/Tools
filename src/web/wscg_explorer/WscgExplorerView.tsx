@@ -23,6 +23,7 @@ import {
   type A2OverlayEvaluation,
   type A2VisualSignoffRecord,
 } from "./a2_golfer";
+import type { WscgCanonicalModel } from "./a2_canonical_model";
 
 export interface WscgExplorerRenderOptions {
   viewMode?: "A1" | "A2";
@@ -32,6 +33,7 @@ export interface WscgExplorerRenderOptions {
   a2Rule?: A2GolferConstructionRule;
   a2Signoff?: A2VisualSignoffRecord;
   requestA2AsDefault?: boolean;
+  a2Model?: WscgCanonicalModel;
 }
 
 const HTML_ESCAPES: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
@@ -72,22 +74,22 @@ function renderA2Section(
 ): string {
   const signoffStatus = evaluation.signoff_manifest.signoff.status;
   if (!evaluation.available || !evaluation.poses) {
-    const reason = evaluation.report.blocked_reason ?? "A2 illustrative golfer blocked.";
+    const reason = evaluation.report.blocked_reason ?? "A2 model golfer blocked.";
     return [
       `<section data-section="a2-illustrative-golfer" data-a2-status="blocked" data-a2-signoff-status="${escapeHtml(signoffStatus)}" class="wscg-a2-panel">`,
-      `<h2>A2 Illustrative Golfer (Blocked)</h2>`,
+      `<h2>A2 Model Golfer (Blocked)</h2>`,
       `<p data-a2-blocked-reason>${escapeHtml(reason)}</p>`,
       `</section>`,
     ].join("\n");
   }
   const pose = evaluation.poses[frameIndex];
   const rep = evaluation.report;
-  const footnote = formatA2MethodsFootnote(evaluation.rule, evaluation.rule_sha256);
+  const footnote = formatA2MethodsFootnote(evaluation.rule, evaluation.rule_sha256, evaluation.report);
   return [
     `<section data-section="a2-illustrative-golfer" data-a2-status="active" data-a2-signoff-status="${escapeHtml(signoffStatus)}" class="wscg-a2-panel">`,
-    `<h2>A2 Illustrative Golfer (Toggleable Overlay)</h2>`,
+    `<h2>A2 Model Golfer (Toggleable Overlay)</h2>`,
     `<figure>${renderA2SchematicSvg(pose, cameraPreset)}<figcaption data-a2-caption>${escapeHtml(A2_MANDATORY_CAPTION)}</figcaption></figure>`,
-    `<p data-a2-checks>Grip registered: ${rep.grip_registered_count}/${rep.frames_checked} (max err ${rep.max_grip_error_m.toExponential(2)} m) | Reach passed: ${rep.reach_passed_count}/${rep.frames_checked} (max ratio L=${rep.max_left_reach_ratio.toFixed(3)}, R=${rep.max_right_reach_ratio.toFixed(3)}, min margin ${rep.min_reach_margin_m.toFixed(4)} m)</p>`,
+    `<p data-a2-checks>Model frame ${pose.frame_index} at model t = ${pose.time_s.toFixed(4)} s (${escapeHtml(pose.mode)}) | Loop closure held: ${rep.closure_ok_count}/${rep.frames_checked} (max ${rep.max_closure_error_m.toExponential(2)} m) | Archive hand-midpoint gap (comparison only): ${pose.archive_hand_midpoint_gap_m.toFixed(3)} m</p>`,
     `<p data-a2-signoff-note>Visual sign-off: ${escapeHtml(signoffStatus)}${evaluation.signoff_manifest.default_view_allowed ? " (default promotion permitted; A1 remains one click away)" : " (A1 remains default)"}</p>`,
     `<aside data-section="a2-methods-footnote" class="wscg-a2-footnote">${escapeHtml(footnote)}</aside>`,
     `</section>`,
@@ -111,7 +113,7 @@ export function renderWscgExplorerMarkup(
   }
   const wantsA2 = Boolean(options.showIllustrativeGolfer || options.viewMode === "A2" || options.requestA2AsDefault);
   const evaluation = wantsA2
-    ? evaluateA2GolferOverlay(fixture, manifest, options.a2Rule ?? DEFAULT_A2_CONSTRUCTION_RULE, options.a2Signoff)
+    ? evaluateA2GolferOverlay(fixture, manifest, options.a2Rule ?? DEFAULT_A2_CONSTRUCTION_RULE, options.a2Signoff, options.a2Model)
     : null;
   if (options.requestA2AsDefault && evaluation) {
     assertA2DefaultAllowed(evaluation);
@@ -122,12 +124,12 @@ export function renderWscgExplorerMarkup(
   const a2Markup = evaluation ? renderA2Section(evaluation, frameIndex, cameraPreset) : "";
   const html = [
     `<article class="wscg-explorer" data-dataset="${escapeHtml(fixture.dataset)}" data-active-view="${activeView}" data-frame-count="${frameCount}"><style>${STYLES}</style>`,
-    `<header><h1>WSCG ZTCF/ZVCF Explorer</h1><p data-dataset-label>${activeView === "A2" ? "A2 illustrative golfer overlay (A1 reference one click away)" : "A1 reference (default)"}</p><figure><figcaption data-caption>${escapeHtml(fixture.approved_caption)}</figcaption></figure></header>`,
+    `<header><h1>WSCG ZTCF/ZVCF Explorer</h1><p data-dataset-label>${activeView === "A2" ? "A2 canonical-model golfer overlay (A1 reference one click away)" : "A1 reference (default)"}</p><figure><figcaption data-caption>${escapeHtml(fixture.approved_caption)}</figcaption></figure></header>`,
     renderWalkthrough(fixture.walkthrough),
     `<section data-section="frame-scrubber" class="wscg-controls"><h2>Frame controls</h2>`,
     `<label>Frame <input type="range" min="0" max="${frameCount - 1}" value="${frameIndex}" step="1" data-frame-range /></label>`,
     `<span data-frame-index>${frameIndex}</span> / ${WSCG_FRAME_COUNT - 1}`,
-    `<div data-view-controls><button type="button" data-view-a1 aria-pressed="${activeView === "A1" ? "true" : "false"}">A1 Reference</button> <button type="button" data-a2-toggle aria-pressed="${activeView === "A2" ? "true" : "false"}">A2 Illustrative Golfer</button> ${renderCameraPresetButtons(cameraPreset)}</div>`,
+    `<div data-view-controls><button type="button" data-view-a1 aria-pressed="${activeView === "A1" ? "true" : "false"}">A1 Reference</button> <button type="button" data-a2-toggle aria-pressed="${activeView === "A2" ? "true" : "false"}">A2 Model Golfer</button> ${renderCameraPresetButtons(cameraPreset)}</div>`,
     `<p data-zvcf-label>${escapeHtml(fixture.zvcf_label)}</p>`,
     `<p data-quiver-note>${escapeHtml(`Fixed-scale MATLAB quivers (shared scale ${fixture.quiver_scale})`)}</p></section>`,
     a2Markup,

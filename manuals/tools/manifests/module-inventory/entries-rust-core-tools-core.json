@@ -3447,7 +3447,8 @@
           "tests/unit/ai/adapters/test_cli_subprocess_runner_oracles.py",
           "tests/unit/lower_body_model/test_public_api_contract.py",
           "tests/unit/lower_body_model/test_simulator.py",
-          "tests/unit/sidekick/test_sidekick_ux_hardening.py"
+          "tests/unit/sidekick/test_sidekick_ux_hardening.py",
+          "tests/web/wscg_explorer/wscg_explorer_phase2.test.ts"
         ],
         "unit_mentions": [
           "s"

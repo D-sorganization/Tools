@@ -1,4 +1,4 @@
 ---
 issue: 6390
-summary: "Add WSCG ZTCF/ZVCF Explorer Phase 2 toggleable A2 illustrative golfer, 141-frame grip/reach checks, and visual sign-off gate"
+summary: "WSCG Explorer Phase 2: A2 golfer driven by the canonical 10-actuator WSCG joint tree (forward simulation from the submitted XML; archive is comparison-only), A1 default and owner sign-off gate kept"
 ---
