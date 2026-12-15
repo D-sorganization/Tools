@@ -150,12 +150,7 @@ CATALOG: dict[str, CatalogEntry] = {
         "response_model": FlowRateConvertResponse,
         "maturity": "stable",
         "formula_ids": (),
-        "units": {
-            "value": "varies",
-            "from_unit": "—",
-            "to_unit": "—",
-            "category": "—",
-        },
+        "units": {"value": "varies", "from_unit": "—", "to_unit": "—", "category": "—"},
         "worked_example": WorkedExample(
             request={
                 "value": 100.0,
