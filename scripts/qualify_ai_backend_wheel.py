@@ -18,6 +18,10 @@ Evidence written on one host retains the other platforms' records from
 records are replaced. A macOS run therefore cannot erase the Windows matrix, and a
 failed macOS run cannot keep an old macOS pass alive.
 
+``--require-platform`` is the dispatch contract: a run asked for macOS refuses to
+write anything unless the host really reports Darwin, so a renamed Linux or
+Windows build can never be filed under another platform's name.
+
     python scripts/qualify_ai_backend_wheel.py --outdir dist/native-evidence
 """
 
@@ -624,6 +628,15 @@ def main(argv: list[str] | None = None) -> int:
             "(default: the committed crate evidence; pass '' to disable)"
         ),
     )
+    parser.add_argument(
+        "--require-platform",
+        choices=DOCUMENTED_SYSTEMS,
+        default="",
+        help=(
+            "Fail closed unless the host reports this platform before any "
+            "build or evidence is written"
+        ),
+    )
     args = parser.parse_args(argv)
     if args.render_summary:
         evidence = Path(args.evidence) if args.evidence else None
@@ -631,10 +644,18 @@ def main(argv: list[str] | None = None) -> int:
             render_wheel_summary(args.linux_build, args.linux_qualify, evidence)
         )
         return 0
+    host_system = platform.system()
+    if args.require_platform and host_system != args.require_platform:
+        print(
+            f"refusing to collect {args.require_platform} evidence on "
+            f"{host_system}: native evidence must come from the platform it "
+            "claims (issue #5684)",
+            file=sys.stderr,
+        )
+        return 2
     outdir = Path(args.outdir).resolve()
     outdir.mkdir(parents=True, exist_ok=True)
     versions = [v for v in args.python_versions if v]
-    host_system = platform.system()
 
     records: list[dict[str, Any]] = []
     gaps: list[str] = []

@@ -47,6 +47,20 @@ on:
       - "tests/scripts/test_qualify_ai_backend_wheel.py"
       - "rust_core/ai_backend/native-wheel-evidence.json"
   workflow_dispatch:
+    inputs:
+      native_runner:
+        description: >-
+          JSON label array of an authorised native runner, e.g.
+          '["self-hosted","Windows","X64","d-sorg-fleet"]'. Empty skips native
+          qualification; no runner capacity is implied.
+        required: false
+        default: ""
+      native_platform:
+        description: OS the runner must report before any native evidence is written
+        required: false
+        type: choice
+        options: [Windows, Darwin, Linux]
+        default: Windows
 
 concurrency:
   group: maturin-ai-backend-${{ github.ref }}
@@ -472,6 +486,68 @@ jobs:
           name: wheel-local-embeddings-ubuntu-py${{ matrix.python-version }}
           path: dist/local-embeddings/py${{ matrix.python-version }}/*.whl
           retention-days: 14
+
+  # ── Optional: qualify on an operator-supplied native runner (#5684) ─────────
+  # No native Windows/macOS capacity is assumed or invented here: the job runs
+  # only when a dispatch names an authorised runner, and both the shell check and
+  # the harness refuse to file evidence from another OS. A Linux wheel under a
+  # macOS label is exactly the fake pass #5684 rejects.
+  native-wheel-qualify:
+    # Fork PRs never run on the self-hosted fleet (#4464).
+    if: >-
+      (!github.event.pull_request ||
+      github.event.pull_request.head.repo.full_name == github.repository) &&
+      github.event_name == 'workflow_dispatch' &&
+      inputs.native_runner != ''
+    name: Native wheel qualify (${{ inputs.native_platform }})
+    runs-on: ${{ fromJSON(inputs.native_runner) }}
+    timeout-minutes: 120
+    env:
+      RUSTUP_HOME: ${{ github.workspace }}/.rustup-home
+      CARGO_HOME: ${{ github.workspace }}/.cargo-home
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Isolate Rust homes
+        uses: ./.github/actions/isolate-rust-homes
+      - name: Bootstrap rustup without editing shell profiles
+        if: runner.os != 'Windows'
+        uses: ./.github/actions/bootstrap-rustup-no-modify-path
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@29eef336d9b2848a0b548edc03f92a220660cdb8 # stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Assert native host platform
+        shell: bash
+        run: |
+          set -euo pipefail
+          system=$(python -c 'import platform; print(platform.system())')
+          expected='${{ inputs.native_platform }}'
+          if [ "$system" != "$expected" ]; then
+            echo "Requested $expected but this runner reports $system" >&2
+            exit 1
+          fi
+          python -c 'import platform; print("native host confirmed:", platform.system(), platform.machine())'
+
+      - name: Install maturin and pytest
+        run: python -m pip install maturin pytest
+
+      - name: Qualify native wheel
+        run: >-
+          python scripts/qualify_ai_backend_wheel.py
+          --require-platform "${{ inputs.native_platform }}"
+          --outdir dist/native-evidence
+
+      - name: Upload native wheel evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: native-wheel-evidence-${{ inputs.native_platform }}
+          path: dist/native-evidence/native-wheel-evidence.json
+          retention-days: 30
+          if-no-files-found: warn
 
   # ── Summary ───────────────────────────────────────────────────────────────────
   summary:
