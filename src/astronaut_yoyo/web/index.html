@@ -25,9 +25,9 @@ tension goes negative the run is flagged slack. SI units, planar x-y frame (z up
 Tools labs. Adapted from the Muse zero-g &ldquo;astronaut yoyo&rdquo; explainer cited in
 Tools#6406.</p>
 <label for="initial-length">Initial tether length L&#8320; (m): <output id="l0-out"></output></label>
-<input id="initial-length" type="range" min="1" max="20" step="0.5" value="4" />
+<input id="initial-length" type="range" min="1" max="10" step="0.5" value="4" />
 <label for="final-length">Reel to length L&#8321; (m): <output id="l1-out"></output></label>
-<input id="final-length" type="range" min="1" max="40" step="0.5" value="12" />
+<input id="final-length" type="range" min="1" max="12" step="0.5" value="12" />
 <label for="mass-ratio">Mass ratio m/M: <output id="q-out"></output></label>
 <input id="mass-ratio" type="range" min="0.02" max="1" step="0.01" value="0.1" />
 <label for="initial-spin">Initial spin &omega;&#8320; (rad/s): <output id="w-out"></output></label>
@@ -71,6 +71,14 @@ Tools#6406.</p>
     $("w-out").textContent = p.initial_spin_radps.toFixed(2);
     try { r = YoyoLab.simulate(p); } catch (e) { v.textContent = e.message; return; }
     s = r.summary;
+    if (!s.reliable) {
+      v.className = "result slack";
+      v.textContent = "Result not reliable: the numerical residuals exceed their declared tolerances " +
+        "(angular " + s.residuals.angular.toExponential(1) + ", energy " + s.residuals.energy.toExponential(1) +
+        ") at a step of " + s.step_s.toExponential(1) + " s for a peak spin of " +
+        s.omega_max_radps.toFixed(0) + " rad/s. Reel less far or spin slower.";
+      return;
+    }
     v.className = "result " + (s.tether_slack ? "slack" : "taut");
     if (s.tether_slack) {
       v.textContent = "Tether goes slack: it would need " + s.min_tension_n.toFixed(1) +

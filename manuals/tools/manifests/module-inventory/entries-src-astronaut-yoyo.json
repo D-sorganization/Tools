@@ -3,10 +3,10 @@
   "entries": [
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 4905,
+      "bytes_lf": 5365,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "0bb133607691c79b226743b4d44f3377c4371bbff08307c750f3bb0f467255a7",
+      "content_sha256_lf": "89957cb83cc62ea193ed6c37b6c6940c515754b3910750c6f574f7487843e353",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-ASTRONAUT-YOYO-WEB-INDEX-HTML-5571CE3D1977",
       "language": "html",
@@ -54,10 +54,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 4080,
+      "bytes_lf": 5406,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "88c29a3971ea4f08a2c5d8061cd99e5dcf91ae2b2220d2bc0e0ae04b9674e2d3",
+      "content_sha256_lf": "b7e6bfbca6507517bbbf56c06d58121874901875d860e117cd40c5b6c441b8b3",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-ASTRONAUT-YOYO-WEB-YOYO-LAB-JS-A8B0BFF50564",
       "language": "javascript",
@@ -99,10 +99,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 5938,
+      "bytes_lf": 6099,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "b4a039959e5615e92cd763b189df818d8f2ddf30499ce7d6e3f8e97d9b3e59ad",
+      "content_sha256_lf": "520573514d793ff2e7374d94946784124699ea5ea996a4826d43d645402a8539",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-ASTRONAUT-YOYO-YOYO-LAB-MODEL-PY-E0F5BBE07180",
       "language": "python",

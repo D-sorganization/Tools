@@ -1,12 +1,21 @@
 /* Astronaut Yoyo Lab physics core (Tools#6406). SI units, planar x-y frame.
  * Mirrors src/astronaut_yoyo/yoyo_lab_model.py (parity is tested): fixed-step
- * RK4 here, SciPy DOP853 there, so each checks the other's integration. */
+ * RK4 here, SciPy DOP853 there, so each checks the other's integration.
+ * The step is sized from the fastest spin the ideal solution reaches
+ * (omega_max = omega0 (L0 / min(L0, L1))^2) so omega_max * dt stays small, and
+ * every run reports whether its residuals met the declared tolerances; a run
+ * that did not is flagged `reliable: false` and must not be shown as physics. */
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory();
   else root.YoyoLab = factory();
 })(this, function () {
   "use strict";
-  var M_STATION = 1000, DRIFT = [0.05, 0], REEL_T = 4, DURATION = 6, K = 5, DT = 1e-3;
+  var M_STATION = 1000, DRIFT = [0.05, 0], REEL_T = 4, DURATION = 6, K = 5, DT = 3e-5;
+  // Largest omega * dt the RK4 step may take, and the step budget that bounds run time.
+  var OMEGA_DT = 0.004, MAX_STEPS = 2400000, SAMPLES = 300;
+  // Declared residual tolerances (mirrored by the Python tests): linear momentum relative to
+  // M_total * max speed, angular momentum relative to |H0|, energy ledger relative to KE0.
+  var TOLERANCES = { linear: 1e-10, angular: 1e-8, energy: 1e-7 };
 
   function check(name, v, high) {
     if (typeof v !== "number" || !isFinite(v) || v <= 0 || v > high) {
@@ -47,21 +56,28 @@
     var ke = function (s) { return 0.5 * (ma * (s[4] * s[4] + s[5] * s[5]) + ms * (s[6] * s[6] + s[7] * s[7])); };
     var mom = function (s) { return [ma * s[4] + ms * s[6], ma * s[5] + ms * s[7]]; };
     var ang = function (s) { return ma * (s[0] * s[5] - s[1] * s[4]) + ms * (s[2] * s[7] - s[3] * s[6]); };
-    var ke0 = ke(y), p0 = mom(y), h0 = ang(y), steps = Math.round(DURATION / DT);
+    var ke0 = ke(y), p0 = mom(y), h0 = ang(y);
+    // Step from the ideal spin-up; round the count up to a multiple of SAMPLES so path samples
+    // fall on a fixed time grid whatever the step.
+    var omegaMax = w0 * Math.pow(l0 / Math.min(l0, l1), 2);
+    var steps = Math.max(Math.ceil(DURATION / Math.min(DT, OMEGA_DT / omegaMax)), SAMPLES);
+    steps = Math.min(Math.ceil(steps / SAMPLES) * SAMPLES, MAX_STEPS);
+    var dt = DURATION / steps;
+    var stride = steps / SAMPLES;
     var res = { linear: 0, angular: 0, energy: 0 }, maxSpeed = 0, slack = false, minT = Infinity, path = [];
     for (var i = 0; i <= steps; i++) {
-      var t = i * DT, tn = tension(t, y)[0], p = mom(y);
+      var t = i * dt, tn = tension(t, y)[0], p = mom(y);
       slack = slack || tn < 0;
       minT = Math.min(minT, tn);
       maxSpeed = Math.max(maxSpeed, Math.hypot(y[4], y[5]), Math.hypot(y[6], y[7]));
       res.linear = Math.max(res.linear, Math.hypot(p[0] - p0[0], p[1] - p0[1]));
       res.angular = Math.max(res.angular, Math.abs(ang(y) - h0) / Math.abs(h0));
       res.energy = Math.max(res.energy, Math.abs(ke(y) - ke0 - (y[8] - y[9])) / ke0);
-      if (i % 20 === 0) path.push({ t: t, a: [y[0], y[1]], s: [y[2], y[3]], tension: tn });
+      if (i % stride === 0) path.push({ t: t, a: [y[0], y[1]], s: [y[2], y[3]], tension: tn });
       if (i === steps) break;
-      var k1 = rhs(t, y), k2 = rhs(t + DT / 2, axpy(y, DT / 2, k1));
-      var k3 = rhs(t + DT / 2, axpy(y, DT / 2, k2)), k4 = rhs(t + DT, axpy(y, DT, k3));
-      y = y.map(function (v, j) { return v + (DT / 6) * (k1[j] + 2 * k2[j] + 2 * k3[j] + k4[j]); });
+      var k1 = rhs(t, y), k2 = rhs(t + dt / 2, axpy(y, dt / 2, k1));
+      var k3 = rhs(t + dt / 2, axpy(y, dt / 2, k2)), k4 = rhs(t + dt, axpy(y, dt, k3));
+      y = y.map(function (v, j) { return v + (dt / 6) * (k1[j] + 2 * k2[j] + 2 * k3[j] + k4[j]); });
     }
     res.linear /= mt * maxSpeed;
     var rx = y[0] - y[2], ry = y[1] - y[3];
@@ -76,9 +92,13 @@
         tether_slack: slack,
         min_tension_n: minT,
         residuals: res,
+        reliable: res.linear <= TOLERANCES.linear && res.angular <= TOLERANCES.angular &&
+          res.energy <= TOLERANCES.energy,
+        step_s: dt,
+        omega_max_radps: omegaMax,
       },
     };
   }
 
-  return { simulate: simulate, REEL_TIME_S: REEL_T, DURATION_S: DURATION };
+  return { simulate: simulate, REEL_TIME_S: REEL_T, DURATION_S: DURATION, TOLERANCES: TOLERANCES };
 });

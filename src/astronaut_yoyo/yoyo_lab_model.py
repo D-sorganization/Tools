@@ -96,6 +96,8 @@ def simulate(
     l1 = _positive("final_length_m", final_length_m, high=100.0)
     q = _positive("mass_ratio", mass_ratio, high=1.0)
     w0 = _positive("initial_spin_radps", initial_spin_radps, high=10.0)
+    if isinstance(samples, bool) or not isinstance(samples, int) or samples < 2:
+        raise YoyoLabError(f"samples must be an integer >= 2, got {samples!r}")
     m_s, m_a = _STATION_MASS_KG, q * _STATION_MASS_KG
     mu = m_a * m_s / (m_a + m_s)
     k = _STABILISATION_RATE
