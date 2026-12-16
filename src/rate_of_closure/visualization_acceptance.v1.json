@@ -54,8 +54,8 @@
         "units": "Scenario-declared length, time, angle, and rate units.",
         "provenance": "Configured mechanism parameters and solver identity.",
         "limitations": "The preview is synthetic and must not be presented as measured evidence; the plane axis guide is a geometric reference, not a fitted plane, and approved visual-only meshes carry no inertia.",
-        "keyboard_path": "Tab navigation reaches setup, playback, view, reset, and the Hand Path and Plane Axis Guide display toggles.",
-        "nonvisual_alternative": "Configured state, current sample values, the plane axis directions, and the hand and clubhead trace sample counts are exposed as labeled text."
+        "keyboard_path": "Tab navigation reaches setup, playback, view, reset, the Hand Path and Plane Axis Guide display toggles, and the Universal-Joint Pendulum Lab sliders (joint bend angle, input rate, input shaft phase, axial inertia ratio, and gimbal outer angle).",
+        "nonvisual_alternative": "Configured state, current sample values, the plane axis directions, hand and clubhead trace sample counts, and the Universal-Joint Pendulum Lab speed ratio, output rate, ideal torque ratio, output torque, axial spin, constraint torque, and its vertical component are exposed as labeled text."
       }
     },
     {

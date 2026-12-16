@@ -489,7 +489,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-rate-of-closure-simulation.json"
     },
     {
-      "content_sha256_lf": "80ab2e57b91b0b2ecabb66f90ccb877f87e5cd03b8e8a8ab86359dcab129e4a2",
+      "content_sha256_lf": "1c1ed239b1508c4edc927d1dbb655a09c73b19afa6bda07b86a5193583ce96fd",
       "entry_count": 190,
       "package": "src/rate_of_closure/ui",
       "path": "manuals/tools/manifests/module-inventory/entries-src-rate-of-closure-ui.json"
@@ -507,7 +507,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-rate-of-closure-web.json"
     },
     {
-      "content_sha256_lf": "dfcd4594a8dc0ed7168162349bf1b19a82b7b96b67ab10e616e51f669de2bf18",
+      "content_sha256_lf": "e5545f47a1ddc328389ce0900d503ca5e1a8f574d0edd63e16c9e5bfaaad967e",
       "entry_count": 17,
       "package": "src/rate_of_closure/web/e2e",
       "path": "manuals/tools/manifests/module-inventory/entries-src-rate-of-closure-web-e2e.json"
@@ -531,8 +531,8 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-rate-of-closure-web-src.json"
     },
     {
-      "content_sha256_lf": "c881b0f1a1a2b02dbe6ccc21af22758735bf476e8b4c97f04d4eba5c371e108b",
-      "entry_count": 185,
+      "content_sha256_lf": "6d22a69ae379c250e39857ccfb2c95ca386c161603809374b4a91f719ca75a93",
+      "entry_count": 187,
       "package": "src/rate_of_closure/web/src/components",
       "path": "manuals/tools/manifests/module-inventory/entries-src-rate-of-closure-web-src-components.json"
     },
@@ -543,8 +543,8 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-rate-of-closure-web-src-hooks.json"
     },
     {
-      "content_sha256_lf": "acb89de2343f2d3fc02330c6fec70eadf23c61674eb6a41b68af56b288ca06c4",
-      "entry_count": 423,
+      "content_sha256_lf": "ac797f0ba4732e9cbaa64c4db681f0d825c9129eef145d883c1e316957c37272",
+      "entry_count": 425,
       "package": "src/rate_of_closure/web/src/model",
       "path": "manuals/tools/manifests/module-inventory/entries-src-rate-of-closure-web-src-model.json"
     },
