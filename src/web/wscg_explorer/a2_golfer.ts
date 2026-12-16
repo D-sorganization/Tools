@@ -12,6 +12,7 @@ import {
 } from "./contracts";
 import { WSCG_CANONICAL_MODEL, WSCG_IN_M, validateCanonicalModel, type WscgCanonicalModel } from "./a2_canonical_model";
 import { simulateCanonicalSwing, type WscgSimulationSample } from "./a2_dynamics";
+import { computeA2GripReachChecks, gripReachSpecFromModel, type A2GripReachReport } from "./a2_grip_reach";
 import {
   A2_CAMERA_PRESETS,
   A2_SIGNOFF_KEYFRAME_INDICES,
@@ -30,6 +31,7 @@ import {
 } from "./a2_contracts";
 
 export * from "./a2_contracts";
+export * from "./a2_grip_reach";
 
 const SVG_SCALE = 90;
 const SVG_CENTER_X = 180;
@@ -147,16 +149,23 @@ function snapshotOverlayBytes(fixture: WscgExplorerFixture): string {
   return hash.digest("hex");
 }
 
-function solvePoses(fixture: WscgExplorerFixture, rule: A2GolferConstructionRule, ruleSha: string, model: WscgCanonicalModel): { poses: A2FramePose[] | null; report: A2ValidationReport } {
+interface SolvedPoses { poses: A2FramePose[] | null; report: A2ValidationReport; gripReach: A2GripReachReport | null; }
+
+function solvePoses(fixture: WscgExplorerFixture, rule: A2GolferConstructionRule, ruleSha: string, model: WscgCanonicalModel): SolvedPoses {
   try {
     validateCanonicalModel(model);
     const samples = simulateForRule(model, rule, ruleSha, fixture.frame_count);
     const poses = samples.map((sample, k) => toFramePose(model, sample, k, fixture, rule));
     const report = buildValidationReport(poses, rule);
-    return { poses: report.ok ? poses : null, report };
+    const gripReach = computeA2GripReachChecks(poses, fixture.frames, gripReachSpecFromModel(model));
+    if (report.ok && !gripReach.ok) {
+      const reason = `A2 blocked: grip/reach check failed (${gripReach.violations[0]}); A1 reference remains available.`;
+      return { poses: null, report: { ...report, ok: false, blocked_reason: reason }, gripReach };
+    }
+    return { poses: report.ok ? poses : null, report, gripReach };
   } catch (error) {
     if (!(error instanceof WscgContractError)) throw error;
-    return { poses: null, report: blockedReport(fixture.frame_count, error.message) };
+    return { poses: null, report: blockedReport(fixture.frame_count, error.message), gripReach: null };
   }
 }
 
@@ -175,7 +184,7 @@ export function evaluateA2GolferOverlay(
   validateA2ConstructionRule(rule);
   const ruleSha = sha256Hex(canonicalJson(rule));
   const beforeBytes = snapshotOverlayBytes(fixture);
-  const { poses, report } = solvePoses(fixture, rule, ruleSha, model);
+  const { poses, report, gripReach } = solvePoses(fixture, rule, ruleSha, model);
   const bitIdentical = beforeBytes === snapshotOverlayBytes(fixture);
   assertContract(bitIdentical, "A2 evaluation mutated Phase 1 scientific overlay buffers");
   const signoff: A2VisualSignoffRecord = signoffInput ?? {
@@ -189,7 +198,7 @@ export function evaluateA2GolferOverlay(
     validation: report, signoff, default_view_allowed: isVerifiedOwnerSignoff(signoff, manifest.payload_sha256, ruleSha, report),
     bit_identical_overlays_verified: bitIdentical, keyframes: buildKeyframeSnapshots(poses),
   };
-  return { available: report.ok, rule, rule_sha256: ruleSha, report, poses, signoff_manifest: signoffManifest };
+  return { available: report.ok, rule, rule_sha256: ruleSha, report, poses, grip_reach: gripReach, signoff_manifest: signoffManifest };
 }
 
 export function assertA2DefaultAllowed(evaluation: A2OverlayEvaluation): void {

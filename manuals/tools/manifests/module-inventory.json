@@ -1011,8 +1011,8 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-video-analyzer.json"
     },
     {
-      "content_sha256_lf": "5b36609ddf173751f54be6d0e89512a2fb80dcee7062cba2ba241b0ea049205d",
-      "entry_count": 7,
+      "content_sha256_lf": "5c44d9a066ec73f22969b96067f92b2b60fb9d76757a330fea64b119312546de",
+      "entry_count": 8,
       "package": "src/web",
       "path": "manuals/tools/manifests/module-inventory/entries-src-web.json"
     },

@@ -20,6 +20,7 @@ import {
   renderA2SchematicSvg,
   type A2CameraPreset,
   type A2GolferConstructionRule,
+  type A2GripReachReport,
   type A2OverlayEvaluation,
   type A2VisualSignoffRecord,
 } from "./a2_golfer";
@@ -41,7 +42,9 @@ const STYLES = [
   ".wscg-explorer{font-family:system-ui,sans-serif;max-width:960px;margin:0 auto;padding:1rem}",
   ".wscg-controls{position: sticky;top:0;z-index:2;background:#ffffff;border-bottom:1px solid #ccd4dd;padding:0.75rem 0}",
   ".wscg-a2-panel{border:1px solid #d5dde5;border-radius:6px;padding:0.75rem;margin:1rem 0;background:#f8fafc}",
-  ".wscg-a2-footnote{font-size:0.78rem;color:#475569;margin-top:0.5rem}",
+  ".wscg-explorer svg{max-width:100%;height:auto}",
+  ".wscg-explorer code{overflow-wrap:anywhere}",
+  ".wscg-a2-footnote{overflow-wrap:anywhere;font-size:0.78rem;color:#475569;margin-top:0.5rem}",
   ".wscg-provenance{font-size:0.8rem;color:#445566;border-top:1px solid #ccd4dd;margin-top:1rem}",
 ].join("\n");
 
@@ -67,6 +70,14 @@ function renderCameraPresetButtons(activePreset: A2CameraPreset): string {
   }).join(" ");
 }
 
+const percent = (ratio: number): string => `${(ratio * 100).toFixed(1)}%`;
+
+function renderGripReachLine(report: A2GripReachReport | null): string {
+  if (!report) return "";
+  const status = report.ok ? "ok" : "failed";
+  return `<p data-a2-grip-reach="${status}">Both hands on grip: ${report.grip_ok_count}/${report.frames_checked} (max slip ${report.max_grip_separation_err_m.toExponential(2)} m) | Arms within reach: ${report.reach_ok_count}/${report.frames_checked} | Reach (lead/trail): ${percent(report.max_reach_ratio.left)} / ${percent(report.max_reach_ratio.right)} of arm length | Archive hand gaps (comparison only): ${report.archive_grip_max_gap_m.left.toFixed(3)} / ${report.archive_grip_max_gap_m.right.toFixed(3)} m</p>`;
+}
+
 function renderA2Section(
   evaluation: A2OverlayEvaluation,
   frameIndex: number,
@@ -90,6 +101,7 @@ function renderA2Section(
     `<h2>A2 Model Golfer (Toggleable Overlay)</h2>`,
     `<figure>${renderA2SchematicSvg(pose, cameraPreset)}<figcaption data-a2-caption>${escapeHtml(A2_MANDATORY_CAPTION)}</figcaption></figure>`,
     `<p data-a2-checks>Model frame ${pose.frame_index} at model t = ${pose.time_s.toFixed(4)} s (${escapeHtml(pose.mode)}) | Loop closure held: ${rep.closure_ok_count}/${rep.frames_checked} (max ${rep.max_closure_error_m.toExponential(2)} m) | Archive hand-midpoint gap (comparison only): ${pose.archive_hand_midpoint_gap_m.toFixed(3)} m</p>`,
+    renderGripReachLine(evaluation.grip_reach),
     `<p data-a2-signoff-note>Visual sign-off: ${escapeHtml(signoffStatus)}${evaluation.signoff_manifest.default_view_allowed ? " (default promotion permitted; A1 remains one click away)" : " (A1 remains default)"}</p>`,
     `<aside data-section="a2-methods-footnote" class="wscg-a2-footnote">${escapeHtml(footnote)}</aside>`,
     `</section>`,

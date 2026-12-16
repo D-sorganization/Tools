@@ -3,10 +3,10 @@
   "entries": [
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 8078,
+      "bytes_lf": 9017,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "5fd96a672d34f4214a5f134eda2be86d8141a28a7f4f1d22a22706b46fd5f072",
+      "content_sha256_lf": "11efa3b496b58d6aa03cef1f4ea1217fd4e859526d4bdd7a4f920575ae43c725",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-WEB-WSCG-EXPLORER-WSCGEXPLORERVIEW-TSX-AB0D9A755200",
       "language": "typescript-react",
@@ -53,6 +53,7 @@
           }
         ],
         "test_paths": [
+          "tests/web/wscg_explorer/wscg_explorer_grip_reach.test.ts",
           "tests/web/wscg_explorer/wscg_explorer_phase1.test.ts",
           "tests/web/wscg_explorer/wscg_explorer_phase2.test.ts"
         ],
@@ -166,6 +167,7 @@
         ],
         "test_paths": [
           "tests/web/wscg_explorer/wscg_explorer_canonical_model.test.ts",
+          "tests/web/wscg_explorer/wscg_explorer_grip_reach.test.ts",
           "tests/web/wscg_explorer/wscg_explorer_phase2.test.ts"
         ],
         "unit_mentions": [
@@ -177,10 +179,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 6453,
+      "bytes_lf": 6658,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "53fe48a531ce6b93fea5b1aa9b2982053bc2704da0245444798c2c2c708ceb14",
+      "content_sha256_lf": "41e7c0a2fda668c9e0cf99aa2392e76825423207419a4720e642b8935fd10e1d",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-WEB-WSCG-EXPLORER-A2-CONTRACTS-TS-C4AED5436B9C",
       "language": "typescript",
@@ -413,10 +415,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 13067,
+      "bytes_lf": 13710,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "c5f93fc04b986e2e60ab5f1a1b713728734d9bd29261f22f8b28cb24f04aa07b",
+      "content_sha256_lf": "dd3b999cf48f538329f13369f35a50a9854fb9ad1be3b502b7adead6b251c7d6",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-WEB-WSCG-EXPLORER-A2-GOLFER-TS-1AF157EB711B",
       "language": "typescript",
@@ -478,10 +480,91 @@
           }
         ],
         "test_paths": [
+          "tests/web/wscg_explorer/wscg_explorer_grip_reach.test.ts",
           "tests/web/wscg_explorer/wscg_explorer_phase2.test.ts"
         ],
         "unit_mentions": [
           "deg",
+          "s"
+        ],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "not-applicable",
+      "bytes_lf": 4858,
+      "classification": "non-calculation",
+      "classification_basis": "no-conservative-calculation-signal",
+      "content_sha256_lf": "7d704e8d434983f606dcb7145be493026122b408b729b44dcc88831ec3b205d5",
+      "family": "shared-tools-non-calculation",
+      "id": "TOOLS-MODULE-SRC-WEB-WSCG-EXPLORER-A2-GRIP-REACH-TS-2EF8DF97B118",
+      "language": "typescript",
+      "maintainer": "Tools module maintainers",
+      "path": "src/web/wscg_explorer/a2_grip_reach.ts",
+      "purpose": null,
+      "review_status": "inventory-baseline",
+      "risk_tags": [
+        "public-api"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "not-applicable",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "not-applicable",
+        "equation_pathway": "not-applicable",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "mapped",
+        "units": "mapped",
+        "validation": "not-applicable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md",
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "export",
+            "name": "A2GripReachReport",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "A2GripReachSpec",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "A2PerSide",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "A2Side",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "computeA2GripReachChecks",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "gripReachSpecFromModel",
+            "signature": null
+          }
+        ],
+        "test_paths": [
+          "tests/web/wscg_explorer/wscg_explorer_grip_reach.test.ts"
+        ],
+        "unit_mentions": [
           "s"
         ],
         "validation_paths": []
@@ -758,6 +841,7 @@
           "tests/unit/ai/skills/test_contracts.py",
           "tests/unit/test_contracts.py",
           "tests/web/wscg_explorer/wscg_explorer_canonical_model.test.ts",
+          "tests/web/wscg_explorer/wscg_explorer_grip_reach.test.ts",
           "tests/web/wscg_explorer/wscg_explorer_phase1.test.ts",
           "tests/web/wscg_explorer/wscg_explorer_phase2.test.ts"
         ],

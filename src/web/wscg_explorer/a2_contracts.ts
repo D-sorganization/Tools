@@ -1,6 +1,7 @@
 import { WscgContractError, assertNoForbiddenPurchaseLinks, canonicalJson, type Vec3 } from "./contracts";
 import type { WscgControl } from "./a2_dynamics";
 import type { WscgWorldPoints } from "./a2_kinematics";
+import type { A2GripReachReport } from "./a2_grip_reach";
 
 export const A2_MANDATORY_CAPTION =
   "Torso, scapula, shoulder, elbow and wrist poses come only from the canonical WSCG joint tree (10 torque actuators, flexible shaft, gravity) simulated on its own clock. Archived hand positions, club direction and hand forces are comparison signals only.";
@@ -104,6 +105,8 @@ export interface A2OverlayEvaluation {
   rule_sha256: string;
   report: A2ValidationReport;
   poses: A2FramePose[] | null;
+  /** Grip (both hands on the club) and reach (arm length) checks; null when A2 could not be simulated. */
+  grip_reach: A2GripReachReport | null;
   signoff_manifest: A2VisualSignoffManifest;
 }
 
