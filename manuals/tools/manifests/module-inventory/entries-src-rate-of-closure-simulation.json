@@ -2460,7 +2460,7 @@
         "routes": "not-applicable",
         "tests": "mapped",
         "units": "mapped",
-        "validation": "unavailable"
+        "validation": "mapped"
       },
       "traceability": {
         "adr_paths": [
@@ -2521,6 +2521,7 @@
         ],
         "test_paths": [
           "tests/rate_of_closure/test_screw_analysis.py",
+          "tests/rate_of_closure/test_screw_analysis_contracts_6391.py",
           "tests/rate_of_closure/test_screw_axis_golden.py"
         ],
         "unit_mentions": [
@@ -2528,7 +2529,9 @@
           "m/s",
           "s"
         ],
-        "validation_paths": []
+        "validation_paths": [
+          "tests/rate_of_closure/test_screw_analysis_contracts_6391.py"
+        ]
       }
     },
     {
