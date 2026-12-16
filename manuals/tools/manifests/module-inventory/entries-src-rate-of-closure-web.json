@@ -351,10 +351,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 2950,
+      "bytes_lf": 3362,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "320b161f96f8e14370869282f480d43f8f548be33d15a323a49d6c7ae0c5f776",
+      "content_sha256_lf": "e4d5fa37be8f3ebbb4ecf66807e9931d974dadc615aa1cac3af12e98805b29bb",
       "family": "rate-of-closure-non-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-PLAYWRIGHT-CONFIG-TS-93D1FEB56554",
       "language": "typescript",
@@ -383,7 +383,8 @@
         "artifact_sha256": [],
         "chapter_paths": [],
         "citation_refs": [
-          "http://127.0.0.1:${previewPort"
+          "http://127.0.0.1:${previewPort",
+          "http://127.0.0.1:4173"
         ],
         "equation_refs": [],
         "public_routes": [],
