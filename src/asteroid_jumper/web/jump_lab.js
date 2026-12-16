@@ -25,36 +25,71 @@
     return Math.max(r, (mu + Math.sqrt(disc)) / (-2 * eps));
   }
 
-  function solveJump(p) {
+  function commonInputs(p) {
     if (p === null || typeof p !== "object") {
       throw new RangeError("params must be an object: " + p);
     }
     var ratio = check("mass_ratio", p.mass_ratio, 0, true);
     if (ratio > 1) throw new RangeError("mass_ratio must be <= 1");
-    var j = check("impulse_ns", p.impulse_ns, 0, false);
-    var r = check("radius_m", p.radius_m, 0, true);
-    var rho = check("density_kg_m3", p.density_kg_m3, 0, true);
-    var d = check("force_line_offset_m", p.force_line_offset_m, 0, false);
-    if (d > r) throw new RangeError("force_line_offset_m must not exceed radius_m");
+    return {
+      ratio: ratio,
+      j: check("impulse_ns", p.impulse_ns, 0, false),
+      r: check("radius_m", p.radius_m, 0, true),
+      rho: check("density_kg_m3", p.density_kg_m3, 0, true),
+    };
+  }
+
+  /* Closed-form scalars; mirrors _kinematics in jump_lab_model.py. */
+  function kinematics(ratio, j, d, r, rho) {
     var mAst = (4 / 3) * Math.PI * Math.pow(r, 3) * rho;
     var mJmp = ratio * mAst;
     var vJmp = j / mJmp;
     var vAst = j / mAst;
     var vRel = vJmp + vAst;
     var vEsc = Math.sqrt((2 * G * (mAst + mJmp)) / r);
-    var angular = j * d;
-    var escapes = vRel >= vEsc;
+    var inertia = 0.4 * mAst * Math.pow(r, 2);
+    /* Adding +0 turns an IEEE -0 (from d = -0 or J = 0) into +0. */
+    var spin = (j * d) / inertia + 0;
     return {
       jumper_mass_kg: mJmp,
       asteroid_mass_kg: mAst,
-      jumper_speed_mps: vJmp,
-      asteroid_recoil_mps: vAst,
-      relative_speed_mps: vRel,
-      escape_relative_speed_mps: vEsc,
-      asteroid_angular_impulse_nms: angular,
-      asteroid_spin_radps: angular / (0.4 * mAst * r * r),
-      outcome: escapes ? "escapes" : "re-lands",
-      apex_radius_m: escapes ? Infinity : apoapsis(vRel, d, r, vEsc),
+      v_jumper: vJmp,
+      v_asteroid: vAst,
+      v_rel: vRel,
+      omega_asteroid: spin,
+      ke_translational: 0.5 * mJmp * Math.pow(vJmp, 2) + 0.5 * mAst * Math.pow(vAst, 2),
+      ke_rotational: 0.5 * inertia * Math.pow(spin, 2),
+      v_escape: vEsc,
+      escaped: vRel >= vEsc,
+    };
+  }
+
+  /* Signed force line offset |d| <= R; never clamped (mirrors jump_kinematics). */
+  function jumpKinematics(p) {
+    var c = commonInputs(p);
+    var d = check("force_line_offset_m", p.force_line_offset_m, -Infinity, false);
+    if (Math.abs(d) > c.r) {
+      throw new RangeError("|force_line_offset_m| must not exceed radius_m");
+    }
+    return kinematics(c.ratio, c.j, d, c.r, c.rho);
+  }
+
+  function solveJump(p) {
+    var c = commonInputs(p);
+    var d = check("force_line_offset_m", p.force_line_offset_m, 0, false);
+    if (d > c.r) throw new RangeError("force_line_offset_m must not exceed radius_m");
+    var k = kinematics(c.ratio, c.j, d, c.r, c.rho);
+    return {
+      jumper_mass_kg: k.jumper_mass_kg,
+      asteroid_mass_kg: k.asteroid_mass_kg,
+      jumper_speed_mps: k.v_jumper,
+      asteroid_recoil_mps: k.v_asteroid,
+      relative_speed_mps: k.v_rel,
+      escape_relative_speed_mps: k.v_escape,
+      asteroid_angular_impulse_nms: c.j * d,
+      asteroid_spin_radps: k.omega_asteroid,
+      outcome: k.escaped ? "escapes" : "re-lands",
+      apex_radius_m: k.escaped ? Infinity : apoapsis(k.v_rel, d, c.r, k.v_escape),
     };
   }
 
@@ -110,5 +145,7 @@
     return out;
   }
 
-  return { G: G, solveJump: solveJump, trajectory: trajectory };
+  return {
+    G: G, solveJump: solveJump, jumpKinematics: jumpKinematics, trajectory: trajectory,
+  };
 });
