@@ -149,3 +149,73 @@ def test_page_is_offline_with_three_sliders() -> None:
         assert f'id="{ident}"' in html
     assert "http://" not in html and "https://" not in html  # offline, no CDN
     assert 'src="jump_lab.js"' in html
+
+
+def _apoapsis(v_rel: float, d: float, m_jmp: float) -> float:
+    """Bound apoapsis from energy and angular momentum ``h = v_rel d`` (#6408)."""
+    mu = G_SI * (M_AST + m_jmp)
+    eps = 0.5 * v_rel**2 - mu / 10.0
+    h = v_rel * d
+    return (mu + math.sqrt(mu**2 + 2.0 * eps * h**2)) / (-2.0 * eps)
+
+
+@pytest.mark.parametrize("d", [0.0, 5.0, 10.0])
+def test_offset_force_line_apex_uses_angular_momentum(d: float) -> None:
+    """A force line offset ``d`` launches at ``asin(d/R)`` from radial."""
+    base = _jump()
+    m = 1e-5 * M_AST  # v_rel = J (1/m + 1/M), so pick J for v_rel = 0.9 v_esc
+    j = 0.9 * base.escape_relative_speed_mps / (1.0 / m + 1.0 / M_AST)
+    r = _jump(impulse_ns=j, force_line_offset_m=d)
+    assert r.relative_speed_mps == pytest.approx(0.9 * r.escape_relative_speed_mps)
+    expected = _apoapsis(r.relative_speed_mps, d, r.jumper_mass_kg)
+    assert r.apex_radius_m == pytest.approx(expected, rel=1e-9)
+    if d == 10.0:  # tangential launch: 32.632 m above the surface, not 42.632 m
+        assert r.apex_radius_m - 10.0 == pytest.approx(32.632, abs=1e-3)
+
+
+def test_sub_circular_tangential_jump_never_rises() -> None:
+    v_circ = _jump().escape_relative_speed_mps / math.sqrt(2.0)
+    j = 0.5 * v_circ / (1.0 / (1e-5 * M_AST) + 1.0 / M_AST)
+    r = _jump(impulse_ns=j, force_line_offset_m=10.0)
+    assert r.outcome == "re-lands"
+    assert r.apex_radius_m == pytest.approx(10.0, rel=1e-12)
+
+
+def _node_eval(expr: str) -> object:
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("node is not installed")
+    script = (
+        f"const L=require({json.dumps(str(WEB / 'jump_lab.js'))});"
+        f"console.log(JSON.stringify({expr}))"
+    )
+    run = subprocess.run(
+        [node, "-e", script], capture_output=True, text=True, check=True
+    )
+    return json.loads(run.stdout)
+
+
+@pytest.mark.parametrize(
+    ("ratio", "impulse", "d"),
+    [
+        (1e-5, 0.5, 0.0),
+        (1e-5, 0.5, 5.0),  # off-centre force line: non-radial arc
+        (1e-5, 0.88, 0.0),  # near-escape slider tick that overshot/undershot
+        (10**-4.3, 4.44, 3.0),  # slider tick that dived through the centre
+    ],
+)
+def test_browser_trajectory_peak_matches_apex(
+    ratio: float, impulse: float, d: float
+) -> None:
+    case = {"mass_ratio": ratio, "impulse_ns": impulse, "force_line_offset_m": d, **AST}
+    js = _node_eval(
+        f"(()=>{{const c={json.dumps(case)};const s=L.solveJump(c);"
+        "const p=L.trajectory(c);"
+        "return {apex:s.apex_radius_m,peak:Math.max(...p.map(q=>q.r)),"
+        "low:Math.min(...p.map(q=>q.r)),n:p.length};})()"
+    )
+    py = solve_jump(**case)
+    assert py.outcome == "re-lands"
+    assert js["apex"] == pytest.approx(py.apex_radius_m, rel=1e-12)
+    assert js["peak"] == pytest.approx(py.apex_radius_m, rel=1e-3)
+    assert js["low"] >= 10.0 * (1.0 - 1e-3)  # never tunnels into the asteroid

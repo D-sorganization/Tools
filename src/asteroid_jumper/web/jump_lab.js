@@ -14,6 +14,15 @@
     return v;
   }
 
+  /* Bound apoapsis from energy and angular momentum h = vRel * d: the force
+   * line offset d launches at asin(d / R) from radial (mirrors _apoapsis_m). */
+  function apoapsis(vRel, d, r, vEsc) {
+    var mu = 0.5 * vEsc * vEsc * r;
+    var eps = 0.5 * vRel * vRel - mu / r;
+    var h = vRel * d;
+    return Math.max(r, (mu + Math.sqrt(mu * mu + 2 * eps * h * h)) / (-2 * eps));
+  }
+
   function solveJump(p) {
     var ratio = check("mass_ratio", p.mass_ratio, 0, true);
     if (ratio > 1) throw new RangeError("mass_ratio must be <= 1");
@@ -40,26 +49,54 @@
       asteroid_angular_impulse_nms: angular,
       asteroid_spin_radps: angular / (0.4 * mAst * r * r),
       outcome: escapes ? "escapes" : "re-lands",
-      apex_radius_m: escapes ? Infinity : r / (1 - Math.pow(vRel / vEsc, 2)),
+      apex_radius_m: escapes ? Infinity : apoapsis(vRel, d, r, vEsc),
     };
   }
 
-  /* Radial flight under the pair's mutual attraction (velocity Verlet).
-   * Returns [{t, r}] until re-landing, escape, or maxSteps. */
+  /* Planar relative flight under the pair's mutual attraction (velocity
+   * Verlet). The launch leans asin(d / R) off radial, so the offset changes
+   * the path, not only the spin. The step tracks the local orbital time scale
+   * r / sqrt(v^2 + mu / r), which stays small at launch and near escape.
+   * After each step the velocity is rebuilt from the exact energy and angular
+   * momentum (keeping the integrated radial sign), so near-escape launches
+   * reach the analytic apex instead of drifting. Returns [{t, r}] until
+   * re-landing, escape past 8 R, or maxSteps. */
   function trajectory(p, maxSteps) {
+    var limit = maxSteps === undefined ? 200000 : maxSteps;
+    if (!Number.isInteger(limit) || limit <= 0) {
+      throw new RangeError("maxSteps must be a positive integer: " + maxSteps);
+    }
     var s = solveJump(p);
+    var R = p.radius_m;
     var mu = G * (s.asteroid_mass_kg + s.jumper_mass_kg);
-    var r = p.radius_m, v = s.relative_speed_mps, t = 0;
-    var dt = (s.apex_radius_m < Infinity ? s.apex_radius_m - r : p.radius_m) / (s.relative_speed_mps * 200 || 1);
-    var out = [{ t: 0, r: r }];
-    for (var i = 0; i < (maxSteps || 4000); i++) {
-      var a0 = -mu / (r * r);
-      r += v * dt + 0.5 * a0 * dt * dt;
-      v += 0.5 * (a0 - mu / (r * r)) * dt;
+    var sinT = p.force_line_offset_m / R;
+    var cosT = Math.sqrt(Math.max(0, 1 - sinT * sinT));
+    var x = 0, y = R, vx = s.relative_speed_mps * sinT, vy = s.relative_speed_mps * cosT;
+    var t = 0, r = R;
+    var out = [{ t: 0, r: R }];
+    if (s.relative_speed_mps === 0) return out;
+    var eps = 0.5 * s.relative_speed_mps * s.relative_speed_mps - mu / R;
+    var h = x * vy - y * vx;
+    var k = -mu / (r * r * r), ax = k * x, ay = k * y;
+    for (var i = 0; i < limit; i++) {
+      var dt = 1e-3 * r / Math.sqrt(vx * vx + vy * vy + mu / r);
+      x += vx * dt + 0.5 * ax * dt * dt;
+      y += vy * dt + 0.5 * ay * dt * dt;
+      r = Math.sqrt(x * x + y * y);
+      k = -mu / (r * r * r);
+      var nx = k * x, ny = k * y;
+      vx += 0.5 * (ax + nx) * dt;
+      vy += 0.5 * (ay + ny) * dt;
+      ax = nx; ay = ny;
+      var ux = x / r, uy = y / r, vt = h / r;
+      var vr = Math.sqrt(Math.max(0, 2 * (eps + mu / r) - vt * vt));
+      if (vx * ux + vy * uy < 0) vr = -vr;
+      vx = vr * ux - vt * uy;
+      vy = vr * uy + vt * ux;
       t += dt;
       out.push({ t: t, r: r });
-      if (r <= p.radius_m) break;
-      if (s.outcome === "escapes" && r > 8 * p.radius_m) break;
+      if (r <= R) break;
+      if (s.outcome === "escapes" && r > 8 * R) break;
     }
     return out;
   }

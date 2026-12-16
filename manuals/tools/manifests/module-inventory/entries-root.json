@@ -620,6 +620,7 @@
           "tests/shared/python/chat/test_terminal_runtime.py",
           "tests/shared/python/golf_club/test_putter_head.py",
           "tests/shared/python/launch_monitor/test_importer.py",
+          "tests/test_asteroid_jumper/test_jump_lab_6405.py",
           "tests/test_asteroid_jumper/test_physics.py",
           "tests/test_data_processor_embedding.py",
           "tests/test_launch_cli_output.py",

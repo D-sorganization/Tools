@@ -111,7 +111,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-matlab.json"
     },
     {
-      "content_sha256_lf": "4787a0a6c71457475652e9fb464486c3f4409d97575529997050aba9e278e35e",
+      "content_sha256_lf": "ec209d9929f1331b747428684966f6119a7142dac3b40c7f01f3d119bbaf9bd0",
       "entry_count": 13,
       "package": "root",
       "path": "manuals/tools/manifests/module-inventory/entries-root.json"
@@ -189,7 +189,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-ai.json"
     },
     {
-      "content_sha256_lf": "0f35165158ff6f7f78b3abe62bf1fcdd44b941f1294367f4405c2b0034bb0562",
+      "content_sha256_lf": "e647cbc4a4471f8565b01a346ce7f23a578b895108d5cc0796a934dfd92dc03d",
       "entry_count": 12,
       "package": "src/asteroid_jumper",
       "path": "manuals/tools/manifests/module-inventory/entries-src-asteroid-jumper.json"

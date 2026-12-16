@@ -54,11 +54,14 @@ def solve_jump(
     radius_m: float,
     density_kg_m3: float,
 ) -> JumpResult:
-    """Momentum-conserving radial jump from the surface of a uniform sphere.
+    """Momentum-conserving jump from the surface of a uniform sphere.
 
     The jumper leaves with ``J / m`` and the asteroid recoils with ``J / M``;
     the pair escapes when the *relative* speed reaches ``sqrt(2 G (M + m) / R)``.
-    A bound jumper rises to ``R / (1 - (v / v_esc)^2)`` (energy conservation).
+    A force line offset ``d`` from the centre launches at ``asin(d / R)`` from
+    radial, so the relative orbit carries ``h = v_rel d``; a bound jumper rises
+    to the apoapsis fixed by energy and ``h`` (``R / (1 - (v / v_esc)^2)`` at
+    ``d = 0``; ``R`` itself for a sub-circular tangential launch).
     """
     ratio = _finite("mass_ratio", mass_ratio, low=0.0)
     if ratio > _MAX_MASS_RATIO:
@@ -79,11 +82,21 @@ def solve_jump(
     angular = impulse * offset
     spin = angular / (0.4 * m_ast * radius**2)
     escapes = v_rel >= v_esc
-    apex = math.inf if escapes else radius / (1.0 - (v_rel / v_esc) ** 2)
+    apex = math.inf if escapes else _apoapsis_m(v_rel, offset, radius, v_esc)
     return JumpResult(
         m_jmp, m_ast, v_jmp, v_ast, v_rel, v_esc, angular, spin,
         "escapes" if escapes else "re-lands", apex,
     )  # fmt: skip
+
+
+def _apoapsis_m(v_rel: float, offset: float, radius: float, v_esc: float) -> float:
+    """Larger root of ``eps r^2 + mu r - h^2 / 2 = 0`` for a bound launch at ``R``."""
+    mu = 0.5 * v_esc**2 * radius
+    eps = 0.5 * v_rel**2 - mu / radius  # < 0: bound
+    h = v_rel * offset
+    r_apo = (mu + math.sqrt(mu**2 + 2.0 * eps * h**2)) / (-2.0 * eps)
+    # R lies between the roots, so r_apo >= R; max() only absorbs round-off.
+    return max(radius, r_apo)
 
 
 @dataclass(frozen=True)
