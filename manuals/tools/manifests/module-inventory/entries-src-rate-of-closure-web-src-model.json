@@ -23588,10 +23588,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 4837,
+      "bytes_lf": 7114,
       "classification": "calculation",
       "classification_basis": "path-marker:pendulum",
-      "content_sha256_lf": "b171540524e434c8f3aed127fc07d66b9e68ef2fba1760ee0751fbbbb61fc853",
+      "content_sha256_lf": "a8c096305f93cbc2f8e55f3aeb8b3508450cda22ec45ce2443fed62145fa6836",
       "family": "rate-of-closure-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-UNIVERSALJOINTPENDULUM-TEST-TS-79EDAE5B3315",
       "language": "typescript",
@@ -23637,10 +23637,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 5988,
+      "bytes_lf": 7157,
       "classification": "calculation",
       "classification_basis": "path-marker:pendulum",
-      "content_sha256_lf": "1739100052d196ea969d266427a014ac65f00d4802a9a7eb9a5f4f8332f2677b",
+      "content_sha256_lf": "8f2cd9be04a21aaab9d14e27d913eaae8f8824f8af3c392378f681d25b178bfa",
       "family": "rate-of-closure-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-UNIVERSALJOINTPENDULUM-TS-19D6B480CCCA",
       "language": "typescript",
@@ -23664,7 +23664,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "unavailable",
-        "units": "unavailable",
+        "units": "mapped",
         "validation": "unavailable"
       },
       "traceability": {
@@ -23743,7 +23743,11 @@
           }
         ],
         "test_paths": [],
-        "unit_mentions": [],
+        "unit_mentions": [
+          "deg",
+          "rad/s",
+          "s"
+        ],
         "validation_paths": []
       }
     },

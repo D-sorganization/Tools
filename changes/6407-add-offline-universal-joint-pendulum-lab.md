@@ -1,4 +1,4 @@
 ---
 issue: 6407
-summary: "Add offline Universal-Joint Pendulum Lab (Muse port) with Cardan transmission ratio, off-plane angular momentum split, and failing-first parity tests"
+summary: "Add offline Universal-Joint Pendulum Lab (Muse port) with lossless Cardan speed and torque ratios, torque-free gimbal constraint torque checked by finite difference, and failing-first parity tests"
 ---

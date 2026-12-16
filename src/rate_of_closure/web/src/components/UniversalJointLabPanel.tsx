@@ -17,9 +17,9 @@ export function UniversalJointLabPanel() {
 
   const transfer = useMemo(
     () => computeUniversalJointTransfer({
-      jointAngleDeg, inputRateRadS, inputPhaseDeg, inputTorqueNm: 10, axialInertiaRatio,
+      jointAngleDeg, inputRateRadS, inputPhaseDeg, inputTorqueNm: 10,
     }),
-    [jointAngleDeg, inputRateRadS, inputPhaseDeg, axialInertiaRatio],
+    [jointAngleDeg, inputRateRadS, inputPhaseDeg],
   );
   const triad = useMemo(
     () => evaluatePendulumTriad({
@@ -78,16 +78,14 @@ export function UniversalJointLabPanel() {
           <dd className="font-mono text-slate-100">{transfer.outputRateRadS.toFixed(2)} rad/s</dd></div>
         <div><dt className="text-slate-400">Ideal torque ratio</dt>
           <dd className="font-mono text-teal-300">{transfer.idealTorqueRatio.toFixed(4)}</dd></div>
-        <div><dt className="text-slate-400">Off-plane E loss (sin²δ)</dt>
-          <dd className="font-mono text-amber-300">{(transfer.energyLossFraction * 100).toFixed(1)}%</dd></div>
-        <div><dt className="text-slate-400">Coplanar L_∥ / L (cos δ)</dt>
-          <dd className="font-mono text-slate-200">{(transfer.coplanarMomentumFraction * 100).toFixed(1)}%</dd></div>
-        <div><dt className="text-slate-400">Off-plane L_⊥ / L (sin δ)</dt>
-          <dd className="font-mono text-slate-200">{(transfer.offPlaneMomentumFraction * 100).toFixed(1)}%</dd></div>
-        <div><dt className="text-slate-400">Constraint power τ_c·ω</dt>
-          <dd className="font-mono text-emerald-300">{triad.constraintPowerW.toFixed(4)} W</dd></div>
-        <div><dt className="text-slate-400">dL_Z/dt norm (τ_c,Z)</dt>
-          <dd className="font-mono text-slate-200">{triad.verticalMomentumRateNorm.toFixed(3)}</dd></div>
+        <div><dt className="text-slate-400">Output torque τ_out</dt>
+          <dd className="font-mono text-slate-100">{transfer.outputTorqueNm.toFixed(2)} N·m</dd></div>
+        <div><dt className="text-slate-400">Axial spin ω₃</dt>
+          <dd className="font-mono text-slate-200">{triad.axialSpinRadS.toFixed(3)} rad/s</dd></div>
+        <div><dt className="text-slate-400">Constraint torque λ/I₁</dt>
+          <dd className="font-mono text-emerald-300">{triad.constraintTorqueNorm.toFixed(3)} s⁻²</dd></div>
+        <div><dt className="text-slate-400">dL_Z/dt / I₁ (λ cos φ)</dt>
+          <dd className="font-mono text-slate-200">{triad.verticalMomentumRateNorm.toFixed(3)} s⁻²</dd></div>
       </dl>
 
       <svg viewBox="0 0 330 105" role="img" aria-label="Cardan speed ratio and torque ratio vs phase"
@@ -98,6 +96,12 @@ export function UniversalJointLabPanel() {
           points={toPts((p) => p.idealTorqueRatio)} />
         <text x="26" y="14" fill="#38bdf8" fontSize="9">ω_out/ω_in (solid) · τ_out/τ_in (dashed)</text>
       </svg>
+
+      <p className="text-[11px] text-slate-400">
+        Ideal Cardan coupling is lossless (τ_out·ω_out = τ_in·ω_in). λ is the
+        blocked-axis constraint torque from the torque-free reduced equations
+        (gravity off, inner angle ψ = 28°, ψ′ = ω_in/2); it does no work.
+      </p>
 
       <p className="text-[11px] text-slate-400">
         Source:{" "}
