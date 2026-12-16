@@ -123,7 +123,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-ai-backend.json"
     },
     {
-      "content_sha256_lf": "aa9681f8fea9844087992296544de611be64f9044e9204532a552aa658b2d03c",
+      "content_sha256_lf": "e906251176051633dc48a320cebd8d400975da0725ff86def81bc77cfc5d83bd",
       "entry_count": 5,
       "package": "rust_core/data-processor-core",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-data-processor-core.json"
