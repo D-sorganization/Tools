@@ -5,3 +5,4 @@ next_step: "wire scripts/ai_backend_smoke_matrix.py into maturin-ai-backend.yml 
 branch: "claude/5684-smoke-matrix-manifest"
 paths: "scripts/ai_backend_smoke_matrix.py,tests/unit/rust/test_ai_backend_smoke_matrix_5684.py"
 ---
+Producer for the schema_version 2 manifest that `scripts/verify_ai_backend_wheel_manifest.py` consumes; every emitted manifest is re-verified by that verifier as a postcondition. Workflow wiring into `maturin-ai-backend.yml` is deliberately out of scope for this slice.

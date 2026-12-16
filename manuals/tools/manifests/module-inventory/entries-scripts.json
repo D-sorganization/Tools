@@ -82,6 +82,83 @@
       }
     },
     {
+      "authority_status": "provisional",
+      "bytes_lf": 15199,
+      "classification": "calculation",
+      "classification_basis": "scientific-library-import",
+      "content_sha256_lf": "f2787f4d96352e4b4fc59cf467f27be4647935412c14c15c1b8b11c39c5ce61e",
+      "family": "repository-tooling-calculation",
+      "id": "TOOLS-MODULE-SCRIPTS-AI-BACKEND-SMOKE-MATRIX-PY-DFDFE26A7F3A",
+      "language": "python",
+      "maintainer": "Repository tooling maintainers",
+      "path": "scripts/ai_backend_smoke_matrix.py",
+      "purpose": "Build the ai_backend native smoke matrix manifest across CI legs (#5684).",
+      "review_status": "review-required",
+      "risk_tags": [
+        "public-api",
+        "scientific-review-required",
+        "source-provenance-unmapped",
+        "unit-contract-review"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "unmapped-pending-TOOLS-D7",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "unavailable",
+        "equation_pathway": "unmapped-pending-TOOLS-D4",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "mapped",
+        "units": "mapped",
+        "validation": "unavailable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "class",
+            "name": "CellSmokeInput",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "SmokeMatrixError",
+            "signature": null
+          },
+          {
+            "kind": "function",
+            "name": "build_smoke_matrix_manifest",
+            "signature": "results: Sequence[CellSmokeInput], *, git_sha: str, crate_version: str, generated_at_utc: str | None=None, board_approval_ref: str=DEFAULT_BOARD_APPROVAL_REF"
+          },
+          {
+            "kind": "function",
+            "name": "main",
+            "signature": "argv: Sequence[str] | None=None"
+          },
+          {
+            "kind": "function",
+            "name": "merge_smoke_manifests",
+            "signature": "base_manifest: Mapping[str, Any], incoming_results: Sequence[CellSmokeInput], *, expected_git_sha: str | None=None, generated_at_utc: str | None=None"
+          }
+        ],
+        "test_paths": [
+          "tests/unit/rust/test_ai_backend_smoke_matrix_5684.py"
+        ],
+        "unit_mentions": [
+          "s"
+        ],
+        "validation_paths": []
+      }
+    },
+    {
       "authority_status": "not-applicable",
       "bytes_lf": 13480,
       "classification": "non-calculation",
@@ -12587,6 +12664,7 @@
           }
         ],
         "test_paths": [
+          "tests/unit/rust/test_ai_backend_smoke_matrix_5684.py",
           "tests/unit/rust/test_verify_ai_backend_wheel_manifest_5684.py"
         ],
         "unit_mentions": [
