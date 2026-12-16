@@ -21,6 +21,13 @@ const DEFAULT_MAX_TIME_S = 10;
 const SAMPLE_EVERY_STEPS = 10;
 /** Interpolated contact leaves float residue; anything this close is ground. */
 const GROUND_SNAP_M = 1e-9;
+/**
+ * The integrator only reports contact when the gap goes from positive to
+ * non-positive, and a launch from the ground plane starts at gap 0, so a
+ * ball that never rises would tunnel below ground until maxTimeS. Offsetting
+ * the gap by the snap tolerance makes the launch gap strictly positive.
+ */
+const groundGapM = (position: readonly number[]): number => position[2] + GROUND_SNAP_M;
 const MAX_ITERATIONS_CEILING = 100;
 const DEFAULT_MAX_ITERATIONS = 50;
 const MAX_RESIDUAL_TOL_M = 1e-3;
@@ -99,13 +106,14 @@ function tracePoint(tS: number, position: readonly number[], snapToGround: boole
  *   stepS <= maxTimeS <= 30. All finite.
  * @post points.length >= 2 with strictly increasing tS and finite
  *   coordinates; zM >= 0; when `landed`, endpoint.zM === 0 (never -0).
+ *   A launch that never rises (flat or descending) lands on its first step.
  */
 export function traceBallisticFlight(input: BallisticLaunchInput): BallisticTrace {
   const stepS = input.stepS ?? DEFAULT_STEP_S;
   const maxTimeS = input.maxTimeS ?? DEFAULT_MAX_TIME_S;
   validateLaunchInput(input, stepS, maxTimeS);
   const flight = simulateFlightWithOptions(tiltedLaunch(input), {
-    maxTimeS, stepS, sampleEvery: SAMPLE_EVERY_STEPS,
+    maxTimeS, stepS, sampleEvery: SAMPLE_EVERY_STEPS, terminalGapM: groundGapM,
   });
   const lastIndex = flight.trajectory.length - 1;
   const landed = flight.trajectory[lastIndex].position[2] <= GROUND_SNAP_M;

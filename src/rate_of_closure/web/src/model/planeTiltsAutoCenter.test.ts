@@ -51,6 +51,30 @@ describe("traceBallisticFlight", () => {
   });
 
   it.each([
+    ["a flat, spinless launch", { launchAngleRad: 0, azimuthRad: -0, spinRadS: 0 }],
+    ["a descending launch", { launchAngleRad: -0.1 }],
+  ])("terminates %s at the ground plane instead of tunnelling below it", (_label, override) => {
+    const trace = traceBallisticFlight({ ...LAUNCH, ...override });
+    expect(trace.landed).toBe(true);
+    expect(trace.points.length).toBeGreaterThanOrEqual(2);
+    expect(trace.endpoint.tS).toBeLessThan(0.5);
+    trace.points.forEach((point, index) => {
+      expect(point.zM).toBeGreaterThanOrEqual(0);
+      [point.tS, point.xM, point.yM, point.zM].forEach((value) => {
+        expect(Number.isFinite(value) && !Object.is(value, -0)).toBe(true);
+      });
+      if (index > 0) expect(point.tS).toBeGreaterThan(trace.points[index - 1].tS);
+    });
+    expect(Object.is(trace.endpoint.zM, 0)).toBe(true);
+  });
+
+  it("never emits a below-ground sample for any landed trace", () => {
+    const trace = traceBallisticFlight({ ...LAUNCH, launchAngleRad: 0.02, spinRadS: 0 });
+    expect(trace.landed).toBe(true);
+    expect(Math.min(...trace.points.map((point) => point.zM))).toBe(0);
+  });
+
+  it.each([
     ["non-finite speed", { ballSpeedMps: Number.NaN }],
     ["zero speed", { ballSpeedMps: 0 }],
     ["speed above 150 m/s", { ballSpeedMps: 151 }],
