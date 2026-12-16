@@ -23,7 +23,8 @@ def _load_workflow() -> dict[str, Any]:
 
 
 def _triggers(data: dict[str, Any]) -> dict[str, Any]:
-    return data.get("on") or data.get(True) or {}
+    raw: dict[Any, Any] = data
+    return raw.get("on") or raw.get(True) or {}
 
 
 def test_wscg_explorer_test_files_exist() -> None:
