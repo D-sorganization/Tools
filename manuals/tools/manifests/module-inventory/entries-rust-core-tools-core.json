@@ -2791,6 +2791,7 @@
           "tests/shared/python/test_runtime_manifest_parity_fixture.py",
           "tests/shared/python/test_safe_eval.py",
           "tests/shared/python/utils/test_unit_constants.py",
+          "tests/test_asteroid_jumper/test_jump_lab_6405.py",
           "tests/test_asteroid_jumper/test_physics.py",
           "tests/test_asteroid_jumper/test_shapes.py",
           "tests/test_calculators_expanded.py",
