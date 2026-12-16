@@ -66,6 +66,10 @@ def test_dedicated_manual_hook_still_runs_the_timing_oracle() -> None:
     hook = _hooks()[MANUAL_HOOK_ID]
     assert hook["stages"] == ["manual"]
     assert ORACLE_NAME in _selected(_marker_expression(str(hook["entry"])))
+    # pre-commit skips a hook with no matching files unless always_run is set, so
+    # the documented on-demand command must not depend on staged Python files.
+    assert hook.get("always_run") is True
+    assert "types" not in hook
 
 
 def test_oracle_budget_is_not_widened() -> None:

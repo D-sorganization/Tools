@@ -283,7 +283,8 @@ repos:
         entry: python -m pytest tests/unit -q --tb=short -m "timing_sensitive"
         language: system
         pass_filenames: false
-        types: [python]
+        # Opt-in and on demand: run even on a clean tree with no staged files.
+        always_run: true
 
       - id: pip-audit
         name: "pip-audit (Python dependency audit)"
