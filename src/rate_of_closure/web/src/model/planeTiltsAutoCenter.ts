@@ -1,0 +1,217 @@
+/**
+ * Plane Tilts Lab Phase 2b (#6387, parent #6383, Panel th_bba5775c13e7):
+ * a ballistic flight tracer for a tilted spin axis and the bounded 1-D
+ * Auto-Center solver that picks the spin-axis tilt cancelling the start
+ * line. Physics is the shared Waterloo/Penner kernel behind
+ * `simulateFlightWithOptions`; nothing here re-implements aerodynamics.
+ *
+ * Flight frame: x downrange, y lateral, z up. A positive spin-axis tilt
+ * curves the ball toward +y, the same side as a positive azimuth.
+ */
+
+import { simulateFlightWithOptions, type Launch } from "./flight";
+
+const RAD_S_TO_RPM = 60 / (2 * Math.PI);
+const HALF_PI = Math.PI / 2;
+const MAX_BALL_SPEED_MPS = 150;
+const MAX_STEP_S = 0.05;
+const MAX_TIME_CEILING_S = 30;
+const DEFAULT_STEP_S = 0.001;
+const DEFAULT_MAX_TIME_S = 10;
+const SAMPLE_EVERY_STEPS = 10;
+/** Interpolated contact leaves float residue; anything this close is ground. */
+const GROUND_SNAP_M = 1e-9;
+const MAX_ITERATIONS_CEILING = 100;
+const DEFAULT_MAX_ITERATIONS = 50;
+const MAX_RESIDUAL_TOL_M = 1e-3;
+const DEFAULT_RESIDUAL_TOL_M = 1e-6;
+
+export interface BallisticLaunchInput {
+  readonly ballSpeedMps: number;
+  readonly launchAngleRad: number;
+  readonly azimuthRad: number;
+  readonly spinRadS: number;
+  readonly spinAxisTiltRad: number;
+  readonly stepS?: number;
+  readonly maxTimeS?: number;
+}
+
+export interface TracePoint {
+  readonly tS: number;
+  readonly xM: number;
+  readonly yM: number;
+  readonly zM: number;
+}
+
+export interface BallisticTrace {
+  readonly points: readonly TracePoint[];
+  readonly endpoint: TracePoint;
+  /** False when `maxTimeS` elapsed before the ball reached the ground. */
+  readonly landed: boolean;
+}
+
+function requireInRange(value: number, label: string, min: number, max: number): void {
+  if (!Number.isFinite(value) || value < min || value > max) {
+    throw new RangeError(`${label} must be finite and within [${min}, ${max}]`);
+  }
+}
+
+function validateLaunchInput(input: BallisticLaunchInput, stepS: number, maxTimeS: number): void {
+  requireInRange(input.ballSpeedMps, "ballSpeedMps", Number.MIN_VALUE, MAX_BALL_SPEED_MPS);
+  requireInRange(Math.abs(input.launchAngleRad), "|launchAngleRad|", 0, HALF_PI);
+  if (Math.abs(input.launchAngleRad) === HALF_PI) {
+    throw new RangeError("launchAngleRad must be strictly inside (-pi/2, pi/2)");
+  }
+  requireInRange(input.azimuthRad, "azimuthRad", -Math.PI, Math.PI);
+  requireInRange(input.spinRadS, "spinRadS", 0, Number.MAX_VALUE);
+  requireInRange(input.spinAxisTiltRad, "spinAxisTiltRad", -HALF_PI, HALF_PI);
+  requireInRange(stepS, "stepS", Number.MIN_VALUE, MAX_STEP_S);
+  requireInRange(maxTimeS, "maxTimeS", stepS, MAX_TIME_CEILING_S);
+}
+
+/** Backspin axis [0, -1, 0] rolled about downrange x by the tilt. */
+function tiltedLaunch(input: BallisticLaunchInput): Launch {
+  const tilt = input.spinAxisTiltRad;
+  return {
+    ballSpeedMps: input.ballSpeedMps,
+    launchAngleRad: input.launchAngleRad,
+    azimuthRad: input.azimuthRad,
+    spinRpm: input.spinRadS * RAD_S_TO_RPM,
+    spinAxis: [0, -Math.cos(tilt), Math.sin(tilt)],
+  };
+}
+
+/** `+ 0` folds -0 into 0 so serialized traces never carry signed zeros. */
+function tracePoint(tS: number, position: readonly number[], snapToGround: boolean): TracePoint {
+  return Object.freeze({
+    tS: tS + 0,
+    xM: position[0] + 0,
+    yM: position[1] + 0,
+    zM: snapToGround ? 0 : position[2] + 0,
+  });
+}
+
+/**
+ * Trace a launch with a tilted spin axis down to the ground plane.
+ *
+ * @pre 0 < ballSpeedMps <= 150; |launchAngleRad| < pi/2; |azimuthRad| <= pi;
+ *   spinRadS >= 0; |spinAxisTiltRad| <= pi/2; 0 < stepS <= 0.05;
+ *   stepS <= maxTimeS <= 30. All finite.
+ * @post points.length >= 2 with strictly increasing tS and finite
+ *   coordinates; zM >= 0; when `landed`, endpoint.zM === 0 (never -0).
+ */
+export function traceBallisticFlight(input: BallisticLaunchInput): BallisticTrace {
+  const stepS = input.stepS ?? DEFAULT_STEP_S;
+  const maxTimeS = input.maxTimeS ?? DEFAULT_MAX_TIME_S;
+  validateLaunchInput(input, stepS, maxTimeS);
+  const flight = simulateFlightWithOptions(tiltedLaunch(input), {
+    maxTimeS, stepS, sampleEvery: SAMPLE_EVERY_STEPS,
+  });
+  const lastIndex = flight.trajectory.length - 1;
+  const landed = flight.trajectory[lastIndex].position[2] <= GROUND_SNAP_M;
+  const points = Object.freeze(flight.trajectory.map((sample, index) =>
+    tracePoint(sample.time, sample.position, landed && index === lastIndex)));
+  return Object.freeze({ points, endpoint: points[lastIndex], landed });
+}
+
+export type AutoCenterErrorCode = "AUTO_CENTER_UNBRACKETED" | "AUTO_CENTER_NOT_CONVERGED";
+
+/** Fail-closed solver outcome; never an unconverged tilt. */
+export class AutoCenterError extends RangeError {
+  readonly code: AutoCenterErrorCode;
+
+  constructor(code: AutoCenterErrorCode, message: string) {
+    super(`${code}: ${message}`);
+    this.name = "AutoCenterError";
+    this.code = code;
+  }
+}
+
+export interface AutoCenterRequest {
+  /** Launch to centre; any `spinAxisTiltRad` on it is ignored. */
+  readonly launch: Omit<BallisticLaunchInput, "spinAxisTiltRad">;
+  readonly tiltBracketRad: readonly [number, number];
+  readonly targetLateralM?: number;
+  readonly maxIterations?: number;
+  readonly residualTolM?: number;
+}
+
+export interface AutoCenterResult {
+  readonly converged: true;
+  readonly optimalTiltRad: number;
+  /** Landing y at the optimal tilt (not the residual against the target). */
+  readonly lateralDispersionM: number;
+  /** Interior evaluations after the two bracket endpoints (0 = endpoint root). */
+  readonly iterations: number;
+}
+
+interface Sample { readonly tilt: number; readonly residual: number; }
+
+function validateRequest(request: AutoCenterRequest, maxIterations: number, tol: number): void {
+  const [low, high] = request.tiltBracketRad;
+  requireInRange(low, "tiltBracketRad[0]", -HALF_PI, HALF_PI);
+  requireInRange(high, "tiltBracketRad[1]", -HALF_PI, HALF_PI);
+  if (!(low < high)) throw new RangeError("tiltBracketRad must be strictly increasing");
+  if (!Number.isInteger(maxIterations)) throw new RangeError("maxIterations must be an integer");
+  requireInRange(maxIterations, "maxIterations", 1, MAX_ITERATIONS_CEILING);
+  requireInRange(tol, "residualTolM", Number.MIN_VALUE, MAX_RESIDUAL_TOL_M);
+  requireInRange(request.targetLateralM ?? 0, "targetLateralM", -Number.MAX_VALUE, Number.MAX_VALUE);
+}
+
+function result(sample: Sample, target: number, iterations: number): AutoCenterResult {
+  return Object.freeze({
+    converged: true,
+    optimalTiltRad: sample.tilt + 0,
+    lateralDispersionM: sample.residual + target + 0,
+    iterations,
+  });
+}
+
+/**
+ * Find the spin-axis tilt whose landing lateral offset equals the target,
+ * using Illinois-modified regula falsi on the bracket (always bracketed,
+ * deterministic, no RNG).
+ *
+ * @pre bracket within [-pi/2, pi/2] with low < high; maxIterations an
+ *   integer in [1, 100] (default 50); 0 < residualTolM <= 1e-3 (default
+ *   1e-6); targetLateralM finite (default 0); the landing offset minus the
+ *   target changes sign (or vanishes) across the bracket, else throws
+ *   AUTO_CENTER_UNBRACKETED.
+ * @post optimalTiltRad lies in the bracket and
+ *   |lateralDispersionM - targetLateralM| <= residualTolM, else throws
+ *   AUTO_CENTER_NOT_CONVERGED.
+ */
+export function solveAutoCenterTilt(request: AutoCenterRequest): AutoCenterResult {
+  const maxIterations = request.maxIterations ?? DEFAULT_MAX_ITERATIONS;
+  const tol = request.residualTolM ?? DEFAULT_RESIDUAL_TOL_M;
+  const target = request.targetLateralM ?? 0;
+  validateRequest(request, maxIterations, tol);
+  const evaluate = (tilt: number): Sample => ({
+    tilt,
+    residual: traceBallisticFlight({ ...request.launch, spinAxisTiltRad: tilt }).endpoint.yM - target,
+  });
+  let low = evaluate(request.tiltBracketRad[0]);
+  let high = evaluate(request.tiltBracketRad[1]);
+  for (const endpoint of [low, high]) {
+    if (Math.abs(endpoint.residual) <= tol) return result(endpoint, target, 0);
+  }
+  if (Math.sign(low.residual) === Math.sign(high.residual)) {
+    throw new AutoCenterError("AUTO_CENTER_UNBRACKETED", "landing offset does not change sign across the bracket");
+  }
+  let side = 0;
+  for (let iteration = 1; iteration <= maxIterations; iteration += 1) {
+    const tilt = (low.tilt * high.residual - high.tilt * low.residual) / (high.residual - low.residual);
+    const probe = evaluate(tilt);
+    if (Math.abs(probe.residual) <= tol) return result(probe, target, iteration);
+    if (Math.sign(probe.residual) === Math.sign(low.residual)) {
+      low = probe;
+      if (side === -1) high = { ...high, residual: high.residual / 2 };
+      side = -1;
+    } else {
+      high = probe;
+      if (side === 1) low = { ...low, residual: low.residual / 2 };
+      side = 1;
+    }
+  }
+  throw new AutoCenterError("AUTO_CENTER_NOT_CONVERGED", `residual above ${tol} m after ${maxIterations} iterations`);
+}
