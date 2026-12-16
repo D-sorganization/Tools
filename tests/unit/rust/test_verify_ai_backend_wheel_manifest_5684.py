@@ -24,7 +24,7 @@ from scripts.verify_ai_backend_wheel_manifest import (
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 SCRIPT = REPO_ROOT / "scripts" / "verify_ai_backend_wheel_manifest.py"
-GIT_SHA = "0123456789abcdef0123456789abcdef01234567"
+GIT_SHA = "0123456789abcdef0123456789abcdef01234567"  # pragma: allowlist secret
 WHEEL_BYTES = b"PK\x03\x04" + b"\x00" * 2044  # deterministic 2048-byte fixture
 WHEEL_SHA256 = hashlib.sha256(WHEEL_BYTES).hexdigest()
 PY_TAGS = ("cp310", "cp311", "cp312", "cp313")
