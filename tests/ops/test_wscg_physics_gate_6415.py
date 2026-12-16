@@ -1,0 +1,168 @@
+"""Failing-first (RED) zero-mock pytest suite for Tools#6415 Slice 4:
+WSCG Physics-Test Determinism & KKT/ZTCF Assertion Gate.
+
+Refs #6415
+"""
+
+from __future__ import annotations
+
+import ast
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+from scripts.ci.verify_wscg_physics_gate_6415 import (
+    WscgPhysicsGateError,
+    main,
+    verify_kkt_ztcf_physics_assertions,
+    verify_no_stale_vitest_artifacts,
+    verify_physics_test_determinism,
+)
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+SCRIPT_PATH = REPO_ROOT / "scripts" / "ci" / "verify_wscg_physics_gate_6415.py"
+
+pytestmark = pytest.mark.unit
+
+VALID_PHYSICS_TS = """\
+import { describe, it, expect } from "vitest";
+
+describe("A2 KKT and ZTCF physics", () => {
+  it("enforces KKT constraint residual and ZTCF closure bound", () => {
+    const kktResidual = 1.1e-13;
+    const ztcfDelta = 1.2e-13;
+    const rmsVelocity = 0.39;
+    expect(kktResidual).toBeLessThanOrEqual(1.3e-13);
+    expect(ztcfDelta).toBeLessThanOrEqual(1.3e-13);
+    expect(rmsVelocity).toBeCloseTo(0.39, 2);
+  });
+});
+"""
+
+
+def _seed_clean_workspace(root: Path, content: str = VALID_PHYSICS_TS) -> Path:
+    tdir = root / "tests" / "web" / "wscg_explorer"
+    tdir.mkdir(parents=True, exist_ok=True)
+    (tdir / "wscg_a2_kkt_ztcf.test.ts").write_text(content, encoding="utf-8")
+    return tdir
+
+
+def test_valid_kkt_ztcf_physics_suite_passes_all_gates(tmp_path: Path) -> None:
+    tdir = _seed_clean_workspace(tmp_path)
+    report = verify_kkt_ztcf_physics_assertions(tdir, min_physics_assertions=3)
+    assert report.physics_test_files == ("wscg_a2_kkt_ztcf.test.ts",)
+    assert report.numeric_assertion_count >= 3
+    assert report.has_kkt_tokens is True
+    assert report.has_ztcf_tokens is True
+    verify_physics_test_determinism(tdir)
+    verify_no_stale_vitest_artifacts(tmp_path, tdir)
+
+
+def test_rejects_trivial_smoke_stubs_without_kkt_ztcf_assertions(
+    tmp_path: Path,
+) -> None:
+    stub = 'import { it, expect } from "vitest";\nit("s", () => expect(1).toBe(1));\n'
+    tdir = _seed_clean_workspace(tmp_path, content=stub)
+    with pytest.raises(WscgPhysicsGateError, match="MISSING_PHYSICS_ASSERTIONS"):
+        verify_kkt_ztcf_physics_assertions(tdir, min_physics_assertions=3)
+
+
+def test_smoke_test_files_do_not_count_as_physics_evidence(tmp_path: Path) -> None:
+    tdir = _seed_clean_workspace(tmp_path)
+    (tdir / "wscg_a2_kkt_ztcf.test.ts").unlink()
+    (tdir / "wscg_ci_smoke_6415.test.ts").write_text(VALID_PHYSICS_TS, encoding="utf-8")
+    with pytest.raises(WscgPhysicsGateError, match="MISSING_PHYSICS_ASSERTIONS"):
+        verify_kkt_ztcf_physics_assertions(tdir, min_physics_assertions=3)
+
+
+def test_comments_do_not_supply_kkt_or_ztcf_tokens(tmp_path: Path) -> None:
+    content = (
+        'import { it, expect } from "vitest";\n'
+        "// kkt lagrange constraint residual a2 ztcf zvcf torque closure 141\n"
+        'it("plain", () => {\n'
+        "  expect(1 + 1).toBeLessThan(3);\n"
+        "  expect(2 + 2).toBeGreaterThan(3);\n"
+        "  expect(3).toBeCloseTo(3, 1);\n"
+        "});\n"
+    )
+    tdir = _seed_clean_workspace(tmp_path, content=content)
+    with pytest.raises(WscgPhysicsGateError, match="MISSING_PHYSICS_ASSERTIONS"):
+        verify_kkt_ztcf_physics_assertions(tdir, min_physics_assertions=3)
+
+
+@pytest.mark.parametrize(
+    "nondet_expr",
+    [
+        "const noise = Math.random();",
+        "const ts = Date.now();",
+        "const now = new Date();",
+        "const t0 = performance.now();",
+    ],
+)
+def test_rejects_nondeterministic_rng_and_clock_calls(
+    tmp_path: Path, nondet_expr: str
+) -> None:
+    tdir = _seed_clean_workspace(
+        tmp_path, content=f"{VALID_PHYSICS_TS}\n{nondet_expr}\n"
+    )
+    with pytest.raises(WscgPhysicsGateError, match="NONDETERMINISTIC_PHYSICS_TEST"):
+        verify_physics_test_determinism(tdir)
+
+
+@pytest.mark.parametrize(
+    "artifact_rel",
+    [
+        "coverage",
+        ".vitest-cache",
+        "tests/web/wscg_explorer/coverage",
+        "tests/web/wscg_explorer/.vitest-cache",
+        "node_modules/.vitest",
+    ],
+)
+def test_rejects_stale_coverage_and_vitest_cache_artifacts(
+    tmp_path: Path, artifact_rel: str
+) -> None:
+    tdir = _seed_clean_workspace(tmp_path)
+    (tmp_path / artifact_rel).mkdir(parents=True, exist_ok=True)
+    with pytest.raises(WscgPhysicsGateError, match="STALE_VITEST_ARTIFACT"):
+        verify_no_stale_vitest_artifacts(tmp_path, tdir)
+
+
+def test_invalid_preconditions_raise_coded_errors(tmp_path: Path) -> None:
+    tdir = _seed_clean_workspace(tmp_path)
+    with pytest.raises(WscgPhysicsGateError, match="INVALID_PATH"):
+        verify_kkt_ztcf_physics_assertions(tmp_path / "absent")
+    with pytest.raises(WscgPhysicsGateError, match="INVALID_THRESHOLD"):
+        verify_kkt_ztcf_physics_assertions(tdir, min_physics_assertions=True)
+    with pytest.raises(WscgPhysicsGateError, match="INVALID_THRESHOLD"):
+        verify_kkt_ztcf_physics_assertions(tdir, min_physics_assertions=0)
+
+
+def test_production_module_has_zero_bare_asserts_and_cli_exit_codes(
+    tmp_path: Path,
+) -> None:
+    tree = ast.parse(SCRIPT_PATH.read_text(encoding="utf-8"))
+    assert [n for n in ast.walk(tree) if isinstance(n, ast.Assert)] == []
+
+    tdir = _seed_clean_workspace(tmp_path)
+    assert main(["--repo-root", str(tmp_path), "--test-dir", str(tdir)]) == 0
+
+    (tmp_path / ".vitest-cache").mkdir()
+    proc = subprocess.run(
+        [
+            sys.executable,
+            "-O",
+            str(SCRIPT_PATH),
+            "--repo-root",
+            str(tmp_path),
+            "--test-dir",
+            str(tdir),
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc.returncode == 2
+    assert "STALE_VITEST_ARTIFACT" in proc.stderr
