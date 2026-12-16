@@ -147,7 +147,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-swing-core.json"
     },
     {
-      "content_sha256_lf": "ef3bcecae689c82b41e0243bcbe006015a7ba874fa6c2d8536b2e57f55f16cba",
+      "content_sha256_lf": "1f8f268be5a3089cb12cdc7b6f61010d37c6f337535b60538288cd4972d6ee81",
       "entry_count": 38,
       "package": "rust_core/tools-core",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-tools-core.json"
@@ -1011,8 +1011,8 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-video-analyzer.json"
     },
     {
-      "content_sha256_lf": "af326c94376aa8646958f1d86dc636928a47175cd1bdad77ba423dc5b59d1a79",
-      "entry_count": 2,
+      "content_sha256_lf": "5c44d9a066ec73f22969b96067f92b2b60fb9d76757a330fea64b119312546de",
+      "entry_count": 8,
       "package": "src/web",
       "path": "manuals/tools/manifests/module-inventory/entries-src-web.json"
     },

@@ -3,10 +3,10 @@
   "entries": [
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 3295,
+      "bytes_lf": 9017,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "3d3a6998d5ac828283dcd3cb641b280275fbfe7d05d1d13683c7b0ee54192834",
+      "content_sha256_lf": "11efa3b496b58d6aa03cef1f4ea1217fd4e859526d4bdd7a4f920575ae43c725",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-WEB-WSCG-EXPLORER-WSCGEXPLORERVIEW-TSX-AB0D9A755200",
       "language": "typescript-react",
@@ -43,15 +43,652 @@
         "public_surfaces": [
           {
             "kind": "export",
+            "name": "WscgExplorerRenderOptions",
+            "signature": null
+          },
+          {
+            "kind": "export",
             "name": "renderWscgExplorerMarkup",
             "signature": null
           }
         ],
         "test_paths": [
-          "tests/web/wscg_explorer/wscg_explorer_phase1.test.ts"
+          "tests/web/wscg_explorer/wscg_explorer_grip_reach.test.ts",
+          "tests/web/wscg_explorer/wscg_explorer_phase1.test.ts",
+          "tests/web/wscg_explorer/wscg_explorer_phase2.test.ts"
         ],
         "unit_mentions": [
-          "g"
+          "g",
+          "s"
+        ],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "not-applicable",
+      "bytes_lf": 11308,
+      "classification": "non-calculation",
+      "classification_basis": "no-conservative-calculation-signal",
+      "content_sha256_lf": "d95c1c5993273bc8e61b645b33823a076905cd7c19d4ec31d38c657421df3445",
+      "family": "shared-tools-non-calculation",
+      "id": "TOOLS-MODULE-SRC-WEB-WSCG-EXPLORER-A2-CANONICAL-MODEL-TS-37D9338AD13C",
+      "language": "typescript",
+      "maintainer": "Tools module maintainers",
+      "path": "src/web/wscg_explorer/a2_canonical_model.ts",
+      "purpose": null,
+      "review_status": "inventory-baseline",
+      "risk_tags": [
+        "public-api"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "not-applicable",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "not-applicable",
+        "equation_pathway": "not-applicable",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "mapped",
+        "units": "mapped",
+        "validation": "not-applicable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md",
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "export",
+            "name": "WSCG_ACTUATOR_IDS",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "WSCG_CANONICAL_MODEL",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "WSCG_IN_M",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "WSCG_SHAFT_HINGE_COUNT",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "WscgActuatorId",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "WscgActuatorLaw",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "WscgBodySpec",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "WscgCanonicalModel",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "WscgInitialTarget",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "WscgLimitStop",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "WscgLinkSpec",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "validateCanonicalModel",
+            "signature": null
+          }
+        ],
+        "test_paths": [
+          "tests/web/wscg_explorer/wscg_explorer_canonical_model.test.ts",
+          "tests/web/wscg_explorer/wscg_explorer_grip_reach.test.ts",
+          "tests/web/wscg_explorer/wscg_explorer_phase2.test.ts"
+        ],
+        "unit_mentions": [
+          "deg",
+          "s"
+        ],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "not-applicable",
+      "bytes_lf": 6658,
+      "classification": "non-calculation",
+      "classification_basis": "no-conservative-calculation-signal",
+      "content_sha256_lf": "41e7c0a2fda668c9e0cf99aa2392e76825423207419a4720e642b8935fd10e1d",
+      "family": "shared-tools-non-calculation",
+      "id": "TOOLS-MODULE-SRC-WEB-WSCG-EXPLORER-A2-CONTRACTS-TS-C4AED5436B9C",
+      "language": "typescript",
+      "maintainer": "Tools module maintainers",
+      "path": "src/web/wscg_explorer/a2_contracts.ts",
+      "purpose": null,
+      "review_status": "inventory-baseline",
+      "risk_tags": [
+        "public-api"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "not-applicable",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "not-applicable",
+        "equation_pathway": "not-applicable",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "not-applicable",
+        "units": "mapped",
+        "validation": "not-applicable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md",
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "export",
+            "name": "A2CameraPreset",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "A2FramePose",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "A2GolferConstructionRule",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "A2KeyframeSnapshot",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "A2OverlayEvaluation",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "A2ProjectedKeyframe",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "A2ValidationReport",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "A2VisualSignoffManifest",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "A2VisualSignoffRecord",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "A2_CAMERA_PRESETS",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "A2_FORBIDDEN_ASSET_TOKENS",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "A2_MANDATORY_CAPTION",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "A2_SIGNOFF_KEYFRAME_INDICES",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "DEFAULT_A2_CONSTRUCTION_RULE",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "assertContract",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "assertFiniteVec3",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "assertNoForbiddenAssetTokens",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "validateA2ConstructionRule",
+            "signature": null
+          }
+        ],
+        "test_paths": [],
+        "unit_mentions": [
+          "s"
+        ],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "provisional",
+      "bytes_lf": 12542,
+      "classification": "calculation",
+      "classification_basis": "path-marker:dynamics",
+      "content_sha256_lf": "ca481b19365fe8be7947bdcc5e49416622f7b974a70b4577ee330b74e3e70a01",
+      "family": "shared-tools-calculation",
+      "id": "TOOLS-MODULE-SRC-WEB-WSCG-EXPLORER-A2-DYNAMICS-TS-64B4061EBB47",
+      "language": "typescript",
+      "maintainer": "Tools module maintainers",
+      "path": "src/web/wscg_explorer/a2_dynamics.ts",
+      "purpose": null,
+      "review_status": "review-required",
+      "risk_tags": [
+        "public-api",
+        "scientific-review-required",
+        "source-provenance-unmapped",
+        "unit-contract-review"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "unmapped-pending-TOOLS-D7",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "unavailable",
+        "equation_pathway": "unmapped-pending-TOOLS-D4",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "mapped",
+        "units": "mapped",
+        "validation": "unavailable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md",
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "export",
+            "name": "WscgControl",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "WscgSimulation",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "WscgSimulationOptions",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "WscgSimulationSample",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "WscgState",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "actuatorTorques",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "assembleInitialState",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "simulateCanonicalSwing",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "springAndLimitTorques",
+            "signature": null
+          }
+        ],
+        "test_paths": [
+          "tests/web/wscg_explorer/wscg_explorer_canonical_model.test.ts"
+        ],
+        "unit_mentions": [
+          "s"
+        ],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "not-applicable",
+      "bytes_lf": 13710,
+      "classification": "non-calculation",
+      "classification_basis": "no-conservative-calculation-signal",
+      "content_sha256_lf": "dd3b999cf48f538329f13369f35a50a9854fb9ad1be3b502b7adead6b251c7d6",
+      "family": "shared-tools-non-calculation",
+      "id": "TOOLS-MODULE-SRC-WEB-WSCG-EXPLORER-A2-GOLFER-TS-1AF157EB711B",
+      "language": "typescript",
+      "maintainer": "Tools module maintainers",
+      "path": "src/web/wscg_explorer/a2_golfer.ts",
+      "purpose": null,
+      "review_status": "inventory-baseline",
+      "risk_tags": [
+        "public-api"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "not-applicable",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "not-applicable",
+        "equation_pathway": "not-applicable",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "mapped",
+        "units": "mapped",
+        "validation": "not-applicable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md",
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "export",
+            "name": "assertA2DefaultAllowed",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "evaluateA2GolferOverlay",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "formatA2MethodsFootnote",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "projectPointForPreset",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "renderA2SchematicSvg",
+            "signature": null
+          }
+        ],
+        "test_paths": [
+          "tests/web/wscg_explorer/wscg_explorer_grip_reach.test.ts",
+          "tests/web/wscg_explorer/wscg_explorer_phase2.test.ts"
+        ],
+        "unit_mentions": [
+          "deg",
+          "s"
+        ],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "not-applicable",
+      "bytes_lf": 4858,
+      "classification": "non-calculation",
+      "classification_basis": "no-conservative-calculation-signal",
+      "content_sha256_lf": "7d704e8d434983f606dcb7145be493026122b408b729b44dcc88831ec3b205d5",
+      "family": "shared-tools-non-calculation",
+      "id": "TOOLS-MODULE-SRC-WEB-WSCG-EXPLORER-A2-GRIP-REACH-TS-2EF8DF97B118",
+      "language": "typescript",
+      "maintainer": "Tools module maintainers",
+      "path": "src/web/wscg_explorer/a2_grip_reach.ts",
+      "purpose": null,
+      "review_status": "inventory-baseline",
+      "risk_tags": [
+        "public-api"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "not-applicable",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "not-applicable",
+        "equation_pathway": "not-applicable",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "mapped",
+        "units": "mapped",
+        "validation": "not-applicable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md",
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "export",
+            "name": "A2GripReachReport",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "A2GripReachSpec",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "A2PerSide",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "A2Side",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "computeA2GripReachChecks",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "gripReachSpecFromModel",
+            "signature": null
+          }
+        ],
+        "test_paths": [
+          "tests/web/wscg_explorer/wscg_explorer_grip_reach.test.ts"
+        ],
+        "unit_mentions": [
+          "s"
+        ],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "provisional",
+      "bytes_lf": 7012,
+      "classification": "calculation",
+      "classification_basis": "path-marker:kinematic",
+      "content_sha256_lf": "49325e080ac64a626e7c1cb1012f205f11f06bfa9720d2abebd02e2419d804a7",
+      "family": "shared-tools-calculation",
+      "id": "TOOLS-MODULE-SRC-WEB-WSCG-EXPLORER-A2-KINEMATICS-TS-1B4D8560B9E4",
+      "language": "typescript",
+      "maintainer": "Tools module maintainers",
+      "path": "src/web/wscg_explorer/a2_kinematics.ts",
+      "purpose": null,
+      "review_status": "review-required",
+      "risk_tags": [
+        "public-api",
+        "scientific-review-required",
+        "source-provenance-unmapped",
+        "unit-contract-review"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "unmapped-pending-TOOLS-D7",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "unavailable",
+        "equation_pathway": "unmapped-pending-TOOLS-D4",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "mapped",
+        "units": "mapped",
+        "validation": "unavailable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md",
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "export",
+            "name": "ClosureTerms",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "LinkFrame",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "Vec2",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "WscgWorldPoints",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "biasAcceleration",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "closureResidual",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "closureTerms",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "linkFrames",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "linkIndex",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "linkOmegas",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "pointJacobian",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "pointOnLink",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "treeIndex",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "worldPoints",
+            "signature": null
+          }
+        ],
+        "test_paths": [
+          "tests/web/wscg_explorer/wscg_explorer_canonical_model.test.ts"
+        ],
+        "unit_mentions": [
+          "s"
         ],
         "validation_paths": []
       }
@@ -203,7 +840,10 @@
           "tests/unit/ai/peer_review/test_contracts.py",
           "tests/unit/ai/skills/test_contracts.py",
           "tests/unit/test_contracts.py",
-          "tests/web/wscg_explorer/wscg_explorer_phase1.test.ts"
+          "tests/web/wscg_explorer/wscg_explorer_canonical_model.test.ts",
+          "tests/web/wscg_explorer/wscg_explorer_grip_reach.test.ts",
+          "tests/web/wscg_explorer/wscg_explorer_phase1.test.ts",
+          "tests/web/wscg_explorer/wscg_explorer_phase2.test.ts"
         ],
         "unit_mentions": [
           "N*m"
