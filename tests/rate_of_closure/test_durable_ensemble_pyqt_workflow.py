@@ -2,13 +2,17 @@
 
 from __future__ import annotations
 
+import time
 from dataclasses import replace
 from pathlib import Path
+from typing import Any
 
 import pytest
 
 pytest.importorskip("PyQt6")
 pytest.importorskip("pytestqt")
+
+from PyQt6.QtCore import Qt  # noqa: E402
 
 from rate_of_closure.application.durable_ensemble import (  # noqa: E402
     DURABLE_ENSEMBLE_SCOPE,
@@ -26,6 +30,15 @@ from .test_variation_simulation_request import _base_config  # noqa: E402
 
 pytestmark = [pytest.mark.unit, pytest.mark.headless_safe]
 
+# Holding the worker thread inside its terminal emit widens the window in which
+# the GUI has already rendered the result while the QThread is still running.
+_TERMINAL_EMIT_HOLD_S = 0.3
+
+
+def _hold_terminal_emit(_generation: int, job: object) -> None:
+    if getattr(job, "status", None) == "completed":
+        time.sleep(_TERMINAL_EMIT_HOLD_S)
+
 
 def _evidence(tmp_path: Path):  # type: ignore[no-untyped-def]
     summary = _summary(tmp_path)
@@ -41,7 +54,7 @@ def _evidence(tmp_path: Path):  # type: ignore[no-untyped-def]
 
 class _Client:
     def __init__(self, tmp_path: Path) -> None:
-        self.created = []
+        self.created: list[Any] = []
         self._evidence = _evidence(tmp_path)
         self._request_id = "unset"
         self._archive_id = "unset"
@@ -86,6 +99,9 @@ def test_tab_runs_shared_plan_and_renders_path_free_moments(qtbot, tmp_path) -> 
     qtbot.waitUntil(lambda: widget._run_button.isEnabled(), timeout=5_000)
     widget._archive_id.setText("review-campaign")
     widget._run_button.click()
+    worker = widget._worker
+    assert worker is not None
+    worker.jobChanged.connect(_hold_terminal_emit, Qt.ConnectionType.DirectConnection)
     qtbot.waitUntil(lambda: widget._results.rowCount() > 0, timeout=5_000)
 
     assert len(client.created) == 1
@@ -93,6 +109,12 @@ def test_tab_runs_shared_plan_and_renders_path_free_moments(qtbot, tmp_path) -> 
     assert widget._progress.value() == 3
     assert "completed" in widget._status.text()
     assert widget._results.item(0, 1).text() == "2"
+    # pytest-qt only weakly references widgets, so releasing the tab while its
+    # QThread is still inside run() destroys a running thread (Qt aborts the
+    # interpreter). Honour the same shutdown contract the main window uses.
+    with qtbot.waitSignal(widget.shutdownReady, timeout=5_000):
+        widget.stop()
+    assert widget.stop()
 
 
 def test_tab_is_explicitly_unavailable_without_local_authority(qtbot) -> None:  # type: ignore[no-untyped-def]
