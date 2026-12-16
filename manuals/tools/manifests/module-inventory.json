@@ -147,7 +147,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-swing-core.json"
     },
     {
-      "content_sha256_lf": "8b9aa2e8fc61c81f02da8372eb2669f674a7e6e44dd4a36c66e45c633082b2cc",
+      "content_sha256_lf": "b094802ef8ac2a9e6405de4e8b487e2d3df33fc02f1eccbe56ab4f03e25e931d",
       "entry_count": 38,
       "package": "rust_core/tools-core",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-tools-core.json"
@@ -189,7 +189,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-ai.json"
     },
     {
-      "content_sha256_lf": "48e13c20ec80c82cedca26b184a9d024fe98aa2f925e9babf3c66a4cbcad8510",
+      "content_sha256_lf": "937af68033ce63bcce30b1004adce60039c322605c085b2315f2c07505530f15",
       "entry_count": 12,
       "package": "src/asteroid_jumper",
       "path": "manuals/tools/manifests/module-inventory/entries-src-asteroid-jumper.json"
