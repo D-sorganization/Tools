@@ -5,7 +5,7 @@ from __future__ import annotations
 import threading
 from typing import Protocol
 
-from PyQt6.QtCore import QThread, pyqtSignal
+from PyQt6.QtCore import QObject, QThread, pyqtSignal
 
 from rate_of_closure.application.durable_ensemble.client import (
     DurableEnsembleCapability,
@@ -30,7 +30,41 @@ class DurableEnsembleAuthorityPort(Protocol):
     def cancel(self, job_id: str) -> DurableEnsembleJobEnvelope: ...
 
 
-class DurableEnsembleCapabilityWorker(QThread):
+# Qt aborts the whole process ("QThread: Destroyed while thread is still
+# running") when a QThread object is destroyed before its thread exits. A
+# worker is retained here from start() until its own finished signal, so
+# dropping the tab that launched it cannot destroy it mid-run.
+_LIVE_WORKERS: set[QThread] = set()
+
+
+class _WorkerReaper(QObject):
+    """Release finished workers from a receiver that outlives every worker."""
+
+    def release(self) -> None:
+        _LIVE_WORKERS.discard(self.sender())
+
+
+_REAPER: _WorkerReaper | None = None
+
+
+def live_worker_count() -> int:
+    """Return how many durable ensemble worker threads are still retained."""
+    return len(_LIVE_WORKERS)
+
+
+class _RetainedWorker(QThread):
+    """QThread that stays referenced until its thread has finished."""
+
+    def start(self, *args: object, **kwargs: object) -> None:
+        global _REAPER  # noqa: PLW0603 - one reaper per process, made in the GUI thread
+        if _REAPER is None:
+            _REAPER = _WorkerReaper()
+        _LIVE_WORKERS.add(self)
+        self.finished.connect(_REAPER.release)
+        super().start(*args, **kwargs)
+
+
+class DurableEnsembleCapabilityWorker(_RetainedWorker):
     """Probe authority availability without blocking the event loop."""
 
     available = pyqtSignal(object)
@@ -47,7 +81,7 @@ class DurableEnsembleCapabilityWorker(QThread):
             self.failed.emit("Durable ensemble authority capability check failed")
 
 
-class DurableEnsembleRunWorker(QThread):
+class DurableEnsembleRunWorker(_RetainedWorker):
     """Create/resume, poll, and cooperatively cancel one durable job."""
 
     jobChanged = pyqtSignal(int, object)  # noqa: N815 - Qt convention
@@ -114,4 +148,5 @@ __all__ = [
     "DurableEnsembleAuthorityPort",
     "DurableEnsembleCapabilityWorker",
     "DurableEnsembleRunWorker",
+    "live_worker_count",
 ]
