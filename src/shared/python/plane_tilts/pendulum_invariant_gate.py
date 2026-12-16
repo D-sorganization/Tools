@@ -202,16 +202,14 @@ def _effective_gravity(params: PendulumGateParams, tilt_rad: float) -> float:
     return params.gravity_m_s2 * cos_tilt
 
 
-def diagnose_mass_matrix(
-    params: PendulumGateParams, delta_theta_rad: float
-) -> MassMatrixDiagnostics:
-    """Return SPD diagnostics; raise ``MASS_MATRIX_SINGULAR`` when degenerate.
+def _checked_conditioning(
+    m11: float, m12: float, m22: float
+) -> tuple[float, float, float, float]:
+    """Return ``(det, lambda_min, lambda_max, cond)`` or raise on singularity.
 
-    Postcondition: ``det > 1e-12 kg^2 m^4`` and ``lambda_max/lambda_min <= 1e8``.
+    The single guard shared by diagnostics, the right-hand side and the stepper:
+    ``det > 1e-12`` and ``cond <= 1e8``. Explicit raises survive ``python -O``.
     """
-    m11, m12, m22 = _mass_matrix_entries(
-        params, _require_float64("delta_theta_rad", delta_theta_rad)
-    )
     det = m11 * m22 - m12 * m12
     half_trace = 0.5 * (m11 + m22)
     spread = math.hypot(0.5 * (m11 - m22), m12)
@@ -222,6 +220,20 @@ def diagnose_mass_matrix(
     cond = lam_max / lam_min
     if cond > _MAX_COND_NUMBER:
         raise PendulumInvariantError("MASS_MATRIX_SINGULAR", f"cond(M)={cond:.3e}")
+    return det, lam_min, lam_max, cond
+
+
+def diagnose_mass_matrix(
+    params: PendulumGateParams, delta_theta_rad: float
+) -> MassMatrixDiagnostics:
+    """Return SPD diagnostics; raise ``MASS_MATRIX_SINGULAR`` when degenerate.
+
+    Postcondition: ``det > 1e-12 kg^2 m^4`` and ``lambda_max/lambda_min <= 1e8``.
+    """
+    m11, m12, m22 = _mass_matrix_entries(
+        params, _require_float64("delta_theta_rad", delta_theta_rad)
+    )
+    det, lam_min, lam_max, cond = _checked_conditioning(m11, m12, m22)
     return MassMatrixDiagnostics(det, cond, lam_min, lam_max)
 
 
@@ -262,9 +274,7 @@ def _rhs(
     arm2 = params.m2_kg * params.lc2_m
     rhs1 = -coupling * w2 * w2 - g_eff * arm1 * math.sin(th1)
     rhs2 = coupling * w1 * w1 - g_eff * arm2 * math.sin(th2)
-    det = m11 * m22 - m12 * m12
-    if det <= _MIN_MASS_DET_KG2_M4:
-        raise PendulumInvariantError("MASS_MATRIX_SINGULAR", f"det(M)={det:.3e}")
+    det, _, _, _ = _checked_conditioning(m11, m12, m22)
     alpha1 = (m22 * rhs1 - m12 * rhs2) / det
     alpha2 = (m11 * rhs2 - m12 * rhs1) / det
     return (w1, w2, alpha1, alpha2)
@@ -351,6 +361,7 @@ def audit_energy_conservation(
     Postcondition: the returned report has ``passed is True``.
     """
     tol = _validate_audit_controls(n_steps, max_rel_drift_tol)
+    _validated_dt(initial_state, dt_s)  # fail closed before any injected stepper runs
     step = stepper if stepper is not None else rk4_step_tilt_pendulum
     h0 = hamiltonian_energy_j(params, initial_state, tilt_rad)
     scale = max(abs(h0), _ENERGY_FLOOR_J)
@@ -358,6 +369,7 @@ def audit_energy_conservation(
     diag = diagnose_mass_matrix(params, state.theta1_rad - state.theta2_rad)
     min_det, max_cond = diag.det_kg2_m4, diag.cond_number
     for k in range(1, int(n_steps) + 1):
+        _validated_dt(state, dt_s)  # CFL against the current state, any stepper
         state = step(params, state, tilt_rad, dt_s)
         diag = diagnose_mass_matrix(params, state.theta1_rad - state.theta2_rad)
         min_det = min(min_det, diag.det_kg2_m4)

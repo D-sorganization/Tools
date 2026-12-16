@@ -190,3 +190,123 @@ def test_audit_rejects_out_of_domain_controls() -> None:
             n_steps=10,
             max_rel_drift_tol=1e-2,
         )
+
+
+def _ill_conditioned_params() -> PendulumGateParams:
+    """det(M) ~ 1e-3 (> 1e-12) but cond(M) ~ 1e15 (> 1e8)."""
+    return _nominal_params(
+        l1_m=1.0,
+        l2_m=1.0,
+        lc1_m=1.0,
+        lc2_m=1e-3,
+        m1_kg=1e6,
+        m2_kg=1e-3,
+        ic1_kg_m2=0.0,
+        ic2_kg_m2=0.0,
+    )
+
+
+def test_ill_conditioned_fixture_passes_the_determinant_guard_alone() -> None:
+    params = _ill_conditioned_params()
+    m11 = params.m1_kg * params.lc1_m**2 + params.m2_kg * params.l1_m**2
+    m22 = params.m2_kg * params.lc2_m**2
+    m12 = params.m2_kg * params.l1_m * params.lc2_m
+    assert m11 * m22 - m12 * m12 > 1e-12
+    with pytest.raises(
+        PendulumInvariantError, match=r"MASS_MATRIX_SINGULAR: cond\(M\)"
+    ):
+        diagnose_mass_matrix(params, delta_theta_rad=0.0)
+
+
+def test_rk4_step_rejects_cond_above_limit_when_det_is_healthy() -> None:
+    with pytest.raises(
+        PendulumInvariantError, match=r"MASS_MATRIX_SINGULAR: cond\(M\)"
+    ):
+        rk4_step_tilt_pendulum(
+            _ill_conditioned_params(),
+            PendulumState(0.1, 0.0, 0.0, 0.0),
+            tilt_rad=0.0,
+            dt_s=1e-4,
+        )
+
+
+def test_rhs_rejects_cond_above_limit_when_det_is_healthy() -> None:
+    from shared.python.plane_tilts import pendulum_invariant_gate as gate
+
+    with pytest.raises(
+        PendulumInvariantError, match=r"MASS_MATRIX_SINGULAR: cond\(M\)"
+    ):
+        gate._rhs(_ill_conditioned_params(), 9.8, (0.1, 0.0, 0.0, 0.0))
+
+
+@pytest.mark.parametrize(
+    ("dt_s", "state", "code"),
+    [
+        (0.0, PendulumState(0.1, 0.0, 0.0, 0.0), "STEP_OUT_OF_DOMAIN"),
+        (-1e-3, PendulumState(0.1, 0.0, 0.0, 0.0), "STEP_OUT_OF_DOMAIN"),
+        (0.5, PendulumState(0.1, 0.0, 0.0, 0.0), "STEP_OUT_OF_DOMAIN"),
+        (float("nan"), PendulumState(0.1, 0.0, 0.0, 0.0), "NON_FINITE_SCALAR"),
+        (True, PendulumState(0.1, 0.0, 0.0, 0.0), "BOOL_NOT_ALLOWED"),
+        (0.01, PendulumState(0.1, 0.0, 100.0, 0.0), "CFL_STEP_EXCEEDED"),
+    ],
+)
+def test_audit_validates_dt_and_cfl_with_an_injected_stepper(
+    dt_s: float, state: PendulumState, code: str
+) -> None:
+    calls: list[int] = []
+
+    def _identity(
+        p: PendulumGateParams, s: PendulumState, tilt: float, dt: float
+    ) -> PendulumState:
+        calls.append(1)
+        return s
+
+    with pytest.raises(PendulumInvariantError, match=code):
+        audit_energy_conservation(
+            _nominal_params(),
+            initial_state=state,
+            tilt_rad=0.0,
+            dt_s=dt_s,
+            n_steps=3,
+            max_rel_drift_tol=1e-6,
+            stepper=_identity,
+        )
+    assert calls == [], "the injected stepper must not run on an invalid dt_s"
+
+
+def test_guards_survive_python_dash_o() -> None:
+    import subprocess
+    import sys
+    import textwrap
+    from pathlib import Path
+
+    src = Path(__file__).resolve().parents[4] / "src"
+    code = textwrap.dedent(
+        """
+        from shared.python.plane_tilts.pendulum_invariant_gate import *
+        p = PendulumGateParams(1.0, 1.0, 1.0, 1e-3, 1e6, 1e-3, 0.0, 0.0)
+        s = PendulumState(0.1, 0.0, 0.0, 0.0)
+        for call in (
+            lambda: rk4_step_tilt_pendulum(p, s, 0.0, 1e-4),
+            lambda: audit_energy_conservation(
+                PendulumGateParams(0.55, 0.65, 0.275, 0.325, 1.2, 0.2, 0.03, 0.007),
+                initial_state=s, tilt_rad=0.0, dt_s=0.5, n_steps=1,
+                max_rel_drift_tol=1e-6, stepper=lambda p_, s_, t_, d_: s_),
+        ):
+            try:
+                call()
+            except PendulumInvariantError as exc:
+                print(exc.code)
+            else:
+                raise SystemExit("guard missing under -O")
+        """
+    )
+    out = subprocess.run(
+        [sys.executable, "-O", "-c", code],
+        cwd=src,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert out.returncode == 0, out.stderr
+    assert out.stdout.split() == ["MASS_MATRIX_SINGULAR", "STEP_OUT_OF_DOMAIN"]

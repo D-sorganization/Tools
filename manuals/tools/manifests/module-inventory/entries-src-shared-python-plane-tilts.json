@@ -49,10 +49,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 13461,
+      "bytes_lf": 14002,
       "classification": "calculation",
       "classification_basis": "path-marker:pendulum",
-      "content_sha256_lf": "a2477a5a454dff1c2c2f4a2fb70a191b55384e9dcb9f2ea8a8191c398621f011",
+      "content_sha256_lf": "2c1bfa2377a98b0f53633112d0ee3d6ba77498466ef492e28baec899a382c139",
       "family": "pendulum-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-PLANE-TILTS-PENDULUM-INVARIANT-GATE-PY-FE0AEA89B016",
       "language": "python",
