@@ -15332,10 +15332,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 6151,
+      "bytes_lf": 6776,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "627529b1a2879757c74902cae5717112d279746fc7445c4888fd65c06e4a17da",
+      "content_sha256_lf": "386fb64f5871090455715d131cada4fedb07ead0ffb066dc6b1f0f8dc85811a2",
       "family": "rate-of-closure-non-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-PLANETILTSAUTOCENTER-TEST-TS-DA607ABCD6C5",
       "language": "typescript",
@@ -15378,10 +15378,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 9389,
+      "bytes_lf": 9633,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "45af82f76164e6e8e5ef0e97c287760f6c0fedbbf3aa1b6b307682f42868678d",
+      "content_sha256_lf": "f345cebdf4e8bd5fe40e5b3844d666192af94b4b08489fb1e478e0aa43644d80",
       "family": "rate-of-closure-non-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-PLANETILTSAUTOCENTER-TS-2A808A834247",
       "language": "typescript",
@@ -21206,6 +21206,50 @@
         ],
         "test_paths": [],
         "unit_mentions": [],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "not-applicable",
+      "bytes_lf": 3385,
+      "classification": "non-calculation",
+      "classification_basis": "no-conservative-calculation-signal",
+      "content_sha256_lf": "32a837601044593bf4c4b0d2cd90c0729639b38280b3de6fd6981395a7f151f8",
+      "family": "rate-of-closure-non-calculation",
+      "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-SCREWANALYSIS-GOLDEN-TEST-TS-6A11FD501F45",
+      "language": "typescript",
+      "maintainer": "Rate of Closure maintainers",
+      "path": "src/rate_of_closure/web/src/model/screwAnalysis.golden.test.ts",
+      "purpose": null,
+      "review_status": "inventory-baseline",
+      "risk_tags": [],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "not-applicable",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "not-applicable",
+        "equation_pathway": "not-applicable",
+        "public_surfaces": "unavailable",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "not-applicable",
+        "units": "mapped",
+        "validation": "not-applicable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [],
+        "test_paths": [],
+        "unit_mentions": [
+          "s"
+        ],
         "validation_paths": []
       }
     },

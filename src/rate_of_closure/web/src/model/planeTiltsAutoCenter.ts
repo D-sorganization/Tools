@@ -88,13 +88,17 @@ function tiltedLaunch(input: BallisticLaunchInput): Launch {
   };
 }
 
-/** `+ 0` folds -0 into 0 so serialized traces never carry signed zeros. */
-function tracePoint(tS: number, position: readonly number[], snapToGround: boolean): TracePoint {
+/**
+ * `+ 0` folds -0 into 0 so serialized traces never carry signed zeros. Any
+ * height within the snap tolerance of the ground (including the small negative
+ * overshoot the offset ground gap allows before contact fires) is ground.
+ */
+function tracePoint(tS: number, position: readonly number[]): TracePoint {
   return Object.freeze({
     tS: tS + 0,
     xM: position[0] + 0,
     yM: position[1] + 0,
-    zM: snapToGround ? 0 : position[2] + 0,
+    zM: position[2] <= GROUND_SNAP_M ? 0 : position[2],
   });
 }
 
@@ -105,7 +109,9 @@ function tracePoint(tS: number, position: readonly number[], snapToGround: boole
  *   spinRadS >= 0; |spinAxisTiltRad| <= pi/2; 0 < stepS <= 0.05;
  *   stepS <= maxTimeS <= 30. All finite.
  * @post points.length >= 2 with strictly increasing tS and finite
- *   coordinates; zM >= 0; when `landed`, endpoint.zM === 0 (never -0).
+ *   coordinates; every zM >= 0 (heights within GROUND_SNAP_M of the ground,
+ *   including a sub-nanometre overshoot below it, are reported as 0, never -0);
+ *   when `landed`, endpoint.zM === 0.
  *   A launch that never rises (flat or descending) lands on its first step.
  */
 export function traceBallisticFlight(input: BallisticLaunchInput): BallisticTrace {
@@ -117,8 +123,9 @@ export function traceBallisticFlight(input: BallisticLaunchInput): BallisticTrac
   });
   const lastIndex = flight.trajectory.length - 1;
   const landed = flight.trajectory[lastIndex].position[2] <= GROUND_SNAP_M;
-  const points = Object.freeze(flight.trajectory.map((sample, index) =>
-    tracePoint(sample.time, sample.position, landed && index === lastIndex)));
+  const points = Object.freeze(
+    flight.trajectory.map((sample) => tracePoint(sample.time, sample.position)),
+  );
   return Object.freeze({ points, endpoint: points[lastIndex], landed });
 }
 

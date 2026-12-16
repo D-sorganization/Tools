@@ -477,7 +477,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-rate-of-closure-scripts.json"
     },
     {
-      "content_sha256_lf": "9de7854347387c1514f9ca6ed90fab3df40603cf941c89613090150d4a9475e0",
+      "content_sha256_lf": "95e32d2043c5e52528ea0b69d07b5fffdd5bbd1bbae4d83dfe69fd88054ba3d8",
       "entry_count": 34,
       "package": "src/rate_of_closure/simulation",
       "path": "manuals/tools/manifests/module-inventory/entries-src-rate-of-closure-simulation.json"
@@ -537,8 +537,8 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-rate-of-closure-web-src-hooks.json"
     },
     {
-      "content_sha256_lf": "6098203472241621077dae686a15cf83e4ff937a035d36375e4833c54c78dae6",
-      "entry_count": 422,
+      "content_sha256_lf": "acb89de2343f2d3fc02330c6fec70eadf23c61674eb6a41b68af56b288ca06c4",
+      "entry_count": 423,
       "package": "src/rate_of_closure/web/src/model",
       "path": "manuals/tools/manifests/module-inventory/entries-src-rate-of-closure-web-src-model.json"
     },
@@ -609,7 +609,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-ai.json"
     },
     {
-      "content_sha256_lf": "b431ae0e1c7db18c83e7006a0cbbb45865594a6a3e353e969ed0a986e192efc3",
+      "content_sha256_lf": "8949d26e5cbd91e3f4204723ab6f20ff98fbdf4efdca4faf2ee4a1091220a6f1",
       "entry_count": 68,
       "package": "src/shared/python/calc_backend",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-calc-backend.json"

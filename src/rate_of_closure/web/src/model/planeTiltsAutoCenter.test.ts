@@ -33,6 +33,20 @@ describe("traceBallisticFlight", () => {
     });
   });
 
+  it("never emits an intermediate sample below ground for tiny steps (#6412)", () => {
+    // Flat launch, tiny step: the ground-gap offset lets the integrator run a few
+    // steps past z = 0, so a sampled step can sit in (-GROUND_SNAP_M, 0).
+    const trace = traceBallisticFlight({
+      ballSpeedMps: 1, launchAngleRad: 0, azimuthRad: 0, spinRadS: 0, spinAxisTiltRad: 0,
+      stepS: 1e-6, maxTimeS: 1e-4,
+    });
+    expect(trace.points.length).toBeGreaterThan(2);
+    trace.points.forEach((point) => {
+      expect(point.zM).toBeGreaterThanOrEqual(0);
+      expect(Object.is(point.zM, -0)).toBe(false);
+    });
+  });
+
   it("lands exactly on the ground plane with a normalized endpoint", () => {
     const trace = traceBallisticFlight(LAUNCH);
     expect(trace.landed).toBe(true);
