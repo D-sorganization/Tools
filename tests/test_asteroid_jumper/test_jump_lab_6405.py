@@ -1,0 +1,151 @@
+"""Failing-first tests for the Asteroid Jump Lab (Tools#6405, Refs #6405).
+
+Closed forms are checked against the existing ``asteroid_jumper.physics``
+impulse helper (no duplicate engine) and against the UpstreamDrift Run 1
+free-body control conventions (UpstreamDrift#16736: SI, z_up_rh, self-similar
+mass scaling ``|dv| ~ eta^-1``, ``|omega| ~ eta^(-5/3)``, ``I = m (a^2 + c^2) / 5``).
+Reference: the Muse "Asteroid Jump / launcher physics" explainer (#6405).
+"""
+
+from __future__ import annotations
+
+import json
+import math
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+
+from src.asteroid_jumper.jump_lab_model import (
+    G_SI,
+    JumpLabError,
+    free_body_control,
+    solve_jump,
+)
+from src.asteroid_jumper.physics import Vec2, compute_jump_impulse
+
+WEB = Path(__file__).resolve().parents[2] / "src" / "asteroid_jumper" / "web"
+AST = {"radius_m": 10.0, "density_kg_m3": 2000.0}
+M_AST = 4.0 / 3.0 * math.pi * 10.0**3 * 2000.0
+RTOL_CLOSED = 1e-12  # closed-form identities: round-off only
+RTOL_RUN1 = 1e-4  # UpstreamDrift#16736 TV-02 angular-impulse tolerance
+
+
+def _jump(**kw: float) -> object:
+    base = {"mass_ratio": 1e-5, "impulse_ns": 0.5, "force_line_offset_m": 0.0, **AST}
+    return solve_jump(**(base | kw))
+
+
+def test_momentum_conservation_and_recoil() -> None:
+    r = _jump(mass_ratio=2e-5, impulse_ns=0.8)
+    assert r.jumper_mass_kg == pytest.approx(2e-5 * M_AST, rel=RTOL_CLOSED)
+    p_total = (
+        r.jumper_mass_kg * r.jumper_speed_mps
+        - r.asteroid_mass_kg * r.asteroid_recoil_mps
+    )
+    assert abs(p_total) <= 1e-12 * 0.8
+    assert r.jumper_speed_mps == pytest.approx(0.8 / r.jumper_mass_kg, rel=RTOL_CLOSED)
+
+
+def test_escape_speed_closed_form() -> None:
+    r = _jump()
+    expected = math.sqrt(2.0 * G_SI * (M_AST + r.jumper_mass_kg) / 10.0)
+    assert r.escape_relative_speed_mps == pytest.approx(expected, rel=RTOL_CLOSED)
+
+
+def test_escape_threshold_bracket_and_relanding_apex() -> None:
+    v_esc = _jump().escape_relative_speed_mps
+    mu = 1e-5
+    m = mu * M_AST
+    j_edge = v_esc / (1.0 / m + 1.0 / M_AST)
+    assert _jump(impulse_ns=j_edge * 0.99).outcome == "re-lands"
+    assert _jump(impulse_ns=j_edge * 1.01).outcome == "escapes"
+    sub = _jump(impulse_ns=j_edge * 0.5)
+    assert sub.apex_radius_m == pytest.approx(10.0 / (1.0 - 0.25), rel=1e-9)
+    assert math.isinf(_jump(impulse_ns=j_edge * 1.01).apex_radius_m)
+
+
+def test_force_line_offset_matches_physics_helper_torque() -> None:
+    d = 3.0
+    r = _jump(force_line_offset_m=d)
+    _, ast_ang, _ = compute_jump_impulse(
+        0.5, math.pi / 2, Vec2(d, 0.0), Vec2(), Vec2(0.0, 10.0)
+    )
+    assert abs(ast_ang) == pytest.approx(
+        r.asteroid_angular_impulse_nms, rel=RTOL_CLOSED
+    )
+    inertia = 0.4 * M_AST * 10.0**2
+    assert r.asteroid_spin_radps == pytest.approx(0.5 * d / inertia, rel=RTOL_CLOSED)
+    assert _jump(force_line_offset_m=0.0).asteroid_spin_radps == 0.0
+
+
+def test_run1_control_agreement() -> None:
+    """Lab control uses the Run 1 reference body, thrust F t_burn, lever r_off."""
+    f, t, r_off = 150.0, 0.05, 0.25
+    ref = {"ref_mass_kg": 1200.0, "ref_radii_m": (1.2, 0.9, 0.7)}
+    c = free_body_control(1.0, f * t, r_off, **ref)
+    assert c.delta_v_mps == pytest.approx(f * t / 1200.0, rel=RTOL_CLOSED)
+    d_l = r_off * f * t  # r x J, UpstreamDrift#16736 TV-02 (rtol 1e-4)
+    assert c.angular_impulse_nms == pytest.approx(d_l, rel=RTOL_RUN1)
+    inertia = 1200.0 * (1.2**2 + 0.7**2) / 5.0  # torque axis y -> radii a_x, a_z
+    assert c.omega_radps == pytest.approx(d_l / inertia, rel=RTOL_RUN1)
+    c2 = free_body_control(2.0, f * t, r_off, **ref)
+    assert c2.delta_v_mps / c.delta_v_mps == pytest.approx(2.0**-1.0, rel=1e-11)
+    assert c2.omega_radps / c.omega_radps == pytest.approx(
+        2.0 ** (-5.0 / 3.0), rel=1e-11
+    )
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        {"mass_ratio": 0.0},
+        {"mass_ratio": float("nan")},
+        {"impulse_ns": -1.0},
+        {"force_line_offset_m": 11.0},
+        {"radius_m": 0.0},
+        {"impulse_ns": True},
+    ],
+)
+def test_fail_closed_preconditions(bad: dict) -> None:
+    with pytest.raises(JumpLabError):
+        _jump(**bad)
+
+
+def test_browser_core_matches_python_reference() -> None:
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("node is not installed")
+    cases = [
+        {"mass_ratio": 1e-5, "impulse_ns": 0.5, "force_line_offset_m": 3.0, **AST},
+        {"mass_ratio": 3e-4, "impulse_ns": 40.0, "force_line_offset_m": 0.0, **AST},
+    ]
+    script = (
+        f"const L=require({json.dumps(str(WEB / 'jump_lab.js'))});"
+        f"console.log(JSON.stringify({json.dumps(cases)}.map(c=>L.solveJump(c))))"
+    )
+    out = json.loads(
+        subprocess.run(
+            [node, "-e", script], capture_output=True, text=True, check=True
+        ).stdout
+    )
+    for case, js in zip(cases, out, strict=True):
+        py = solve_jump(**case)
+        for key in (
+            "jumper_speed_mps",
+            "asteroid_recoil_mps",
+            "escape_relative_speed_mps",
+            "asteroid_spin_radps",
+        ):
+            assert js[key] == pytest.approx(getattr(py, key), rel=1e-12, abs=1e-300)
+        assert js["outcome"] == py.outcome
+
+
+def test_page_is_offline_with_three_sliders() -> None:
+    html = (WEB / "index.html").read_text(encoding="utf-8")
+    assert html.count('<input id="') == 3 and html.count('" type="range"') == 3
+    for ident in ("mass-ratio", "impulse", "offset"):
+        assert f'id="{ident}"' in html
+    assert "http://" not in html and "https://" not in html  # offline, no CDN
+    assert 'src="jump_lab.js"' in html

@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Asteroid Jump Lab</title>
+<style>
+  body { font: 15px/1.4 system-ui, sans-serif; margin: 1rem auto; max-width: 52rem; padding: 0 1rem; }
+  label { display: block; margin: .6rem 0 .1rem; }
+  input[type="range"] { width: 100%; }
+  canvas { width: 100%; height: auto; background: #020617; border-radius: 6px; }
+  output.result { font-variant-numeric: tabular-nums; }
+  .escapes { color: #b91c1c; } .relands { color: #15803d; }
+</style>
+</head>
+<body>
+<h1>Asteroid Jump Lab</h1>
+<p>A jumper pushes off a 10 m uniform asteroid (2000 kg/m&sup3;). Momentum is conserved,
+so the asteroid recoils; the pair escapes only if the relative speed reaches
+&radic;(2G(M+m)/R). Conventions follow the UpstreamDrift Run 1 free-body control (SI, z-up).
+Adapted from the Muse &ldquo;Asteroid Jump&rdquo; explainer cited in Tools#6405.</p>
+<label for="mass-ratio">Mass ratio m/M: <output id="mr-out"></output></label>
+<input id="mass-ratio" type="range" min="-6" max="-2" step="0.05" value="-5" />
+<label for="impulse">Impulse J (N&middot;s): <output id="j-out"></output></label>
+<input id="impulse" type="range" min="0" max="5" step="0.01" value="0.5" />
+<label for="offset">Force-line offset d (m): <output id="d-out"></output></label>
+<input id="offset" type="range" min="0" max="10" step="0.1" value="0" />
+<p aria-live="polite"><output id="verdict" class="result"></output></p>
+<canvas id="view" width="600" height="320" role="img"
+  aria-label="Jumper height above the asteroid surface versus time"></canvas>
+<script src="jump_lab.js"></script>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  function params() {
+    return { mass_ratio: Math.pow(10, +$("mass-ratio").value), impulse_ns: +$("impulse").value,
+      force_line_offset_m: +$("offset").value, radius_m: 10, density_kg_m3: 2000 };
+  }
+  function draw(p, path) {
+    var c = $("view"), g = c.getContext("2d"), w = c.width, h = c.height;
+    g.clearRect(0, 0, w, h);
+    var top = Math.max.apply(null, path.map(function (q) { return q.r; })) - p.radius_m || 1;
+    var tEnd = path[path.length - 1].t || 1;
+    g.strokeStyle = "#38bdf8"; g.beginPath();
+    path.forEach(function (q, i) {
+      var x = 20 + (q.t / tEnd) * (w - 40), y = h - 20 - ((q.r - p.radius_m) / top) * (h - 60);
+      if (i) g.lineTo(x, y); else g.moveTo(x, y);
+    });
+    g.stroke();
+  }
+  function update() {
+    var p = params(), s = JumpLab.solveJump(p), e = s.outcome === "escapes";
+    $("mr-out").textContent = p.mass_ratio.toExponential(2);
+    $("j-out").textContent = p.impulse_ns.toFixed(2);
+    $("d-out").textContent = p.force_line_offset_m.toFixed(1);
+    var v = $("verdict");
+    v.className = "result " + (e ? "escapes" : "relands");
+    v.textContent = (e ? "Escapes" : "Re-lands (apex " + (s.apex_radius_m - p.radius_m).toFixed(2) + " m)") +
+      " | v_rel " + (s.relative_speed_mps * 1000).toFixed(2) + " mm/s vs v_esc " +
+      (s.escape_relative_speed_mps * 1000).toFixed(2) + " mm/s | recoil " +
+      (s.asteroid_recoil_mps * 1e6).toFixed(2) + " um/s | spin " + s.asteroid_spin_radps.toExponential(2) + " rad/s";
+    draw(p, JumpLab.trajectory(p));
+  }
+  ["mass-ratio", "impulse", "offset"].forEach(function (id) { $(id).addEventListener("input", update); });
+  update();
+})();
+</script>
+</body>
+</html>
