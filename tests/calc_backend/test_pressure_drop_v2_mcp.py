@@ -71,7 +71,9 @@ def test_v2_mcp_matches_rest_and_laminar_pressure_drop() -> None:
     )
     assert data["pressure_drop_pa"] == pytest.approx(expected)
     assert result["units"]["molecular_weight_kg_mol"] == "kg/mol"
-    assert result["provenance"]["calculation_status"] == "verified-unapproved"
+    # Weakest-by-default provenance (main's #6019 honesty rule): an entry with
+    # no bound formula ids reports "provisional", never "verified-unapproved".
+    assert result["provenance"]["calculation_status"] == "provisional"
 
 
 @pytest.mark.parametrize(

@@ -55,10 +55,7 @@ async def exercise(root: Path) -> None:
                 assert result["status"] == status, result
                 if status == "SUCCEEDED":
                     assert result["outputs"]["data"]["pressure_drop_pa"] > 0
-                    assert (
-                        result["provenance"]["calculation_status"]
-                        == "verified-unapproved"
-                    )
+                    assert result["provenance"]["calculation_status"] == "provisional"
                 else:
                     assert result["errors"][0]["field"] == "pipe_diameter_m"
 
