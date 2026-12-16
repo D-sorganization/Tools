@@ -2756,6 +2756,7 @@
         ],
         "test_paths": [
           "src/shared/python/calc_backend/tests/test_units_safety_6020.py",
+          "tests/calc_backend/test_bracket_unit_agreement_6023.py",
           "tests/calc_backend/test_calculator_registry_contract.py",
           "tests/calc_backend/test_wgs_unit_invariants_6023.py"
         ],
@@ -3139,10 +3140,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 8306,
+      "bytes_lf": 10456,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "676c7580d293ceceff823364e5b516d597044ab246f500faea5155bd3b7665bc",
+      "content_sha256_lf": "3d70830383a8b4c3c8cbf2d92e3a3214ba88e343cd2447490ec59e9748c17e19",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-REGISTRY-STORE-PY-F9111F6BE813",
       "language": "python",
@@ -3195,7 +3196,27 @@
           },
           {
             "kind": "constant",
+            "name": "_BRACKET_UNIT_SYNONYMS",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_DIMENSIONLESS_BRACKETS",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_DIMENSIONLESS_MARKER",
+            "signature": null
+          },
+          {
+            "kind": "constant",
             "name": "_OPENAPI_SCHEMA_CACHE",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_UNIT_ALTERNATIVE_SEPARATOR",
             "signature": null
           },
           {
@@ -3230,12 +3251,18 @@
           },
           {
             "kind": "function",
+            "name": "validate_bracket_units",
+            "signature": "calculator_id: str, request_model: type[BaseModel], units: Any"
+          },
+          {
+            "kind": "function",
             "name": "validate_units_coverage",
             "signature": "calculator_id: str, request_model: type[BaseModel], units: Any"
           }
         ],
         "test_paths": [
           "src/shared/python/calc_backend/tests/test_units_safety_6020.py",
+          "tests/calc_backend/test_bracket_unit_agreement_6023.py",
           "tests/calc_backend/test_calc_backend_formula_ids_6019.py",
           "tests/calc_backend/test_calc_request_finite_inputs_6019.py",
           "tests/calc_backend/test_calculator_registry_contract.py",
