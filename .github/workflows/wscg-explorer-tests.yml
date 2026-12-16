@@ -1,0 +1,52 @@
+# WSCG Explorer TypeScript physics & UI contract tests (#6415)
+#
+# Runs vitest on tests/web/wscg_explorer/*.test.ts from the repository root so
+# relative fixture/README paths resolve consistently.
+
+name: WSCG Explorer Tests (vitest)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/web/wscg_explorer/**"
+      - "tests/web/wscg_explorer/**"
+      - "tests/fixtures/wscg_explorer/**"
+      - ".github/workflows/wscg-explorer-tests.yml"
+  pull_request:
+    paths:
+      - "src/web/wscg_explorer/**"
+      - "tests/web/wscg_explorer/**"
+      - "tests/fixtures/wscg_explorer/**"
+      - ".github/workflows/wscg-explorer-tests.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: wscg-explorer-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  wscg-explorer-vitest:
+    name: WSCG Explorer unit tests (vitest)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: src/rate_of_closure/web/package-lock.json
+
+      - name: Install locked Node dependencies
+        run: npm ci --prefix src/rate_of_closure/web
+
+      - name: Run WSCG Explorer vitest suite
+        run: ./src/rate_of_closure/web/node_modules/.bin/vitest run tests/web/wscg_explorer
