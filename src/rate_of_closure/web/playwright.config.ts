@@ -1,6 +1,13 @@
 import { defineConfig, devices } from "@playwright/test";
 
-const previewPortText = process.env.RATE_E2E_PORT ?? "4173";
+// Self-hosted CI jobs share one host, so a fixed 4173 collides with a concurrent
+// web job ("http://127.0.0.1:4173 is already used"). Under GitHub Actions the
+// default preview port is derived from the run id; RATE_E2E_PORT still wins.
+const runId = Number(process.env.GITHUB_RUN_ID);
+const defaultPortText = Number.isSafeInteger(runId) && runId > 0
+  ? String(20_000 + (runId % 20_000))
+  : "4173";
+const previewPortText = process.env.RATE_E2E_PORT ?? defaultPortText;
 const previewPort = Number(previewPortText);
 if (!/^\d+$/.test(previewPortText) || previewPort < 1 || previewPort > 65_535) {
   throw new Error("RATE_E2E_PORT must be an integer from 1 through 65535");
