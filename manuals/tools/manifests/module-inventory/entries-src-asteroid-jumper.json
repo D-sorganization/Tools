@@ -349,6 +349,96 @@
       }
     },
     {
+      "authority_status": "provisional",
+      "bytes_lf": 4419,
+      "classification": "calculation",
+      "classification_basis": "scientific-library-import",
+      "content_sha256_lf": "09dc017feea19040e0055c020df2ba77241075335182a3d2874ce18cdc4709c5",
+      "family": "shared-tools-calculation",
+      "id": "TOOLS-MODULE-SRC-ASTEROID-JUMPER-JUMP-LAB-MODEL-PY-11E2C67199D5",
+      "language": "python",
+      "maintainer": "Tools module maintainers",
+      "path": "src/asteroid_jumper/jump_lab_model.py",
+      "purpose": "Closed-form reference for the Asteroid Jump Lab (Tools#6405).",
+      "review_status": "review-required",
+      "risk_tags": [
+        "public-api",
+        "scientific-review-required",
+        "source-provenance-unmapped",
+        "unit-contract-review"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "unmapped-pending-TOOLS-D7",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "unavailable",
+        "equation_pathway": "unmapped-pending-TOOLS-D4",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "mapped",
+        "units": "mapped",
+        "validation": "unavailable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md",
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "class",
+            "name": "ControlResult",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "JumpLabError",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "JumpResult",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "G_SI",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_MAX_MASS_RATIO",
+            "signature": null
+          },
+          {
+            "kind": "function",
+            "name": "free_body_control",
+            "signature": "mass_ratio: float, impulse_ns: float, lever_arm_m: float, ref_mass_kg: float, ref_radii_m: tuple[float, float, float]"
+          },
+          {
+            "kind": "function",
+            "name": "solve_jump",
+            "signature": "mass_ratio: float, impulse_ns: float, force_line_offset_m: float, radius_m: float, density_kg_m3: float"
+          }
+        ],
+        "test_paths": [
+          "tests/test_asteroid_jumper/test_jump_lab_6405.py"
+        ],
+        "unit_mentions": [
+          "J",
+          "kg",
+          "s"
+        ],
+        "validation_paths": []
+      }
+    },
+    {
       "authority_status": "not-applicable",
       "bytes_lf": 5008,
       "classification": "non-calculation",
@@ -574,6 +664,7 @@
         "test_paths": [
           "Chaotic_Pendulum/tests/test_physics.py",
           "src/pendulum_simulator/tests/test_physics.py",
+          "tests/test_asteroid_jumper/test_jump_lab_6405.py",
           "tests/test_asteroid_jumper/test_physics.py"
         ],
         "unit_mentions": [
@@ -762,6 +853,100 @@
         "unit_mentions": [
           "m/s",
           "rad/s",
+          "s"
+        ],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "not-applicable",
+      "bytes_lf": 3432,
+      "classification": "non-calculation",
+      "classification_basis": "no-conservative-calculation-signal",
+      "content_sha256_lf": "2961c0f50fdc2143ed6e9b2282cdec22827180bcad6af241c30357f2bdeccd31",
+      "family": "shared-tools-non-calculation",
+      "id": "TOOLS-MODULE-SRC-ASTEROID-JUMPER-WEB-INDEX-HTML-5112657253BD",
+      "language": "html",
+      "maintainer": "Tools module maintainers",
+      "path": "src/asteroid_jumper/web/index.html",
+      "purpose": null,
+      "review_status": "inventory-baseline",
+      "risk_tags": [],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "not-applicable",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "not-applicable",
+        "equation_pathway": "not-applicable",
+        "public_surfaces": "unavailable",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "not-applicable",
+        "units": "mapped",
+        "validation": "not-applicable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [],
+        "test_paths": [],
+        "unit_mentions": [
+          "J",
+          "N",
+          "g",
+          "kg",
+          "mm",
+          "rad/s",
+          "s"
+        ],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "not-applicable",
+      "bytes_lf": 2628,
+      "classification": "non-calculation",
+      "classification_basis": "no-conservative-calculation-signal",
+      "content_sha256_lf": "378bfb2cf81579c7c8c8f6cdd02ff520959a92674ec9e962f06f2d2a6b6c866f",
+      "family": "shared-tools-non-calculation",
+      "id": "TOOLS-MODULE-SRC-ASTEROID-JUMPER-WEB-JUMP-LAB-JS-F07A6B97D19E",
+      "language": "javascript",
+      "maintainer": "Tools module maintainers",
+      "path": "src/asteroid_jumper/web/jump_lab.js",
+      "purpose": null,
+      "review_status": "inventory-baseline",
+      "risk_tags": [],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "not-applicable",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "not-applicable",
+        "equation_pathway": "not-applicable",
+        "public_surfaces": "unavailable",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "not-applicable",
+        "units": "mapped",
+        "validation": "not-applicable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [],
+        "test_paths": [],
+        "unit_mentions": [
           "s"
         ],
         "validation_paths": []
