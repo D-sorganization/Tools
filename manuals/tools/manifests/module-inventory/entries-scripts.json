@@ -12693,6 +12693,139 @@
         ],
         "validation_paths": []
       }
+    },
+    {
+      "authority_status": "provisional",
+      "bytes_lf": 10941,
+      "classification": "calculation",
+      "classification_basis": "scientific-library-import",
+      "content_sha256_lf": "2019656dc462624685ead9860ed356dcdc2c27e98599f140928a0db9a67bd99a",
+      "family": "repository-tooling-calculation",
+      "id": "TOOLS-MODULE-SCRIPTS-WSCG-VERIFY-WSCG-CAPTION-AND-CAMERA-PRESETS-PY-0C444E746C9D",
+      "language": "python",
+      "maintainer": "Repository tooling maintainers",
+      "path": "scripts/wscg/verify_wscg_caption_and_camera_presets.py",
+      "purpose": "Verifier for WSCG ZTCF/ZVCF Explorer caption provenance, camera presets, and offline purity.",
+      "review_status": "review-required",
+      "risk_tags": [
+        "public-api",
+        "scientific-review-required",
+        "source-provenance-unmapped",
+        "unit-contract-review"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "unmapped-pending-TOOLS-D7",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "unavailable",
+        "equation_pathway": "unmapped-pending-TOOLS-D4",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "mapped",
+        "units": "mapped",
+        "validation": "unavailable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "class",
+            "name": "CameraPreset",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "WscgVerificationError",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "CANONICAL_CAMERA_PRESETS",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "EXPECTED_FRAME_COUNT",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "OVERHEAD_MIN_DOWN_ALIGNMENT",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "REQUIRED_PRESET_NAMES",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "SIDE_VIEW_MIN_TRUE_UP_Z",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_FORBIDDEN_NETWORK_REGEXES",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_OVERHEAD_PRESET_NAME",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_SHA256_RE",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_SIDE_VIEW_PRESET_NAMES",
+            "signature": null
+          },
+          {
+            "kind": "function",
+            "name": "main",
+            "signature": "argv: list[str] | None=None"
+          },
+          {
+            "kind": "function",
+            "name": "verify_all_camera_presets",
+            "signature": "presets: Iterable[CameraPreset]"
+          },
+          {
+            "kind": "function",
+            "name": "verify_camera_preset",
+            "signature": "preset: CameraPreset"
+          },
+          {
+            "kind": "function",
+            "name": "verify_caption_provenance",
+            "signature": "fixture_path: Path"
+          },
+          {
+            "kind": "function",
+            "name": "verify_no_network_or_cdn",
+            "signature": "paths: Iterable[Path]"
+          }
+        ],
+        "test_paths": [
+          "tests/unit/wscg/test_wscg_caption_camera_6388.py"
+        ],
+        "unit_mentions": [
+          "deg",
+          "s"
+        ],
+        "validation_paths": []
+      }
     }
   ],
   "package": "scripts",
