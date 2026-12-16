@@ -2792,6 +2792,7 @@
           "tests/shared/python/utils/test_unit_constants.py",
           "tests/test_asteroid_jumper/test_physics.py",
           "tests/test_asteroid_jumper/test_shapes.py",
+          "tests/test_astronaut_yoyo/test_yoyo_lab_6406.py",
           "tests/test_calculators_expanded.py",
           "tests/tools/test_scientific_auditor.py",
           "tests/unit/sidekick/test_python_repl_widget.py",
