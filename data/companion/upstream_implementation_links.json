@@ -1,0 +1,542 @@
+{
+  "schema_version": "affinedrift/upstream-implementation-links/v1",
+  "provider": "https://github.com/D-sorganization/UpstreamDrift",
+  "default_commit": "27b6eeadbbd970bebb8926a3c83aeaea1f6ee4da",
+  "bridges": [
+    {
+      "id": "gom-vol0-ch01-linalg",
+      "chapter": "articles/The_Geometry_of_Motion/quarto/vol0_ch01_linear_algebra.qmd",
+      "include": "articles/_includes/upstream-implementation/gom-vol0-ch01.qmd",
+      "commit": "27b6eeadbbd970bebb8926a3c83aeaea1f6ee4da",
+      "paths": [
+        "src/shared/python/spatial_algebra/spatial_vectors.py",
+        "src/shared/python/spatial_algebra/manipulability.py"
+      ]
+    },
+    {
+      "id": "gom-vol0-ch02-state-space",
+      "chapter": "articles/The_Geometry_of_Motion/quarto/vol0_ch02_state_space.qmd",
+      "include": "articles/_includes/upstream-implementation/gom-vol0-ch02.qmd",
+      "commit": "3dff1dde4106eff0014666a513768aaa1b49c901",
+      "paths": [
+        "src/shared/python/engine_core/_simulation_interface.py",
+        "src/shared/python/engine_core/canonical_state_io.py"
+      ]
+    },
+    {
+      "id": "gom-vol0-ch03-configuration",
+      "chapter": "articles/The_Geometry_of_Motion/quarto/vol0_ch03_configuration.qmd",
+      "include": "articles/_includes/upstream-implementation/gom-vol0-ch03.qmd",
+      "commit": "27b6eeadbbd970bebb8926a3c83aeaea1f6ee4da",
+      "paths": [
+        "src/shared/python/spatial_algebra/joints.py",
+        "src/shared/python/pendulum_simulator/jacobians.py",
+        "src/shared/python/spatial_algebra/manipulability.py"
+      ]
+    },
+    {
+      "id": "gom-vol0-ch04-rotations",
+      "chapter": "articles/The_Geometry_of_Motion/quarto/vol0_ch04_rotations_se3.qmd",
+      "include": "articles/_includes/upstream-implementation/gom-vol0-ch04.qmd",
+      "commit": "27b6eeadbbd970bebb8926a3c83aeaea1f6ee4da",
+      "paths": [
+        "src/shared/python/rotation_transforms/rotation.py",
+        "src/shared/python/spatial_algebra/pose6dof/rotations.py",
+        "src/shared/python/pose_interchange/se3.py"
+      ]
+    },
+    {
+      "id": "gom-vol0-ch05-screw",
+      "chapter": "articles/The_Geometry_of_Motion/quarto/vol0_ch05_screw_axes.qmd",
+      "include": "articles/_includes/upstream-implementation/gom-vol0-ch05.qmd",
+      "commit": "27b6eeadbbd970bebb8926a3c83aeaea1f6ee4da",
+      "paths": [
+        "src/shared/python/screw_theory/kinematics.py",
+        "src/shared/python/spatial_algebra/spatial_vectors.py"
+      ]
+    },
+    {
+      "id": "gom-vol0-ch06-exponential",
+      "chapter": "articles/The_Geometry_of_Motion/quarto/vol0_ch06_exponential_coordinates.qmd",
+      "include": "articles/_includes/upstream-implementation/gom-vol0-ch06.qmd",
+      "commit": "27b6eeadbbd970bebb8926a3c83aeaea1f6ee4da",
+      "paths": [
+        "src/shared/python/spatial_algebra/transforms.py",
+        "src/shared/python/spatial_algebra/pose6dof/transform.py",
+        "src/shared/python/spatial_algebra/pose6dof/pose.py"
+      ]
+    },
+    {
+      "id": "gom-vol0-ch07-rnea",
+      "chapter": "articles/The_Geometry_of_Motion/quarto/vol0_ch07_recursive_algorithms.qmd",
+      "include": "articles/_includes/upstream-implementation/gom-vol0-ch07.qmd",
+      "commit": "27b6eeadbbd970bebb8926a3c83aeaea1f6ee4da",
+      "paths": [
+        "src/engines/physics_engines/mujoco/python/mujoco_humanoid_golf/rigid_body_dynamics/rnea.py",
+        "src/shared/python/spatial_algebra/spatial_vectors.py"
+      ]
+    },
+    {
+      "id": "gom-vol0-ch08-spatial",
+      "chapter": "articles/The_Geometry_of_Motion/quarto/vol0_ch08_spatial_algebra.qmd",
+      "include": "articles/_includes/upstream-implementation/gom-vol0-ch08.qmd",
+      "commit": "27b6eeadbbd970bebb8926a3c83aeaea1f6ee4da",
+      "paths": [
+        "src/shared/python/spatial_algebra/spatial_vectors.py",
+        "src/shared/python/model_generation/inertia/spatial.py"
+      ]
+    },
+    {
+      "id": "gom-vol0-ch09-poe",
+      "chapter": "articles/The_Geometry_of_Motion/quarto/vol0_ch09_product_of_exponentials.qmd",
+      "include": "articles/_includes/upstream-implementation/gom-vol0-ch09.qmd",
+      "commit": "27b6eeadbbd970bebb8926a3c83aeaea1f6ee4da",
+      "paths": [
+        "src/shared/python/spatial_algebra/transforms.py",
+        "src/shared/python/spatial_algebra/pose6dof/pose.py"
+      ]
+    },
+    {
+      "id": "gom-vol0-ch10-aba",
+      "chapter": "articles/The_Geometry_of_Motion/quarto/vol0_ch10_articulated_body_algorithm.qmd",
+      "include": "articles/_includes/upstream-implementation/gom-vol0-ch10.qmd",
+      "commit": "27b6eeadbbd970bebb8926a3c83aeaea1f6ee4da",
+      "paths": [
+        "src/engines/physics_engines/mujoco/python/mujoco_humanoid_golf/rigid_body_dynamics/aba.py",
+        "src/shared/python/spatial_algebra/spatial_vectors.py"
+      ]
+    },
+    {
+      "id": "gom-vol0-ch11-lagrangian",
+      "chapter": "articles/The_Geometry_of_Motion/quarto/vol0_ch11_lagrangian_mechanics.qmd",
+      "include": "articles/_includes/upstream-implementation/gom-vol0-ch11.qmd",
+      "commit": "27b6eeadbbd970bebb8926a3c83aeaea1f6ee4da",
+      "paths": [
+        "src/shared/python/spatial_algebra/inertia.py",
+        "src/engines/physics_engines/mujoco/python/mujoco_humanoid_golf/rigid_body_dynamics/rnea.py"
+      ]
+    },
+    {
+      "id": "gom-vol0-ch12-learning",
+      "chapter": "articles/The_Geometry_of_Motion/quarto/vol0_ch12_machine_learning.qmd",
+      "include": "articles/_includes/upstream-implementation/gom-vol0-ch12.qmd",
+      "commit": "27b6eeadbbd970bebb8926a3c83aeaea1f6ee4da",
+      "paths": [
+        "src/shared/python/optimization/swing_optimizer.py",
+        "src/shared/python/optimization/casadi_backend.py"
+      ]
+    },
+    {
+      "id": "pog-ch06-ztcf",
+      "chapter": "articles/The_Physics_of_Golf/quarto/ch06_zero_torque_counterfactual.qmd",
+      "include": "articles/_includes/upstream-implementation/pog-ch06.qmd",
+      "commit": "27b6eeadbbd970bebb8926a3c83aeaea1f6ee4da",
+      "paths": [
+        "src/shared/python/biomechanics/ztcf.py",
+        "src/shared/python/simulation_backends/ztcf_zvcf.py",
+        "src/engines/physics_engines/mujoco/python/mujoco_humanoid_golf/counterfactuals.py"
+      ]
+    },
+    {
+      "id": "pog-ch07-constraints",
+      "chapter": "articles/The_Physics_of_Golf/quarto/ch07_constraint_forces.qmd",
+      "include": "articles/_includes/upstream-implementation/pog-ch07.qmd",
+      "commit": "27b6eeadbbd970bebb8926a3c83aeaea1f6ee4da",
+      "paths": [
+        "src/engines/physics_engines/mujoco/python/mujoco_humanoid_golf/rigid_body_dynamics/rnea.py",
+        "src/shared/python/spatial_algebra/spatial_vectors.py"
+      ]
+    },
+    {
+      "id": "pog-ch23-urdf",
+      "chapter": "articles/The_Physics_of_Golf/quarto/ch23_dof_urdf_models.qmd",
+      "include": "articles/_includes/upstream-implementation/pog-ch23.qmd",
+      "commit": "27b6eeadbbd970bebb8926a3c83aeaea1f6ee4da",
+      "paths": [
+        "src/shared/urdf/simple_humanoid.urdf",
+        "src/engines/physics_engines/drake/models/generated/golfer.urdf",
+        "src/shared/python/model_generation/library/bundled/simple_humanoid/humanoid.urdf"
+      ]
+    },
+    {
+      "id": "pog-ch28-impact",
+      "chapter": "articles/The_Physics_of_Golf/quarto/ch28_impact_collision.qmd",
+      "include": "articles/_includes/upstream-implementation/pog-ch28.qmd",
+      "commit": "27b6eeadbbd970bebb8926a3c83aeaea1f6ee4da",
+      "paths": [
+        "src/shared/python/physics/_impact_physics.py"
+      ]
+    },
+    {
+      "id": "pog-ch30b-iaa",
+      "chapter": "articles/The_Physics_of_Golf/quarto/ch30b_induced_acceleration.qmd",
+      "include": "articles/_includes/upstream-implementation/pog-ch30b.qmd",
+      "commit": "27b6eeadbbd970bebb8926a3c83aeaea1f6ee4da",
+      "paths": [
+        "src/engines/physics_engines/mujoco/python/mujoco_humanoid_golf/rigid_body_dynamics/induced_acceleration.py",
+        "src/shared/python/spatial_algebra/indexed_acceleration.py",
+        "src/engines/physics_engines/mujoco/python/mujoco_humanoid_golf/counterfactuals.py"
+      ]
+    },
+    {
+      "id": "pog-ch27-ztcf",
+      "chapter": "articles/The_Physics_of_Golf/quarto/ch27_passive_distributed_control.qmd",
+      "include": "articles/_includes/upstream-implementation/pog-ch27.qmd",
+      "commit": "27b6eeadbbd970bebb8926a3c83aeaea1f6ee4da",
+      "paths": [
+        "src/shared/python/biomechanics/ztcf.py",
+        "src/shared/python/simulation_backends/ztcf_zvcf.py",
+        "src/engines/physics_engines/mujoco/python/mujoco_humanoid_golf/counterfactuals.py"
+      ]
+    },
+    {
+      "id": "pog-ch31-ztcf",
+      "chapter": "articles/The_Physics_of_Golf/quarto/ch31_swing_plane_launch.qmd",
+      "include": "articles/_includes/upstream-implementation/pog-ch31.qmd",
+      "commit": "27b6eeadbbd970bebb8926a3c83aeaea1f6ee4da",
+      "paths": [
+        "src/shared/python/biomechanics/ztcf.py",
+        "src/shared/python/simulation_backends/ztcf_zvcf.py",
+        "src/engines/physics_engines/mujoco/python/mujoco_humanoid_golf/counterfactuals.py"
+      ]
+    },
+    {
+      "id": "pog-ch16-muscle",
+      "chapter": "articles/The_Physics_of_Golf/quarto/ch16_muscle_to_joint_torques.qmd",
+      "include": "articles/_includes/upstream-implementation/pog-ch16.qmd",
+      "commit": "27b6eeadbbd970bebb8926a3c83aeaea1f6ee4da",
+      "paths": [
+        "src/shared/python/biomechanics/hill_muscle.py",
+        "src/shared/python/biomechanics/muscle_equilibrium.py",
+        "src/shared/python/biomechanics/multi_muscle.py"
+      ]
+    },
+    {
+      "id": "pog-ch29-damping",
+      "chapter": "articles/The_Physics_of_Golf/quarto/ch29_joint_damping_friction.qmd",
+      "include": "articles/_includes/upstream-implementation/pog-ch29.qmd",
+      "commit": "27b6eeadbbd970bebb8926a3c83aeaea1f6ee4da",
+      "paths": [
+        "src/shared/python/physics/_friction_laws.py",
+        "src/robotics/contact/friction_cone.py",
+        "src/shared/python/putting_dynamics/friction.py"
+      ]
+    },
+    {
+      "id": "pog-ch30-chain",
+      "chapter": "articles/The_Physics_of_Golf/quarto/ch30_kinetic_chain.qmd",
+      "include": "articles/_includes/upstream-implementation/pog-ch30.qmd",
+      "commit": "27b6eeadbbd970bebb8926a3c83aeaea1f6ee4da",
+      "paths": [
+        "src/shared/python/biomechanics/drift_control_transfer.py",
+        "scripts/research/proximal_distal_energy/proximal_acceleration_transfer.py",
+        "scripts/research/proximal_distal_energy/shoulder_velocity_transfer.py"
+      ]
+    },
+    {
+      "id": "null-space-after-one-solution",
+      "chapter": "articles/after-one-solution-null-space-exploration.qmd",
+      "include": "articles/_includes/upstream-implementation/null-space-after-one-solution.qmd",
+      "commit": "ed446ef480147110cc2d3058b707525507f4cb86",
+      "paths": [
+        "docs/research/loop_nullspace/after_one_solution.md",
+        "src/shared/python/loop_nullspace/__init__.py",
+        "src/shared/python/loop_nullspace/functional_identifiability.py",
+        "src/shared/python/loop_nullspace/manifold_continuation.py"
+      ]
+    },
+    {
+      "id": "pog-ch18-inverse-dynamics",
+      "chapter": "articles/The_Physics_of_Golf/quarto/ch18_inverse_dynamics_parallel.qmd",
+      "include": "articles/_includes/upstream-implementation/pog-ch18.qmd",
+      "commit": "27b6eeadbbd970bebb8926a3c83aeaea1f6ee4da",
+      "paths": [
+        "src/engines/physics_engines/mujoco/python/mujoco_humanoid_golf/rigid_body_dynamics/rnea.py",
+        "src/engines/physics_engines/mujoco/python/mujoco_humanoid_golf/inverse_dynamics.py"
+      ]
+    },
+    {
+      "id": "pog-ch08-triple-pendulum",
+      "chapter": "articles/The_Physics_of_Golf/quarto/ch08_triple_pendulum.qmd",
+      "include": "articles/_includes/upstream-implementation/pog-ch08.qmd",
+      "commit": "5ac08e9d7d7e0338d5b091338e159433ed3cd5c9",
+      "paths": [
+        "src/engines/pendulum_models/python/double_pendulum_model/physics/triple_pendulum.py",
+        "src/engines/pendulum_models/python/double_pendulum_model/physics/_rk4.py"
+      ]
+    },
+    {
+      "id": "pog-ch10-energy-ledger",
+      "chapter": "articles/The_Physics_of_Golf/quarto/ch10_energy_transfer.qmd",
+      "include": "articles/_includes/upstream-implementation/pog-ch10.qmd",
+      "commit": "5ac08e9d7d7e0338d5b091338e159433ed3cd5c9",
+      "paths": [
+        "src/shared/python/physics/energy_ledger_contract.py",
+        "src/shared/python/physics/energy_ledger_evaluator.py"
+      ]
+    },
+    {
+      "id": "pog-ch11-flexible-shaft",
+      "chapter": "articles/The_Physics_of_Golf/quarto/ch11_flexible_shaft.qmd",
+      "include": "articles/_includes/upstream-implementation/pog-ch11.qmd",
+      "commit": "5ac08e9d7d7e0338d5b091338e159433ed3cd5c9",
+      "paths": [
+        "src/shared/python/physics/flexible_shaft.py",
+        "scripts/research/proximal_distal_energy/shaft_beam_reference.py",
+        "scripts/research/proximal_distal_energy/articulated_shaft.py"
+      ]
+    },
+    {
+      "id": "pog-ch15-ground-reaction",
+      "chapter": "articles/The_Physics_of_Golf/quarto/ch15_ground_reaction_forces.qmd",
+      "include": "articles/_includes/upstream-implementation/pog-ch15.qmd",
+      "commit": "27b6eeadbbd970bebb8926a3c83aeaea1f6ee4da",
+      "paths": [
+        "src/shared/python/physics/ground_reaction_forces.py",
+        "src/shared/python/analysis/grf_metrics.py",
+        "src/shared/python/biomechanics/grf_visualization.py"
+      ]
+    },
+    {
+      "id": "pog-ch17-muscle-force",
+      "chapter": "articles/The_Physics_of_Golf/quarto/ch17_muscle_force_generation.qmd",
+      "include": "articles/_includes/upstream-implementation/pog-ch17.qmd",
+      "commit": "27b6eeadbbd970bebb8926a3c83aeaea1f6ee4da",
+      "paths": [
+        "src/shared/python/biomechanics/activation_dynamics.py",
+        "src/shared/python/biomechanics/hill_muscle.py",
+        "src/shared/python/biomechanics/rust_muscle.py"
+      ]
+    },
+    {
+      "id": "pog-ch19-aerodynamics",
+      "chapter": "articles/The_Physics_of_Golf/quarto/ch19_aerodynamic_drag.qmd",
+      "include": "articles/_includes/upstream-implementation/pog-ch19.qmd",
+      "commit": "27b6eeadbbd970bebb8926a3c83aeaea1f6ee4da",
+      "paths": [
+        "src/shared/python/physics/aerodynamics/_models.py",
+        "src/shared/python/physics/aerodynamics/_environment.py",
+        "src/shared/python/physics/atmosphere.py",
+        "src/shared/python/physics/flight_models.py"
+      ]
+    },
+    {
+      "id": "pog-ch20-soft-tissue",
+      "chapter": "articles/The_Physics_of_Golf/quarto/ch20_soft_tissue_pliable.qmd",
+      "include": "articles/_includes/upstream-implementation/pog-ch20.qmd",
+      "commit": "27b6eeadbbd970bebb8926a3c83aeaea1f6ee4da",
+      "paths": [
+        "src/shared/python/biomechanics/dynamic_com.py",
+        "src/shared/python/physics/impact_model/models.py",
+        "src/engines/physics_engines/mujoco/python/mujoco_humanoid_golf/physics_engine.py"
+      ]
+    },
+    {
+      "id": "pog-ch21-spine",
+      "chapter": "articles/The_Physics_of_Golf/quarto/ch21_spine_modeling.qmd",
+      "include": "articles/_includes/upstream-implementation/pog-ch21.qmd",
+      "commit": "27b6eeadbbd970bebb8926a3c83aeaea1f6ee4da",
+      "paths": [
+        "src/engines/physics_engines/mujoco/python/mujoco_humanoid_golf/rigid_body_dynamics/crba.py",
+        "src/engines/physics_engines/mujoco/python/mujoco_humanoid_golf/rigid_body_dynamics/rnea.py",
+        "src/shared/python/biomechanics/multi_muscle.py",
+        "src/engines/physics_engines/mujoco/python/mujoco_humanoid_golf/models_advanced.py"
+      ]
+    },
+    {
+      "id": "pog-ch22-joints",
+      "chapter": "articles/The_Physics_of_Golf/quarto/ch22_anatomy_joint_modeling.qmd",
+      "include": "articles/_includes/upstream-implementation/pog-ch22.qmd",
+      "commit": "27b6eeadbbd970bebb8926a3c83aeaea1f6ee4da",
+      "paths": [
+        "src/shared/python/spatial_algebra/joints.py",
+        "src/shared/python/model_generation/core/composite_joints.py",
+        "src/engines/physics_engines/mujoco/python/mujoco_humanoid_golf/advanced_kinematics.py",
+        "src/engines/physics_engines/mujoco/python/mujoco_humanoid_golf/manipulability.py"
+      ]
+    },
+    {
+      "id": "pog-ch03-double-pendulum",
+      "chapter": "articles/The_Physics_of_Golf/quarto/ch03_double_pendulum.qmd",
+      "include": "articles/_includes/upstream-implementation/pog-ch03.qmd",
+      "commit": "27b6eeadbbd970bebb8926a3c83aeaea1f6ee4da",
+      "paths": [
+        "src/engines/pendulum_models/python/double_pendulum_model/physics/double_pendulum.py",
+        "src/engines/pendulum_models/python/double_pendulum_model/physics/_rk4.py",
+        "src/shared/python/pendulum_simulator/jacobians.py"
+      ]
+    },
+    {
+      "id": "pog-ch09-parallel-mechanisms",
+      "chapter": "articles/The_Physics_of_Golf/quarto/ch09_parallel_mechanisms.qmd",
+      "include": "articles/_includes/upstream-implementation/pog-ch09.qmd",
+      "commit": "27b6eeadbbd970bebb8926a3c83aeaea1f6ee4da",
+      "paths": [
+        "src/shared/python/pendulum_simulator/golfer_constraints.py",
+        "src/shared/python/pendulum_simulator/constraint_solver.py",
+        "src/engines/physics_engines/mujoco/python/mujoco_humanoid_golf/advanced_kinematics.py"
+      ]
+    },
+    {
+      "id": "pog-ch32-putting",
+      "chapter": "articles/The_Physics_of_Golf/quarto/ch32_putting.qmd",
+      "include": "articles/_includes/upstream-implementation/pog-ch32.qmd",
+      "commit": "27b6eeadbbd970bebb8926a3c83aeaea1f6ee4da",
+      "paths": [
+        "src/engines/physics_engines/putting_green/python/turf_properties.py",
+        "src/engines/physics_engines/putting_green/python/ball_roll_physics.py",
+        "src/engines/physics_engines/putting_green/python/putter_stroke.py",
+        "src/engines/physics_engines/putting_green/python/green_surface.py",
+        "src/engines/physics_engines/putting_green/python/_sim_core.py"
+      ]
+    },
+    {
+      "id": "pog-ch04-forces",
+      "chapter": "articles/The_Physics_of_Golf/quarto/ch04_forces_and_torques.qmd",
+      "include": "articles/_includes/upstream-implementation/pog-ch04.qmd",
+      "commit": "27b6eeadbbd970bebb8926a3c83aeaea1f6ee4da",
+      "paths": [
+        "src/shared/python/spatial_algebra/spatial_vectors.py",
+        "src/shared/python/engine_core/capabilities.py",
+        "src/shared/python/spatial_algebra/inertia.py",
+        "src/engines/physics_engines/mujoco/python/mujoco_humanoid_golf/rigid_body_dynamics/rnea.py",
+        "src/shared/python/pendulum_simulator/constraint_solver.py"
+      ]
+    },
+    {
+      "id": "pog-ch05-affine",
+      "chapter": "articles/The_Physics_of_Golf/quarto/ch05_affine_structure.qmd",
+      "include": "articles/_includes/upstream-implementation/pog-ch05.qmd",
+      "commit": "27b6eeadbbd970bebb8926a3c83aeaea1f6ee4da",
+      "paths": [
+        "src/engines/pendulum_models/python/double_pendulum_model/physics/double_pendulum.py",
+        "src/tools/drift_control/analyzer.py"
+      ]
+    },
+    {
+      "id": "gom-ch07-counterfactuals",
+      "chapter": "articles/The_Geometry_of_Motion/quarto/ch07_counterfactuals.qmd",
+      "include": "articles/_includes/upstream-implementation/gom-ch07-counterfactuals.qmd",
+      "commit": "27b6eeadbbd970bebb8926a3c83aeaea1f6ee4da",
+      "paths": [
+        "src/shared/python/simulation_backends/ztcf_zvcf.py",
+        "src/engines/physics_engines/mujoco/python/mujoco_humanoid_golf/counterfactuals.py",
+        "src/shared/python/analysis/affine_drift_coupling.py"
+      ]
+    },
+    {
+      "id": "gom-ch08-applications",
+      "chapter": "articles/The_Geometry_of_Motion/quarto/ch08_applications.qmd",
+      "include": "articles/_includes/upstream-implementation/gom-ch08-applications.qmd",
+      "commit": "27b6eeadbbd970bebb8926a3c83aeaea1f6ee4da",
+      "paths": [
+        "src/engines/physics_engines/mujoco/python/mujoco_humanoid_golf/rigid_body_dynamics/crba.py",
+        "src/engines/physics_engines/mujoco/python/mujoco_humanoid_golf/rigid_body_dynamics/rnea.py",
+        "src/engines/physics_engines/mujoco/python/mujoco_humanoid_golf/rigid_body_dynamics/common.py",
+        "src/shared/python/spatial_algebra/manipulability.py",
+        "src/shared/python/physics/flexible_shaft.py",
+        "src/research/mpc/controller.py",
+        "scripts/research/proximal_distal_energy/moving_base_modal_shaft.py"
+      ]
+    },
+    {
+      "id": "gom-ch04-contraction",
+      "chapter": "articles/The_Geometry_of_Motion/quarto/ch04_contraction.qmd",
+      "include": "articles/_includes/upstream-implementation/gom-ch04-contraction.qmd",
+      "commit": "27b6eeadbbd970bebb8926a3c83aeaea1f6ee4da",
+      "paths": [
+        "src/tools/contraction/verifier.py",
+        "src/api/routes/analysis_tools.py",
+        "src/reinforcement_learning/trajectory_funnel_benchmark.py"
+      ]
+    },
+    {
+      "id": "gom-ch05-optimal-control",
+      "chapter": "articles/The_Geometry_of_Motion/quarto/ch05_optimal_control.qmd",
+      "include": "articles/_includes/upstream-implementation/gom-ch05-optimal-control.qmd",
+      "commit": "27b6eeadbbd970bebb8926a3c83aeaea1f6ee4da",
+      "paths": [
+        "src/research/mpc/controller.py",
+        "src/research/mpc/specialized.py",
+        "src/shared/python/optimization/crocoddyl_backend.py",
+        "src/shared/python/optimization/casadi_backend.py"
+      ]
+    },
+    {
+      "id": "gom-ch03b-induced-acceleration",
+      "chapter": "articles/The_Geometry_of_Motion/quarto/ch03b_induced_acceleration_biomechanics.qmd",
+      "include": "articles/_includes/upstream-implementation/gom-ch03b-induced-acceleration.qmd",
+      "commit": "27b6eeadbbd970bebb8926a3c83aeaea1f6ee4da",
+      "paths": [
+        "src/engines/physics_engines/mujoco/python/mujoco_humanoid_golf/rigid_body_dynamics/induced_acceleration.py",
+        "src/engines/physics_engines/pinocchio/python/pinocchio_golf/induced_acceleration.py",
+        "src/shared/python/spatial_algebra/indexed_acceleration.py"
+      ]
+    },
+    {
+      "id": "gom-ch06-duality",
+      "chapter": "articles/The_Geometry_of_Motion/quarto/ch06_duality.qmd",
+      "include": "articles/_includes/upstream-implementation/gom-ch06-duality.qmd",
+      "commit": "27b6eeadbbd970bebb8926a3c83aeaea1f6ee4da",
+      "paths": [
+        "src/engines/physics_engines/mujoco/docker/src/humanoid_golf/sim.py",
+        "src/shared/python/signal_toolkit/signal_processing.py"
+      ]
+    },
+    {
+      "id": "gom-ch09-parallel-mechanisms",
+      "chapter": "articles/The_Geometry_of_Motion/quarto/ch09_parallel_mechanisms_constrained_dynamics.qmd",
+      "include": "articles/_includes/upstream-implementation/gom-ch09-parallel-mechanisms.qmd",
+      "commit": "27b6eeadbbd970bebb8926a3c83aeaea1f6ee4da",
+      "paths": [
+        "src/shared/python/pendulum_simulator/golfer_constraints.py",
+        "src/shared/python/pendulum_simulator/constraint_solver.py",
+        "src/engines/physics_engines/mujoco/python/mujoco_humanoid_golf/advanced_kinematics.py",
+        "src/engines/physics_engines/mujoco/python/mujoco_humanoid_golf/linkage_mechanisms/parallel_mechanisms.py"
+      ]
+    },
+    {
+      "id": "gom-ch01-foundations",
+      "chapter": "articles/The_Geometry_of_Motion/quarto/ch01_foundations.qmd",
+      "include": "articles/_includes/upstream-implementation/gom-ch01-foundations.qmd",
+      "commit": "27b6eeadbbd970bebb8926a3c83aeaea1f6ee4da",
+      "paths": [
+        "src/shared/python/rotation_transforms/rotation.py",
+        "src/shared/python/pose_interchange/se3.py",
+        "src/shared/python/spatial_algebra/spatial_vectors.py",
+        "src/shared/python/pendulum_simulator/jacobians.py",
+        "src/shared/python/engine_core/finite_difference.py",
+        "src/research/mpc/controller.py",
+        "src/shared/python/physics/_friction_laws.py",
+        "src/shared/python/physics/impact_model/solver.py"
+      ]
+    },
+    {
+      "id": "gom-ch02-variational",
+      "chapter": "articles/The_Geometry_of_Motion/quarto/ch02_variational.qmd",
+      "include": "articles/_includes/upstream-implementation/gom-ch02-variational.qmd",
+      "commit": "27b6eeadbbd970bebb8926a3c83aeaea1f6ee4da",
+      "paths": [
+        "src/engines/pendulum_models/python/double_pendulum_model/physics/_rk4.py",
+        "src/tools/contraction/verifier.py",
+        "src/shared/python/analysis/nonlinear_dynamics.py",
+        "src/shared/python/physics/energy_monitor.py",
+        "src/engines/physics_engines/mujoco/python/motion_matching/jacobians.py",
+        "src/engines/physics_engines/pinocchio/python/pinocchio_physics_engine.py",
+        "src/engines/physics_engines/putting_green/python/ball_roll_physics.py"
+      ]
+    },
+    {
+      "id": "gom-ch03-superposition",
+      "chapter": "articles/The_Geometry_of_Motion/quarto/ch03_superposition.qmd",
+      "include": "articles/_includes/upstream-implementation/gom-ch03-superposition.qmd",
+      "commit": "27b6eeadbbd970bebb8926a3c83aeaea1f6ee4da",
+      "paths": [
+        "src/shared/python/simulation_backends/ztcf_zvcf.py",
+        "src/shared/python/analysis/affine_drift_coupling.py",
+        "src/engines/physics_engines/mujoco/python/mujoco_humanoid_golf/drift_control.py",
+        "src/shared/python/analysis/power_work_metrics.py"
+      ]
+    }
+  ]
+}
