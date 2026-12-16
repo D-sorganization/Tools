@@ -46,6 +46,7 @@ from ..routers.syngas_compression import (
     SyngasCompressionRequest,
     SyngasCompressionResponse,
 )
+from .catalog_pressure_drop_v2 import PRESSURE_DROP_V2, PRESSURE_DROP_V2_VALIDATE
 from .electrode_catalog import ELECTRODE_ADVANCEMENT_ENTRY
 from .financial_catalog import FINANCIAL_ENTRY
 from .gas_flow_catalog import GAS_FLOW_ENTRY
@@ -149,12 +150,7 @@ CATALOG: dict[str, CatalogEntry] = {
         "response_model": FlowRateConvertResponse,
         "maturity": "stable",
         "formula_ids": (),
-        "units": {
-            "value": "varies",
-            "from_unit": "—",
-            "to_unit": "—",
-            "category": "—",
-        },
+        "units": {"value": "varies", "from_unit": "—", "to_unit": "—", "category": "—"},
         "worked_example": WorkedExample(
             request={
                 "value": 100.0,
@@ -229,6 +225,8 @@ CATALOG: dict[str, CatalogEntry] = {
         ),
         "route_subpath": "",
     },
+    "pressure-drop-v2": PRESSURE_DROP_V2,
+    "pressure-drop-v2-validate": PRESSURE_DROP_V2_VALIDATE,
     "psa-mass-balance": {
         "id": "psa-mass-balance",
         "title": "Two-stage PSA mass balance",
