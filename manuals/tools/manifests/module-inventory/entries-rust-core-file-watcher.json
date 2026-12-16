@@ -336,6 +336,7 @@
           "tests/unit/codemap/test_codemap_python_parser.py",
           "tests/unit/rust/test_ai_backend_workspace.py",
           "tests/unit/rust/test_movement_optimizer_maturin_workflow.py",
+          "tests/unit/rust/test_verify_ai_backend_wheel_manifest_5684.py",
           "tests/unit/sidekick/conftest.py",
           "tests/unit/sidekick/jupyter_tab/test_notebook_session_model.py",
           "tests/unit/sidekick/jupyter_tab/test_notebook_session_persistence.py",
