@@ -136,6 +136,102 @@
     },
     {
       "authority_status": "provisional",
+      "bytes_lf": 6391,
+      "classification": "calculation",
+      "classification_basis": "path-marker:impact",
+      "content_sha256_lf": "6eeffc60e059220a2c15729bcdd8c418839bf31d4b251a892bd7328cf49a42b9",
+      "family": "shared-tools-calculation",
+      "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-PLANE-TILTS-IMPACT-EVENT-SECTION-PY-C7D64298B327",
+      "language": "python",
+      "maintainer": "Tools module maintainers",
+      "path": "src/shared/python/plane_tilts/impact_event_section.py",
+      "purpose": "Impact event-section oracle for the Plane Tilts Lab (#6383).",
+      "review_status": "review-required",
+      "risk_tags": [
+        "downstream-consumer-risk",
+        "public-api",
+        "scientific-review-required",
+        "source-provenance-unmapped",
+        "unit-contract-review"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "unmapped-pending-TOOLS-D7",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "unavailable",
+        "equation_pathway": "unmapped-pending-TOOLS-D4",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "mapped",
+        "units": "mapped",
+        "validation": "unavailable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md",
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "class",
+            "name": "EventSectionError",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "DENOMINATOR_EPSILON",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "GRAZING_TRANSVERSALITY",
+            "signature": null
+          },
+          {
+            "kind": "function",
+            "name": "event_projection",
+            "signature": "grad_g: Any, flow: Any"
+          },
+          {
+            "kind": "function",
+            "name": "event_time_shift_row",
+            "signature": "grad_g: Any, flow: Any"
+          },
+          {
+            "kind": "function",
+            "name": "section_jacobian",
+            "signature": "fixed_time: Any, grad_g: Any, flow: Any"
+          },
+          {
+            "kind": "function",
+            "name": "transversality",
+            "signature": "grad_g: Any, flow: Any"
+          },
+          {
+            "kind": "function",
+            "name": "transversality_reliability",
+            "signature": "value: Any"
+          }
+        ],
+        "test_paths": [
+          "tests/shared/python/plane_tilts/test_impact_event_section_6383.py"
+        ],
+        "unit_mentions": [
+          "J",
+          "g",
+          "s"
+        ],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "provisional",
       "bytes_lf": 14002,
       "classification": "calculation",
       "classification_basis": "path-marker:pendulum",
