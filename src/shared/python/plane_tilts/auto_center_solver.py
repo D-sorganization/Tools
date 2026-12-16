@@ -1,0 +1,209 @@
+"""Bracketed Auto-Center tilt solver: a pure-Python oracle for the web lab (#6383).
+
+The web lab (``planeTiltsAutoCenter.ts``) picks the spin-axis tilt that cancels the
+landing lateral offset with Illinois-modified regula falsi on a bracket. This module is
+the independent Python statement of that contract over any landing model, so the
+two implementations can be compared on the same residual function.
+
+The solve is fail-closed: it returns a tilt whose residual meets the tolerance or raises
+:class:`AutoCenterError`; it never returns an unconverged iterate. Every guard is an
+explicit ``if ...: raise`` so ``python -O`` keeps them. The module is pure: no I/O, RNG
+or clocks.
+"""
+
+from __future__ import annotations
+
+import math
+from collections.abc import Callable
+from dataclasses import dataclass
+
+import numpy as np
+
+__all__ = [
+    "DEFAULT_MAX_ITERATIONS",
+    "DEFAULT_RESIDUAL_TOL_M",
+    "MAX_ITERATIONS_CEILING",
+    "MAX_RESIDUAL_TOL_M",
+    "AutoCenterError",
+    "AutoCenterResult",
+    "solve_auto_center_tilt",
+]
+
+MAX_TILT_RAD = math.pi / 2.0
+MAX_ITERATIONS_CEILING = 100
+DEFAULT_MAX_ITERATIONS = 50
+MAX_RESIDUAL_TOL_M = 1e-3
+DEFAULT_RESIDUAL_TOL_M = 1e-6
+
+
+class AutoCenterError(ValueError):
+    """A precondition failed, the bracket has no root, or the solve did not converge."""
+
+    def __init__(self, code: str, message: str) -> None:
+        super().__init__(f"{code}: {message}")
+        self.code = code
+
+
+@dataclass(frozen=True, slots=True)
+class AutoCenterResult:
+    """Converged solve: tilt, the landing offset there, and interior evaluations."""
+
+    optimal_tilt_rad: float
+    lateral_dispersion_m: float
+    iterations: int
+
+
+@dataclass(frozen=True, slots=True)
+class _Sample:
+    """One evaluation: the tilt and its residual against the target."""
+
+    tilt: float
+    residual: float
+
+
+def _real(code: str, name: str, value: object) -> float:
+    """Coerce a real, non-bool scalar to a finite float64; fold ``-0.0`` to ``0.0``."""
+    if isinstance(value, (bool, np.bool_)) or not isinstance(
+        value, (int, float, np.integer, np.floating)
+    ):
+        raise AutoCenterError(
+            code, f"{name} must be a real number, got {type(value).__name__}"
+        )
+    out = float(np.float64(value))
+    if not math.isfinite(out):
+        raise AutoCenterError(code, f"{name}={out} is not finite")
+    return out + 0.0
+
+
+def _checked_bracket(bracket: object) -> tuple[float, float]:
+    """Validate a strictly increasing two-element bracket inside ``[-pi/2, pi/2]``."""
+    if not isinstance(bracket, (tuple, list)) or len(bracket) != 2:
+        raise AutoCenterError(
+            "BAD_BRACKET", "tilt_bracket_rad must be a (low, high) pair"
+        )
+    low = _real("BAD_BRACKET", "tilt_bracket_rad[0]", bracket[0])
+    high = _real("BAD_BRACKET", "tilt_bracket_rad[1]", bracket[1])
+    for name, tilt in (("low", low), ("high", high)):
+        if abs(tilt) > MAX_TILT_RAD:
+            raise AutoCenterError(
+                "TILT_OUT_OF_RANGE", f"bracket {name}={tilt} outside +/-{MAX_TILT_RAD}"
+            )
+    if not low < high:
+        raise AutoCenterError(
+            "BAD_BRACKET", "tilt_bracket_rad must be strictly increasing"
+        )
+    return low, high
+
+
+def _checked_iterations(max_iterations: object) -> int:
+    """Validate an integer iteration budget in ``[1, MAX_ITERATIONS_CEILING]``."""
+    if isinstance(max_iterations, (bool, np.bool_)) or not isinstance(
+        max_iterations, (int, np.integer)
+    ):
+        raise AutoCenterError("BAD_MAX_ITERATIONS", "max_iterations must be an integer")
+    count = int(max_iterations)
+    if not 1 <= count <= MAX_ITERATIONS_CEILING:
+        raise AutoCenterError(
+            "BAD_MAX_ITERATIONS",
+            f"max_iterations={count} outside [1, {MAX_ITERATIONS_CEILING}]",
+        )
+    return count
+
+
+def _checked_tolerance(residual_tol_m: object) -> float:
+    """Validate a residual tolerance in ``(0, MAX_RESIDUAL_TOL_M]``."""
+    tol = _real("BAD_RESIDUAL_TOL", "residual_tol_m", residual_tol_m)
+    if not 0.0 < tol <= MAX_RESIDUAL_TOL_M:
+        raise AutoCenterError(
+            "BAD_RESIDUAL_TOL",
+            f"residual_tol_m={tol} outside (0, {MAX_RESIDUAL_TOL_M}]",
+        )
+    return tol
+
+
+def _sign(value: float) -> int:
+    """Return -1, 0 or 1 for the sign of ``value``."""
+    return (value > 0.0) - (value < 0.0)
+
+
+def _result(sample: _Sample, target: float, iterations: int) -> AutoCenterResult:
+    """Build the result; the dispersion is the raw landing offset, not the residual."""
+    return AutoCenterResult(
+        optimal_tilt_rad=sample.tilt + 0.0,
+        lateral_dispersion_m=sample.residual + target + 0.0,
+        iterations=iterations,
+    )
+
+
+def solve_auto_center_tilt(
+    landing_lateral_m: Callable[[float], float],
+    tilt_bracket_rad: tuple[float, float],
+    *,
+    target_lateral_m: float = 0.0,
+    max_iterations: int = DEFAULT_MAX_ITERATIONS,
+    residual_tol_m: float = DEFAULT_RESIDUAL_TOL_M,
+) -> AutoCenterResult:
+    """Find the spin-axis tilt whose landing lateral offset equals the target.
+
+    Illinois-modified regula falsi on the bracket: always bracketed, deterministic.
+
+    Args:
+        landing_lateral_m: landing offset in metres for a spin-axis tilt in radians.
+        tilt_bracket_rad: strictly increasing ``(low, high)`` inside ``[-pi/2, pi/2]``.
+        target_lateral_m: finite offset to hit (default 0).
+        max_iterations: integer interior-evaluation budget in ``[1, 100]``.
+        residual_tol_m: acceptance tolerance in ``(0, 1e-3]`` metres.
+
+    Returns:
+        The converged tilt, the landing offset there, and the interior evaluation count
+        (0 when a bracket endpoint is already a root).
+
+    Raises:
+        AutoCenterError: a bad argument or model value, ``AUTO_CENTER_UNBRACKETED`` when
+            the residual does not change sign across the bracket, or
+            ``AUTO_CENTER_NOT_CONVERGED`` when the budget runs out.
+    """
+    if not callable(landing_lateral_m):
+        raise AutoCenterError("BAD_LANDING_FN", "landing_lateral_m must be callable")
+    low_tilt, high_tilt = _checked_bracket(tilt_bracket_rad)
+    target = _real("BAD_TARGET", "target_lateral_m", target_lateral_m)
+    budget = _checked_iterations(max_iterations)
+    tol = _checked_tolerance(residual_tol_m)
+
+    def evaluate(tilt: float) -> _Sample:
+        """Residual of the landing model against the target at ``tilt``."""
+        landing = _real(
+            "BAD_LANDING_VALUE", "landing_lateral_m(tilt)", landing_lateral_m(tilt)
+        )
+        return _Sample(tilt, landing - target)
+
+    low, high = evaluate(low_tilt), evaluate(high_tilt)
+    for endpoint in (low, high):
+        if abs(endpoint.residual) <= tol:
+            return _result(endpoint, target, 0)
+    if _sign(low.residual) == _sign(high.residual):
+        raise AutoCenterError(
+            "AUTO_CENTER_UNBRACKETED",
+            "landing offset does not change sign across the bracket",
+        )
+    side = 0
+    for iteration in range(1, budget + 1):
+        tilt = (low.tilt * high.residual - high.tilt * low.residual) / (
+            high.residual - low.residual
+        )
+        probe = evaluate(tilt)
+        if abs(probe.residual) <= tol:
+            return _result(probe, target, iteration)
+        if _sign(probe.residual) == _sign(low.residual):
+            low = probe
+            if side == -1:
+                high = _Sample(high.tilt, high.residual / 2.0)
+            side = -1
+        else:
+            high = probe
+            if side == 1:
+                low = _Sample(low.tilt, low.residual / 2.0)
+            side = 1
+    raise AutoCenterError(
+        "AUTO_CENTER_NOT_CONVERGED", f"residual above {tol} m after {budget} iterations"
+    )
