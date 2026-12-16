@@ -36,6 +36,7 @@ PACKAGE_JSON = Path("src/rate_of_closure/web/package.json")
 TEST_DIR = Path("tests/web/wscg_explorer")
 UNPINNED_SPECS = frozenset({"", "*", "x", "latest", "next"})
 _DEPENDENCY_SECTIONS = ("devDependencies", "dependencies")
+_DESCRIPTION = "Check that the repository can run the WSCG Explorer Vitest suite."
 
 
 class WscgCiContractError(ValueError):
@@ -68,10 +69,15 @@ def _pinned_spec(package: Mapping[str, object], name: str) -> str:
     for section in _DEPENDENCY_SECTIONS:
         deps = package.get(section)
         if isinstance(deps, dict) and name in deps:
-            spec = str(deps[name]).strip()
+            raw = deps[name]
+            if not isinstance(raw, str):
+                raise WscgCiContractError(
+                    f"{name} specifier in {section} must be a string, got {raw!r}"
+                )
+            spec = raw.strip()
             if spec.lower() in UNPINNED_SPECS:
                 raise WscgCiContractError(
-                    f"{name} uses an unpinned specifier {deps[name]!r} in {section}"
+                    f"{name} uses an unpinned specifier {raw!r} in {section}"
                 )
             return spec
     raise WscgCiContractError(f"{name} is not declared in package.json")
@@ -124,7 +130,8 @@ def validate_wscg_ci_contract(
 
 def main(argv: Sequence[str] | None = None) -> int:
     """CLI entry point; see the module docstring for the exit status."""
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    # ``python -OO`` strips docstrings, so do not derive the description from one.
+    parser = argparse.ArgumentParser(description=_DESCRIPTION)
     parser.add_argument(
         "--repo-root", type=Path, default=Path(__file__).resolve().parents[2]
     )

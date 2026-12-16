@@ -123,19 +123,19 @@
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-ai-backend.json"
     },
     {
-      "content_sha256_lf": "d3e11f8d07081b30d1f27f5acb9f50504c68a9514ad6a11618208a19fa83d8c7",
+      "content_sha256_lf": "f667ace5c4291bccc9e0e801b9f5a652f5284f6b1ef880ab9bb5d98ba2bbfde4",
       "entry_count": 5,
       "package": "rust_core/data-processor-core",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-data-processor-core.json"
     },
     {
-      "content_sha256_lf": "fe6842e0fdcf703c6a8cf43fbeebc4c394f41103552222ff57db04169d0b2d33",
+      "content_sha256_lf": "04fd0c62a8c61fe5a3147067ae89219b391c6b6c91f9d7bec886889b24b66f99",
       "entry_count": 5,
       "package": "rust_core/file_watcher",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-file-watcher.json"
     },
     {
-      "content_sha256_lf": "38bfe0791d6bd59b63893dbbf9ff7e431413fb4066f364c4bb05ceeffb101b81",
+      "content_sha256_lf": "f2b0f0b93a58258242ab5004b7f667f47fb2a3594451ba32743d1679c02bb27a",
       "entry_count": 9,
       "package": "rust_core/math-primitives",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-math-primitives.json"
@@ -159,8 +159,8 @@
       "path": "manuals/tools/manifests/module-inventory/entries-schemas.json"
     },
     {
-      "content_sha256_lf": "0ed71e53a0e9f5f77e27a89acf6afde71a0c9b07558e08666c9a260a30b06b36",
-      "entry_count": 132,
+      "content_sha256_lf": "625718344f814190067068d55e31e1d578c6fd6e0a575d21bb1c22e7be9921ac",
+      "entry_count": 133,
       "package": "scripts",
       "path": "manuals/tools/manifests/module-inventory/entries-scripts.json"
     },

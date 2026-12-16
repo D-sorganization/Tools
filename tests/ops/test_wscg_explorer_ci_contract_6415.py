@@ -182,3 +182,32 @@ def test_validator_holds_no_assert_statements() -> None:
     _load()
     tree = ast.parse(SCRIPT.read_text(encoding="utf-8"))
     assert not any(isinstance(node, ast.Assert) for node in ast.walk(tree))
+
+
+@pytest.mark.parametrize("raw", [None, True, 123, {}, ["^3.2.4"]])
+def test_non_string_vitest_spec_is_rejected(tmp_path: Path, raw: object) -> None:
+    """A non-string specifier is rejected, not coerced to text like 'None'."""
+    module = _load()
+    deps = {"typescript": "^5.3.0", "vitest": raw}
+    with pytest.raises(module.WscgCiContractError, match="vitest.*string"):
+        module.validate_wscg_ci_contract(
+            _repo(tmp_path, _package(devDependencies=deps))
+        )
+
+
+def test_cli_runs_without_docstrings_under_python_dash_oo(tmp_path: Path) -> None:
+    """``python -OO`` strips ``__doc__``; main() must still parse and report."""
+    _load()
+    repo = _repo(
+        tmp_path, _package(devDependencies={"vitest": "*", "typescript": "^5"})
+    )
+    proc = subprocess.run(
+        [sys.executable, "-OO", str(SCRIPT), "--repo-root", str(repo)],
+        capture_output=True,
+        text=True,
+        timeout=60,
+        check=False,
+    )
+    assert proc.returncode == 1, proc.stderr
+    assert "vitest" in proc.stderr
+    assert "AttributeError" not in proc.stderr
