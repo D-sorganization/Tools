@@ -23587,6 +23587,167 @@
       }
     },
     {
+      "authority_status": "provisional",
+      "bytes_lf": 4837,
+      "classification": "calculation",
+      "classification_basis": "path-marker:pendulum",
+      "content_sha256_lf": "b171540524e434c8f3aed127fc07d66b9e68ef2fba1760ee0751fbbbb61fc853",
+      "family": "rate-of-closure-calculation",
+      "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-UNIVERSALJOINTPENDULUM-TEST-TS-79EDAE5B3315",
+      "language": "typescript",
+      "maintainer": "Rate of Closure maintainers",
+      "path": "src/rate_of_closure/web/src/model/universalJointPendulum.test.ts",
+      "purpose": null,
+      "review_status": "review-required",
+      "risk_tags": [
+        "scientific-review-required",
+        "source-provenance-unmapped",
+        "test-evidence-unmapped",
+        "unit-contract-review"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "unmapped-pending-TOOLS-D7",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "unavailable",
+        "equation_pathway": "unmapped-pending-TOOLS-D4",
+        "public_surfaces": "unavailable",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "unavailable",
+        "units": "mapped",
+        "validation": "unavailable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [],
+        "test_paths": [],
+        "unit_mentions": [
+          "deg"
+        ],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "provisional",
+      "bytes_lf": 5988,
+      "classification": "calculation",
+      "classification_basis": "path-marker:pendulum",
+      "content_sha256_lf": "1739100052d196ea969d266427a014ac65f00d4802a9a7eb9a5f4f8332f2677b",
+      "family": "rate-of-closure-calculation",
+      "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-UNIVERSALJOINTPENDULUM-TS-19D6B480CCCA",
+      "language": "typescript",
+      "maintainer": "Rate of Closure maintainers",
+      "path": "src/rate_of_closure/web/src/model/universalJointPendulum.ts",
+      "purpose": null,
+      "review_status": "review-required",
+      "risk_tags": [
+        "public-api",
+        "scientific-review-required",
+        "test-evidence-unmapped",
+        "unit-contract-review"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "unmapped-pending-TOOLS-D7",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "mapped",
+        "equation_pathway": "unmapped-pending-TOOLS-D4",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "unavailable",
+        "units": "unavailable",
+        "validation": "unavailable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md",
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [
+          "https://www.affinedrift.com/articles/wrist-universal-joint.html",
+          "https://www.mathworks.com/help/sdl/ref/universaljoint.html"
+        ],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "export",
+            "name": "MAX_INPUT_RATE_RAD_S",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "MAX_JOINT_ANGLE_DEG",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "PendulumTriadInput",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "PendulumTriadResult",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "TransmissionCurvePoint",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "UJ_SOURCE_CITATION",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "UniversalJointTransferInput",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "UniversalJointTransferResult",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "Vec3",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "computeUniversalJointTransfer",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "evaluatePendulumTriad",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "sweepTransmissionCurve",
+            "signature": null
+          }
+        ],
+        "test_paths": [],
+        "unit_mentions": [],
+        "validation_paths": []
+      }
+    },
+    {
       "authority_status": "not-applicable",
       "bytes_lf": 14577,
       "classification": "non-calculation",
