@@ -14,6 +14,7 @@ export function UniversalJointLabPanel() {
   const [inputRateRadS, setInputRateRadS] = useState(20);
   const [inputPhaseDeg, setInputPhaseDeg] = useState(0);
   const [axialInertiaRatio, setAxialInertiaRatio] = useState(0.1);
+  const [gimbalOuterAngleDeg, setGimbalOuterAngleDeg] = useState(30);
 
   const transfer = useMemo(
     () => computeUniversalJointTransfer({
@@ -23,10 +24,10 @@ export function UniversalJointLabPanel() {
   );
   const triad = useMemo(
     () => evaluatePendulumTriad({
-      outerAngleDeg: jointAngleDeg, innerAngleDeg: 28,
+      outerAngleDeg: gimbalOuterAngleDeg, innerAngleDeg: 28,
       outerRateRadS: inputRateRadS, innerRateRadS: inputRateRadS * 0.5, axialInertiaRatio,
     }),
-    [jointAngleDeg, inputRateRadS, axialInertiaRatio],
+    [gimbalOuterAngleDeg, inputRateRadS, axialInertiaRatio],
   );
   const curve = useMemo(
     () => sweepTransmissionCurve(jointAngleDeg, inputRateRadS, 36),
@@ -60,14 +61,20 @@ export function UniversalJointLabPanel() {
             step={1} value={inputRateRadS} onChange={(e) => setInputRateRadS(Number(e.target.value))} />
         </label>
         <label className="flex flex-col gap-1 text-slate-300">
-          <span>Input phase φ (deg): {inputPhaseDeg}°</span>
-          <input type="range" aria-label="Input phase (deg)" min={0} max={360}
+          <span>Input shaft phase θ (deg): {inputPhaseDeg}°</span>
+          <input type="range" aria-label="Input shaft phase θ (deg)" min={0} max={360}
             step={5} value={inputPhaseDeg} onChange={(e) => setInputPhaseDeg(Number(e.target.value))} />
         </label>
         <label className="flex flex-col gap-1 text-slate-300">
           <span>Axial inertia I₃/I₁: {axialInertiaRatio.toFixed(2)}</span>
           <input type="range" aria-label="Axial inertia ratio" min={0} max={1}
             step={0.05} value={axialInertiaRatio} onChange={(e) => setAxialInertiaRatio(Number(e.target.value))} />
+        </label>
+        <label className="flex flex-col gap-1 text-slate-300">
+          <span>Gimbal outer angle φ (deg): {gimbalOuterAngleDeg}°</span>
+          <input type="range" aria-label="Gimbal outer angle φ (deg)" min={-85} max={85}
+            step={1} value={gimbalOuterAngleDeg}
+            onChange={(e) => setGimbalOuterAngleDeg(Number(e.target.value))} />
         </label>
       </div>
 
@@ -83,9 +90,9 @@ export function UniversalJointLabPanel() {
         <div><dt className="text-slate-400">Axial spin ω₃</dt>
           <dd className="font-mono text-slate-200">{triad.axialSpinRadS.toFixed(3)} rad/s</dd></div>
         <div><dt className="text-slate-400">Constraint torque λ/I₁</dt>
-          <dd className="font-mono text-emerald-300">{triad.constraintTorqueNorm.toFixed(3)} s⁻²</dd></div>
-        <div><dt className="text-slate-400">dL_Z/dt / I₁ (λ cos φ)</dt>
-          <dd className="font-mono text-slate-200">{triad.verticalMomentumRateNorm.toFixed(3)} s⁻²</dd></div>
+          <dd aria-label="Constraint torque λ / I₁" className="font-mono text-emerald-300">{triad.constraintTorqueNorm.toFixed(3)} s⁻²</dd></div>
+        <div><dt className="text-slate-400">dL_Z/dt / I₁ (λ cos φ, gimbal φ)</dt>
+          <dd aria-label="Vertical constraint torque λ cos φ / I₁" className="font-mono text-slate-200">{triad.verticalMomentumRateNorm.toFixed(3)} s⁻²</dd></div>
       </dl>
 
       <svg viewBox="0 0 330 105" role="img" aria-label="Cardan speed ratio and torque ratio vs phase"
@@ -99,8 +106,10 @@ export function UniversalJointLabPanel() {
 
       <p className="text-[11px] text-slate-400">
         Ideal Cardan coupling is lossless (τ_out·ω_out = τ_in·ω_in). λ is the
-        blocked-axis constraint torque from the torque-free reduced equations
-        (gravity off, inner angle ψ = 28°, ψ′ = ω_in/2); it does no work.
+        blocked-axis constraint torque of a separate gimbal triad, from the
+        torque-free reduced equations (gravity off, gimbal outer angle φ from
+        its own slider, inner angle ψ = 28°, φ′ = ω_in, ψ′ = ω_in/2); it does no
+        work. The Cardan bend angle δ and input shaft phase θ do not drive it.
       </p>
 
       <p className="text-[11px] text-slate-400">
