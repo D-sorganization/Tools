@@ -1663,7 +1663,8 @@
           }
         ],
         "test_paths": [
-          "tests/rate_of_closure/test_durable_ensemble_pyqt_workflow.py"
+          "tests/rate_of_closure/test_durable_ensemble_pyqt_workflow.py",
+          "tests/rate_of_closure/test_durable_ensemble_thread_lifetime.py"
         ],
         "unit_mentions": [],
         "validation_paths": []
@@ -1671,10 +1672,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 3922,
+      "bytes_lf": 5103,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "b4e05b409445179328969d31bb48dc7d7a9dc947ffd82119d69e8834a8b9da6c",
+      "content_sha256_lf": "bf275e7ff2baf1a8055874022a9548b1c030b4f1bb29ceef0495ac654ee76e51",
       "family": "rate-of-closure-non-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-UI-PYQT6-DURABLE-ENSEMBLE-WORKER-PY-4C2B21EF7919",
       "language": "python",
@@ -1694,7 +1695,7 @@
         "public_surfaces": "mapped",
         "publication": "blocked",
         "routes": "not-applicable",
-        "tests": "not-applicable",
+        "tests": "mapped",
         "units": "not-applicable",
         "validation": "not-applicable"
       },
@@ -1723,9 +1724,16 @@
             "kind": "class",
             "name": "DurableEnsembleRunWorker",
             "signature": null
+          },
+          {
+            "kind": "function",
+            "name": "live_worker_count",
+            "signature": ""
           }
         ],
-        "test_paths": [],
+        "test_paths": [
+          "tests/rate_of_closure/test_durable_ensemble_thread_lifetime.py"
+        ],
         "unit_mentions": [],
         "validation_paths": []
       }
