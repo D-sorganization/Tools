@@ -489,8 +489,11 @@ def test_trusted_pyqt_job_runs_after_web_failure_and_transfers_candidates() -> N
     pyqt_job = jobs["push-pyqt-rendered-evidence"]
 
     assert pyqt_job["needs"] == "push-production-worker-e2e"
+    # Tools #6399: run after a web failure only when the candidates exist, so a
+    # runner disconnect no longer cascades into a missing-artifact PyQt failure.
     assert pyqt_job["if"] == (
-        "${{ always() && needs.push-production-worker-e2e.result != 'cancelled' }}"
+        "${{ always() && "
+        "needs.push-production-worker-e2e.outputs.should_run_pyqt == 'true' }}"
     )
     assert "continue-on-error" not in web_job
     assert "continue-on-error" not in pyqt_job

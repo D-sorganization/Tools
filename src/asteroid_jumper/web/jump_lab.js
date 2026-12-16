@@ -20,10 +20,15 @@
     var mu = 0.5 * vEsc * vEsc * r;
     var eps = 0.5 * vRel * vRel - mu / r;
     var h = vRel * d;
-    return Math.max(r, (mu + Math.sqrt(mu * mu + 2 * eps * h * h)) / (-2 * eps));
+    /* Analytically 0 for a circular launch; clamp float64 round-off. */
+    var disc = Math.max(0, mu * mu + 2 * eps * h * h);
+    return Math.max(r, (mu + Math.sqrt(disc)) / (-2 * eps));
   }
 
   function solveJump(p) {
+    if (p === null || typeof p !== "object") {
+      throw new RangeError("params must be an object: " + p);
+    }
     var ratio = check("mass_ratio", p.mass_ratio, 0, true);
     if (ratio > 1) throw new RangeError("mass_ratio must be <= 1");
     var j = check("impulse_ns", p.impulse_ns, 0, false);
@@ -60,7 +65,9 @@
    * After each step the velocity is rebuilt from the exact energy and angular
    * momentum (keeping the integrated radial sign), so near-escape launches
    * reach the analytic apex instead of drifting. Returns [{t, r}] until
-   * re-landing, escape past 8 R, or maxSteps. */
+   * re-landing, escape past 8 R, one full revolution (a bound orbit whose
+   * periapsis is at or above R, e.g. a super-circular tangential launch,
+   * never re-lands), or maxSteps. */
   function trajectory(p, maxSteps) {
     var limit = maxSteps === undefined ? 200000 : maxSteps;
     if (!Number.isInteger(limit) || limit <= 0) {
@@ -72,7 +79,7 @@
     var sinT = p.force_line_offset_m / R;
     var cosT = Math.sqrt(Math.max(0, 1 - sinT * sinT));
     var x = 0, y = R, vx = s.relative_speed_mps * sinT, vy = s.relative_speed_mps * cosT;
-    var t = 0, r = R;
+    var t = 0, r = R, swept = 0;
     var out = [{ t: 0, r: R }];
     if (s.relative_speed_mps === 0) return out;
     var eps = 0.5 * s.relative_speed_mps * s.relative_speed_mps - mu / R;
@@ -94,8 +101,10 @@
       vx = vr * ux - vt * uy;
       vy = vr * uy + vt * ux;
       t += dt;
+      swept += (h / (r * r)) * dt;
       out.push({ t: t, r: r });
       if (r <= R) break;
+      if (Math.abs(swept) >= 2 * Math.PI) break;
       if (s.outcome === "escapes" && r > 8 * R) break;
     }
     return out;

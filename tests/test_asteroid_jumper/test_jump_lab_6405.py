@@ -219,3 +219,160 @@ def test_browser_trajectory_peak_matches_apex(
     assert js["apex"] == pytest.approx(py.apex_radius_m, rel=1e-12)
     assert js["peak"] == pytest.approx(py.apex_radius_m, rel=1e-3)
     assert js["low"] >= 10.0 * (1.0 - 1e-3)  # never tunnels into the asteroid
+
+
+# --- Review 6365748975 regressions (#6408): each written failing first. ---
+
+_SWEEP = [10 ** (-6.0 + k * 5.0 / 198.0) for k in range(199)]
+
+
+def _circular_impulse(ratio: float) -> float:
+    """Impulse that gives ``v_rel = v_circ = sqrt(G (M + m) / R)``."""
+    m = ratio * M_AST
+    v_circ = math.sqrt(G_SI * (M_AST + m) / 10.0)
+    return v_circ / (1.0 / m + 1.0 / M_AST)
+
+
+@pytest.mark.parametrize(("ratio", "impulse"), [(1e-5, 0.80), (10**-4.5, 2.1)])
+def test_browser_super_circular_tangential_orbit_terminates(
+    ratio: float, impulse: float
+) -> None:
+    """``d = R`` with ``v_circ < v_rel < v_esc``: launch radius is periapsis."""
+    case = {"mass_ratio": ratio, "impulse_ns": impulse, "force_line_offset_m": 10.0}
+    case |= AST
+    py = solve_jump(**case)
+    assert py.outcome == "re-lands" and py.apex_radius_m > 10.0
+    js = _node_eval(
+        f"(()=>{{const p=L.trajectory({json.dumps(case)});let hi=-Infinity,lo=Infinity;"
+        "for(const q of p){hi=Math.max(hi,q.r);lo=Math.min(lo,q.r);}"
+        "return {n:p.length,peak:hi,low:lo};})()"
+    )
+    assert js["n"] < 50_000  # one orbit, not the 200 000-step cap
+    assert js["peak"] == pytest.approx(py.apex_radius_m, rel=1e-3)
+    assert js["low"] >= 10.0 * (1.0 - 1e-3)
+
+
+def test_page_draw_does_not_spread_the_path_into_math_max() -> None:
+    """``Math.max.apply`` over a long path overflows the V8 call stack."""
+    html = (WEB / "index.html").read_text(encoding="utf-8")
+    assert "Math.max.apply" not in html and "Math.max(..." not in html
+
+
+def test_circular_tangential_launch_apex_is_finite_in_python() -> None:
+    for ratio in _SWEEP:
+        r = solve_jump(ratio, _circular_impulse(ratio), 10.0, **AST)
+        assert r.outcome == "re-lands"
+        assert r.apex_radius_m == pytest.approx(10.0, rel=1e-6)
+
+
+def test_circular_tangential_launch_apex_is_finite_in_browser() -> None:
+    cases = [
+        {"mass_ratio": q, "impulse_ns": _circular_impulse(q), "force_line_offset_m": 10}
+        | AST
+        for q in _SWEEP
+    ]
+    apexes = _node_eval(f"{json.dumps(cases)}.map(c=>L.solveJump(c).apex_radius_m)")
+    assert isinstance(apexes, list) and len(apexes) == len(cases)
+    for apex in apexes:
+        assert apex is not None  # JSON.stringify(NaN) is null
+        assert apex == pytest.approx(10.0, rel=1e-6)
+    path = _node_eval(f"L.trajectory({json.dumps(cases[100])}).length")
+    assert isinstance(path, int) and path < 50_000
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        {"mass_ratio": 1.5},
+        {"mass_ratio": float("inf")},
+        {"impulse_ns": float("inf")},
+        {"impulse_ns": float("-inf")},
+        {"density_kg_m3": 0.0},
+        {"density_kg_m3": -2000.0},
+        {"force_line_offset_m": -0.1},
+        {"radius_m": float("inf")},
+        {"force_line_offset_m": "3"},
+    ],
+)
+def test_fail_closed_preconditions_extended(bad: dict) -> None:
+    with pytest.raises(JumpLabError):
+        _jump(**bad)
+
+
+@pytest.mark.parametrize(
+    "radii", [(1.0, 2.0), (1.0, 2.0, 3.0, 4.0), None, 5, "abc", (1.0, 0.0, 2.0)]
+)
+def test_free_body_control_rejects_bad_ref_radii(radii: object) -> None:
+    with pytest.raises(JumpLabError):
+        free_body_control(1.0, 1.0, 0.1, 80.0, radii)  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        {"mass_ratio": 0.0},
+        {"mass_ratio": 1e-5, "impulse_ns": -1.0},
+        {"mass_ratio": 1e-5, "impulse_ns": 0.5, "force_line_offset_m": -1.0},
+        {"mass_ratio": 2.0},
+        {"mass_ratio": 1e-5, "impulse_ns": 0.5, "force_line_offset_m": 11.0},
+        {"mass_ratio": 1e-5, "impulse_ns": "0.5"},
+    ],
+)
+def test_free_body_control_and_browser_fail_closed(bad: dict) -> None:
+    with pytest.raises(JumpLabError):
+        free_body_control(-1.0, 1.0, 0.1, 80.0, (0.1, 0.2, 0.3))
+    case = {"mass_ratio": 1e-5, "impulse_ns": 0.5, "force_line_offset_m": 0.0}
+    case |= AST | bad
+    err = _node_eval(
+        f"(()=>{{try{{L.solveJump({json.dumps(case)});return 'ok';}}"
+        "catch(e){return e.constructor.name;}})()"
+    )
+    assert err == "RangeError"
+
+
+def test_browser_rejects_non_object_params_and_bad_max_steps() -> None:
+    errs = _node_eval(
+        "[null,undefined,5,'x'].map(p=>{try{L.solveJump(p);return 'ok';}"
+        "catch(e){return e.constructor.name;}}).concat([0,-1,1.5,'9'].map(n=>{"
+        "try{L.trajectory({mass_ratio:1e-5,impulse_ns:0.5,force_line_offset_m:0,"
+        "radius_m:10,density_kg_m3:2000},n);return 'ok';}"
+        "catch(e){return e.constructor.name;}}))"
+    )
+    assert errs == ["RangeError"] * 8
+
+
+def test_browser_core_full_parity_including_tangential_and_escape() -> None:
+    v_circ_j = _circular_impulse(1e-5)
+    cases = [
+        {"mass_ratio": 1e-5, "impulse_ns": 0.5, "force_line_offset_m": 3.0},
+        {"mass_ratio": 1e-5, "impulse_ns": 0.80, "force_line_offset_m": 10.0},
+        {"mass_ratio": 1e-5, "impulse_ns": 0.5 * v_circ_j, "force_line_offset_m": 10.0},
+        {"mass_ratio": 3e-4, "impulse_ns": 40.0, "force_line_offset_m": 10.0},
+    ]
+    cases = [c | AST for c in cases]
+    out = _node_eval(
+        f"{json.dumps(cases)}.map(c=>{{const s=L.solveJump(c);"
+        "if(s.apex_radius_m===Infinity)s.apex_radius_m='Infinity';return s;})"
+    )
+    assert isinstance(out, list)
+    for case, js in zip(cases, out, strict=True):
+        py = solve_jump(**case)
+        assert js["outcome"] == py.outcome
+        for key in (
+            "jumper_mass_kg",
+            "asteroid_mass_kg",
+            "jumper_speed_mps",
+            "asteroid_recoil_mps",
+            "relative_speed_mps",
+            "escape_relative_speed_mps",
+            "asteroid_angular_impulse_nms",
+            "asteroid_spin_radps",
+        ):
+            assert js[key] == pytest.approx(getattr(py, key), rel=1e-12, abs=1e-300)
+        if math.isinf(py.apex_radius_m):
+            assert js["apex_radius_m"] == "Infinity"
+        else:
+            assert js["apex_radius_m"] == pytest.approx(py.apex_radius_m, rel=1e-12)
+    assert [solve_jump(**c).outcome for c in cases] == [
+        "re-lands", "re-lands", "re-lands", "escapes",
+    ]  # fmt: skip

@@ -129,6 +129,64 @@ Orbital and axial vectors are additive; their AoA and path angles are not.
 Component direction angles therefore remain labeled as diagnostics rather than
 being summed into a fabricated total angle.
 
+## Convention Audit and Golden Fixture
+
+Issue #6392 audited the Python reference kernel
+`src/rate_of_closure/simulation/screw_analysis.py` against the web kernel
+`src/rate_of_closure/web/src/model/screwAnalysis.ts`. The shared fixture
+`src/rate_of_closure/web/src/model/__fixtures__/screw_axis_golden_v1.json`
+pins the convention and the expected outputs. Two suites recompute every case
+against it with an absolute tolerance of \(10^{-9}\):
+`tests/rate_of_closure/test_screw_axis_golden.py` (pytest) and
+`src/rate_of_closure/web/src/model/screwAnalysis.golden.test.ts` (vitest). A
+change on either side that moves a stored value fails its suite.
+
+The two kernels agree on every item in this table:
+
+| Item | Shared convention |
+| --- | --- |
+| Frame | Right-handed; `x` target, `y` up, `z` right of target |
+| Twist layout | `[omega_x, omega_y, omega_z, v_ref_x, v_ref_y, v_ref_z]` |
+| Linear term | Velocity of the named reference point, not the spatial origin |
+| Units | rad/s, m/s, m, and m/rad for pitch |
+| Pitch sign | \(h=\boldsymbol{\omega}\cdot\mathbf{v}_P/\lVert\boldsymbol{\omega}\rVert^2\); positive is right-handed |
+| Axis point | \(\mathbf{q}=\mathbf{P}+\boldsymbol{\omega}\times\mathbf{v}_P/\lVert\boldsymbol{\omega}\rVert^2\) |
+| Degenerate states | \(\lVert\boldsymbol{\omega}\rVert\le10^{-10}\) is translation or stationary, with no axis point, pitch or radius |
+| Default projections | `target` \((1,0,0)\), `vertical` \((0,1,0)\), `lateral` \((0,0,1)\) |
+| Glyph | 96 helix points; the basis seed is the axis component of smallest magnitude, and the first index wins ties; handedness is the sign of the largest-magnitude \(\boldsymbol{\omega}\) component |
+
+The fixture covers these twist cases:
+
+- a general finite screw;
+- a zero-pitch rotation about \(-z\);
+- a left-handed glyph;
+- a pure translation;
+- a sub-threshold angular rate that must classify as translation;
+- a stationary state.
+
+It also covers one planar two-link joint case.
+
+The audit found these divergences. They are recorded here, not changed:
+
+1. **Joint derivatives at endpoints and non-uniform samples.** Python uses
+   `numpy.gradient(..., edge_order=2)`: second-order one-sided at the ends and
+   a spacing-weighted central difference inside. TypeScript `jointMotionAt`
+   uses a plain secant: first-order at the ends, and unweighted inside when the
+   spacing is non-uniform. The two agree only at uniformly spaced interior
+   samples, so the joint golden case is pinned there.
+2. **Input validation.** Python rejects non-finite joint positions or times,
+   duplicate joint IDs and blank projection names. TypeScript `jointMotionAt`
+   and `projectMotion` do not reject them. A non-finite position propagates as
+   `NaN`.
+3. **Reconstruction postcondition.** Python raises when the orbital plus axial
+   reconstruction residual exceeds \(10^{-9}\) m/s. TypeScript only reports
+   the residual.
+4. **Joint API shape.** Python returns the whole series. TypeScript evaluates
+   one instant and rounds and clamps the requested index.
+
+Resolving these belongs to the pure-kernel step of the Screw Axis Lab epic
+(#6393), not to this fixture.
+
 ## Limitations
 
 - The result is instantaneous and inherits the simulator's rigid-body and joint

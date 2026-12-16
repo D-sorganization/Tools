@@ -12,6 +12,7 @@ parity in the tests) and the free-body control follows UpstreamDrift#16736
 from __future__ import annotations
 
 import math
+from collections.abc import Sequence
 from dataclasses import dataclass
 
 G_SI = 6.67430e-11  # m^3 kg^-1 s^-2 (CODATA 2018)
@@ -94,7 +95,10 @@ def _apoapsis_m(v_rel: float, offset: float, radius: float, v_esc: float) -> flo
     mu = 0.5 * v_esc**2 * radius
     eps = 0.5 * v_rel**2 - mu / radius  # < 0: bound
     h = v_rel * offset
-    r_apo = (mu + math.sqrt(mu**2 + 2.0 * eps * h**2)) / (-2.0 * eps)
+    # The discriminant is analytically 0 for a circular launch (d = R and
+    # v_rel = sqrt(mu / R)); clamp so float64 round-off cannot go negative.
+    disc = max(0.0, mu**2 + 2.0 * eps * h**2)
+    r_apo = (mu + math.sqrt(disc)) / (-2.0 * eps)
     # R lies between the roots, so r_apo >= R; max() only absorbs round-off.
     return max(radius, r_apo)
 
@@ -119,11 +123,19 @@ def free_body_control(
 
     The lever arm ``r_off`` is perpendicular to ``J``; the torque axis is the
     ellipsoid axis ``y``, so ``I_y = m (a_x^2 + a_z^2) / 5`` (principal frame).
+
+    Raises:
+        JumpLabError: If any scalar is non-finite or out of range, or
+            ``ref_radii_m`` is not a sequence of three positive finite radii.
     """
     eta = _finite("mass_ratio", mass_ratio, low=0.0)
     impulse = _finite("impulse_ns", impulse_ns, low=0.0, strict=False)
     lever = _finite("lever_arm_m", lever_arm_m, low=0.0, strict=False)
     mass = eta * _finite("ref_mass_kg", ref_mass_kg, low=0.0)
+    if not isinstance(ref_radii_m, Sequence) or isinstance(ref_radii_m, str | bytes):
+        raise JumpLabError(f"ref_radii_m must be a 3-sequence, got {ref_radii_m!r}")
+    if len(ref_radii_m) != 3:
+        raise JumpLabError(f"ref_radii_m needs 3 semi-axes, got {len(ref_radii_m)}")
     a_x, _a_y, a_z = (
         eta ** (1.0 / 3.0) * _finite("ref_radii_m", r, low=0.0) for r in ref_radii_m
     )

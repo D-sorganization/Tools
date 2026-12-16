@@ -1,0 +1,101 @@
+"""Golden parity for the shared screw-axis fixture (#6392).
+
+``screw_axis_golden_v1.json`` is the cross-language contract between
+``rate_of_closure.simulation.screw_analysis`` and the web
+``screwAnalysis.ts`` kernel: both suites recompute every case and compare
+against the same stored values, so a convention drift on either side fails.
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+import pytest
+
+from rate_of_closure.simulation.screw_analysis import (
+    analyze_joint_motion,
+    analyze_twist,
+    build_screw_glyph,
+    project_motion,
+)
+
+FIXTURE_PATH = (
+    Path(__file__).resolve().parents[2]
+    / "src/rate_of_closure/web/src/model/__fixtures__/screw_axis_golden_v1.json"
+)
+FIXTURE: dict[str, Any] = json.loads(FIXTURE_PATH.read_text(encoding="utf-8"))
+ATOL = float(FIXTURE["tolerance"]["absolute"])
+TWISTS = FIXTURE["twist_cases"]
+JOINTS = FIXTURE["joint_cases"]
+
+
+def _close(actual: Any, expected: Any) -> None:
+    if expected is None:
+        assert actual is None
+        return
+    np.testing.assert_allclose(np.asarray(actual, float), expected, rtol=0, atol=ATOL)
+
+
+def test_fixture_declares_the_app_frame_convention() -> None:
+    """The fixture pins the frame, twist layout and units both kernels share."""
+    convention = FIXTURE["convention"]
+    assert FIXTURE["schema"] == "rate-of-closure/screw-axis-golden/v1"
+    assert convention["axes"] == {"x": "target", "y": "up", "z": "right_of_target"}
+    assert convention["twist_layout"] == [
+        "omega_x",
+        "omega_y",
+        "omega_z",
+        "v_ref_x",
+        "v_ref_y",
+        "v_ref_z",
+    ]
+    assert convention["linear_term"] == "velocity_of_reference_point"
+    kinds = {case["expected"]["kind"] for case in TWISTS}
+    assert kinds == {"finite", "translation", "stationary"}
+
+
+@pytest.mark.parametrize("case", TWISTS, ids=[case["id"] for case in TWISTS])
+def test_twist_case_matches_golden(case: dict[str, Any]) -> None:
+    motion = analyze_twist(np.array(case["twist"]), np.array(case["reference_m"]))
+    expected = case["expected"]
+    assert motion.kind.value == expected["kind"]
+    _close(motion.axis_direction, expected["axis_direction"])
+    _close(motion.axis_point_m, expected["axis_point_m"])
+    _close(motion.pitch_m_rad, expected["pitch_m_rad"])
+    _close(motion.angular_rate_rad_s, expected["angular_rate_rad_s"])
+    _close(motion.axial_speed_m_s, expected["axial_speed_m_s"])
+    _close(motion.radius_m, expected["radius_m"])
+    _close(motion.orbital_velocity_m_s, expected["orbital_velocity_m_s"])
+    _close(motion.axial_velocity_m_s, expected["axial_velocity_m_s"])
+    for name, projection in project_motion(motion).items():
+        _close(
+            [projection.total_m_s, projection.orbital_m_s, projection.axial_m_s],
+            case["projections"][name],
+        )
+    glyph = build_screw_glyph(motion, float(FIXTURE["glyph_scene_extent_m"]))
+    if case["glyph"] is None:
+        assert glyph is None
+        return
+    assert glyph is not None
+    assert glyph.handedness == case["glyph"]["handedness"]
+    _close(glyph.axis_line_m, case["glyph"]["axis_line_m"])
+    _close(glyph.radius_line_m, case["glyph"]["radius_line_m"])
+    _close(glyph.helix_m[[0, -1]], case["glyph"]["helix_ends_m"])
+
+
+@pytest.mark.parametrize("case", JOINTS, ids=[case["id"] for case in JOINTS])
+def test_joint_case_matches_golden(case: dict[str, Any]) -> None:
+    series = analyze_joint_motion(
+        np.array(case["times_s"]),
+        np.array(case["joint_positions_m"]),
+        tuple(case["joint_ids"]),
+    )
+    index = int(case["index"])
+    expected = case["expected"]
+    _close(series.angular_velocity_rad_s[index], expected["angular_velocity_rad_s"])
+    _close(series.contribution_velocity_m_s[index], expected["contribution_m_s"])
+    _close(series.endpoint_velocity_m_s[index], expected["endpoint_velocity_m_s"])
+    _close(series.reconstruction_residual_m_s[index], expected["residual_m_s"])

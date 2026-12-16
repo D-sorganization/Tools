@@ -350,10 +350,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 5100,
+      "bytes_lf": 5760,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "3bc9262a14cfa16edbc4d48be0097fc798853ca6baa35aaa12e20b36dab633a1",
+      "content_sha256_lf": "adbd68fb2ab79f3c8fdde1286b59e7c542e3c5e79588c61a14c971ab9a0bd92f",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-ASTEROID-JUMPER-JUMP-LAB-MODEL-PY-11E2C67199D5",
       "language": "python",
@@ -860,10 +860,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 3432,
+      "bytes_lf": 3552,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "2961c0f50fdc2143ed6e9b2282cdec22827180bcad6af241c30357f2bdeccd31",
+      "content_sha256_lf": "51854a7efa1b45d816ae0f18d3ab9f091681e1a211bf898f947f551214da5df3",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-ASTEROID-JUMPER-WEB-INDEX-HTML-5112657253BD",
       "language": "html",
@@ -910,10 +910,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 4326,
+      "bytes_lf": 4780,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "f1a21121ee193ad152bd076d864c8ac770a2a77afb1c0b8ca919e29e399e31f2",
+      "content_sha256_lf": "bedece469d733c27b13380d644aee5832cad204709ff57203cfba7517ee803bd",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-ASTEROID-JUMPER-WEB-JUMP-LAB-JS-F07A6B97D19E",
       "language": "javascript",
@@ -947,6 +947,7 @@
         "public_surfaces": [],
         "test_paths": [],
         "unit_mentions": [
+          "g",
           "s"
         ],
         "validation_paths": []

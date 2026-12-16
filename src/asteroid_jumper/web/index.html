@@ -39,7 +39,9 @@ Adapted from the Muse &ldquo;Asteroid Jump&rdquo; explainer cited in Tools#6405.
   function draw(p, path) {
     var c = $("view"), g = c.getContext("2d"), w = c.width, h = c.height;
     g.clearRect(0, 0, w, h);
-    var top = Math.max.apply(null, path.map(function (q) { return q.r; })) - p.radius_m || 1;
+    var peak = -Infinity; /* loop: spreading a long path into Math.max overflows the stack */
+    for (var k = 0; k < path.length; k++) if (path[k].r > peak) peak = path[k].r;
+    var top = peak - p.radius_m || 1;
     var tEnd = path[path.length - 1].t || 1;
     g.strokeStyle = "#38bdf8"; g.beginPath();
     path.forEach(function (q, i) {
