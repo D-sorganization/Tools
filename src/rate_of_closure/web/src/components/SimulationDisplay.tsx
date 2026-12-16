@@ -11,6 +11,7 @@ import { FIELD_GUIDANCE } from "../model/units";
 import { buildPathTraces, buildPlaneAxisGuide } from "../model/planeTiltsLab";
 import { BallSetupDiagram } from "./BallSetupDiagram";
 import { PlaneTiltsVisuals } from "./PlaneTiltsVisuals";
+import { ScrewAxisLabPanel } from "./ScrewAxisLabPanel";
 import { FlightCanvases } from "./FlightCanvases";
 import { ImpactKinematicsPanel } from "./ImpactKinematicsPanel";
 import { ImpactSceneCanvas } from "./ImpactSceneCanvas";
@@ -215,6 +216,7 @@ export function SimulationDisplay({
             clubheadSampleCount={pathTraces?.clubheadSampleCount ?? 0}
             clubName={clubSpec?.name}
           />
+          {showScrew && <ScrewAxisLabPanel />}
           {run && clubSpec && (
             <>
               <ImpactKinematicsPanel run={run} scenario={scenario} club={clubSpec} />

@@ -4730,10 +4730,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 11627,
+      "bytes_lf": 11731,
       "classification": "calculation",
       "classification_basis": "path-marker:simulation",
-      "content_sha256_lf": "6f9ff08634b932ee84b225f4cd4e61884c3c75dbf121728c375702bca126453f",
+      "content_sha256_lf": "00d94a9b47ca22be83513359f326d3da4821149a2fb40635838cc84ba3fd5236",
       "family": "rate-of-closure-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-COMPONENTS-SIMULATIONDISPLAY-TSX-F5B003865F95",
       "language": "typescript-react",

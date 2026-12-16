@@ -187,6 +187,42 @@ The audit found these divergences. They are recorded here, not changed:
 Resolving these belongs to the pure-kernel step of the Screw Axis Lab epic
 (#6393), not to this fixture.
 
+### Pure Kernel and v1 Lab (#6393)
+
+`src/rate_of_closure/web/src/model/screwAxisKernel.ts` closes those
+divergences on the web side. It makes seven accuracy and contract fixes:
+
+1. Endpoint joint derivatives are second-order one-sided, as
+   `numpy.gradient(edge_order=2)`.
+2. Interior derivatives on non-uniform samples use the spacing-weighted central
+   difference.
+3. Non-finite times and joint positions are rejected.
+4. Duplicate joint IDs are rejected.
+5. Blank projection names are rejected.
+6. A finite screw whose orbital plus axial split misses the reference velocity
+   by more than \(10^{-9}\) m/s throws, as the Python postcondition does.
+7. A joint sample index must be an in-range integer; it is no longer rounded
+   and clamped silently.
+
+`jointMotionSeries` returns the whole series, as `analyze_joint_motion` does.
+The fixture `screw_axis_kernel_v1.json` holds a non-uniformly sampled
+three-joint series from the Python reference. `screwAxisKernel.test.ts` matches
+it at every sample, endpoints included, and
+`tests/rate_of_closure/test_screw_axis_kernel_fixture.py` keeps it equal to
+the Python output. The legacy `jointMotionAt` is unchanged and still feeds the
+swing overlay; moving that overlay onto the kernel is a separate change.
+
+The v1 lab, `ScrewAxisLabPanel`, sits under the Plane Tilts card in the
+simulation view whenever the screw axis is shown. It takes an angular
+velocity, a reference velocity and a reference point. It reports:
+
+- the motion kind, axis direction, axis point, pitch, rate and radius;
+- the signed target, vertical and lateral projections, each split into
+  orbital and axial parts;
+- the glyph handedness and the reconstruction residual.
+
+Invalid input is shown as an error message, not as `NaN`.
+
 ## Limitations
 
 - The result is instantaneous and inherits the simulator's rigid-body and joint
