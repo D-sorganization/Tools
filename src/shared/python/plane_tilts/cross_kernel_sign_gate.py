@@ -101,11 +101,19 @@ def _f64(name: str, val: object, *, positive: bool = False) -> float:
     """Reject bool, non-real and non-finite values before float coercion."""
     if isinstance(val, bool):
         raise CrossKernelParityError("BOOL_NOT_ALLOWED", f"{name} must not be bool")
-    if not isinstance(val, (int, float)) or not math.isfinite(float(val)):
+    if not isinstance(val, (int, float)):
         raise CrossKernelParityError("INVALID_SCALAR", f"{name}={val!r} invalid")
-    if positive and val <= 0.0:
+    try:
+        num = float(val)
+    except OverflowError as exc:
+        raise CrossKernelParityError(
+            "INVALID_SCALAR", f"{name}={val!r} overflows float64"
+        ) from exc
+    if not math.isfinite(num):
+        raise CrossKernelParityError("INVALID_SCALAR", f"{name}={val!r} invalid")
+    if positive and num <= 0.0:
         raise CrossKernelParityError("NON_POSITIVE", f"{name}={val} must be > 0")
-    return _canon(float(val))
+    return _canon(num)
 
 
 def _tilt(beta_rad: object) -> float:
@@ -155,26 +163,34 @@ def ujoint_axial_roll_handoff(
     if ratio <= 0.0:
         raise CrossKernelParityError("ROLL_SIGN_FLIP", f"ratio={ratio} <= 0")
     phi2 = _canon(math.atan2(math.sin(phi1), cos_b * math.cos(phi1)))
-    return UJointRollResult(phi2, ratio, ratio * omega_in)
+    omega_roll = _f64("omega_roll_rad_s", ratio * omega_in)
+    return UJointRollResult(phi2, ratio, omega_roll)
 
 
 def _impact_terms(inp: CrossKernelInput) -> tuple[float, float, float, float]:
     """Return ``(v_head, impulse, ball_speed, delta_T)`` for a normal impact."""
     m_club = _f64("effective_club_mass_kg", inp.effective_club_mass_kg, positive=True)
     m_ball = _f64("ball_mass_kg", inp.ball_mass_kg, positive=True)
-    inv_mass = 1.0 / m_club + 1.0 / m_ball
+    inv_mass = _f64("inv_mass", 1.0 / m_club + 1.0 / m_ball, positive=True)
     e = _f64("restitution", inp.restitution)
     if not 0.0 <= e <= 1.0:
         raise CrossKernelParityError("RESTITUTION_OUT_OF_DOMAIN", f"e={e}")
     l1 = _f64("l1_m", inp.l1_m, positive=True)
     l2 = _f64("l2_m", inp.l2_m, positive=True)
-    v_head = l1 * _f64("theta1_dot_rad_s", inp.theta1_dot_rad_s)
-    v_head += l2 * _f64("theta2_dot_rad_s", inp.theta2_dot_rad_s)
+    t1_dot = _f64("theta1_dot_rad_s", inp.theta1_dot_rad_s)
+    t2_dot = _f64("theta2_dot_rad_s", inp.theta2_dot_rad_s)
+    v_head = _f64("v_head_pre_m_s", l1 * t1_dot + l2 * t2_dot)
     if v_head <= 0.0:
         raise CrossKernelParityError("NON_TARGETWARD", f"v_head={v_head} <= 0")
-    impulse = (1.0 + e) * v_head / inv_mass
-    delta_t = _canon(-0.5 * (1.0 - e * e) * v_head**2 / inv_mass)
-    return v_head, impulse, impulse / m_ball, delta_t
+    try:
+        impulse = _f64("normal_impulse_n_s", (1.0 + e) * v_head / inv_mass)
+        ball_speed = _f64("ball_launch_speed_m_s", impulse / m_ball)
+        delta_t = _f64("delta_energy_j", -0.5 * (1.0 - e * e) * v_head**2 / inv_mass)
+    except OverflowError as exc:
+        raise CrossKernelParityError(
+            "INVALID_SCALAR", "impact term overflows float64"
+        ) from exc
+    return v_head, impulse, ball_speed, delta_t
 
 
 def evaluate_cross_kernel_handoff(inp: CrossKernelInput) -> CrossKernelHandoff:
@@ -192,12 +208,11 @@ def evaluate_cross_kernel_handoff(inp: CrossKernelInput) -> CrossKernelHandoff:
     roll = ujoint_axial_roll_handoff(
         inp.ujoint_phi1_rad, inp.tilt_from_vertical_rad, inp.ujoint_omega_in_rad_s
     )
-    a_down = _canon(_dot(apparent, basis.e_down))
+    a_fwd = _f64("a_fwd_eff_m_s2", -a_x)
+    a_down = _f64("a_down_eff_m_s2", _dot(apparent, basis.e_down))
     spin_axis = basis.n_plane[1:]  # flight spin axis is the plane normal
     impact = _impact_terms(inp)
-    return CrossKernelHandoff(
-        _canon(-a_x), a_down, roll.omega_roll_rad_s, *impact, *spin_axis
-    )
+    return CrossKernelHandoff(a_fwd, a_down, roll.omega_roll_rad_s, *impact, *spin_axis)
 
 
 _PARITY_GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
@@ -225,6 +240,8 @@ def verify_cross_kernel_sign_parity(
     for code, names in _PARITY_GROUPS:
         for name in names:
             want, got = getattr(ref, name), _f64(name, getattr(cand, name))
-            same_sign = (want > 0.0) == (got > 0.0) and (want < 0.0) == (got < 0.0)
-            if not same_sign or abs(got - want) > tol:
+            sign_ok = abs(want) <= tol or (
+                (want > 0.0) == (got > 0.0) and (want < 0.0) == (got < 0.0)
+            )
+            if not sign_ok or abs(got - want) > tol:
                 raise CrossKernelParityError(code, f"{name}={got}, expected {want}")

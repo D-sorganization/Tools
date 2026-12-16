@@ -142,3 +142,76 @@ def test_dbc_guards_hold_under_python_optimized_mode() -> None:
     env = {**os.environ, "PYTHONPATH": str(_SRC_DIR)}
     run = [sys.executable, "-O", "-c", code]
     assert subprocess.run(run, check=False, env=env, timeout=60).returncode == 0
+
+
+def test_verify_treats_near_zero_references_as_sign_neutral_within_tol() -> None:
+    elastic_inp = _nominal_input(restitution=1.0)
+    elastic_out = evaluate_cross_kernel_handoff(elastic_inp)
+    verify_cross_kernel_sign_parity(
+        elastic_inp,
+        dataclasses.replace(elastic_out, delta_energy_j=-1.4210854715202004e-14),
+    )
+    with pytest.raises(CrossKernelParityError, match="IMPACT_SIGN_FLIP"):
+        verify_cross_kernel_sign_parity(
+            elastic_inp, dataclasses.replace(elastic_out, delta_energy_j=1e-8)
+        )
+
+    stationary_inp = _nominal_input(
+        tilt_from_vertical_rad=0.0, hub_accel_world_m_s2=(0.0, 0.0, 0.0)
+    )
+    stationary_out = evaluate_cross_kernel_handoff(stationary_inp)
+    verify_cross_kernel_sign_parity(
+        stationary_inp,
+        dataclasses.replace(
+            stationary_out, a_fwd_eff_m_s2=-1e-16, flight_spin_axis_z=-1e-16
+        ),
+    )
+    with pytest.raises(CrossKernelParityError, match="HUB_ACCEL_SIGN_FLIP"):
+        verify_cross_kernel_sign_parity(
+            stationary_inp, dataclasses.replace(stationary_out, a_fwd_eff_m_s2=1e-8)
+        )
+    with pytest.raises(CrossKernelParityError, match="AXIS_SIGN_FLIP"):
+        verify_cross_kernel_sign_parity(
+            stationary_inp,
+            dataclasses.replace(stationary_out, flight_spin_axis_z=1e-8),
+        )
+
+    cancel_inp = _nominal_input(
+        tilt_from_vertical_rad=math.pi / 4.0,
+        hub_accel_world_m_s2=(0.0, G0_M_S2, 0.0),
+    )
+    cancel_out = evaluate_cross_kernel_handoff(cancel_inp)
+    verify_cross_kernel_sign_parity(
+        cancel_inp, dataclasses.replace(cancel_out, a_down_eff_m_s2=0.0)
+    )
+    verify_cross_kernel_sign_parity(
+        cancel_inp, dataclasses.replace(cancel_out, a_down_eff_m_s2=-1e-16)
+    )
+    with pytest.raises(CrossKernelParityError, match="HUB_ACCEL_SIGN_FLIP"):
+        verify_cross_kernel_sign_parity(
+            cancel_inp, dataclasses.replace(cancel_out, a_down_eff_m_s2=1e-8)
+        )
+
+
+def test_extreme_finite_inputs_raise_parity_error_not_overflow_or_inf() -> None:
+    with pytest.raises(CrossKernelParityError):
+        evaluate_cross_kernel_handoff(_nominal_input(ujoint_phi1_rad=10**400))
+    with pytest.raises(CrossKernelParityError):
+        ujoint_axial_roll_handoff(0.0, BETA_MAX_RAD, 1e308)
+    with pytest.raises(CrossKernelParityError):
+        evaluate_cross_kernel_handoff(_nominal_input(theta1_dot_rad_s=1e200))
+    with pytest.raises(CrossKernelParityError):
+        evaluate_cross_kernel_handoff(
+            _nominal_input(theta1_dot_rad_s=1e200, restitution=1.0)
+        )
+    with pytest.raises(CrossKernelParityError):
+        evaluate_cross_kernel_handoff(
+            _nominal_input(
+                tilt_from_vertical_rad=math.pi / 4.0,
+                hub_accel_world_m_s2=(0.0, 1.5e308, -1.5e308),
+            )
+        )
+    with pytest.raises(CrossKernelParityError):
+        evaluate_cross_kernel_handoff(
+            _nominal_input(effective_club_mass_kg=1e-308, ball_mass_kg=1e-308)
+        )
