@@ -5450,6 +5450,96 @@
     },
     {
       "authority_status": "not-applicable",
+      "bytes_lf": 5454,
+      "classification": "non-calculation",
+      "classification_basis": "no-conservative-calculation-signal",
+      "content_sha256_lf": "a96fbdf4df19f239caf9aa5b43a140cb81219f0b68d46d28fcdfb6b260ebe772",
+      "family": "repository-tooling-non-calculation",
+      "id": "TOOLS-MODULE-SCRIPTS-CI-CHECK-WSCG-EXPLORER-CI-CONTRACT-PY-783F32D55A99",
+      "language": "python",
+      "maintainer": "Repository tooling maintainers",
+      "path": "scripts/ci/check_wscg_explorer_ci_contract.py",
+      "purpose": "Check that the repository can run the WSCG Explorer Vitest suite (Tools#6415).",
+      "review_status": "inventory-baseline",
+      "risk_tags": [
+        "public-api"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "not-applicable",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "not-applicable",
+        "equation_pathway": "not-applicable",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "not-applicable",
+        "units": "not-applicable",
+        "validation": "not-applicable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "class",
+            "name": "WscgCiContractError",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "WscgCiContractReport",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "PACKAGE_JSON",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "TEST_DIR",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "UNPINNED_SPECS",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_DEPENDENCY_SECTIONS",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_DESCRIPTION",
+            "signature": null
+          },
+          {
+            "kind": "function",
+            "name": "main",
+            "signature": "argv: Sequence[str] | None=None"
+          },
+          {
+            "kind": "function",
+            "name": "validate_wscg_ci_contract",
+            "signature": "repo_root: Path | str, package_json: Path=PACKAGE_JSON"
+          }
+        ],
+        "test_paths": [],
+        "unit_mentions": [],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "not-applicable",
       "bytes_lf": 7341,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
