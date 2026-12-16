@@ -42,6 +42,7 @@ pytestmark = pytest.mark.unit
 _FIXTURE_ERR_DIR = Path(__file__).resolve().parents[3] / "fixtures" / "cli_errors"
 
 
+@pytest.mark.timing_sensitive
 def test_oracle_02_cancel_live_cli_kills_tree_within_2s(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

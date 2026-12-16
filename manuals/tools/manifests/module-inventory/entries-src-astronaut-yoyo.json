@@ -1,0 +1,197 @@
+{
+  "authority": "D-sorganization/Tools",
+  "entries": [
+    {
+      "authority_status": "not-applicable",
+      "bytes_lf": 5365,
+      "classification": "non-calculation",
+      "classification_basis": "no-conservative-calculation-signal",
+      "content_sha256_lf": "89957cb83cc62ea193ed6c37b6c6940c515754b3910750c6f574f7487843e353",
+      "family": "shared-tools-non-calculation",
+      "id": "TOOLS-MODULE-SRC-ASTRONAUT-YOYO-WEB-INDEX-HTML-5571CE3D1977",
+      "language": "html",
+      "maintainer": "Tools module maintainers",
+      "path": "src/astronaut_yoyo/web/index.html",
+      "purpose": null,
+      "review_status": "inventory-baseline",
+      "risk_tags": [],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "not-applicable",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "not-applicable",
+        "equation_pathway": "not-applicable",
+        "public_surfaces": "unavailable",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "not-applicable",
+        "units": "mapped",
+        "validation": "not-applicable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [],
+        "test_paths": [],
+        "unit_mentions": [
+          "J",
+          "N",
+          "W",
+          "g",
+          "kg",
+          "m/s",
+          "rad/s",
+          "s"
+        ],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "not-applicable",
+      "bytes_lf": 5406,
+      "classification": "non-calculation",
+      "classification_basis": "no-conservative-calculation-signal",
+      "content_sha256_lf": "b7e6bfbca6507517bbbf56c06d58121874901875d860e117cd40c5b6c441b8b3",
+      "family": "shared-tools-non-calculation",
+      "id": "TOOLS-MODULE-SRC-ASTRONAUT-YOYO-WEB-YOYO-LAB-JS-A8B0BFF50564",
+      "language": "javascript",
+      "maintainer": "Tools module maintainers",
+      "path": "src/astronaut_yoyo/web/yoyo_lab.js",
+      "purpose": null,
+      "review_status": "inventory-baseline",
+      "risk_tags": [],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "not-applicable",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "not-applicable",
+        "equation_pathway": "not-applicable",
+        "public_surfaces": "unavailable",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "not-applicable",
+        "units": "mapped",
+        "validation": "not-applicable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [],
+        "test_paths": [],
+        "unit_mentions": [
+          "ms",
+          "s"
+        ],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "provisional",
+      "bytes_lf": 6099,
+      "classification": "calculation",
+      "classification_basis": "scientific-library-import",
+      "content_sha256_lf": "520573514d793ff2e7374d94946784124699ea5ea996a4826d43d645402a8539",
+      "family": "shared-tools-calculation",
+      "id": "TOOLS-MODULE-SRC-ASTRONAUT-YOYO-YOYO-LAB-MODEL-PY-E0F5BBE07180",
+      "language": "python",
+      "maintainer": "Tools module maintainers",
+      "path": "src/astronaut_yoyo/yoyo_lab_model.py",
+      "purpose": "Reference model for the Astronaut Yoyo Lab (Tools#6406).",
+      "review_status": "review-required",
+      "risk_tags": [
+        "public-api",
+        "scientific-review-required",
+        "source-provenance-unmapped",
+        "unit-contract-review"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "unmapped-pending-TOOLS-D7",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "unavailable",
+        "equation_pathway": "unmapped-pending-TOOLS-D4",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "mapped",
+        "units": "mapped",
+        "validation": "unavailable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md",
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "class",
+            "name": "YoyoLabError",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "YoyoRun",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_DRIFT_MPS",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_DURATION_S",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_REEL_TIME_S",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_STABILISATION_RATE",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_STATION_MASS_KG",
+            "signature": null
+          },
+          {
+            "kind": "function",
+            "name": "simulate",
+            "signature": "initial_length_m: float, final_length_m: float, mass_ratio: float, initial_spin_radps: float, samples: int=601"
+          }
+        ],
+        "test_paths": [
+          "tests/astronaut_yoyo/test_yoyo_lab_6406.py"
+        ],
+        "unit_mentions": [
+          "g",
+          "s"
+        ],
+        "validation_paths": []
+      }
+    }
+  ],
+  "package": "src/astronaut_yoyo",
+  "schema_version": "tools-module-inventory-shard/1.1.0"
+}

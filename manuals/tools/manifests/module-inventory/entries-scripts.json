@@ -5540,6 +5540,88 @@
     },
     {
       "authority_status": "not-applicable",
+      "bytes_lf": 7341,
+      "classification": "non-calculation",
+      "classification_basis": "no-conservative-calculation-signal",
+      "content_sha256_lf": "159b10194d280e0337e27a5c5290f635b79640b49a7c77a0a2e9b92c2f4f83d1",
+      "family": "repository-tooling-non-calculation",
+      "id": "TOOLS-MODULE-SCRIPTS-CI-RATE-WEB-TRUSTED-GATE-PY-96A8307259E8",
+      "language": "python",
+      "maintainer": "Repository tooling maintainers",
+      "path": "scripts/ci/rate_web_trusted_gate.py",
+      "purpose": "Classify the trusted Rate web Worker E2E outcome and gate PyQt (Tools #6399).",
+      "review_status": "inventory-baseline",
+      "risk_tags": [
+        "public-api"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "not-applicable",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "not-applicable",
+        "equation_pathway": "not-applicable",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "mapped",
+        "units": "not-applicable",
+        "validation": "not-applicable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "class",
+            "name": "FailureClass",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "GateDecision",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "TrustedGateContractError",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "WorkerE2EOutcome",
+            "signature": null
+          },
+          {
+            "kind": "function",
+            "name": "classify_trusted_e2e_outcome",
+            "signature": "outcome: WorkerE2EOutcome"
+          },
+          {
+            "kind": "function",
+            "name": "format_github_step_summary",
+            "signature": "decision: GateDecision, *, run_id: str"
+          },
+          {
+            "kind": "function",
+            "name": "main",
+            "signature": "argv: Sequence[str] | None=None"
+          }
+        ],
+        "test_paths": [
+          "tests/scripts/test_rate_web_trusted_gate.py"
+        ],
+        "unit_mentions": [],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "not-applicable",
       "bytes_lf": 12679,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
