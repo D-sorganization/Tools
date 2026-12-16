@@ -117,7 +117,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-root.json"
     },
     {
-      "content_sha256_lf": "68b195f9ab0a55ad678a733f736eafbd4fd6d23c3fdf8b66c82c23e1e83c2483",
+      "content_sha256_lf": "e8992a5a3b0cff9713486e21dcb365f6e456f77513b742005c94573436f166c4",
       "entry_count": 8,
       "package": "rust_core/ai_backend",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-ai-backend.json"
