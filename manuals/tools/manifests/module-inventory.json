@@ -477,7 +477,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-rate-of-closure-scripts.json"
     },
     {
-      "content_sha256_lf": "95e32d2043c5e52528ea0b69d07b5fffdd5bbd1bbae4d83dfe69fd88054ba3d8",
+      "content_sha256_lf": "1d4f92223f0119135481533bef76c1e7b636ffb1ce335438c57ada3d5122daf3",
       "entry_count": 34,
       "package": "src/rate_of_closure/simulation",
       "path": "manuals/tools/manifests/module-inventory/entries-src-rate-of-closure-simulation.json"
@@ -501,7 +501,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-rate-of-closure-web.json"
     },
     {
-      "content_sha256_lf": "dfcd4594a8dc0ed7168162349bf1b19a82b7b96b67ab10e616e51f669de2bf18",
+      "content_sha256_lf": "9b0fa16751d245c139082d9bbe09b77ba11e85048b9f8ba5fad173462deb1d64",
       "entry_count": 17,
       "package": "src/rate_of_closure/web/e2e",
       "path": "manuals/tools/manifests/module-inventory/entries-src-rate-of-closure-web-e2e.json"
@@ -525,8 +525,8 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-rate-of-closure-web-src.json"
     },
     {
-      "content_sha256_lf": "7ec8f454422b96199bd430beee58f71c80ab16ba3cb603d678bf41a606eded99",
-      "entry_count": 185,
+      "content_sha256_lf": "78f1a65af7aec07e71ac7f36971abf8f5932402e27b26f0c61368aa5e0af7fc3",
+      "entry_count": 187,
       "package": "src/rate_of_closure/web/src/components",
       "path": "manuals/tools/manifests/module-inventory/entries-src-rate-of-closure-web-src-components.json"
     },
@@ -537,8 +537,8 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-rate-of-closure-web-src-hooks.json"
     },
     {
-      "content_sha256_lf": "ef41e41741babc1600f7cd81a5fba243e1130f8d51a4cfa312d42fa71c6816d5",
-      "entry_count": 423,
+      "content_sha256_lf": "7196faf67502221c8935abb530b57275e9f57d7038223a8ec6f164ee9e5d5021",
+      "entry_count": 425,
       "package": "src/rate_of_closure/web/src/model",
       "path": "manuals/tools/manifests/module-inventory/entries-src-rate-of-closure-web-src-model.json"
     },

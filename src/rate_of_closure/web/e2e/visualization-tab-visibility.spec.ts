@@ -239,6 +239,10 @@ test("every registered React tab exposes its primary visual in the initial viewp
           }
           await expect(page.locator("p[aria-label='Plane axis guide']")).toBeVisible();
           await expect(page.locator("ul[aria-label='Plane axis directions']")).toBeVisible();
+          // #6393: the Screw Axis Lab twist editor and its readout belong to the
+          // same registered Simulation surface.
+          await expect(page.locator("section[aria-label='Screw axis lab']")).toBeVisible();
+          await expect(page.locator("ul[aria-label='Screw axis readout']")).toBeVisible();
         }
         if (entry.tabId === "launch-monitor-analytics") {
           // ADR-0048 G1-D3: source-backed strokes gained reports its excluded
