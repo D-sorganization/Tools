@@ -12523,10 +12523,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 14407,
+      "bytes_lf": 11588,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "700a3cfe65f95ad8ceb08588a1db7c117a53447bfd292cd774ba64941a31610d",
+      "content_sha256_lf": "745d00238e8cd2bdfd71d59a016c02b25cc2d517b9ca0201fa0e2e40185ff13d",
       "family": "repository-tooling-non-calculation",
       "id": "TOOLS-MODULE-SCRIPTS-VERIFY-AI-BACKEND-WHEEL-MANIFEST-PY-441F4014223E",
       "language": "python",
@@ -12590,7 +12590,6 @@
           "tests/unit/rust/test_verify_ai_backend_wheel_manifest_5684.py"
         ],
         "unit_mentions": [
-          "g",
           "s"
         ],
         "validation_paths": []

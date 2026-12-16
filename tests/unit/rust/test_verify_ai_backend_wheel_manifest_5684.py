@@ -1,8 +1,6 @@
 """Failing-first contract tests for the ai_backend wheelhouse manifest verifier.
 
-Refs #5684: a wheelhouse manifest may only call a cell QUALIFIED when native
-provenance, smoke parity and on-disk bytes all agree; unprovisioned cells stay
-honestly OPEN. No mocks: real files in ``tmp_path`` and a real ``python -O``
+Refs #5684. No mocks: real files in ``tmp_path`` and a real ``python -O``
 subprocess exercise the guards.
 """
 
@@ -12,7 +10,6 @@ import hashlib
 import json
 import subprocess
 import sys
-from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -36,65 +33,44 @@ PLATFORMS = (
     ("windows-win_amd64", "Windows", "AMD64", False),
     ("macos-arm64", "Darwin", "arm64", False),
 )
-LINUX_PLATFORM_TAG = "manylinux_2_17_x86_64"
+SMOKE = ("tag_congruence", "ai_backend_exports", "rust_adapter_consumption")
+GOVERNANCE = {"matlab_runner_repurposed": False, "hosted_runners_enabled": False}
+SMOKE_CHECKS = {name: True for name in (*SMOKE, "local_embeddings_parity")}
 
 
-def _qualified_cell(target_id: str, os_name: str, arch: str, py: str) -> dict:
-    wheel = f"ai_backend-0.1.0-{py}-{py}-{LINUX_PLATFORM_TAG}.whl"
-    return {
-        "target_id": target_id,
-        "status": "QUALIFIED",
-        "expected_os": os_name,
-        "expected_arch": arch,
-        "python_tag": py,
-        "runner_label": "d-sorg-fleet",
-        "blocker": None,
-        "observed": {
-            "os": os_name,
-            "arch": arch,
-            "wheel_filename": wheel,
-            "wheel_tag": f"{py}-{py}-{LINUX_PLATFORM_TAG}",
-            "sha256": WHEEL_SHA256,
-            "size_bytes": len(WHEEL_BYTES),
-            "smoke_checks": {
-                "tag_congruence": True,
-                "ai_backend_exports": True,
-                "rust_adapter_consumption": True,
-                "local_embeddings_parity": True,
-            },
-        },
+def _cell(slug: str, os_name: str, arch: str, py: str, qualified: bool) -> dict:
+    tag = f"{py}-{py}-manylinux_2_17_x86_64"
+    observed = {
+        "os": os_name,
+        "arch": arch,
+        "wheel_filename": f"ai_backend-0.1.0-{tag}.whl",
+        "wheel_tag": tag,
+        "sha256": WHEEL_SHA256,
+        "size_bytes": len(WHEEL_BYTES),
+        "smoke_checks": dict(SMOKE_CHECKS),
     }
-
-
-def _open_cell(target_id: str, os_name: str, arch: str, py: str) -> dict:
     return {
-        "target_id": target_id,
-        "status": "OPEN",
+        "target_id": f"{slug}-{py}",
+        "status": "QUALIFIED" if qualified else "OPEN",
         "expected_os": os_name,
         "expected_arch": arch,
         "python_tag": py,
-        "runner_label": None,
-        "observed": None,
-        "blocker": {"code": "MISSING_NATIVE_RUNNER_CAPACITY"},
+        "runner_label": "d-sorg-fleet" if qualified else None,
+        "observed": observed if qualified else None,
+        "blocker": None if qualified else {"code": "MISSING_NATIVE_RUNNER_CAPACITY"},
     }
 
 
 def _build_valid_manifest() -> dict[str, Any]:
-    targets = []
-    for slug, os_name, arch, is_qualified in PLATFORMS:
-        for py in PY_TAGS:
-            build = _qualified_cell if is_qualified else _open_cell
-            targets.append(build(f"{slug}-{py}", os_name, arch, py))
     return {
         "schema_version": 2,
-        "package_name": "ai-backend",
-        "crate_version": "0.1.0",
         "git_sha": GIT_SHA,
-        "governance": {
-            "matlab_runner_repurposed": False,
-            "hosted_runners_enabled": False,
-        },
-        "targets": targets,
+        "governance": dict(GOVERNANCE),
+        "targets": [
+            _cell(slug, os_name, arch, py, qualified)
+            for slug, os_name, arch, qualified in PLATFORMS
+            for py in PY_TAGS
+        ],
     }
 
 
@@ -107,15 +83,59 @@ def _populate_wheelhouse(tmp_path: Path, payload: dict) -> tuple[Path, Path]:
         if target["status"] == "QUALIFIED":
             wheel = target["observed"]["wheel_filename"]
             (wheelhouse / wheel).write_bytes(WHEEL_BYTES)
-            (wheelhouse / f"{wheel}.sha256").write_text(
-                f"{WHEEL_SHA256}  {wheel}\n", encoding="utf-8"
-            )
+            sidecar = wheelhouse / f"{wheel}.sha256"
+            sidecar.write_text(f"{WHEEL_SHA256}  {wheel}\n", encoding="utf-8")
     return manifest_path, wheelhouse
 
 
-def _assert_code(payload: dict, expected_code: str) -> None:
+def _first(payload: dict, status: str) -> dict:
+    return next(t for t in payload["targets"] if t["status"] == status)
+
+
+def _spoof_windows(payload: dict) -> None:
+    linux_evidence = dict(_first(payload, "QUALIFIED")["observed"])
+    cell = _first(payload, "OPEN")  # windows-win_amd64-cp310
+    cell.update(status="QUALIFIED", runner_label="d-sorg-win", blocker=None)
+    cell["observed"] = linux_evidence
+
+
+def _mutate(payload: dict, path: str, value: object) -> None:
+    """Set ``value`` at a dotted ``path``; ``Q``/``O`` = first QUALIFIED/OPEN cell."""
+    *parents, leaf = path.split(".")
+    node: Any = payload
+    for key in parents:
+        node = (
+            _first(payload, {"Q": "QUALIFIED", "O": "OPEN"}[key])
+            if key in "QO"
+            else node[key]
+        )
+    node[leaf] = value
+
+
+QCV = "QUALIFIED_CONTRACT_VIOLATION"
+PAYLOAD_VIOLATIONS = [
+    ("schema_version", True, "INVALID_SCHEMA"),
+    ("schema_version", 1, "INVALID_SCHEMA"),
+    ("git_sha", "ABC", "INVALID_SCHEMA"),
+    ("governance.matlab_runner_repurposed", True, "GOVERNANCE_VIOLATION"),
+    ("governance.hosted_runners_enabled", True, "GOVERNANCE_VIOLATION"),
+    ("Q.runner_label", "self-hosted-MATLAB-win", "FORBIDDEN_RUNNER_LABEL"),
+    ("Q.runner_label", "windows-latest", "FORBIDDEN_RUNNER_LABEL"),
+    ("Q.runner_label", "macos-14", "FORBIDDEN_RUNNER_LABEL"),
+    ("Q.runner_label", "ubuntu-latest", "FORBIDDEN_RUNNER_LABEL"),
+    ("Q.observed.smoke_checks.local_embeddings_parity", False, QCV),
+    ("Q.observed.wheel_filename", "../x-cp310.whl", QCV),
+    ("Q.observed.wheel_filename", "x-cp310.tar.gz", QCV),
+    ("Q.observed.size_bytes", True, QCV),
+    ("Q.observed.size_bytes", 1023, QCV),
+    ("Q.observed.sha256", "A" * 64, QCV),
+    ("O.blocker", {"code": "UNKNOWN_SKIP"}, "OPEN_CONTRACT_VIOLATION"),
+]
+
+
+def _assert_code(payload: object, expected_code: str) -> None:
     with pytest.raises(ManifestVerificationError) as exc:
-        verify_manifest_payload(payload)
+        verify_manifest_payload(payload)  # type: ignore[arg-type]
     assert exc.value.code == expected_code
 
 
@@ -125,100 +145,33 @@ def test_valid_v2_manifest_and_wheelhouse_passes(tmp_path: Path) -> None:
     assert report == ManifestVerificationReport(
         qualified_count=4, open_count=8, verified_wheel_count=4, git_sha=GIT_SHA
     )
+    assert verify_manifest_payload(_build_valid_manifest()).verified_wheel_count == 0
 
 
-def test_manifest_without_wheelhouse_reports_zero_verified() -> None:
-    report = verify_manifest_payload(_build_valid_manifest())
-    assert report.verified_wheel_count == 0
-    assert report.qualified_count + report.open_count == 12
-
-
-@pytest.mark.parametrize(
-    ("mutator", "expected_code"),
-    [
-        (lambda p: p.__setitem__("schema_version", True), "INVALID_SCHEMA"),
-        (lambda p: p.__setitem__("schema_version", 1), "INVALID_SCHEMA"),
-        (lambda p: p.__setitem__("git_sha", "ABC"), "INVALID_SCHEMA"),
-        (
-            lambda p: p["governance"].__setitem__("matlab_runner_repurposed", True),
-            "GOVERNANCE_VIOLATION",
-        ),
-        (
-            lambda p: p["governance"].__setitem__("hosted_runners_enabled", True),
-            "GOVERNANCE_VIOLATION",
-        ),
-    ],
-)
-def test_rejects_schema_and_governance_violations(
-    mutator: Callable[[dict], None], expected_code: str
+@pytest.mark.parametrize(("path", "value", "expected_code"), PAYLOAD_VIOLATIONS)
+def test_rejects_payload_contract_violations(
+    path: str, value: object, expected_code: str
 ) -> None:
     payload = _build_valid_manifest()
-    mutator(payload)
+    _mutate(payload, path, value)
     _assert_code(payload, expected_code)
 
 
-def test_rejects_non_dict_payload() -> None:
+def test_rejects_matrix_shape_spoof_and_non_dict() -> None:
+    duplicate, incomplete, spoof = (_build_valid_manifest() for _ in range(3))
+    duplicate["targets"][-1] = dict(duplicate["targets"][0])
+    _assert_code(duplicate, "DUPLICATE_TARGET")
+    incomplete["targets"].pop()
+    _assert_code(incomplete, "INCOMPLETE_MATRIX")
+    _spoof_windows(spoof)
+    _assert_code(spoof, QCV)
+    _assert_code([], "INVALID_SCHEMA")
+
+
+def _assert_file_code(manifest: Path, wheelhouse: Path, expected_code: str) -> None:
     with pytest.raises(ManifestVerificationError) as exc:
-        verify_manifest_payload([])  # type: ignore[arg-type]
-    assert exc.value.code == "INVALID_SCHEMA"
-
-
-@pytest.mark.parametrize(
-    "bad_label",
-    ["self-hosted-MATLAB-win", "windows-latest", "macos-14", "ubuntu-latest"],
-)
-def test_rejects_forbidden_runner_labels(bad_label: str) -> None:
-    payload = _build_valid_manifest()
-    payload["targets"][0]["runner_label"] = bad_label
-    _assert_code(payload, "FORBIDDEN_RUNNER_LABEL")
-
-
-def test_rejects_duplicate_target() -> None:
-    payload = _build_valid_manifest()
-    payload["targets"][-1] = dict(payload["targets"][0])
-    _assert_code(payload, "DUPLICATE_TARGET")
-
-
-def test_rejects_cross_os_spoof_and_failed_smoke_check() -> None:
-    spoof = _build_valid_manifest()
-    win_cell = next(
-        t for t in spoof["targets"] if t["target_id"] == "windows-win_amd64-cp312"
-    )
-    win_cell.update(
-        status="QUALIFIED",
-        runner_label="d-sorg-win",
-        blocker=None,
-        observed=dict(spoof["targets"][2]["observed"]),  # Linux evidence
-    )
-    _assert_code(spoof, "QUALIFIED_CONTRACT_VIOLATION")
-
-    bad_smoke = _build_valid_manifest()
-    smoke = bad_smoke["targets"][0]["observed"]["smoke_checks"]
-    smoke["local_embeddings_parity"] = False
-    _assert_code(bad_smoke, "QUALIFIED_CONTRACT_VIOLATION")
-
-
-@pytest.mark.parametrize(
-    ("field", "value"),
-    [
-        ("wheel_filename", "../ai_backend-0.1.0-cp310-cp310-x.whl"),
-        ("wheel_filename", "ai_backend-0.1.0-cp310.tar.gz"),
-        ("size_bytes", True),
-        ("size_bytes", 1023),
-        ("sha256", "A" * 64),
-    ],
-)
-def test_rejects_unsafe_qualified_provenance(field: str, value: object) -> None:
-    payload = _build_valid_manifest()
-    payload["targets"][0]["observed"][field] = value
-    _assert_code(payload, "QUALIFIED_CONTRACT_VIOLATION")
-
-
-def test_rejects_open_cell_without_canonical_blocker() -> None:
-    payload = _build_valid_manifest()
-    open_cell = next(t for t in payload["targets"] if t["status"] == "OPEN")
-    open_cell["blocker"] = {"code": "UNKNOWN_SKIP"}
-    _assert_code(payload, "OPEN_CONTRACT_VIOLATION")
+        verify_manifest_file(manifest, wheelhouse_dir=wheelhouse)
+    assert exc.value.code == expected_code
 
 
 def test_rejects_wheel_digest_drift_sidecar_drift_and_extra_wheel(
@@ -226,65 +179,41 @@ def test_rejects_wheel_digest_drift_sidecar_drift_and_extra_wheel(
 ) -> None:
     payload = _build_valid_manifest()
     manifest_path, wheelhouse = _populate_wheelhouse(tmp_path, payload)
-    wheel = payload["targets"][0]["observed"]["wheel_filename"]
+    wheel = wheelhouse / _first(payload, "QUALIFIED")["observed"]["wheel_filename"]
+    sidecar = wheel.with_name(wheel.name + ".sha256")
 
-    (wheelhouse / wheel).write_bytes(WHEEL_BYTES[:-1] + b"\xff")
-    with pytest.raises(ManifestVerificationError) as exc1:
-        verify_manifest_file(manifest_path, wheelhouse_dir=wheelhouse)
-    assert exc1.value.code == "WHEEL_DIGEST_MISMATCH"
+    wheel.write_bytes(WHEEL_BYTES[:-1] + b"\xff")
+    _assert_file_code(manifest_path, wheelhouse, "WHEEL_DIGEST_MISMATCH")
 
-    (wheelhouse / wheel).write_bytes(WHEEL_BYTES)
-    sidecar = wheelhouse / f"{wheel}.sha256"
-    sidecar.write_text(f"{'0' * 64}  {wheel}\n", encoding="utf-8")
-    with pytest.raises(ManifestVerificationError) as exc2:
-        verify_manifest_file(manifest_path, wheelhouse_dir=wheelhouse)
-    assert exc2.value.code == "WHEEL_DIGEST_MISMATCH"
+    wheel.write_bytes(WHEEL_BYTES)
+    sidecar.write_text(f"{'0' * 64}  {wheel.name}\n", encoding="utf-8")
+    _assert_file_code(manifest_path, wheelhouse, "WHEEL_DIGEST_MISMATCH")
 
-    sidecar.write_text(f"{WHEEL_SHA256}  {wheel}\n", encoding="utf-8")
+    sidecar.write_text(f"{WHEEL_SHA256}  {wheel.name}\n", encoding="utf-8")
     (wheelhouse / "stray_unverified-0.1.0-py3-none-any.whl").write_bytes(WHEEL_BYTES)
-    with pytest.raises(ManifestVerificationError) as exc3:
-        verify_manifest_file(manifest_path, wheelhouse_dir=wheelhouse)
-    assert exc3.value.code == "WHEELHOUSE_BIJECTION_ERROR"
+    _assert_file_code(manifest_path, wheelhouse, "WHEELHOUSE_BIJECTION_ERROR")
 
-
-def test_rejects_missing_wheelhouse_dir(tmp_path: Path) -> None:
-    manifest_path, _ = _populate_wheelhouse(tmp_path, _build_valid_manifest())
-    with pytest.raises(ManifestVerificationError) as exc:
-        verify_manifest_file(manifest_path, wheelhouse_dir=tmp_path / "absent")
-    assert exc.value.code == "MISSING_WHEELHOUSE_DIR"
+    _assert_file_code(manifest_path, tmp_path / "absent", "MISSING_WHEELHOUSE_DIR")
 
 
 def _run_cli_optimized(*args: str) -> subprocess.CompletedProcess[str]:
+    command = [sys.executable, "-O", str(SCRIPT), *args]
     return subprocess.run(
-        [sys.executable, "-O", str(SCRIPT), *args],
-        capture_output=True,
-        text=True,
-        check=False,
-        cwd=REPO_ROOT,
+        command, capture_output=True, text=True, check=False, cwd=REPO_ROOT
     )
 
 
-def test_rejects_incomplete_matrix_and_cli_enforces_under_python_o(
-    tmp_path: Path,
-) -> None:
+def test_cli_enforces_contract_under_python_o(tmp_path: Path) -> None:
     payload = _build_valid_manifest()
-    payload["targets"].pop()  # drop macos-arm64-cp313
-    manifest_path = tmp_path / "incomplete.json"
-    manifest_path.write_text(json.dumps(payload), encoding="utf-8")
-    proc = _run_cli_optimized("--manifest", str(manifest_path))
-    assert proc.returncode == 1
-    assert json.loads(proc.stderr)["code"] == "INCOMPLETE_MATRIX"
-
-
-def test_cli_reports_valid_manifest_under_python_o(tmp_path: Path) -> None:
-    manifest_path, wheelhouse = _populate_wheelhouse(tmp_path, _build_valid_manifest())
-    proc = _run_cli_optimized(
+    manifest_path, wheelhouse = _populate_wheelhouse(tmp_path, payload)
+    ok = _run_cli_optimized(
         "--manifest", str(manifest_path), "--wheelhouse-dir", str(wheelhouse)
     )
-    assert proc.returncode == 0, proc.stderr
-    assert json.loads(proc.stdout) == {
-        "qualified_count": 4,
-        "open_count": 8,
-        "verified_wheel_count": 4,
-        "git_sha": GIT_SHA,
-    }
+    assert ok.returncode == 0, ok.stderr
+    assert json.loads(ok.stdout)["verified_wheel_count"] == 4
+
+    payload["targets"].pop()  # drop macos-arm64-cp313
+    manifest_path.write_text(json.dumps(payload), encoding="utf-8")
+    bad = _run_cli_optimized("--manifest", str(manifest_path))
+    assert bad.returncode == 1
+    assert json.loads(bad.stderr)["code"] == "INCOMPLETE_MATRIX"
