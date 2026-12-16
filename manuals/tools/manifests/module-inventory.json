@@ -117,7 +117,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-root.json"
     },
     {
-      "content_sha256_lf": "68b195f9ab0a55ad678a733f736eafbd4fd6d23c3fdf8b66c82c23e1e83c2483",
+      "content_sha256_lf": "e8992a5a3b0cff9713486e21dcb365f6e456f77513b742005c94573436f166c4",
       "entry_count": 8,
       "package": "rust_core/ai_backend",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-ai-backend.json"
@@ -135,7 +135,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-file-watcher.json"
     },
     {
-      "content_sha256_lf": "38bfe0791d6bd59b63893dbbf9ff7e431413fb4066f364c4bb05ceeffb101b81",
+      "content_sha256_lf": "65940cc96d949592555ded611e6072fb3ae9a0131a20bde4974993ae6593dc58",
       "entry_count": 9,
       "package": "rust_core/math-primitives",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-math-primitives.json"
@@ -147,7 +147,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-swing-core.json"
     },
     {
-      "content_sha256_lf": "ef3bcecae689c82b41e0243bcbe006015a7ba874fa6c2d8536b2e57f55f16cba",
+      "content_sha256_lf": "4a0eec01d48dabe2ec17b13c22935835b275212261fb922c24561bed4b04133c",
       "entry_count": 38,
       "package": "rust_core/tools-core",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-tools-core.json"
@@ -193,6 +193,12 @@
       "entry_count": 9,
       "package": "src/asteroid_jumper",
       "path": "manuals/tools/manifests/module-inventory/entries-src-asteroid-jumper.json"
+    },
+    {
+      "content_sha256_lf": "d0c17cff6df7a4f280e305b09b674753e7b33106cef9b698e505bbba9bfe9247",
+      "entry_count": 3,
+      "package": "src/astronaut_yoyo",
+      "path": "manuals/tools/manifests/module-inventory/entries-src-astronaut-yoyo.json"
     },
     {
       "content_sha256_lf": "741d8998afdddc50a9570223a9cb15e6c56a426a3e7481a5f92267e6036c527c",
@@ -495,7 +501,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-rate-of-closure-variation.json"
     },
     {
-      "content_sha256_lf": "f16818cfbc39a2e6c5e435d6a6eed90ea45f889b29f03e2b8b3d7513c33318c7",
+      "content_sha256_lf": "45e33f9579f5d814e2e1b73ca58b74c128b2b9c496b5ba074ade190f414a5b79",
       "entry_count": 11,
       "package": "src/rate_of_closure/web",
       "path": "manuals/tools/manifests/module-inventory/entries-src-rate-of-closure-web.json"
@@ -537,7 +543,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-rate-of-closure-web-src-hooks.json"
     },
     {
-      "content_sha256_lf": "7196faf67502221c8935abb530b57275e9f57d7038223a8ec6f164ee9e5d5021",
+      "content_sha256_lf": "3599a05eacadf36bfc8636b7547d9931e9c5db861c44653ad8d7a0874da48f35",
       "entry_count": 425,
       "package": "src/rate_of_closure/web/src/model",
       "path": "manuals/tools/manifests/module-inventory/entries-src-rate-of-closure-web-src-model.json"
