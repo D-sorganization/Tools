@@ -1,0 +1,160 @@
+{
+  "authority": "D-sorganization/Tools",
+  "entries": [
+    {
+      "authority_status": "not-applicable",
+      "bytes_lf": 274,
+      "classification": "non-calculation",
+      "classification_basis": "no-conservative-calculation-signal",
+      "content_sha256_lf": "797d33aa1c79526ab0a70b4fb6c047fa396bb326500525a20c621b173f951cc5",
+      "family": "shared-tools-non-calculation",
+      "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-PLANE-TILTS-INIT-PY-73097B07202C",
+      "language": "python",
+      "maintainer": "Tools module maintainers",
+      "path": "src/shared/python/plane_tilts/__init__.py",
+      "purpose": "Plane Tilts Lab Python physics oracles (epic #6383).",
+      "review_status": "inventory-baseline",
+      "risk_tags": [
+        "downstream-consumer-risk"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "not-applicable",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "not-applicable",
+        "equation_pathway": "not-applicable",
+        "public_surfaces": "unavailable",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "not-applicable",
+        "units": "mapped",
+        "validation": "not-applicable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [],
+        "test_paths": [],
+        "unit_mentions": [
+          "s"
+        ],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "provisional",
+      "bytes_lf": 14002,
+      "classification": "calculation",
+      "classification_basis": "path-marker:pendulum",
+      "content_sha256_lf": "2c1bfa2377a98b0f53633112d0ee3d6ba77498466ef492e28baec899a382c139",
+      "family": "pendulum-calculation",
+      "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-PLANE-TILTS-PENDULUM-INVARIANT-GATE-PY-FE0AEA89B016",
+      "language": "python",
+      "maintainer": "Pendulum maintainers",
+      "path": "src/shared/python/plane_tilts/pendulum_invariant_gate.py",
+      "purpose": "Energy-conservation and singularity gate for the tilt-coupled pendulum.",
+      "review_status": "review-required",
+      "risk_tags": [
+        "downstream-consumer-risk",
+        "public-api",
+        "scientific-review-required",
+        "source-provenance-unmapped",
+        "unit-contract-review"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "unmapped-pending-TOOLS-D7",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "unavailable",
+        "equation_pathway": "unmapped-pending-TOOLS-D4",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "mapped",
+        "units": "mapped",
+        "validation": "unavailable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md",
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "class",
+            "name": "InvariantGateReport",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "MassMatrixDiagnostics",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "PendulumGateParams",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "PendulumInvariantError",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "PendulumState",
+            "signature": null
+          },
+          {
+            "kind": "function",
+            "name": "audit_energy_conservation",
+            "signature": "params: PendulumGateParams, *, initial_state: PendulumState, tilt_rad: float, dt_s: float, n_steps: int, max_rel_drift_tol: float, stepper: Stepper | None=None"
+          },
+          {
+            "kind": "function",
+            "name": "canonicalize_scalar",
+            "signature": "val: float"
+          },
+          {
+            "kind": "function",
+            "name": "diagnose_mass_matrix",
+            "signature": "params: PendulumGateParams, delta_theta_rad: float"
+          },
+          {
+            "kind": "function",
+            "name": "hamiltonian_energy_j",
+            "signature": "params: PendulumGateParams, state: PendulumState, tilt_rad: float"
+          },
+          {
+            "kind": "function",
+            "name": "rk4_step_tilt_pendulum",
+            "signature": "params: PendulumGateParams, state: PendulumState, tilt_rad: float, dt_s: float"
+          }
+        ],
+        "test_paths": [
+          "tests/shared/python/plane_tilts/test_pendulum_invariant_gate_6383.py"
+        ],
+        "unit_mentions": [
+          "J",
+          "kg",
+          "rad",
+          "rad/s"
+        ],
+        "validation_paths": []
+      }
+    }
+  ],
+  "package": "src/shared/python/plane_tilts",
+  "schema_version": "tools-module-inventory-shard/1.1.0"
+}

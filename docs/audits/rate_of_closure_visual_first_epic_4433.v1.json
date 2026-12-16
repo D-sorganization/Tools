@@ -395,13 +395,14 @@
       "requirement_id": "AM.1",
       "requirement": "Bind every tab/state to identity, geometry, accessibility, scientific context, responsive result, and approved image evidence.",
       "status": "partial",
-      "rationale": "The strict acceptance authority now expands all 20 tabs over every registered state and surface reference case and binds frame, units, provenance, limitations, keyboard path, and nonvisual alternatives. Executed state/case geometry, accessibility, responsive results, and approved image identities remain incomplete.",
+      "rationale": "The strict acceptance authority now expands all 20 tabs over every registered state and surface reference case and binds frame, units, provenance, limitations, keyboard path, and nonvisual alternatives (including the offline Universal-Joint Pendulum Lab on the React simulation tab). Executed state/case geometry, accessibility, responsive results, and approved image identities remain incomplete.",
       "evidence_files": [
         "src/rate_of_closure/visualization_tabs.v1.json",
         "src/rate_of_closure/visualization_accessibility.v1.json",
         "src/rate_of_closure/visualization_performance.v1.json",
         "src/rate_of_closure/visualization_acceptance.v1.json",
         "src/rate_of_closure/visualization_acceptance_manifest.py",
+        "src/rate_of_closure/web/src/components/UniversalJointLabPanel.tsx",
         "tests/rate_of_closure/test_visualization_acceptance_manifest.py"
       ],
       "gaps": [
