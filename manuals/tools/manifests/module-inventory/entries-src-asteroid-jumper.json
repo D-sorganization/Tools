@@ -350,10 +350,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 5760,
+      "bytes_lf": 8426,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "adbd68fb2ab79f3c8fdde1286b59e7c542e3c5e79588c61a14c971ab9a0bd92f",
+      "content_sha256_lf": "f13f5b41001a0429d695222df6b5adec07caab18ff42cdc70f1b6f80d2817159",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-ASTEROID-JUMPER-JUMP-LAB-MODEL-PY-11E2C67199D5",
       "language": "python",
@@ -398,6 +398,11 @@
           },
           {
             "kind": "class",
+            "name": "JumpKinematics",
+            "signature": null
+          },
+          {
+            "kind": "class",
             "name": "JumpLabError",
             "signature": null
           },
@@ -423,12 +428,18 @@
           },
           {
             "kind": "function",
+            "name": "jump_kinematics",
+            "signature": "mass_ratio: float, impulse_ns: float, force_line_offset_m: float, radius_m: float, density_kg_m3: float"
+          },
+          {
+            "kind": "function",
             "name": "solve_jump",
             "signature": "mass_ratio: float, impulse_ns: float, force_line_offset_m: float, radius_m: float, density_kg_m3: float"
           }
         ],
         "test_paths": [
-          "tests/test_asteroid_jumper/test_jump_lab_6405.py"
+          "tests/test_asteroid_jumper/test_jump_lab_6405.py",
+          "tests/test_asteroid_jumper/test_jump_lab_parity_6405.py"
         ],
         "unit_mentions": [
           "J",
@@ -910,10 +921,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 4780,
+      "bytes_lf": 6000,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "bedece469d733c27b13380d644aee5832cad204709ff57203cfba7517ee803bd",
+      "content_sha256_lf": "2d38b74a1f054ad46bea360d7405f0a6637be8ee0266678d0c64009636965ea4",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-ASTEROID-JUMPER-WEB-JUMP-LAB-JS-F07A6B97D19E",
       "language": "javascript",
@@ -947,6 +958,7 @@
         "public_surfaces": [],
         "test_paths": [],
         "unit_mentions": [
+          "J",
           "g",
           "s"
         ],

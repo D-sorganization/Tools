@@ -12523,6 +12523,80 @@
     },
     {
       "authority_status": "not-applicable",
+      "bytes_lf": 11588,
+      "classification": "non-calculation",
+      "classification_basis": "no-conservative-calculation-signal",
+      "content_sha256_lf": "745d00238e8cd2bdfd71d59a016c02b25cc2d517b9ca0201fa0e2e40185ff13d",
+      "family": "repository-tooling-non-calculation",
+      "id": "TOOLS-MODULE-SCRIPTS-VERIFY-AI-BACKEND-WHEEL-MANIFEST-PY-441F4014223E",
+      "language": "python",
+      "maintainer": "Repository tooling maintainers",
+      "path": "scripts/verify_ai_backend_wheel_manifest.py",
+      "purpose": "Verify an ai_backend wheelhouse manifest before its wheels are retained (#5684).",
+      "review_status": "inventory-baseline",
+      "risk_tags": [
+        "public-api"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "not-applicable",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "not-applicable",
+        "equation_pathway": "not-applicable",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "mapped",
+        "units": "mapped",
+        "validation": "not-applicable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "class",
+            "name": "ManifestVerificationError",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "ManifestVerificationReport",
+            "signature": null
+          },
+          {
+            "kind": "function",
+            "name": "main",
+            "signature": "argv: Sequence[str] | None=None"
+          },
+          {
+            "kind": "function",
+            "name": "verify_manifest_file",
+            "signature": "manifest_path: Path, wheelhouse_dir: Path | None=None"
+          },
+          {
+            "kind": "function",
+            "name": "verify_manifest_payload",
+            "signature": "payload: dict[str, Any]"
+          }
+        ],
+        "test_paths": [
+          "tests/unit/rust/test_verify_ai_backend_wheel_manifest_5684.py"
+        ],
+        "unit_mentions": [
+          "s"
+        ],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "not-applicable",
       "bytes_lf": 4547,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
