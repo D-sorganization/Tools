@@ -2432,10 +2432,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 10983,
+      "bytes_lf": 11759,
       "classification": "calculation",
       "classification_basis": "path-marker:simulation",
-      "content_sha256_lf": "3a5a4d3ff01820cd76fc07d35dccbbdcb03a36ec5c30c267973c82e8773027f5",
+      "content_sha256_lf": "631648a2d1f54e3c18af4840d20dd8834af9c8938e5fcf478a759a8824597160",
       "family": "rate-of-closure-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-SIMULATION-SCREW-ANALYSIS-PY-2816CA7972B5",
       "language": "python",
@@ -2525,6 +2525,7 @@
         ],
         "unit_mentions": [
           "N",
+          "m/s",
           "s"
         ],
         "validation_paths": []
