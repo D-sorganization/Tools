@@ -1,0 +1,198 @@
+{
+  "schema": "rate-of-closure/screw-axis-golden/v1",
+  "issue": 6392,
+  "generated_by": "rate_of_closure.simulation.screw_analysis (Python reference kernel)",
+  "convention": {
+    "axes": {
+      "x": "target",
+      "y": "up",
+      "z": "right_of_target"
+    },
+    "handedness": "right",
+    "twist_layout": ["omega_x", "omega_y", "omega_z", "v_ref_x", "v_ref_y", "v_ref_z"],
+    "linear_term": "velocity_of_reference_point",
+    "units": {
+      "angular": "rad/s",
+      "linear": "m/s",
+      "length": "m",
+      "pitch": "m/rad"
+    },
+    "motion_epsilon": 1e-10,
+    "glyph_points": 96,
+    "joint_derivative": "central difference at uniformly spaced interior samples only; endpoint and non-uniform samples diverge (see docs/rate_of_closure/screw_axis_analysis.md)"
+  },
+  "tolerance": {
+    "absolute": 1e-09
+  },
+  "glyph_scene_extent_m": 2.0,
+  "twist_cases": [
+    {
+      "id": "finite_general",
+      "twist": [0.4, -1.2, 3.5, 2.0, 0.7, -1.1],
+      "reference_m": [0.3, 1.1, -0.2],
+      "expected": {
+        "kind": "finite",
+        "axis_direction": [0.10748184298009182, -0.3224455289402754, 0.9404661260758034],
+        "axis_point_m": [0.2184115523465704, 1.6371841155234659, -0.006498194945848412],
+        "pitch_m_rad": -0.2808664259927798,
+        "angular_rate_rad_s": 3.721558813185679,
+        "axial_speed_m_s": -1.045260922981393,
+        "radius_m": 0.5767723964619316,
+        "orbital_velocity_m_s": [2.112346570397112, 0.3629602888086642, -0.11696750902527087],
+        "axial_velocity_m_s": [-0.11234657039711192, 0.33703971119133574, -0.9830324909747292]
+      },
+      "projections": {
+        "target": [2.0, 2.112346570397112, -0.11234657039711192],
+        "vertical": [0.7, 0.3629602888086642, 0.33703971119133574],
+        "lateral": [-1.1, -0.11696750902527087, -0.9830324909747292]
+      },
+      "glyph": {
+        "handedness": 1,
+        "axis_line_m": [[0.07340637929081492, 2.0721996346907323, -1.2752934591837088], [0.36341672540232584, 1.2021685963561994, 1.262297069292012]],
+        "radius_line_m": [[0.2184115523465704, 1.6371841155234659, -0.006498194945848412], [0.3, 1.1, -0.2]],
+        "helix_ends_m": [[0.09950731044085089, 2.0979508952946784, -1.0112346359452182], [0.33731579425228986, 1.3845254438603616, 1.0695895974048728]]
+      }
+    },
+    {
+      "id": "finite_zero_pitch_negative_z",
+      "twist": [0, 0, -6, -3, -6, 0],
+      "reference_m": [1, 0, 0],
+      "expected": {
+        "kind": "finite",
+        "axis_direction": [0.0, 0.0, -1.0],
+        "axis_point_m": [0.0, 0.5, 0.0],
+        "pitch_m_rad": 0.0,
+        "angular_rate_rad_s": 6.0,
+        "axial_speed_m_s": 0.0,
+        "radius_m": 1.118033988749895,
+        "orbital_velocity_m_s": [-3.0, -6.0, 0.0],
+        "axial_velocity_m_s": [0.0, 0.0, -0.0]
+      },
+      "projections": {
+        "target": [-3.0, -3.0, 0.0],
+        "vertical": [-6.0, -6.0, 0.0],
+        "lateral": [0.0, 0.0, 0.0]
+      },
+      "glyph": {
+        "handedness": -1,
+        "axis_line_m": [[0.0, 0.5, 1.4759346968986247], [0.0, 0.5, -1.4759346968986247]],
+        "radius_line_m": [[0.0, 0.5, 0.0], [1.0, 0.0, 0.0]],
+        "helix_ends_m": [[2.694222958124177e-17, 0.39, 1.2102664514568722], [-2.694222958124177e-17, 0.39, -1.2102664514568722]]
+      }
+    },
+    {
+      "id": "finite_left_handed_dominant_y",
+      "twist": [0.5, -8, 0.2, 1, 0.3, -2],
+      "reference_m": [0, 1, 0],
+      "expected": {
+        "kind": "finite",
+        "axis_direction": [0.062358877851613294, -0.9977420456258127, 0.02494355114064532],
+        "axis_point_m": [0.24793902628713638, 1.0186654223051796, 0.12676932648934514],
+        "pitch_m_rad": -0.03577539275159433,
+        "angular_rate_rad_s": 8.01810451416044,
+        "axial_speed_m_s": -0.2868508381174212,
+        "radius_m": 0.27909249521369467,
+        "orbital_velocity_m_s": [1.0178876963757972, 0.013796857987245337, -1.992844921449681],
+        "axial_velocity_m_s": [-0.017887696375797166, 0.28620314201275465, -0.0071550785503188665]
+      },
+      "projections": {
+        "target": [1.0, 1.0178876963757972, -0.017887696375797166],
+        "vertical": [0.3, 0.013796857987245337, 0.28620314201275465],
+        "lateral": [-2.0, -1.992844921449681, -0.0071550785503188665]
+      },
+      "glyph": {
+        "handedness": -1,
+        "axis_line_m": [[0.15031412102027336, 2.580663906574988, 0.08771936438259993], [0.3455639315539994, -0.5433330619646284, 0.16581928859609035]],
+        "radius_line_m": [[0.24793902628713638, 1.0186654223051796, 0.12676932648934514], [0.0, 1.0, 0.0]],
+        "helix_ends_m": [[0.058100820335191, 2.2926425679293523, 0.0947483575618141], [0.21820566497284627, -0.26903494627313274, 0.15879029541687617]]
+      }
+    },
+    {
+      "id": "translation",
+      "twist": [0, 0, 0, 3, 4, 0],
+      "reference_m": [0, 0, 0],
+      "expected": {
+        "kind": "translation",
+        "axis_direction": [0.6, 0.8, 0.0],
+        "axis_point_m": null,
+        "pitch_m_rad": null,
+        "angular_rate_rad_s": 0.0,
+        "axial_speed_m_s": 5.0,
+        "radius_m": null,
+        "orbital_velocity_m_s": [0.0, 0.0, 0.0],
+        "axial_velocity_m_s": [3.0, 4.0, 0.0]
+      },
+      "projections": {
+        "target": [3.0, 0.0, 3.0],
+        "vertical": [4.0, 0.0, 4.0],
+        "lateral": [0.0, 0.0, 0.0]
+      },
+      "glyph": null
+    },
+    {
+      "id": "subthreshold_omega_is_translation",
+      "twist": [1e-11, 0, 0, 0, 0, 2],
+      "reference_m": [0.2, 0, 0],
+      "expected": {
+        "kind": "translation",
+        "axis_direction": [0.0, 0.0, 1.0],
+        "axis_point_m": null,
+        "pitch_m_rad": null,
+        "angular_rate_rad_s": 0.0,
+        "axial_speed_m_s": 2.0,
+        "radius_m": null,
+        "orbital_velocity_m_s": [0.0, 0.0, 0.0],
+        "axial_velocity_m_s": [0.0, 0.0, 2.0]
+      },
+      "projections": {
+        "target": [0.0, 0.0, 0.0],
+        "vertical": [0.0, 0.0, 0.0],
+        "lateral": [2.0, 0.0, 2.0]
+      },
+      "glyph": null
+    },
+    {
+      "id": "stationary",
+      "twist": [0, 0, 0, 0, 0, 0],
+      "reference_m": [0.5, 0.5, 0.5],
+      "expected": {
+        "kind": "stationary",
+        "axis_direction": [0.0, 0.0, 0.0],
+        "axis_point_m": null,
+        "pitch_m_rad": null,
+        "angular_rate_rad_s": 0.0,
+        "axial_speed_m_s": 0.0,
+        "radius_m": null,
+        "orbital_velocity_m_s": [0.0, 0.0, 0.0],
+        "axial_velocity_m_s": [0.0, 0.0, 0.0]
+      },
+      "projections": {
+        "target": [0.0, 0.0, 0.0],
+        "vertical": [0.0, 0.0, 0.0],
+        "lateral": [0.0, 0.0, 0.0]
+      },
+      "glyph": null
+    }
+  ],
+  "joint_cases": [
+    {
+      "id": "planar_two_link_uniform_interior",
+      "times_s": [0.0, 0.01, 0.02, 0.03, 0.04],
+      "joint_positions_m": [
+        [[0.0, 0.0, 0.0], [0.042442321001, 0.598496991962, 0.0], [0.450678830284, 1.400583616018, 0.0]],
+        [[0.0, 0.0, 0.0], [0.060375440032, 0.596954609867, 0.0], [0.531404796159, 1.363851829621, 0.0]],
+        [[0.0, 0.0, 0.0], [0.078254225243, 0.594875008915, 0.0], [0.609063447771, 1.32167729928, 0.0]],
+        [[0.0, 0.0, 0.0], [0.096062586933, 0.592260060608, 0.0], [0.683256308281, 1.274318367214, 0.0]],
+        [[0.0, 0.0, 0.0], [0.113784498779, 0.589112118223, 0.0], [0.75360668299, 1.222063595504, 0.0]]
+      ],
+      "joint_ids": ["shoulder", "wrist"],
+      "index": 2,
+      "expected": {
+        "angular_velocity_rad_s": [[0.0, 0.0, -2.9995500202793375], [0.0, 0.0, -4.991919376605562]],
+        "contribution_m_s": [[3.9644371698580643, -1.8269162771129062, 0.0], [3.628138436234346, -2.649756843218457, 0.0]],
+        "endpoint_velocity_m_s": [7.592575606100002, -4.476673120350007, 0.0],
+        "residual_m_s": 2.0131154484078004e-11
+      }
+    }
+  ]
+}
