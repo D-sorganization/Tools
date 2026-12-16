@@ -64,6 +64,54 @@ def validate_units_coverage(
         raise ValueError(f"{calculator_id}: blank units for fields: {blanks}")
 
 
+# Catalog marker for unitless fields, and the bracket spellings that mean it.
+_DIMENSIONLESS_MARKER = "—"
+_DIMENSIONLESS_BRACKETS = frozenset({"—", "-", "fraction", "mol/mol", "1"})
+# Legacy description spellings and the catalog token they denote.
+_BRACKET_UNIT_SYNONYMS = {"C": "degC", "$/ton": "USD/ton"}
+_UNIT_ALTERNATIVE_SEPARATOR = "|"
+
+
+def _bracket_unit_agrees(bracket: str, catalog_unit: str) -> bool:
+    if catalog_unit == _DIMENSIONLESS_MARKER:
+        return bracket in _DIMENSIONLESS_BRACKETS
+    canonical = _BRACKET_UNIT_SYNONYMS.get(bracket, bracket)
+    return canonical in catalog_unit.split(_UNIT_ALTERNATIVE_SEPARATOR)
+
+
+def validate_bracket_units(
+    calculator_id: str,
+    request_model: type[BaseModel],
+    units: Any,
+) -> None:
+    """Fail closed when a description ``[unit]`` disagrees with ``units``.
+
+    Preconditions: ``request_model`` is a pydantic model class and ``units``
+    maps field names to catalog unit strings (``"—"`` = dimensionless,
+    ``"a|b"`` = accepted alternatives).
+    Postcondition: every field whose description ends in ``[unit]`` names a
+    unit its catalog entry accepts, so OpenAPI and MCP ``describe`` publish
+    one unit per field.
+
+    Raises:
+        TypeError: ``request_model`` is not a pydantic model class.
+        ValueError: a bracket unit conflicts with the catalog unit.
+    """
+    if not (isinstance(request_model, type) and issubclass(request_model, BaseModel)):
+        raise TypeError("request_model must be a pydantic BaseModel subclass")
+    declared = dict(units)
+    conflicts: list[str] = []
+    for name, field in request_model.model_fields.items():
+        match = _BRACKET_UNITS_RE.search((field.description or "").strip())
+        catalog_unit = declared.get(name)
+        if match is None or catalog_unit is None:
+            continue
+        if not _bracket_unit_agrees(match.group(1), catalog_unit):
+            conflicts.append(f"{name}: {match.group(1)!r} != {catalog_unit!r}")
+    if conflicts:
+        raise ValueError(f"{calculator_id}: conflicting unit metadata: {conflicts}")
+
+
 def _field_metadata(
     model: type[BaseModel], units: dict[str, str]
 ) -> tuple[FieldMetadata, ...]:
@@ -237,4 +285,5 @@ def register_from_catalog(
         meta["formula_ids"] = bindings[catalog_id]
     spec = CalculatorSpec(fn=fn, **meta)
     validate_units_coverage(spec.id, spec.request_model, spec.units)
+    validate_bracket_units(spec.id, spec.request_model, spec.units)
     bind_calculator_route(spec, router=router)
