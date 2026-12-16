@@ -106,3 +106,102 @@ def test_cli_main_passes_on_repo_and_fails_closed_on_missing_fixture(
 ) -> None:
     assert main(["--repo-root", str(REPO_ROOT)]) == 0
     assert main(["--repo-root", str(tmp_path)]) == 1
+
+
+@pytest.mark.parametrize(
+    "content",
+    [
+        '<script src="//unpkg.com/three@0.160.0/build/three.module.js"></script>',
+        'import * as THREE from "//esm.sh/three";',
+        'const u = "HTTPS://example.com/x.js";',
+        "const s = new WebSocket(url);",
+        "navigator.sendBeacon(endpoint, data);",
+        "const es = new EventSource(streamUrl);",
+        'const mod = await import("./remote-" + name);',
+        '<link rel="stylesheet" href="//fonts.example.org/a.css">',
+        ".hero { background: url(//img.example.net/bg.png); }",
+    ],
+    ids=[
+        "proto-relative-unpkg-script",
+        "proto-relative-esm-import",
+        "upper-case-https",
+        "websocket",
+        "send-beacon",
+        "event-source",
+        "dynamic-import",
+        "proto-relative-link-href",
+        "proto-relative-css-url",
+    ],
+)
+def test_no_network_or_cdn_rejects_review_bypasses(
+    tmp_path: Path, content: str
+) -> None:
+    """Every network/CDN form the #6388 review found accepted must now fail closed."""
+    target = tmp_path / "bad.tsx"
+    target.write_text(content, encoding="utf-8")
+    with pytest.raises(WscgVerificationError, match="network|CDN"):
+        verify_no_network_or_cdn([target])
+
+
+def test_no_network_or_cdn_keeps_local_relative_references(tmp_path: Path) -> None:
+    """Local relative imports, comments with // and same-origin paths stay allowed."""
+    target = tmp_path / "ok.tsx"
+    target.write_text(
+        'import { solve } from "./kkt";\n'
+        'import data from "../fixtures/a1.json";\n'
+        "// single-line comment, not a host\n"
+        "const ratio = a / b; // inline comment\n"
+        '<img src="./img/local.png" />\n',
+        encoding="utf-8",
+    )
+    verify_no_network_or_cdn([target])
+
+
+def test_payload_sha256_rejects_trailing_newline(tmp_path: Path) -> None:
+    """A 64-hex digest followed by a newline is not a valid payload_sha256."""
+    bad = json.loads(FIXTURE_PATH.read_text(encoding="utf-8"))
+    manifest = bad["manifest"] if isinstance(bad.get("manifest"), dict) else bad
+    manifest["payload_sha256"] = "a" * 64 + "\n"
+    bad_path = tmp_path / "newline_sha.json"
+    bad_path.write_text(json.dumps(bad), encoding="utf-8")
+    with pytest.raises(WscgVerificationError, match="payload_sha256"):
+        verify_caption_provenance(bad_path)
+
+
+@pytest.mark.parametrize(
+    "preset",
+    [
+        CameraPreset("face-on", (0.0, -3.5, 1.0), (0.0, 0.0, 1.0), (0.0, 0.0, -1.0)),
+        CameraPreset("face-on", (0.0, -3.5, 1.0), (0.0, 0.0, 1.0), (1.0, 0.0, 0.0)),
+        CameraPreset(
+            "down-the-line", (-3.5, 0.0, 1.0), (0.0, 0.0, 1.0), (0.0, 0.0, -1.0)
+        ),
+        CameraPreset(
+            "down-the-line", (-3.5, 0.0, 1.0), (0.0, 0.0, 1.0), (0.0, 1.0, 0.0)
+        ),
+    ],
+    ids=[
+        "face-on-upside-down",
+        "face-on-rolled-90",
+        "dtl-upside-down",
+        "dtl-rolled-90",
+    ],
+)
+def test_side_presets_must_be_z_up(preset: CameraPreset) -> None:
+    """Face-on and down-the-line cameras must keep world +Z as screen up."""
+    with pytest.raises(WscgVerificationError, match="Z-up"):
+        verify_camera_preset(preset)
+
+
+def test_overhead_preset_must_look_along_negative_z() -> None:
+    """The overhead camera must look down the world -Z axis."""
+    looking_up = CameraPreset(
+        "overhead", (0.0, 0.0, 0.5), (0.0, 0.0, 4.5), (0.0, 1.0, 0.0)
+    )
+    with pytest.raises(WscgVerificationError, match="-Z"):
+        verify_camera_preset(looking_up)
+    looking_sideways = CameraPreset(
+        "overhead", (0.0, -3.0, 1.0), (0.0, 0.0, 1.0), (0.0, 0.0, 1.0)
+    )
+    with pytest.raises(WscgVerificationError, match="-Z"):
+        verify_camera_preset(looking_sideways)

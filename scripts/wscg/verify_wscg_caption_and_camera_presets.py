@@ -17,16 +17,40 @@ Vec3 = tuple[float, float, float]
 
 REQUIRED_PRESET_NAMES: tuple[str, ...] = ("face-on", "down-the-line", "overhead")
 EXPECTED_FRAME_COUNT = 141
-_SHA256_RE = re.compile(r"^[0-9a-fA-F]{64}$")
-_FORBIDDEN_NETWORK_PATTERNS: tuple[str, ...] = (
-    "http://",
-    "https://",
-    "ws://",
-    "wss://",
-    "//cdn.",
-    "fetch(",
-    "XMLHttpRequest",
+_SHA256_RE = re.compile(r"[0-9a-fA-F]{64}")
+# Each pattern is matched case-insensitively against the whole file. Protocol-
+# relative ``//host`` references are rejected only in loading contexts, so plain
+# ``//`` comments and division stay allowed.
+_PROTO_RELATIVE = r"""\s*["'`]?\s*//"""
+_FORBIDDEN_NETWORK_REGEXES: tuple[tuple[str, re.Pattern[str]], ...] = tuple(
+    (label, re.compile(regex, re.IGNORECASE))
+    for label, regex in (
+        ("absolute URL scheme", r"\b(?:https?|wss?|ftp)://"),
+        ("CDN host", r"//cdn\."),
+        ("protocol-relative src=", r"\bsrc\s*=" + _PROTO_RELATIVE),
+        ("protocol-relative href=", r"\bhref\s*=" + _PROTO_RELATIVE),
+        ("protocol-relative import", r"\bimport" + _PROTO_RELATIVE),
+        ("protocol-relative from", r"\bfrom" + _PROTO_RELATIVE),
+        ("protocol-relative url(", r"\burl\s*\(" + _PROTO_RELATIVE),
+        (
+            "external-host <script/<link",
+            r"""<(?:script|link)\b[^>]*\b(?:src|href)\s*=\s*["'`]?\s*(?:[a-z][a-z0-9+.-]*:)?//""",
+        ),
+        ("fetch(", r"\bfetch\s*\("),
+        ("XMLHttpRequest", r"\bXMLHttpRequest\b"),
+        ("WebSocket(", r"\bWebSocket\s*\("),
+        ("EventSource(", r"\bEventSource\s*\("),
+        ("sendBeacon(", r"\bsendBeacon\s*\("),
+        ("dynamic import(", r"\bimport\s*\("),
+    )
 )
+# Z-up acceptance tolerances (dimensionless cosines). Side views must keep world
+# +Z as screen up to within ~25 deg; the overhead view must look down -Z to
+# within ~8 deg.
+SIDE_VIEW_MIN_TRUE_UP_Z = 0.9
+OVERHEAD_MIN_DOWN_ALIGNMENT = 0.99
+_SIDE_VIEW_PRESET_NAMES: frozenset[str] = frozenset({"face-on", "down-the-line"})
+_OVERHEAD_PRESET_NAME = "overhead"
 
 
 class WscgVerificationError(ValueError):
@@ -99,6 +123,20 @@ def _normalize(
     return (v[0] / mag, v[1] / mag, v[2] / mag)
 
 
+def _verify_z_up_orientation(name: str, forward: Vec3, true_up: Vec3) -> None:
+    """Enforce the per-view Z-up convention for the named canonical presets."""
+    if name in _SIDE_VIEW_PRESET_NAMES and true_up[2] <= SIDE_VIEW_MIN_TRUE_UP_Z:
+        raise WscgVerificationError(
+            f"{name} is not Z-up: true_up.z={true_up[2]:.6f} must exceed "
+            f"{SIDE_VIEW_MIN_TRUE_UP_Z}"
+        )
+    if name == _OVERHEAD_PRESET_NAME and -forward[2] < OVERHEAD_MIN_DOWN_ALIGNMENT:
+        raise WscgVerificationError(
+            f"{name} must look along -Z: forward.z={forward[2]:.6f}, required "
+            f"<= {-OVERHEAD_MIN_DOWN_ALIGNMENT}"
+        )
+
+
 def verify_camera_preset(preset: CameraPreset) -> tuple[Vec3, Vec3, Vec3]:
     """Validate a Z-up right-handed camera preset and return (right, true_up, back)."""
     if not preset.name or not preset.name.strip():
@@ -137,6 +175,8 @@ def verify_camera_preset(preset: CameraPreset) -> tuple[Vec3, Vec3, Vec3]:
         raise WscgVerificationError(
             f"{preset.name} basis is not right-handed (det={det:.6f})"
         )
+
+    _verify_z_up_orientation(preset.name, forward, true_up)
 
     return (right, true_up, back)
 
@@ -197,7 +237,7 @@ def verify_caption_provenance(fixture_path: Path) -> dict[str, object]:
         )
 
     payload_sha256 = manifest.get("payload_sha256")
-    if not isinstance(payload_sha256, str) or not _SHA256_RE.match(payload_sha256):
+    if not isinstance(payload_sha256, str) or not _SHA256_RE.fullmatch(payload_sha256):
         raise WscgVerificationError("payload_sha256 must be a 64-character hex string")
 
     return {
@@ -216,10 +256,12 @@ def verify_no_network_or_cdn(paths: Iterable[Path]) -> None:
                 f"Target file does not exist for network check: {path}"
             )
         content = path.read_text(encoding="utf-8")
-        for pattern in _FORBIDDEN_NETWORK_PATTERNS:
-            if pattern in content:
+        for label, regex in _FORBIDDEN_NETWORK_REGEXES:
+            match = regex.search(content)
+            if match is not None:
                 raise WscgVerificationError(
-                    f"Forbidden network/CDN reference {pattern!r} found in {path}"
+                    f"Forbidden network/CDN reference ({label}) {match.group(0)!r} "
+                    f"found in {path}"
                 )
 
 

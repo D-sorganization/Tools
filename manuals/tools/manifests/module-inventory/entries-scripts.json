@@ -12696,10 +12696,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 8825,
+      "bytes_lf": 11115,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "9db401336df618173a93b47bb1a07664d5529b2321791f8d060eebd5dd0c280a",
+      "content_sha256_lf": "8e6e2af3b3af84e487fc170572e0bf9e76c83bd3cc6eea0936578cd8c3f6c56d",
       "family": "repository-tooling-calculation",
       "id": "TOOLS-MODULE-SCRIPTS-WSCG-VERIFY-WSCG-CAPTION-AND-CAMERA-PRESETS-PY-0C444E746C9D",
       "language": "python",
@@ -12758,17 +12758,42 @@
           },
           {
             "kind": "constant",
+            "name": "OVERHEAD_MIN_DOWN_ALIGNMENT",
+            "signature": null
+          },
+          {
+            "kind": "constant",
             "name": "REQUIRED_PRESET_NAMES",
             "signature": null
           },
           {
             "kind": "constant",
-            "name": "_FORBIDDEN_NETWORK_PATTERNS",
+            "name": "SIDE_VIEW_MIN_TRUE_UP_Z",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_FORBIDDEN_NETWORK_REGEXES",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_OVERHEAD_PRESET_NAME",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_PROTO_RELATIVE",
             "signature": null
           },
           {
             "kind": "constant",
             "name": "_SHA256_RE",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_SIDE_VIEW_PRESET_NAMES",
             "signature": null
           },
           {
@@ -12801,6 +12826,7 @@
           "tests/unit/wscg/test_wscg_caption_camera_6388.py"
         ],
         "unit_mentions": [
+          "deg",
           "s"
         ],
         "validation_paths": []
