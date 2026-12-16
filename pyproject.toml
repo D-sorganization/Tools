@@ -378,6 +378,7 @@ markers = [
     "integration: mark test as integration test (may use external resources)",
     "e2e: mark test as end-to-end test (full system test)",
     "slow: mark test as slow running (> 5 seconds)",
+    "timing_sensitive: asserts a wall-clock budget; excluded from the pre-push unit hook, run by CI and `pre-commit run --hook-stage manual pytest-timing-oracles`",
     "performance: mark test for performance benchmarking",
     "benchmark: mark test as benchmark (measures timing/throughput)",
     "scientific: mark test as scientific validation test (numerical accuracy against reference data)",

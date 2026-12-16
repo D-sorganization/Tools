@@ -269,10 +269,20 @@ repos:
       - id: pytest-unit
         name: "pytest (unit tests)"
         stages: [pre-push]
-        entry: python -m pytest tests/unit -x -q --tb=short -m "not slow and not integration"
+        # timing_sensitive oracles assert wall-clock budgets that a loaded host can miss
+        # (#6403); they run in pytest-timing-oracles and in CI, never as a push gate.
+        entry: python -m pytest tests/unit -x -q --tb=short -m "not slow and not integration and not timing_sensitive"
         language: system
         pass_filenames: false
         # Only run if Python files changed
+        types: [python]
+
+      - id: pytest-timing-oracles
+        name: "pytest (timing-sensitive oracles, opt-in)"
+        stages: [manual]
+        entry: python -m pytest tests/unit -q --tb=short -m "timing_sensitive"
+        language: system
+        pass_filenames: false
         types: [python]
 
       - id: pip-audit
