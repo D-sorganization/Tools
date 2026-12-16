@@ -19,19 +19,14 @@ REQUIRED_PRESET_NAMES: tuple[str, ...] = ("face-on", "down-the-line", "overhead"
 EXPECTED_FRAME_COUNT = 141
 _SHA256_RE = re.compile(r"[0-9a-fA-F]{64}")
 # Each pattern is matched case-insensitively against the whole file. Protocol-
-# relative ``//host`` references are rejected only in loading contexts, so plain
-# ``//`` comments and division stay allowed.
-_PROTO_RELATIVE = r"""\s*["'`]?\s*//"""
+# relative ``//host`` references are rejected whenever preceded by a quote,
+# parenthesis, or equals sign, so plain ``//`` comments and division stay allowed.
 _FORBIDDEN_NETWORK_REGEXES: tuple[tuple[str, re.Pattern[str]], ...] = tuple(
     (label, re.compile(regex, re.IGNORECASE))
     for label, regex in (
         ("absolute URL scheme", r"\b(?:https?|wss?|ftp)://"),
         ("CDN host", r"//cdn\."),
-        ("protocol-relative src=", r"\bsrc\s*=" + _PROTO_RELATIVE),
-        ("protocol-relative href=", r"\bhref\s*=" + _PROTO_RELATIVE),
-        ("protocol-relative import", r"\bimport" + _PROTO_RELATIVE),
-        ("protocol-relative from", r"\bfrom" + _PROTO_RELATIVE),
-        ("protocol-relative url(", r"\burl\s*\(" + _PROTO_RELATIVE),
+        ("protocol-relative host", r"""(?:["'`(]|=)\s*//[a-z0-9-]"""),
         (
             "external-host <script/<link",
             r"""<(?:script|link)\b[^>]*\b(?:src|href)\s*=\s*["'`]?\s*(?:[a-z][a-z0-9+.-]*:)?//""",
@@ -42,6 +37,8 @@ _FORBIDDEN_NETWORK_REGEXES: tuple[tuple[str, re.Pattern[str]], ...] = tuple(
         ("EventSource(", r"\bEventSource\s*\("),
         ("sendBeacon(", r"\bsendBeacon\s*\("),
         ("dynamic import(", r"\bimport\s*\("),
+        ("importScripts(", r"\bimportScripts\s*\("),
+        ("Worker(", r"\b(?:Shared)?Worker\s*\("),
     )
 )
 # Z-up acceptance tolerances (dimensionless cosines). Side views must keep world

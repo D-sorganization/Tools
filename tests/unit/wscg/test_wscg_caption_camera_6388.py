@@ -120,6 +120,11 @@ def test_cli_main_passes_on_repo_and_fails_closed_on_missing_fixture(
         'const mod = await import("./remote-" + name);',
         '<link rel="stylesheet" href="//fonts.example.org/a.css">',
         ".hero { background: url(//img.example.net/bg.png); }",
+        'importScripts("//unpkg.com/three/build/three.js");',
+        'new Worker("//esm.sh/worker.js");',
+        '<img srcset="//img.example.net/a.png 1x">',
+        '<video poster="//img.example.net/p.png">',
+        '<form action="//collect.example.com/">',
     ],
     ids=[
         "proto-relative-unpkg-script",
@@ -131,6 +136,11 @@ def test_cli_main_passes_on_repo_and_fails_closed_on_missing_fixture(
         "dynamic-import",
         "proto-relative-link-href",
         "proto-relative-css-url",
+        "proto-relative-import-scripts",
+        "proto-relative-worker",
+        "proto-relative-img-srcset",
+        "proto-relative-video-poster",
+        "proto-relative-form-action",
     ],
 )
 def test_no_network_or_cdn_rejects_review_bypasses(
