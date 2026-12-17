@@ -1,0 +1,1 @@
+Added `scripts/wscg/verify_wscg_ztcf_zvcf_decomposition.py` and its unit tests (`tests/unit/wscg/test_wscg_ztcf_zvcf_decomposition_6388.py`) to verify 141-frame WSCG ZTCF/ZVCF torque and acceleration additivity, tangential sign convention, zero-velocity drift invariance, and trapezoidal clubhead-speed-contribution quadrature under `python -O`.
