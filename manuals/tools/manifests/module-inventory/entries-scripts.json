@@ -12818,10 +12818,143 @@
           }
         ],
         "test_paths": [
-          "tests/unit/wscg/test_wscg_caption_camera_6388.py"
+          "tests/unit/wscg/test_wscg_caption_camera_6388.py",
+          "tests/unit/wscg/test_wscg_ci_metrics_6388.py"
         ],
         "unit_mentions": [
           "deg",
+          "s"
+        ],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "provisional",
+      "bytes_lf": 12775,
+      "classification": "calculation",
+      "classification_basis": "scientific-library-import",
+      "content_sha256_lf": "d251dd769c567b33d553d7e3413d7ff9e7ecbbb559b7982f3a28c074565082d4",
+      "family": "repository-tooling-calculation",
+      "id": "TOOLS-MODULE-SCRIPTS-WSCG-VERIFY-WSCG-CI-METRICS-PY-CD3359069BBB",
+      "language": "python",
+      "maintainer": "Repository tooling maintainers",
+      "path": "scripts/wscg/verify_wscg_ci_metrics.py",
+      "purpose": "Node-free recompute of the WSCG Explorer ``ci_metrics`` from the raw frame arrays.",
+      "review_status": "review-required",
+      "risk_tags": [
+        "public-api",
+        "scientific-review-required",
+        "source-provenance-unmapped",
+        "unit-contract-review"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "unmapped-pending-TOOLS-D7",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "unavailable",
+        "equation_pathway": "unmapped-pending-TOOLS-D4",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "mapped",
+        "units": "mapped",
+        "validation": "unavailable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "class",
+            "name": "CiMetricsSettings",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "DEFAULT_SETTINGS_PATH",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "METRIC_KEYS",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_JS_FIXED_MAX_EXPONENT",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_JS_FIXED_MIN_EXPONENT",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_PIN_KEYS",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_UPPER_BOUND_KEYS",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_VECTOR_KEYS",
+            "signature": null
+          },
+          {
+            "kind": "function",
+            "name": "canonical_json",
+            "signature": "value: object"
+          },
+          {
+            "kind": "function",
+            "name": "js_number_string",
+            "signature": "value: float"
+          },
+          {
+            "kind": "function",
+            "name": "load_ci_metrics_settings",
+            "signature": "path: Path=DEFAULT_SETTINGS_PATH"
+          },
+          {
+            "kind": "function",
+            "name": "main",
+            "signature": "argv: list[str] | None=None"
+          },
+          {
+            "kind": "function",
+            "name": "recompute_ci_metrics",
+            "signature": "fixture: Mapping[str, Any], settings: CiMetricsSettings"
+          },
+          {
+            "kind": "function",
+            "name": "verify_ci_metrics",
+            "signature": "fixture: Mapping[str, Any], settings: CiMetricsSettings"
+          },
+          {
+            "kind": "function",
+            "name": "verify_fixture_file",
+            "signature": "path: Path, settings: CiMetricsSettings"
+          },
+          {
+            "kind": "function",
+            "name": "verify_payload_digest",
+            "signature": "document: Mapping[str, Any]"
+          }
+        ],
+        "test_paths": [
+          "tests/unit/wscg/test_wscg_ci_metrics_6388.py"
+        ],
+        "unit_mentions": [
           "s"
         ],
         "validation_paths": []
