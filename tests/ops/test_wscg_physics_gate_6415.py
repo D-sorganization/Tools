@@ -159,6 +159,110 @@ def test_comment_markers_inside_string_literals_cannot_hide_nondeterminism(
         verify_physics_test_determinism(tdir)
 
 
+@pytest.mark.parametrize(
+    "nondet_expr",
+    [
+        'const re = /\\/*$/; const x = s.replace(re, "");\nconst r = Math.random();',
+        "const ok = /^https:\\/\\//.test(u); const r = Date.now();",
+        "const sep = /[/*]/; const r = performance.now();",
+        "if (/\\/\\//.test(u)) { const r = new Date(); }",
+        "const m = s.match(/a\\/*/g); return Math.random();",
+    ],
+)
+def test_comment_markers_inside_regex_literals_cannot_hide_nondeterminism(
+    tmp_path: Path, nondet_expr: str
+) -> None:
+    tdir = _seed_clean_workspace(
+        tmp_path, content=f"{VALID_PHYSICS_TS}\n{nondet_expr}\n"
+    )
+    with pytest.raises(WscgPhysicsGateError, match="NONDETERMINISTIC_PHYSICS_TEST"):
+        verify_physics_test_determinism(tdir)
+
+
+@pytest.mark.parametrize(
+    "clean_expr",
+    [
+        "const q = a / b; // Math.random() is banned here",
+        "const q = (a) / 2 / (b); /* Date.now() */ const z = q;",
+        "const q = arr[0] / 4; // performance.now()",
+    ],
+)
+def test_division_is_not_mistaken_for_a_regex_literal(
+    tmp_path: Path, clean_expr: str
+) -> None:
+    tdir = _seed_clean_workspace(
+        tmp_path, content=f"{VALID_PHYSICS_TS}\n{clean_expr}\n"
+    )
+    verify_physics_test_determinism(tdir)
+
+
+def test_regex_literal_does_not_erase_physics_assertions(tmp_path: Path) -> None:
+    tdir = _seed_clean_workspace(
+        tmp_path, content="const re = /\\/*$/;\n" + VALID_PHYSICS_TS
+    )
+    report = verify_kkt_ztcf_physics_assertions(tdir, min_physics_assertions=3)
+    if report.numeric_assertion_count != 3:
+        pytest.fail(f"expected 3 numeric assertions, got {report}")
+
+
+@pytest.mark.parametrize(
+    "stubs",
+    [
+        (
+            "expect(1).not.toEqual(2);",
+            "expect(0).not.toBeGreaterThan(1);",
+            "expect(2).not.toBeLessThan(1);",
+        ),
+        ("expect([1]).toEqual([1]);",) * 3,
+        (
+            'expect(1, "m").toEqual(1);',
+            'expect(0, "m").toBeLessThan(1);',
+            'expect(2, "m").toBeGreaterThan(1);',
+        ),
+        ("expect([]).toEqual([]);", "expect({}).toEqual({});", "expect().toEqual();"),
+        (
+            "expect({ a: 1 }).toEqual({ a: 1 });",
+            "expect(`x`).toEqual(`x`);",
+            "expect.soft(!0).toEqual(true);",
+        ),
+        (
+            "await expect(1).resolves.toEqual(1);",
+            "expect(1)\n      .not\n      .toEqual(2);",
+            "expect([1, [2, -3e-2]]).toEqual([1, [2, -0.03]]);",
+        ),
+    ],
+)
+def test_constant_stub_forms_are_not_substantive(
+    tmp_path: Path, stubs: tuple[str, ...]
+) -> None:
+    body = "".join(f"    {line}\n" for line in stubs)
+    content = (
+        'import { describe, it, expect } from "vitest";\n'
+        'describe("A2 KKT ZTCF physics", () => {\n'
+        f'  it("kkt ztcf", () => {{\n{body}  }});\n'
+        "});\n"
+    )
+    tdir = _seed_clean_workspace(tmp_path, content=content)
+    with pytest.raises(WscgPhysicsGateError, match="substantive_assertions=0 < 3"):
+        verify_kkt_ztcf_physics_assertions(tdir, min_physics_assertions=3)
+
+
+def test_negated_and_messaged_assertions_on_values_still_count(
+    tmp_path: Path,
+) -> None:
+    content = VALID_PHYSICS_TS.replace(
+        "expect(kktResidual).toBeLessThanOrEqual(1.3e-13);",
+        "expect(kktResidual).not.toBeGreaterThan(1.3e-13);",
+    ).replace(
+        "expect(ztcfDelta).toBeLessThanOrEqual(1.3e-13);",
+        'expect(ztcfDelta, "ztcf closure").toBeLessThanOrEqual(1.3e-13);',
+    )
+    tdir = _seed_clean_workspace(tmp_path, content=content)
+    report = verify_kkt_ztcf_physics_assertions(tdir, min_physics_assertions=3)
+    if report.numeric_assertion_count != 3:
+        pytest.fail(f"expected 3 numeric assertions, got {report}")
+
+
 def test_unreadable_test_file_raises_coded_error_and_cli_exits_two(
     tmp_path: Path,
 ) -> None:

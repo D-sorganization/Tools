@@ -15,6 +15,7 @@ on a contract failure (``<code>: <message>`` on stderr).
 from __future__ import annotations
 
 import argparse
+import bisect
 import re
 import sys
 from collections.abc import Sequence
@@ -40,11 +41,38 @@ _LITERAL_ATOM_RE = re.compile(
     r"\d[\d_]*\.?[\d_]*(?:[eE][-+]?\d+)?"
     r"|\.\d+(?:[eE][-+]?\d+)?"
     r"|0[xX][0-9a-fA-F_]+"
-    r"|true|false|null|undefined|Infinity|NaN"
+    r"|\b(?:true|false|null|undefined|Infinity|NaN)\b"
     r'|"[^"\n]*"'
     r"|'[^'\n]*'"
+    r"|`[^`$\\]*`"
+    r"|\b[A-Za-z_$][\w$]*\s*(?=:)"
 )
-_OPERATOR_ONLY_RE = re.compile(r"^[\s+\-*/%()]*$")
+# Operators and literal-container punctuation: what may remain once every
+# literal atom (and every object-literal key) is removed from a constant.
+_OPERATOR_ONLY_RE = re.compile(r"[\s+\-*/%()!~\[\]{},:]*")
+# ``expect(`` or ``expect.soft(``: the opening of an assertion's subject.
+_EXPECT_OPEN_RE = re.compile(r"\bexpect(?:\s*\.\s*soft)?\s*\(")
+# Modifiers allowed between ``expect(...)`` and its matcher.
+_MODIFIER_CHAIN_RE = re.compile(r"(?:\s*\.\s*(?:not|resolves|rejects))*\s*")
+# After one of these tokens a ``/`` starts a regex literal, not a division.
+_REGEX_PRECEDING_KEYWORDS = frozenset(
+    {
+        "return",
+        "typeof",
+        "instanceof",
+        "in",
+        "of",
+        "new",
+        "delete",
+        "void",
+        "throw",
+        "case",
+        "do",
+        "else",
+        "yield",
+        "await",
+    }
+)
 
 _DESCRIPTION = "Verify WSCG physics tests are substantive and deterministic."
 
@@ -124,11 +152,64 @@ def _closing_paren(text: str, open_index: int) -> int:
     return -1
 
 
-def _strip_comments(text: str) -> str:
-    """Remove block and line comments, skipping string and template literals.
+def _regex_may_start(pieces: Sequence[str]) -> bool:
+    """True when a ``/`` after the code in ``pieces`` opens a regex literal.
 
-    Comment markers that sit inside a string literal are kept, so the real
-    code after them still reaches the gate regexes.
+    A ``/`` divides only after an operand: an identifier or number that is
+    not a keyword, or a closing ``)`` / ``]`` / quote. Every other position is
+    treated as a regex, which fails closed: a misread division keeps its text
+    instead of erasing it as a comment.
+    """
+    tail: list[str] = []
+    for piece in reversed(pieces):
+        for char in reversed(piece):
+            if char.isspace() and not tail:
+                continue
+            if char.isalnum() or char in "_$":
+                tail.append(char)
+                continue
+            if tail:
+                break
+            return char not in ")]" and char not in _QUOTES
+        else:
+            continue
+        break
+    if not tail:
+        return True
+    word = "".join(reversed(tail))
+    return word in _REGEX_PRECEDING_KEYWORDS
+
+
+def _skip_regex(text: str, start: int) -> int:
+    """Return the index just past the regex literal at ``start``, or -1.
+
+    The body ends at the first unescaped ``/`` outside a ``[...]`` class; a
+    line break first means ``start`` was not a regex literal after all.
+    """
+    in_class = False
+    index = start + 1
+    while index < len(text):
+        char = text[index]
+        if char == "\n":
+            return -1
+        if char == "\\":
+            index += 2
+            continue
+        if in_class:
+            in_class = char != "]"
+        elif char == "[":
+            in_class = True
+        elif char == "/":
+            return index + 1
+        index += 1
+    return -1
+
+
+def _strip_comments(text: str) -> str:
+    """Remove block and line comments, skipping string, template and regex literals.
+
+    Comment markers that sit inside a string or regex literal are kept, so the
+    real code after them still reaches the gate regexes.
     """
     pieces: list[str] = []
     index = 0
@@ -146,6 +227,11 @@ def _strip_comments(text: str) -> str:
         elif char == "/" and following == "*":
             end = text.find("*/", index + 2)
             index = length if end == -1 else end + 2
+        elif char == "/" and _regex_may_start(pieces):
+            end = _skip_regex(text, index)
+            end = index + 1 if end == -1 else end
+            pieces.append(text[index:end])
+            index = end
         else:
             pieces.append(char)
             index += 1
@@ -167,30 +253,59 @@ def _read_sources(paths: Sequence[Path]) -> dict[str, str]:
     return {path.name: _read_test_source(path) for path in paths}
 
 
+def _first_argument(arguments: str) -> str:
+    """Return the text before the first top-level comma of ``arguments``."""
+    depth = 0
+    index = 0
+    while index < len(arguments):
+        char = arguments[index]
+        if char in _QUOTES:
+            index = _skip_string(arguments, index)
+            continue
+        if char in "([{":
+            depth += 1
+        elif char in ")]}":
+            depth -= 1
+        elif char == "," and depth == 0:
+            return arguments[:index]
+        index += 1
+    return arguments
+
+
 def _is_literal_expression(expression: str) -> bool:
-    """True when ``expression`` holds only literals and operators."""
+    """True when ``expression`` holds only literals, operators and containers.
+
+    An empty subject (``expect()``) asserts nothing about computed state, so it
+    counts as literal too.
+    """
     remainder = _LITERAL_ATOM_RE.sub("", expression)
-    return remainder != expression and _OPERATOR_ONLY_RE.match(remainder) is not None
+    return _OPERATOR_ONLY_RE.fullmatch(remainder) is not None
 
 
 def _trivial_numeric_assertions(text: str) -> int:
-    """Count numeric-matcher assertions whose expected value is a literal.
+    """Count numeric-matcher assertions whose ``expect`` subject is a constant.
 
-    Only matches that were counted as numeric are counted here, so the
-    discount can never exceed ``NUMERIC_MATCHER_RE`` hits in the same text.
+    Each matcher is attributed to the nearest preceding ``expect(`` or
+    ``expect.soft(`` whose closing paren is followed only by ``.not`` /
+    ``.resolves`` / ``.rejects`` modifiers; only the subject's first argument
+    is inspected. Only matches counted as numeric are considered, so the
+    discount never exceeds ``NUMERIC_MATCHER_RE`` hits in the same text.
     """
-    expect_open = len("expect(") - 1
+    openings = [match.end() - 1 for match in _EXPECT_OPEN_RE.finditer(text)]
     trivial = 0
     for matcher in NUMERIC_MATCHER_RE.finditer(text):
-        owner = text.rfind("expect(", 0, matcher.start())
-        while owner != -1:
-            open_index = owner + expect_open
-            close = _closing_paren(text, open_index)
-            if close != -1 and not text[close + 1 : matcher.start()].strip():
-                if _is_literal_expression(text[open_index + 1 : close]):
-                    trivial += 1
-                break
-            owner = text.rfind("expect(", 0, owner)
+        nearest = bisect.bisect_left(openings, matcher.start()) - 1
+        if nearest < 0:
+            continue
+        open_index = openings[nearest]
+        close = _closing_paren(text, open_index)
+        if close == -1 or close > matcher.start():
+            continue
+        between = text[close + 1 : matcher.start()]
+        if _MODIFIER_CHAIN_RE.fullmatch(between) is None:
+            continue
+        if _is_literal_expression(_first_argument(text[open_index + 1 : close])):
+            trivial += 1
     return trivial
 
 

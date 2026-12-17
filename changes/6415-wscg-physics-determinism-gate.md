@@ -15,5 +15,17 @@ blocking defects, all fixed here with failing-first tests:
 - unreadable `*.test.ts` files raise `UNREADABLE_TEST_FILE`, so the CLI
   exits 2 with a coded message instead of a `UnicodeDecodeError` traceback.
 
+A follow-up exact-head review of `fdc77ec3` found two remaining gaps, fixed
+here with failing-first tests:
+
+- comment stripping now also skips regex literals (a `/` after anything
+  but an operand opens one), so `/\/*$/` or `/^https:\/\//` can no longer
+  erase code and hide `Math.random()` / `Date.now()`;
+- a numeric matcher is attributed to the nearest `expect(`/`expect.soft(`
+  through any `.not` / `.resolves` / `.rejects` chain, only the first
+  argument is inspected, and literal arrays, objects, template strings and
+  an empty subject count as constants, so those stubs are rejected; the
+  attribution is now linear instead of quadratic for `.not` chains.
+
 Wiring the gate into the workflow stays deferred until the shipped
 `tests/web/wscg_explorer` suite carries a KKT/A2 token.
