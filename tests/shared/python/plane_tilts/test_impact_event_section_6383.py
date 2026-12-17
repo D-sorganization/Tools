@@ -196,6 +196,26 @@ def test_reliability_rejects_a_non_unit_interval_value(value: Any) -> None:
         transversality_reliability(value)
 
 
+@pytest.mark.parametrize("value", [np.bool_(True), np.bool_(False)])
+def test_reliability_rejects_a_numpy_bool(value: Any) -> None:
+    with pytest.raises(EventSectionError, match="type"):
+        transversality_reliability(value)
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        (np.float64(0.5), "LINEAR_OK"),
+        (np.float32(0.5), "LINEAR_OK"),
+        (np.float64(0.05), "UNRELIABLE_LINEAR_ESTIMATE"),
+        (np.int64(1), "LINEAR_OK"),
+        (np.int32(0), "UNRELIABLE_LINEAR_ESTIMATE"),
+    ],
+)
+def test_reliability_accepts_numpy_real_scalars(value: Any, expected: str) -> None:
+    assert transversality_reliability(value) == expected
+
+
 @pytest.mark.parametrize(
     "fixed",
     [
