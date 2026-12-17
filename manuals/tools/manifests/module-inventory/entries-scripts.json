@@ -5621,6 +5621,148 @@
       }
     },
     {
+      "authority_status": "provisional",
+      "bytes_lf": 8175,
+      "classification": "calculation",
+      "classification_basis": "path-marker:physics",
+      "content_sha256_lf": "facc028e6ef22d0e12427096a4ab15a75d747622fe55f7722fe01a36e6e3902a",
+      "family": "repository-tooling-calculation",
+      "id": "TOOLS-MODULE-SCRIPTS-CI-VERIFY-WSCG-PHYSICS-GATE-6415-PY-A67A0B536802",
+      "language": "python",
+      "maintainer": "Repository tooling maintainers",
+      "path": "scripts/ci/verify_wscg_physics_gate_6415.py",
+      "purpose": "Verify the WSCG Explorer physics tests are substantive and deterministic.",
+      "review_status": "review-required",
+      "risk_tags": [
+        "public-api",
+        "scientific-review-required",
+        "source-provenance-unmapped",
+        "unit-contract-review"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "unmapped-pending-TOOLS-D7",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "unavailable",
+        "equation_pathway": "unmapped-pending-TOOLS-D4",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "mapped",
+        "units": "mapped",
+        "validation": "unavailable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "class",
+            "name": "PhysicsAssertionReport",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "WscgPhysicsGateError",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "DEFAULT_MIN_PHYSICS_ASSERTIONS",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "DEFAULT_TEST_DIR",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "KKT_TOKEN_RE",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "NONDET_CALL_RE",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "NUMERIC_MATCHER_RE",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "SMOKE_TEST_PREFIX",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "STALE_ARTIFACT_DIRS",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "TRIVIAL_STUB_RE",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "ZTCF_TOKEN_RE",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_BLOCK_COMMENT_RE",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_DESCRIPTION",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_LINE_COMMENT_RE",
+            "signature": null
+          },
+          {
+            "kind": "function",
+            "name": "main",
+            "signature": "argv: Sequence[str] | None=None"
+          },
+          {
+            "kind": "function",
+            "name": "verify_kkt_ztcf_physics_assertions",
+            "signature": "test_dir: Path, *, min_physics_assertions: int=DEFAULT_MIN_PHYSICS_ASSERTIONS"
+          },
+          {
+            "kind": "function",
+            "name": "verify_no_stale_vitest_artifacts",
+            "signature": "repo_root: Path, test_dir: Path"
+          },
+          {
+            "kind": "function",
+            "name": "verify_physics_test_determinism",
+            "signature": "test_dir: Path"
+          }
+        ],
+        "test_paths": [
+          "tests/ops/test_wscg_physics_gate_6415.py"
+        ],
+        "unit_mentions": [
+          "s"
+        ],
+        "validation_paths": []
+      }
+    },
+    {
       "authority_status": "not-applicable",
       "bytes_lf": 12679,
       "classification": "non-calculation",
