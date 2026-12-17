@@ -41,7 +41,7 @@ THERMAL_PROFILE_ENTRY: dict[str, Any] = {
             "power_w": 50_000.0,
             "t_end_s": 3600.0,
         },
-        response_summary={"final_temp_c": "> initial"},
+        response_summary={"final_temp_c": "> 25"},
     ),
     "route_subpath": "",
 }

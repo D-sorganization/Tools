@@ -2709,10 +2709,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 17106,
+      "bytes_lf": 17141,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "ccbb8ed783f791e5141a5b290bb7bb06409300623ae154cf9127faeedad3b1b3",
+      "content_sha256_lf": "5206e7f263c3445f17e60921b4eeca0d14eebca6b7479ad548cc87418240575f",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-REGISTRY-CATALOG-PY-F93F79962E77",
       "language": "python",
@@ -3019,10 +3019,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 1779,
+      "bytes_lf": 1788,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "bc60abc77f6eeff87c2a8446e34ac71a096df2cc7b56f4e711cc2e61a1996565",
+      "content_sha256_lf": "1126fd3487a4c105148c60a8399ff8c23555ff81c91461e1889527ea77222841",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-REGISTRY-HEAT-EXCHANGER-CATALOG-PY-4C511B54C22C",
       "language": "python",
@@ -3075,34 +3075,37 @@
       }
     },
     {
-      "authority_status": "not-applicable",
-      "bytes_lf": 1074,
-      "classification": "non-calculation",
-      "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "ffeadcc1f191d6d4afaedf89c80f782fd136859ea364229070267f3fc6cbcb23",
-      "family": "shared-tools-non-calculation",
+      "authority_status": "provisional",
+      "bytes_lf": 4365,
+      "classification": "calculation",
+      "classification_basis": "scientific-library-import",
+      "content_sha256_lf": "477c430d491198759ef579f82ed08af38436a72ef6ed60341a47c1b7c58a1547",
+      "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-REGISTRY-SPEC-PY-F52B255A8114",
       "language": "python",
       "maintainer": "Tools module maintainers",
       "path": "src/shared/python/calc_backend/registry/spec.py",
       "purpose": "CalculatorSpec types for the calc_backend registry.",
-      "review_status": "inventory-baseline",
+      "review_status": "review-required",
       "risk_tags": [
         "downstream-consumer-risk",
-        "public-api"
+        "public-api",
+        "scientific-review-required",
+        "source-provenance-unmapped",
+        "unit-contract-review"
       ],
       "states": {
         "adrs": "mapped",
-        "artifacts": "not-applicable",
+        "artifacts": "unmapped-pending-TOOLS-D7",
         "chapters": "unmapped-pending-TOOLS-D4",
-        "citations": "not-applicable",
-        "equation_pathway": "not-applicable",
+        "citations": "unavailable",
+        "equation_pathway": "unmapped-pending-TOOLS-D4",
         "public_surfaces": "mapped",
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "not-applicable",
-        "validation": "not-applicable"
+        "units": "mapped",
+        "validation": "unavailable"
       },
       "traceability": {
         "adr_paths": [
@@ -3129,12 +3132,51 @@
             "kind": "class",
             "name": "WorkedExample",
             "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_APPROX_RE",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_APPROX_REL_TOL",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_EXACT_ABS_TOL",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_EXACT_REL_TOL",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_GREATER_THAN_RE",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_MISSING",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_PRESENT",
+            "signature": null
           }
         ],
         "test_paths": [
-          "src/shared/python/swing_sim/variation/tests/test_spec.py"
+          "src/shared/python/swing_sim/variation/tests/test_spec.py",
+          "tests/calc_backend/test_worked_example_self_verification_6023.py"
         ],
-        "unit_mentions": [],
+        "unit_mentions": [
+          "N",
+          "s"
+        ],
         "validation_paths": []
       }
     },
@@ -3278,7 +3320,8 @@
           "tests/calc_backend/test_syngas_compression_api.py",
           "tests/calc_backend/test_temperature_conversion_api.py",
           "tests/calc_backend/test_thermo_properties_api.py",
-          "tests/calc_backend/test_water_vapor_pressure_api.py"
+          "tests/calc_backend/test_water_vapor_pressure_api.py",
+          "tests/calc_backend/test_worked_example_self_verification_6023.py"
         ],
         "unit_mentions": [
           "s"
@@ -3342,10 +3385,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 1428,
+      "bytes_lf": 1423,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "46a90c9ca5a28b9f2593ceec36505b6936ef0d91cec82d4f7fa5a7958d19cf47",
+      "content_sha256_lf": "caea246028be23dc6ec6c72689085f90402768b3f406d153e3c933d000fe1d26",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-REGISTRY-THERMAL-PROFILE-CATALOG-PY-029A71598095",
       "language": "python",
