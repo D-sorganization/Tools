@@ -33,5 +33,12 @@ discounted as a stub, which could reject a valid suite. A matcher is now
 discounted only when both the subject and the expected argument are
 literal, pinned by failing-first tests.
 
+Nested template literals were still a hole of the same comment-stripping
+family: in `` `a${ `//` }b` `` the inner backtick ended the outer literal
+early, so the marker was read as a comment and erased the code that
+followed. Interpolations are now scanned as code with brace matching, so
+nested templates and strings cannot end the literal early, pinned by
+failing-first tests for both the determinism ban and the assertion count.
+
 Wiring the gate into the workflow stays deferred until the shipped
 `tests/web/wscg_explorer` suite carries a KKT/A2 token.

@@ -119,7 +119,7 @@ def _iter_test_files(test_dir: Path) -> tuple[Path, ...]:
 
 
 def _skip_string(text: str, start: int) -> int:
-    """Return the index just past the string literal that opens at ``start``."""
+    """Return the index just past the quoted literal that opens at ``start``."""
     quote = text[start]
     index = start + 1
     while index < len(text):
@@ -133,6 +133,56 @@ def _skip_string(text: str, start: int) -> int:
     return len(text)
 
 
+def _skip_template(text: str, start: int) -> int:
+    """Return the index just past the template literal that opens at ``start``.
+
+    ``${...}`` interpolations are scanned as code with brace matching, so a
+    backtick nested in an interpolation cannot end the literal early and expose
+    its contents as code.
+    """
+    index = start + 1
+    length = len(text)
+    while index < length:
+        char = text[index]
+        if char == "\\":
+            index += 2
+            continue
+        if char == "`":
+            return index + 1
+        if char == "$" and text.startswith("${", index):
+            index = _skip_interpolation(text, index + 2)
+            continue
+        index += 1
+    return length
+
+
+def _skip_interpolation(text: str, start: int) -> int:
+    """Return the index just past the ``}`` closing an interpolation at ``start``."""
+    depth = 1
+    index = start
+    length = len(text)
+    while index < length:
+        char = text[index]
+        if char in _QUOTES:
+            index = _skip_literal(text, index)
+            continue
+        if char == "{":
+            depth += 1
+        elif char == "}":
+            depth -= 1
+            if depth == 0:
+                return index + 1
+        index += 1
+    return length
+
+
+def _skip_literal(text: str, start: int) -> int:
+    """Return the index just past the string or template literal at ``start``."""
+    if text[start] == "`":
+        return _skip_template(text, start)
+    return _skip_string(text, start)
+
+
 def _closing_paren(text: str, open_index: int) -> int:
     """Return the index of the ``)`` matching the ``(`` at ``open_index``, or -1."""
     depth = 0
@@ -140,7 +190,7 @@ def _closing_paren(text: str, open_index: int) -> int:
     while index < len(text):
         char = text[index]
         if char in _QUOTES:
-            index = _skip_string(text, index)
+            index = _skip_literal(text, index)
             continue
         if char == "(":
             depth += 1
@@ -218,7 +268,7 @@ def _strip_comments(text: str) -> str:
         char = text[index]
         following = text[index + 1] if index + 1 < length else ""
         if char in _QUOTES:
-            end = _skip_string(text, index)
+            end = _skip_literal(text, index)
             pieces.append(text[index:end])
             index = end
         elif char == "/" and following == "/":
@@ -260,7 +310,7 @@ def _first_argument(arguments: str) -> str:
     while index < len(arguments):
         char = arguments[index]
         if char in _QUOTES:
-            index = _skip_string(arguments, index)
+            index = _skip_literal(arguments, index)
             continue
         if char in "([{":
             depth += 1

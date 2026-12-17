@@ -180,6 +180,50 @@ def test_comment_markers_inside_regex_literals_cannot_hide_nondeterminism(
 
 
 @pytest.mark.parametrize(
+    "nondet_expr",
+    [
+        "const t = `a${ `//` }b`; const r = Math.random();",
+        "const t = `a${ `/*` }b`; const r = Date.now();",
+        "const t = `a${ {k: `//`}.k }b`; const r = performance.now();",
+    ],
+)
+def test_comment_markers_inside_nested_template_literals_cannot_hide_nondeterminism(
+    tmp_path: Path, nondet_expr: str
+) -> None:
+    tdir = _seed_clean_workspace(
+        tmp_path, content=f"{VALID_PHYSICS_TS}\n{nondet_expr}\n"
+    )
+    with pytest.raises(WscgPhysicsGateError, match="NONDETERMINISTIC_PHYSICS_TEST"):
+        verify_physics_test_determinism(tdir)
+
+
+@pytest.mark.parametrize(
+    "clean_expr",
+    [
+        'const t = `a${ "//" }b`;',
+        'const t = `a${ {x: "}"} }b`;',
+        "const t = `a${ `b${1}c` }d`;",
+    ],
+)
+def test_template_interpolation_does_not_trip_the_determinism_ban(
+    tmp_path: Path, clean_expr: str
+) -> None:
+    tdir = _seed_clean_workspace(
+        tmp_path, content=f"{VALID_PHYSICS_TS}\n{clean_expr}\n"
+    )
+    verify_physics_test_determinism(tdir)
+
+
+def test_nested_template_does_not_erase_physics_assertions(tmp_path: Path) -> None:
+    tdir = _seed_clean_workspace(
+        tmp_path, content="const t = `a${ `/*` }b`;\n" + VALID_PHYSICS_TS
+    )
+    report = verify_kkt_ztcf_physics_assertions(tdir, min_physics_assertions=3)
+    if report.numeric_assertion_count != 3:
+        pytest.fail(f"expected 3 numeric assertions, got {report}")
+
+
+@pytest.mark.parametrize(
     "clean_expr",
     [
         "const q = a / b; // Math.random() is banned here",
