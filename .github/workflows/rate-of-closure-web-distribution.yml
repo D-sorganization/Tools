@@ -8,11 +8,15 @@ on:
       - "build_hooks.py"
       - "pyproject.toml"
       - "scripts/check_rate_web_wheel.py"
+      - "scripts/ci/check_wscg_explorer_ci_contract.py"
       - "src/rate_of_closure/**"
+      - "src/web/wscg_explorer/**"
+      - "tests/fixtures/wscg_explorer/**"
       - "tests/rate_of_closure/test_web_asset_distribution.py"
       - "tests/rate_of_closure/browser_companion_harness.py"
       - "tests/rate_of_closure/test_browser_*.py"
       - "tests/rate_of_closure/test_web_companion_*.py"
+      - "tests/web/wscg_explorer/**"
   push:
     branches: [main]
     paths:
@@ -21,10 +25,14 @@ on:
       - "build_hooks.py"
       - "pyproject.toml"
       - "scripts/check_rate_web_wheel.py"
+      - "scripts/ci/check_wscg_explorer_ci_contract.py"
       - "src/rate_of_closure/**"
+      - "src/web/wscg_explorer/**"
+      - "tests/fixtures/wscg_explorer/**"
       - "tests/rate_of_closure/browser_companion_harness.py"
       - "tests/rate_of_closure/test_web_companion_*.py"
       - "tests/rate_of_closure/test_browser_*.py"
+      - "tests/web/wscg_explorer/**"
 
 concurrency:
   group: rate-web-distribution-${{ github.workflow }}-${{ github.ref }}
@@ -69,6 +77,10 @@ jobs:
           npm run lint
           npm test
           npm run build:release
+      - name: Gate the WSCG Explorer Vitest suite
+        run: |
+          python scripts/ci/check_wscg_explorer_ci_contract.py
+          ./src/rate_of_closure/web/node_modules/.bin/vitest run tests/web/wscg_explorer
       - name: Run package-side distribution contracts
         env:
           ROC_RELEASE_REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
