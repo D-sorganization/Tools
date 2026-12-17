@@ -38,6 +38,7 @@ import {
   type PendulumState,
 } from "../model/doublePendulum";
 import { SimulationRunFileControls } from "./SimulationRunFileControls";
+import { UniversalJointLabPanel } from "./UniversalJointLabPanel";
 import { ManualDeliveryControls } from "./ManualDeliveryControls";
 import {
   DEFAULT_MANUAL_DELIVERY,
@@ -366,6 +367,8 @@ export function SimulationPanel({
 
         <SpatialTargetSolverPanel onApply={onScenarioChange}
           spatialTarget={spatialTarget} />
+
+        <UniversalJointLabPanel />
       </section>
 
       <SimulationDisplay
