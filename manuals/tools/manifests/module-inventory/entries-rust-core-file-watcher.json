@@ -232,6 +232,7 @@
           "tests/ops/test_rate_web_playwright_workflow.py",
           "tests/ops/test_workflow_run_security_guards.py",
           "tests/ops/test_wscg_explorer_ci_contract_6415.py",
+          "tests/ops/test_wscg_explorer_ci_gate_6415.py",
           "tests/python/test_performance_utils.py",
           "tests/python/test_plugin_manager_discovery.py",
           "tests/rate_of_closure/test_campaign_release_manifest.py",
