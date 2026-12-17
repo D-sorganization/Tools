@@ -45,7 +45,7 @@ HEAT_EXCHANGER_LMTD_ENTRY: dict[str, Any] = {
             "overall_u": {"value": 1000.0, "unit": "W/(m2*K)"},
             "correction_factor_f": 1.0,
         },
-        response_summary={"heat_duty": "334400 W", "lmtd": "28.8539 K"},
+        response_summary={"heat_duty.value": 334400.0, "lmtd.value": "~28.8539"},
     ),
     "route_subpath": "",
 }
