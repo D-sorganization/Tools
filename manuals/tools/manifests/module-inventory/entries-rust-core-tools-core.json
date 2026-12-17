@@ -2804,6 +2804,7 @@
           "tests/unit/sidekick/test_python_repl_widget.py",
           "tests/unit/test_syngas_water_nonfinite_oracle6.py",
           "tests/unit/wscg/test_wscg_caption_camera_6388.py",
+          "tests/unit/wscg/test_wscg_ci_metrics_6388.py",
           "tests/vessel_drafter/test_contracts_unified.py"
         ],
         "unit_mentions": [
