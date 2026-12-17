@@ -1,0 +1,19 @@
+{
+  "description": "WSCG Explorer ci_metrics pins (mirror WSCG_PINS in src/web/wscg_explorer/contracts.ts) and the tolerances within which each declared ci_metrics value must equal its recompute from the raw frame arrays.",
+  "frame_count": 141,
+  "pins": {
+    "det_r_max_err": 1e-12,
+    "orthogonality_max_err": 1e-12,
+    "delta_max": 1.3e-13,
+    "rms_velocity_m_s": 0.39,
+    "rms_velocity_tol": 0.005,
+    "targetward_dot_min": 0.0
+  },
+  "agreement_tol": {
+    "det_r_max_err": 1e-15,
+    "orthogonality_max_err": 1e-15,
+    "targetward_dot": 1e-12,
+    "delta_max": 1e-15,
+    "rms_velocity_m_s": 1e-12
+  }
+}

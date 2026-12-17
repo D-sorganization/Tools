@@ -461,6 +461,7 @@
           "tests/unit/sidekick/test_standalone_canonical_package.py",
           "tests/unit/test_project_metadata_contracts.py",
           "tests/unit/wscg/test_wscg_caption_camera_6388.py",
+          "tests/unit/wscg/test_wscg_ci_metrics_6388.py",
           "tests/vessel_drafter/test_dbc_lod.py",
           "tests/video_analyzer/test_video_analyzer_import_contract.py",
           "tests/video_analyzer/test_video_analyzer_packaging.py"

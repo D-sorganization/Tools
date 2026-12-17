@@ -123,7 +123,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-ai-backend.json"
     },
     {
-      "content_sha256_lf": "251e805af399fa744152f9c61983afe0de4b068df7c8a1b43f0af85eb30378bf",
+      "content_sha256_lf": "dc11ca07418c870bc0533212d9cffd40569bd6ae3df3d71b667567141bfad3a8",
       "entry_count": 5,
       "package": "rust_core/data-processor-core",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-data-processor-core.json"
@@ -147,7 +147,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-swing-core.json"
     },
     {
-      "content_sha256_lf": "90e037eeae64779d679bab2bf9f1b20dfc89794ed243a6978083a6ddf9e0f298",
+      "content_sha256_lf": "b5fcdac3742e224ec58440b95a6cd54f5d2e8548dea7ac6de9425a157bcb20df",
       "entry_count": 38,
       "package": "rust_core/tools-core",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-tools-core.json"
@@ -159,8 +159,8 @@
       "path": "manuals/tools/manifests/module-inventory/entries-schemas.json"
     },
     {
-      "content_sha256_lf": "fa3522b42d88e8874f11b7c5c2f4c89b49abc492f65f977c126f3dc15149d728",
-      "entry_count": 136,
+      "content_sha256_lf": "d007c10408fdcca87716edba48a957e470fc8ed70772e8767a795c94e7692a91",
+      "entry_count": 137,
       "package": "scripts",
       "path": "manuals/tools/manifests/module-inventory/entries-scripts.json"
     },
@@ -615,7 +615,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-ai.json"
     },
     {
-      "content_sha256_lf": "8949d26e5cbd91e3f4204723ab6f20ff98fbdf4efdca4faf2ee4a1091220a6f1",
+      "content_sha256_lf": "73beeb973514eb71901c9d73ab83f3ed19c5d7d8b2f523834329aaca9f3a8709",
       "entry_count": 68,
       "package": "src/shared/python/calc_backend",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-calc-backend.json"
@@ -711,8 +711,8 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-notes.json"
     },
     {
-      "content_sha256_lf": "b8dfc488e393fbdb5b6ebc969c6c4ba2c651d0f4dc3193c3afc5dc2cdab6eaba",
-      "entry_count": 3,
+      "content_sha256_lf": "986e8a341914be764c7b7f00f7331dff2456354f54f8a9a6fc65f60be10860a1",
+      "entry_count": 4,
       "package": "src/shared/python/plane_tilts",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-plane-tilts.json"
     },

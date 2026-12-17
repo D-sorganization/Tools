@@ -1,0 +1,179 @@
+"""Bracketed Auto-Center tilt solver oracle for the Plane Tilts Lab (#6383)."""
+
+from __future__ import annotations
+
+import math
+from collections.abc import Callable
+
+import numpy as np
+import pytest
+
+from shared.python.plane_tilts.auto_center_solver import (
+    DEFAULT_MAX_ITERATIONS,
+    DEFAULT_RESIDUAL_TOL_M,
+    MAX_ITERATIONS_CEILING,
+    MAX_RESIDUAL_TOL_M,
+    AutoCenterError,
+    AutoCenterResult,
+    solve_auto_center_tilt,
+)
+
+pytestmark = pytest.mark.unit
+
+HALF_PI = math.pi / 2.0
+BRACKET = (-0.5, 0.5)
+
+
+def _landing(
+    slope_m_per_rad: float, tilt0_rad: float = 0.0
+) -> Callable[[float], float]:
+    """Return a monotone landing-offset model crossing zero at ``tilt0_rad``."""
+
+    def landing(tilt_rad: float) -> float:
+        """Landing lateral offset for ``tilt_rad``."""
+        return slope_m_per_rad * (tilt_rad - tilt0_rad) ** 3 + 0.1 * (
+            tilt_rad - tilt0_rad
+        )
+
+    return landing
+
+
+def test_finds_the_zero_crossing_within_tolerance() -> None:
+    """The solver returns an in-bracket tilt whose residual meets the tolerance."""
+    result = solve_auto_center_tilt(_landing(40.0, 0.12), BRACKET)
+    assert isinstance(result, AutoCenterResult)
+    assert BRACKET[0] <= result.optimal_tilt_rad <= BRACKET[1]
+    assert abs(result.lateral_dispersion_m) <= DEFAULT_RESIDUAL_TOL_M
+    assert result.optimal_tilt_rad == pytest.approx(0.12, abs=1e-5)
+    assert 1 <= result.iterations <= DEFAULT_MAX_ITERATIONS
+
+
+def test_target_offset_is_subtracted_and_dispersion_is_the_raw_landing() -> None:
+    """Residual is landing minus target; the dispersion reports the raw landing."""
+    landing = _landing(40.0, 0.12)
+    result = solve_auto_center_tilt(landing, BRACKET, target_lateral_m=2.0)
+    assert result.lateral_dispersion_m == pytest.approx(2.0, abs=DEFAULT_RESIDUAL_TOL_M)
+    assert landing(result.optimal_tilt_rad) == pytest.approx(
+        result.lateral_dispersion_m
+    )
+
+
+def test_endpoint_root_returns_with_zero_iterations() -> None:
+    """A root at a bracket endpoint is returned without interior evaluations."""
+    result = solve_auto_center_tilt(_landing(1.0, -0.5), BRACKET)
+    assert result.iterations == 0
+    assert result.optimal_tilt_rad == -0.5
+
+
+def test_result_is_deterministic_and_never_signed_zero() -> None:
+    """Identical inputs give identical results, and a zero tilt is +0.0."""
+    first = solve_auto_center_tilt(_landing(40.0, 0.0), BRACKET)
+    second = solve_auto_center_tilt(_landing(40.0, 0.0), BRACKET)
+    assert first == second
+    assert math.copysign(1.0, first.optimal_tilt_rad) == 1.0
+
+
+def test_illinois_halving_beats_plain_regula_falsi_on_a_convex_residual() -> None:
+    """A strongly convex residual still converges inside the default budget."""
+    result = solve_auto_center_tilt(
+        lambda tilt: math.exp(8.0 * tilt) - 2.0, (-1.0, 1.0)
+    )
+    assert result.optimal_tilt_rad == pytest.approx(math.log(2.0) / 8.0, abs=1e-5)
+    assert result.iterations < DEFAULT_MAX_ITERATIONS
+
+
+def test_unbracketed_residual_fails_closed() -> None:
+    """The same sign at both endpoints raises AUTO_CENTER_UNBRACKETED, never a guess."""
+    with pytest.raises(AutoCenterError) as caught:
+        solve_auto_center_tilt(lambda tilt: 1.0 + tilt * tilt, BRACKET)
+    assert caught.value.code == "AUTO_CENTER_UNBRACKETED"
+
+
+def test_unconverged_solve_fails_closed() -> None:
+    """Running out of iterations raises AUTO_CENTER_NOT_CONVERGED, never an iterate."""
+    with pytest.raises(AutoCenterError) as caught:
+        solve_auto_center_tilt(
+            lambda tilt: math.exp(8.0 * tilt) - 2.0, (-1.0, 1.0), max_iterations=1
+        )
+    assert caught.value.code == "AUTO_CENTER_NOT_CONVERGED"
+
+
+@pytest.mark.parametrize(
+    "bracket",
+    [
+        (0.5, -0.5),
+        (0.1, 0.1),
+        (-HALF_PI - 0.01, 0.0),
+        (0.0, HALF_PI + 0.01),
+        (True, 0.5),
+        (float("nan"), 0.5),
+        (-0.5, float("inf")),
+        ("a", 0.5),
+        (-0.5,),
+        (-0.5, 0.0, 0.5),
+        [-0.5, 0.5, 1.0],
+        None,
+    ],
+)
+def test_bad_bracket_is_rejected(bracket: object) -> None:
+    """Reversed, empty, out-of-range, bool, NaN, inf, mistyped, short brackets fail."""
+    with pytest.raises(AutoCenterError) as caught:
+        solve_auto_center_tilt(_landing(40.0), bracket)  # type: ignore[arg-type]
+    assert caught.value.code.startswith("BAD_") or caught.value.code.endswith(
+        "_OUT_OF_RANGE"
+    )
+
+
+@pytest.mark.parametrize(
+    "max_iterations", [0, MAX_ITERATIONS_CEILING + 1, 5.0, True, "5", None]
+)
+def test_bad_max_iterations_is_rejected(max_iterations: object) -> None:
+    """``max_iterations`` must be a real int in [1, ceiling]; bool, float refused."""
+    with pytest.raises(AutoCenterError):
+        solve_auto_center_tilt(
+            _landing(40.0),
+            BRACKET,
+            max_iterations=max_iterations,  # type: ignore[arg-type]
+        )
+
+
+@pytest.mark.parametrize(
+    "tol",
+    [0.0, -1e-6, MAX_RESIDUAL_TOL_M * 2, float("nan"), float("inf"), True, "1e-6"],
+)
+def test_bad_residual_tolerance_is_rejected(tol: object) -> None:
+    """The tolerance must be finite and in (0, ceiling]."""
+    with pytest.raises(AutoCenterError):
+        solve_auto_center_tilt(_landing(40.0), BRACKET, residual_tol_m=tol)  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize("target", [float("nan"), float("inf"), True, "0", None])
+def test_bad_target_is_rejected(target: object) -> None:
+    """The target offset must be a finite real, not bool."""
+    with pytest.raises(AutoCenterError):
+        solve_auto_center_tilt(_landing(40.0), BRACKET, target_lateral_m=target)  # type: ignore[arg-type]
+
+
+def test_non_callable_landing_is_rejected() -> None:
+    """The landing model must be callable."""
+    with pytest.raises(AutoCenterError) as caught:
+        solve_auto_center_tilt(0.0, BRACKET)  # type: ignore[arg-type]
+    assert caught.value.code == "BAD_LANDING_FN"
+
+
+@pytest.mark.parametrize("bad", [float("nan"), float("inf"), True, "1", None])
+def test_landing_model_must_return_a_finite_real(bad: object) -> None:
+    """A landing model returning NaN, inf, bool or a non-number breaks the contract."""
+    with pytest.raises(AutoCenterError) as caught:
+        solve_auto_center_tilt(lambda _tilt: bad, BRACKET)  # type: ignore[arg-type, return-value]
+    assert caught.value.code == "BAD_LANDING_VALUE"
+
+
+def test_numpy_scalars_are_accepted() -> None:
+    """NumPy floating and integer scalars are real numbers."""
+    result = solve_auto_center_tilt(
+        lambda tilt: np.float64(40.0) * (tilt - 0.12) ** 3 + 0.1 * (tilt - 0.12),
+        (np.float64(-0.5), np.float64(0.5)),
+        max_iterations=np.int64(20),
+    )
+    assert result.optimal_tilt_rad == pytest.approx(0.12, abs=1e-5)
