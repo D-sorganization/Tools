@@ -67,7 +67,7 @@ class PlaneAxisGuide:
 
 def _finite_real(value: Any, name: str) -> float:
     """Return ``value`` as a finite float; reject bools, non-numbers, NaN and inf."""
-    if isinstance(value, (bool, np.bool_)) or not isinstance(value, numbers.Real):
+    if isinstance(value, bool) or not isinstance(value, numbers.Real):
         raise PlaneAxisError(
             "type", f"{name} must be a real number, got {type(value).__name__}"
         )

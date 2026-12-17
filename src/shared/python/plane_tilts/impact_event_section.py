@@ -19,6 +19,7 @@ is pure: no I/O, RNG or clocks.
 from __future__ import annotations
 
 import math
+import numbers
 from typing import Any
 
 import numpy as np
@@ -153,9 +154,7 @@ def transversality(grad_g: Any, flow: Any) -> float:
 
 def transversality_reliability(value: Any) -> str:
     """Classify a transversality: ``LINEAR_OK`` or ``UNRELIABLE_LINEAR_ESTIMATE``."""
-    if isinstance(value, (bool, np.bool_)) or not isinstance(
-        value, (int, float, np.integer, np.floating)
-    ):
+    if isinstance(value, bool) or not isinstance(value, numbers.Real):
         raise EventSectionError("type", "transversality must be a real number")
     number = float(value)
     if not math.isfinite(number) or not 0.0 <= number <= 1.0:
