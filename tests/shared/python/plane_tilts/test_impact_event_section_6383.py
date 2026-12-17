@@ -227,3 +227,78 @@ def test_partially_unavailable_outcome_row_is_rejected() -> None:
     fixed[0, 3] = math.nan
     with pytest.raises(EventSectionError, match="partial_nan"):
         section_jacobian(fixed, np.ones(DIM), np.ones(DIM))
+
+
+# ---------------------------------------------------------------------------
+# Scale invariance: large and tiny finite vectors must not overflow or underflow
+# ---------------------------------------------------------------------------
+
+_BASE_GRADIENT = np.array([1.0, 2.0, 3.0])
+_BASE_FLOW = np.array([2.0, -1.0, 4.0])
+#: (gradient scale, flow scale); every pair keeps |grad_g||f| >= 1 so the
+#: absolute floor of the non-transversality test does not apply
+_EXTREME_SCALES = [
+    (1e200, 1e200),
+    (1e200, 1.0),
+    (1.0, 1e200),
+    (1e-170, 1e170),
+    (1e170, 1e-170),
+    (1e154, 1e154),
+]
+
+
+@pytest.mark.parametrize(("gradient_scale", "flow_scale"), _EXTREME_SCALES)
+def test_transversality_is_scale_free_for_extreme_finite_vectors(
+    gradient_scale: float, flow_scale: float
+) -> None:
+    expected = transversality(_BASE_GRADIENT, _BASE_FLOW)
+    value = transversality(_BASE_GRADIENT * gradient_scale, _BASE_FLOW * flow_scale)
+    np.testing.assert_allclose(value, expected, rtol=1e-12, atol=0.0)
+    np.testing.assert_array_less(-1e-300, value)
+    np.testing.assert_array_less(value, 1.0 + 1e-12)
+    if transversality_reliability(value) != transversality_reliability(expected):
+        pytest.fail("reliability class changed with the vector scale")
+
+
+@pytest.mark.parametrize(("gradient_scale", "flow_scale"), _EXTREME_SCALES)
+def test_projection_is_scale_free_and_shift_row_scales_inversely_with_the_flow(
+    gradient_scale: float, flow_scale: float
+) -> None:
+    gradient = _BASE_GRADIENT * gradient_scale
+    flow = _BASE_FLOW * flow_scale
+    np.testing.assert_allclose(
+        event_projection(gradient, flow),
+        event_projection(_BASE_GRADIENT, _BASE_FLOW),
+        rtol=1e-12,
+        atol=1e-12,
+    )
+    np.testing.assert_allclose(
+        event_time_shift_row(gradient, flow) * flow_scale,
+        event_time_shift_row(_BASE_GRADIENT, _BASE_FLOW),
+        rtol=1e-12,
+        atol=0.0,
+    )
+
+
+@pytest.mark.parametrize("scale", [1e200, 1e-170, 1e300])
+def test_head_on_crossing_of_extreme_vectors_is_transversal(scale: float) -> None:
+    vector = np.array([scale, 0.0])
+    np.testing.assert_allclose(transversality(vector, vector), 1.0, rtol=1e-12)
+    if scale > 1.0:
+        np.testing.assert_allclose(
+            event_projection(vector, vector), [[0.0, 0.0], [0.0, 1.0]], atol=1e-12
+        )
+
+
+def test_tiny_nonzero_vector_is_not_reported_as_zero() -> None:
+    tiny = np.array([1e-170, 0.0])
+    np.testing.assert_allclose(transversality(tiny, tiny), 1.0, rtol=1e-12)
+    subnormal = np.array([5e-324, 0.0])
+    np.testing.assert_allclose(transversality(subnormal, subnormal), 1.0, rtol=1e-12)
+    with pytest.raises(EventSectionError, match="zero_vector"):
+        transversality(np.zeros(2), tiny)
+
+
+def test_orthogonal_extreme_vectors_are_still_not_transversal() -> None:
+    with pytest.raises(EventSectionError, match="not_transversal"):
+        event_time_shift_row(np.array([1e200, 0.0]), np.array([0.0, 1e200]))

@@ -85,45 +85,68 @@ def _vector_pair(
     if gradient.shape != direction.shape:
         raise EventSectionError("shape", "grad_g and flow must have the same length")
     for name, vector in (("grad_g", gradient), ("flow", direction)):
-        if not np.linalg.norm(vector) > 0.0:
+        if not np.max(np.abs(vector)) > 0.0:
             raise EventSectionError("zero_vector", f"{name} must be nonzero")
     return gradient, direction
 
 
-def _denominator(
-    gradient: NDArray[np.float64], direction: NDArray[np.float64]
-) -> float:
-    """Return ``grad_g . f`` or raise when the event is not transversal to the flow."""
-    value = float(gradient @ direction)
-    magnitude = float(np.linalg.norm(gradient) * np.linalg.norm(direction))
-    if abs(value) <= DENOMINATOR_EPSILON * max(magnitude, DENOMINATOR_SCALE_FLOOR):
+def _unit_and_scale(vector: NDArray[np.float64]) -> tuple[NDArray[np.float64], float]:
+    """Return ``vector / s`` (largest entry magnitude 1) and ``s``.
+
+    Dividing by the largest entry first keeps every later dot product and norm in
+    range, so a large finite vector cannot overflow and a tiny nonzero one cannot
+    underflow to zero. ``vector`` must already be validated nonzero.
+    """
+    scale = float(np.max(np.abs(vector)))
+    return vector / scale, scale
+
+
+def _scaled_section(
+    grad_g: Any, flow: Any
+) -> tuple[NDArray[np.float64], NDArray[np.float64], float, float]:
+    """Return ``(g_hat, f_hat, f_scale, g_hat . f_hat)`` or raise when not transversal.
+
+    With ``g = sg g_hat`` and ``f = sf f_hat`` the absolute test
+    ``|g . f| <= eps max(|g||f|, floor)`` is evaluated as
+    ``|g_hat . f_hat| <= eps max(|g_hat||f_hat|, floor / (sg sf))``, which equals
+    the unscaled test but never forms ``sg sf`` (it may overflow).
+    """
+    gradient, direction = _vector_pair(grad_g, flow)
+    g_hat, g_scale = _unit_and_scale(gradient)
+    f_hat, f_scale = _unit_and_scale(direction)
+    dot = float(g_hat @ f_hat)
+    magnitude = float(np.linalg.norm(g_hat) * np.linalg.norm(f_hat))
+    with np.errstate(over="ignore"):
+        floor = float(np.float64(DENOMINATOR_SCALE_FLOOR) / g_scale / f_scale)
+    if abs(dot) <= DENOMINATOR_EPSILON * max(magnitude, floor):
         raise EventSectionError(
             "not_transversal",
             "event is not transversal to the flow (g_x f = 0); event time undefined",
         )
-    return value
+    return g_hat, f_hat, f_scale, dot
 
 
 def event_time_shift_row(grad_g: Any, flow: Any) -> NDArray[np.float64]:
     """Return ``r`` with ``dt* = r . dx``: the event-time shift per state change."""
-    gradient, direction = _vector_pair(grad_g, flow)
-    return np.asarray(-gradient / _denominator(gradient, direction), dtype=np.float64)
+    g_hat, _, f_scale, dot = _scaled_section(grad_g, flow)
+    return np.asarray((-g_hat / dot) / f_scale, dtype=np.float64)
 
 
 def event_projection(grad_g: Any, flow: Any) -> NDArray[np.float64]:
     """Return ``Pi = I + f r^T``, the projection of a perturbation onto the section."""
-    gradient, direction = _vector_pair(grad_g, flow)
-    row = -gradient / _denominator(gradient, direction)
+    g_hat, f_hat, _, dot = _scaled_section(grad_g, flow)
     return np.asarray(
-        np.eye(direction.size) + np.outer(direction, row), dtype=np.float64
+        np.eye(f_hat.size) + np.outer(f_hat, -g_hat / dot), dtype=np.float64
     )
 
 
 def transversality(grad_g: Any, flow: Any) -> float:
     """Return ``|grad_g . f| / (|grad_g| |f|)``; 1 is a head-on crossing."""
     gradient, direction = _vector_pair(grad_g, flow)
-    ratio = abs(float(gradient @ direction)) / (
-        float(np.linalg.norm(gradient)) * float(np.linalg.norm(direction))
+    g_hat, _ = _unit_and_scale(gradient)
+    f_hat, _ = _unit_and_scale(direction)
+    ratio = abs(float(g_hat @ f_hat)) / (
+        float(np.linalg.norm(g_hat)) * float(np.linalg.norm(f_hat))
     )
     return min(ratio, 1.0)
 
