@@ -136,6 +136,116 @@
     },
     {
       "authority_status": "provisional",
+      "bytes_lf": 9342,
+      "classification": "calculation",
+      "classification_basis": "scientific-library-import",
+      "content_sha256_lf": "23a60977e78c32fb9e09bb6e45e929ed5a6e7f62531b7a45bc41d3fb6dad5adb",
+      "family": "shared-tools-calculation",
+      "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-PLANE-TILTS-CROSS-KERNEL-SIGN-GATE-PY-14C9B7E23E32",
+      "language": "python",
+      "maintainer": "Tools module maintainers",
+      "path": "src/shared/python/plane_tilts/cross_kernel_sign_gate.py",
+      "purpose": "Cross-kernel sign and frame-orientation parity gate for Plane Tilts (#6383).",
+      "review_status": "review-required",
+      "risk_tags": [
+        "downstream-consumer-risk",
+        "public-api",
+        "scientific-review-required",
+        "source-provenance-unmapped",
+        "unit-contract-review"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "unmapped-pending-TOOLS-D7",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "unavailable",
+        "equation_pathway": "unmapped-pending-TOOLS-D4",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "mapped",
+        "units": "mapped",
+        "validation": "unavailable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md",
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "class",
+            "name": "CrossKernelHandoff",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "CrossKernelInput",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "CrossKernelParityError",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "PlaneBasis",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "UJointRollResult",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "BETA_MAX_RAD",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "G0_M_S2",
+            "signature": null
+          },
+          {
+            "kind": "function",
+            "name": "evaluate_cross_kernel_handoff",
+            "signature": "inp: CrossKernelInput"
+          },
+          {
+            "kind": "function",
+            "name": "plane_basis_from_vertical_tilt",
+            "signature": "beta_rad: float"
+          },
+          {
+            "kind": "function",
+            "name": "ujoint_axial_roll_handoff",
+            "signature": "phi1_rad: float, beta_rad: float, omega_in_rad_s: float"
+          },
+          {
+            "kind": "function",
+            "name": "verify_cross_kernel_sign_parity",
+            "signature": "inp: CrossKernelInput, cand: CrossKernelHandoff, *, abs_tol: float=1e-09"
+          }
+        ],
+        "test_paths": [
+          "tests/shared/python/plane_tilts/test_cross_kernel_sign_gate_6383.py"
+        ],
+        "unit_mentions": [
+          "g",
+          "m/s^2"
+        ],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "provisional",
       "bytes_lf": 7418,
       "classification": "calculation",
       "classification_basis": "path-marker:impact",
