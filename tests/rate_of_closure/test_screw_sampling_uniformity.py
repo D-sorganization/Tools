@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import warnings
+from typing import Any
+
 import numpy as np
 import pytest
 
@@ -47,7 +50,43 @@ def test_malformed_times_raise(times: np.ndarray) -> None:
 
 
 @pytest.mark.parametrize("tol", [-1.0, float("nan"), float("inf"), True, "x"])
-def test_invalid_tolerance_raises(tol: object) -> None:
+def test_invalid_tolerance_raises(tol: Any) -> None:
     times = np.arange(4) * 0.001
     with pytest.raises((ValueError, TypeError)):
-        require_uniform_sampling(times, rel_tol=tol)  # type: ignore[arg-type]
+        require_uniform_sampling(times, rel_tol=tol)
+
+
+@pytest.mark.parametrize(
+    "times",
+    [
+        np.array([False, True, True]),
+        np.array([False, True, np.bool_(True)], dtype=object),
+        [False, True, 2],
+    ],
+)
+def test_boolean_times_are_rejected(times: Any) -> None:
+    with pytest.raises(TypeError, match="bool"):
+        spacing_nonuniformity(times)
+
+
+def test_huge_integer_tolerance_raises_value_error() -> None:
+    times = np.arange(4) * 0.001
+    with pytest.raises(ValueError, match="rel_tol"):
+        require_uniform_sampling(times, rel_tol=10**400)
+
+
+def test_large_finite_times_never_return_nan() -> None:
+    times = np.array([-1e308, -1e307, 1e308])
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        value = spacing_nonuniformity(times)
+    assert np.isfinite(value)
+    assert 0.0 <= value < 1.0
+
+
+def test_step_overflow_is_rejected_explicitly() -> None:
+    times = np.array([-1.7e308, 1.7e308, 1.75e308])
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        with pytest.raises(ValueError, match="overflow"):
+            spacing_nonuniformity(times)
