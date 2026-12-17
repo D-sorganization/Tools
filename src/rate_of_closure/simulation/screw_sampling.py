@@ -32,12 +32,17 @@ def _reject_booleans(times_s: object) -> None:
 def spacing_nonuniformity(times_s: np.ndarray) -> float:
     """Return ``(max dt - min dt) / mean dt`` for strictly increasing times."""
     _reject_booleans(times_s)
-    times = np.asarray(times_s, dtype=float)
+    try:
+        times = np.asarray(times_s, dtype=float)
+    except OverflowError as exc:
+        raise ValueError("times_s must be finite") from exc
     if times.ndim != 1 or len(times) < MIN_SAMPLES:
         raise ValueError(f"times_s must be 1-D with >= {MIN_SAMPLES} samples")
     if not bool(np.all(np.isfinite(times))):
         raise ValueError("times_s must be finite")
-    steps = np.diff(times)
+    # Overflow is reported below as an explicit ValueError; do not leak a warning.
+    with np.errstate(over="ignore"):
+        steps = np.diff(times)
     if not bool(np.all(np.isfinite(steps))):
         raise ValueError("times_s steps overflow: spacing is not finite")
     if not bool(np.all(steps > 0.0)):

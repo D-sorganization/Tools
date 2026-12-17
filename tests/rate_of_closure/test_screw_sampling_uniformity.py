@@ -90,3 +90,17 @@ def test_step_overflow_is_rejected_explicitly() -> None:
         warnings.simplefilter("ignore")
         with pytest.raises(ValueError, match="overflow"):
             spacing_nonuniformity(times)
+
+
+def test_step_overflow_raises_without_runtime_warning() -> None:
+    times = np.array([-1.7e308, 1.7e308, 1.75e308])
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        with pytest.raises(ValueError, match="overflow"):
+            spacing_nonuniformity(times)
+
+
+def test_huge_integer_times_raise_value_error() -> None:
+    times = np.array([0, 10**400, 2 * 10**400], dtype=object)
+    with pytest.raises(ValueError, match="finite"):
+        spacing_nonuniformity(times)
