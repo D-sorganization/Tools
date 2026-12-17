@@ -1,0 +1,133 @@
+"""Plane axis guide oracle for the Plane Tilts Lab (#6383).
+
+The web lab (``planeTiltsLab.ts``, ``buildPlaneAxisGuide``) draws the orthonormal
+plane frame that the three tilts define. This module is the independent pure-Python
+statement of that frame, built from the elementary rotation matrices rather than the
+web code's Rodrigues helper, so the two can be compared.
+
+App frame: x = target, y = up, z = right (right-handed, so ``target x up = right``).
+The frame is yaw about up, then side tilt about target, then forward tilt about right::
+
+    R = Ry(yaw) @ Rx(side) @ Rz(forward)
+
+The right-hand factor acts first, and the axes are the columns of ``R``. Every guard is
+an explicit ``if ...: raise`` so ``python -O`` keeps them. The module is pure: no I/O,
+RNG or clocks, and it never mutates its inputs.
+"""
+
+from __future__ import annotations
+
+import math
+import numbers
+from collections.abc import Sequence
+from dataclasses import dataclass
+from typing import Any
+
+import numpy as np
+from numpy.typing import NDArray
+
+__all__ = [
+    "AXIS_NAMES",
+    "PlaneAxis",
+    "PlaneAxisError",
+    "PlaneAxisGuide",
+    "plane_axis_guide",
+    "plane_rotation",
+]
+
+#: names of the frame columns, in column order (app frame x, y, z)
+AXIS_NAMES: tuple[str, str, str] = ("target", "up", "right")
+
+
+class PlaneAxisError(ValueError):
+    """A precondition failed; ``code`` names the violated contract."""
+
+    def __init__(self, code: str, message: str) -> None:
+        super().__init__(f"{code}: {message}")
+        self.code = code
+
+
+@dataclass(frozen=True)
+class PlaneAxis:
+    """One frame axis: unit direction and tip ``origin + length * direction``."""
+
+    name: str
+    direction: NDArray[np.float64]
+    tip: NDArray[np.float64]
+
+
+@dataclass(frozen=True)
+class PlaneAxisGuide:
+    """The three plane axes drawn from ``origin`` with a common ``length_m``."""
+
+    origin: NDArray[np.float64]
+    length_m: float
+    axes: tuple[PlaneAxis, PlaneAxis, PlaneAxis]
+
+
+def _finite_real(value: Any, name: str) -> float:
+    """Return ``value`` as a finite float; reject bools, non-numbers, NaN and inf."""
+    if isinstance(value, (bool, np.bool_)) or not isinstance(value, numbers.Real):
+        raise PlaneAxisError(
+            "type", f"{name} must be a real number, got {type(value).__name__}"
+        )
+    number = float(value)
+    if not math.isfinite(number):
+        raise PlaneAxisError("not_finite", f"{name} must be finite, got {value!r}")
+    return number
+
+
+def _point(value: Any, name: str) -> NDArray[np.float64]:
+    """Return a read-only float64 copy of a 3-vector of finite reals."""
+    if isinstance(value, (str, bytes)) or not isinstance(value, (Sequence, np.ndarray)):
+        raise PlaneAxisError("type", f"{name} must be a sequence of three numbers")
+    if len(value) != 3:
+        raise PlaneAxisError(
+            "shape", f"{name} must have three components, got {len(value)}"
+        )
+    out = np.array([_finite_real(v, f"{name}[{i}]") for i, v in enumerate(value)])
+    out.setflags(write=False)
+    return out
+
+
+def plane_rotation(
+    yaw_deg: float, side_tilt_deg: float, forward_tilt_deg: float
+) -> NDArray[np.float64]:
+    """Return ``R = Ry(yaw) Rx(side) Rz(forward)``; the plane axes are its columns."""
+    yaw = math.radians(_finite_real(yaw_deg, "yaw_deg"))
+    side = math.radians(_finite_real(side_tilt_deg, "side_tilt_deg"))
+    forward = math.radians(_finite_real(forward_tilt_deg, "forward_tilt_deg"))
+    cy, sy = math.cos(yaw), math.sin(yaw)
+    cx, sx = math.cos(side), math.sin(side)
+    cz, sz = math.cos(forward), math.sin(forward)
+    about_up = np.array([[cy, 0.0, sy], [0.0, 1.0, 0.0], [-sy, 0.0, cy]])
+    about_target = np.array([[1.0, 0.0, 0.0], [0.0, cx, -sx], [0.0, sx, cx]])
+    about_right = np.array([[cz, -sz, 0.0], [sz, cz, 0.0], [0.0, 0.0, 1.0]])
+    return np.asarray(about_up @ about_target @ about_right, dtype=np.float64)
+
+
+def plane_axis_guide(
+    yaw_deg: float,
+    side_tilt_deg: float,
+    forward_tilt_deg: float,
+    origin: Sequence[float] | NDArray[np.float64],
+    length_m: float,
+) -> PlaneAxisGuide:
+    """Return the three plane axes drawn from ``origin``, each ``length_m`` long.
+
+    ``length_m`` must be finite and positive and has no default: the lab's drawing
+    scale is a display choice, not part of the geometry.
+    """
+    rotation = plane_rotation(yaw_deg, side_tilt_deg, forward_tilt_deg)
+    length = _finite_real(length_m, "length_m")
+    if length <= 0.0:
+        raise PlaneAxisError("range", f"length_m must be positive, got {length_m!r}")
+    start = _point(origin, "origin")
+    axes = []
+    for index, name in enumerate(AXIS_NAMES):
+        direction = np.array(rotation[:, index], dtype=np.float64)
+        tip = start + length * direction
+        direction.setflags(write=False)
+        tip.setflags(write=False)
+        axes.append(PlaneAxis(name, direction, tip))
+    return PlaneAxisGuide(start, length, (axes[0], axes[1], axes[2]))
