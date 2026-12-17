@@ -8,7 +8,11 @@ already installs during CI. These tests pin the wiring that makes CI execute it:
 * ``rate-of-closure-web-distribution.yml`` triggers on every input the suite
   reads and on the static contract validator;
 * its ``wheel`` job runs the validator and the suite, from the repository root
-  so the root-relative fixture resolves.
+  so the root-relative fixture resolves;
+* the gate can fail the job: neither the gate step nor the ``wheel`` job is
+  conditional or ``continue-on-error``, and the step runs exactly the two bare
+  commands (no ``|| true``, ``echo`` prefix or ``--passWithNoTests``) on the
+  default fail-fast shell.
 """
 
 from __future__ import annotations
@@ -30,6 +34,10 @@ SUITE_GLOBS = (
     "tests/web/wscg_explorer/**",
 )
 JOB_NAME = "wheel"
+GATE_COMMANDS = (
+    f"python {VALIDATOR}",
+    f"./src/rate_of_closure/web/node_modules/.bin/vitest run {SUITE_DIR}",
+)
 
 pytestmark = pytest.mark.unit
 
@@ -51,13 +59,18 @@ def _triggers() -> Mapping[Any, Any]:
     return triggers
 
 
-def _wheel_steps() -> Iterator[Mapping[str, Any]]:
+def _wheel_job() -> Mapping[str, Any]:
     jobs = _workflow().get("jobs")
     if not isinstance(jobs, dict) or JOB_NAME not in jobs:
         raise ValueError(f"{WORKFLOW} has no {JOB_NAME!r} job")
     job = jobs[JOB_NAME]
     if not isinstance(job, dict):
         raise ValueError(f"{WORKFLOW}:{JOB_NAME} is not a mapping")
+    return job
+
+
+def _wheel_steps() -> Iterator[Mapping[str, Any]]:
+    job = _wheel_job()
     steps = job.get("steps")
     if not isinstance(steps, list):
         raise ValueError(f"{WORKFLOW}:{JOB_NAME} declares no steps")
@@ -73,6 +86,23 @@ def _step_running(needle: str) -> Mapping[str, Any]:
         if isinstance(command, str) and needle in command:
             return step
     raise AssertionError(f"no {JOB_NAME} step runs a command containing {needle!r}")
+
+
+def _command_lines(step: Mapping[str, Any]) -> tuple[str, ...]:
+    command = step.get("run")
+    if not isinstance(command, str):
+        raise ValueError(f"{WORKFLOW}:{JOB_NAME} gate step has no run command")
+    return tuple(line.strip() for line in command.splitlines() if line.strip())
+
+
+def _run_defaults(scope: Mapping[str, Any]) -> Mapping[Any, Any]:
+    defaults = scope.get("defaults", {})
+    if not isinstance(defaults, dict):
+        raise ValueError(f"{WORKFLOW} has a non-mapping defaults block")
+    run = defaults.get("run", {})
+    if not isinstance(run, dict):
+        raise ValueError(f"{WORKFLOW} has a non-mapping defaults.run block")
+    return run
 
 
 @pytest.mark.parametrize("event", ["pull_request", "push"])
@@ -97,4 +127,33 @@ def test_wheel_job_runs_the_suite_from_the_repository_root() -> None:
     # suite has to run at the repository root, not the web package root.
     assert "working-directory" not in step, (
         "the suite step must not override the repository-root working directory"
+    )
+    for scope_name, scope in (("workflow", _workflow()), (JOB_NAME, _wheel_job())):
+        assert "working-directory" not in _run_defaults(scope), (
+            f"{scope_name} defaults.run must not move the suite off the repository root"
+        )
+
+
+def test_gate_step_runs_exactly_the_bare_validator_and_suite_commands() -> None:
+    # Pins the exact invocation: ``|| true``, ``; true``, an ``echo`` prefix or
+    # ``--passWithNoTests`` would each let the gate pass without gating.
+    assert _command_lines(_step_running(SUITE_DIR)) == GATE_COMMANDS
+
+
+def test_gate_step_runs_on_the_default_fail_fast_shell() -> None:
+    # The default ``bash -e`` shell stops at the first failing command; a
+    # custom shell could swallow the validator's non-zero exit.
+    assert "shell" not in _step_running(SUITE_DIR), "the gate step must not set shell"
+    for scope_name, scope in (("workflow", _workflow()), (JOB_NAME, _wheel_job())):
+        assert "shell" not in _run_defaults(scope), (
+            f"{scope_name} defaults.run must not replace the fail-fast shell"
+        )
+
+
+@pytest.mark.parametrize("scope_name", ["gate step", f"{JOB_NAME} job"])
+def test_gate_is_unconditional_and_can_fail_the_job(scope_name: str) -> None:
+    scope = _step_running(SUITE_DIR) if scope_name == "gate step" else _wheel_job()
+    assert "if" not in scope, f"the {scope_name} must not be conditional"
+    assert scope.get("continue-on-error", False) is False, (
+        f"the {scope_name} must not set continue-on-error"
     )
