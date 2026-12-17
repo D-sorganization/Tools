@@ -239,6 +239,13 @@ test("every registered React tab exposes its primary visual in the initial viewp
           }
           await expect(page.locator("p[aria-label='Plane axis guide']")).toBeVisible();
           await expect(page.locator("ul[aria-label='Plane axis directions']")).toBeVisible();
+          // #6407: offline Universal-Joint Pendulum Lab is part of the
+          // registered Simulation surface.
+          await expect(page.getByRole("region", { name: "Universal-Joint Pendulum Lab" }))
+            .toBeVisible();
+          await expect(
+            page.getByRole("img", { name: "Cardan speed ratio and torque ratio vs phase" }),
+          ).toBeVisible();
         }
         if (entry.tabId === "launch-monitor-analytics") {
           // ADR-0048 G1-D3: source-backed strokes gained reports its excluded
