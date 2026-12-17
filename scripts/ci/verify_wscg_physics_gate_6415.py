@@ -32,12 +32,19 @@ NUMERIC_MATCHER_RE = re.compile(
     r"\.(?:toBeCloseTo|toBeLessThan|toBeLessThanOrEqual|toBeGreaterThan"
     r"|toBeGreaterThanOrEqual|toEqual)\s*\("
 )
-TRIVIAL_STUB_RE = re.compile(r"expect\(\s*(?:1|true)\s*\)\.toBe\(\s*(?:1|true)\s*\)")
 NONDET_CALL_RE = re.compile(
     r"\b(?:Math\.random|Date\.now|performance\.now)\s*\(|\bnew\s+Date\s*\("
 )
-_BLOCK_COMMENT_RE = re.compile(r"/\*.*?\*/", re.DOTALL)
-_LINE_COMMENT_RE = re.compile(r"//[^\n]*")
+_QUOTES = ("'", '"', "`")
+_LITERAL_ATOM_RE = re.compile(
+    r"\d[\d_]*\.?[\d_]*(?:[eE][-+]?\d+)?"
+    r"|\.\d+(?:[eE][-+]?\d+)?"
+    r"|0[xX][0-9a-fA-F_]+"
+    r"|true|false|null|undefined|Infinity|NaN"
+    r'|"[^"\n]*"'
+    r"|'[^'\n]*'"
+)
+_OPERATOR_ONLY_RE = re.compile(r"^[\s+\-*/%()]*$")
 
 _DESCRIPTION = "Verify WSCG physics tests are substantive and deterministic."
 
@@ -83,15 +90,108 @@ def _iter_test_files(test_dir: Path) -> tuple[Path, ...]:
     return tuple(path for path in sorted(test_dir.glob("*.test.ts")) if path.is_file())
 
 
+def _skip_string(text: str, start: int) -> int:
+    """Return the index just past the string literal that opens at ``start``."""
+    quote = text[start]
+    index = start + 1
+    while index < len(text):
+        char = text[index]
+        if char == "\\":
+            index += 2
+            continue
+        if char == quote:
+            return index + 1
+        index += 1
+    return len(text)
+
+
+def _closing_paren(text: str, open_index: int) -> int:
+    """Return the index of the ``)`` matching the ``(`` at ``open_index``, or -1."""
+    depth = 0
+    index = open_index
+    while index < len(text):
+        char = text[index]
+        if char in _QUOTES:
+            index = _skip_string(text, index)
+            continue
+        if char == "(":
+            depth += 1
+        elif char == ")":
+            depth -= 1
+            if depth == 0:
+                return index
+        index += 1
+    return -1
+
+
 def _strip_comments(text: str) -> str:
-    """Remove block and line comments so prose never matches gate regexes."""
-    return _LINE_COMMENT_RE.sub("", _BLOCK_COMMENT_RE.sub("", text))
+    """Remove block and line comments, skipping string and template literals.
+
+    Comment markers that sit inside a string literal are kept, so the real
+    code after them still reaches the gate regexes.
+    """
+    pieces: list[str] = []
+    index = 0
+    length = len(text)
+    while index < length:
+        char = text[index]
+        following = text[index + 1] if index + 1 < length else ""
+        if char in _QUOTES:
+            end = _skip_string(text, index)
+            pieces.append(text[index:end])
+            index = end
+        elif char == "/" and following == "/":
+            while index < length and text[index] != "\n":
+                index += 1
+        elif char == "/" and following == "*":
+            end = text.find("*/", index + 2)
+            index = length if end == -1 else end + 2
+        else:
+            pieces.append(char)
+            index += 1
+    return "".join(pieces)
+
+
+def _read_test_source(path: Path) -> str:
+    """Read and comment-strip one test file, mapping I/O errors to a gate code."""
+    try:
+        raw = path.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as exc:
+        raise WscgPhysicsGateError(
+            "UNREADABLE_TEST_FILE", f"{path.name}: {exc}"
+        ) from exc
+    return _strip_comments(raw)
 
 
 def _read_sources(paths: Sequence[Path]) -> dict[str, str]:
-    return {
-        path.name: _strip_comments(path.read_text(encoding="utf-8")) for path in paths
-    }
+    return {path.name: _read_test_source(path) for path in paths}
+
+
+def _is_literal_expression(expression: str) -> bool:
+    """True when ``expression`` holds only literals and operators."""
+    remainder = _LITERAL_ATOM_RE.sub("", expression)
+    return remainder != expression and _OPERATOR_ONLY_RE.match(remainder) is not None
+
+
+def _trivial_numeric_assertions(text: str) -> int:
+    """Count numeric-matcher assertions whose expected value is a literal.
+
+    Only matches that were counted as numeric are counted here, so the
+    discount can never exceed ``NUMERIC_MATCHER_RE`` hits in the same text.
+    """
+    expect_open = len("expect(") - 1
+    trivial = 0
+    for matcher in NUMERIC_MATCHER_RE.finditer(text):
+        owner = text.rfind("expect(", 0, matcher.start())
+        while owner != -1:
+            open_index = owner + expect_open
+            close = _closing_paren(text, open_index)
+            if close != -1 and not text[close + 1 : matcher.start()].strip():
+                if _is_literal_expression(text[open_index + 1 : close]):
+                    trivial += 1
+                break
+            owner = text.rfind("expect(", 0, owner)
+    return trivial
 
 
 def verify_kkt_ztcf_physics_assertions(
@@ -128,13 +228,21 @@ def verify_kkt_ztcf_physics_assertions(
     has_kkt = KKT_TOKEN_RE.search(evidence) is not None
     has_ztcf = ZTCF_TOKEN_RE.search(evidence) is not None
     numeric = sum(len(NUMERIC_MATCHER_RE.findall(text)) for text in sources.values())
-    substantive = numeric - len(TRIVIAL_STUB_RE.findall(evidence))
-    if not has_kkt or not has_ztcf or substantive < threshold:
-        raise WscgPhysicsGateError(
-            "MISSING_PHYSICS_ASSERTIONS",
-            f"kkt_tokens={has_kkt} ztcf_tokens={has_ztcf} "
-            f"substantive_assertions={substantive} < {threshold}",
+    substantive = numeric - sum(
+        _trivial_numeric_assertions(text) for text in sources.values()
+    )
+    deficits = [
+        label
+        for label, holds in (
+            ("kkt_tokens=False", has_kkt),
+            ("ztcf_tokens=False", has_ztcf),
         )
+        if not holds
+    ]
+    if substantive < threshold:
+        deficits.append(f"substantive_assertions={substantive} < {threshold}")
+    if deficits:
+        raise WscgPhysicsGateError("MISSING_PHYSICS_ASSERTIONS", "; ".join(deficits))
     return PhysicsAssertionReport(
         physics_test_files=physics_files,
         numeric_assertion_count=numeric,
@@ -152,7 +260,7 @@ def verify_physics_test_determinism(test_dir: Path) -> None:
     """
     directory = _require_dir("test_dir", test_dir)
     for path in _iter_test_files(directory):
-        text = _strip_comments(path.read_text(encoding="utf-8"))
+        text = _read_test_source(path)
         for lineno, line in enumerate(text.splitlines(), start=1):
             if NONDET_CALL_RE.search(line):
                 raise WscgPhysicsGateError(

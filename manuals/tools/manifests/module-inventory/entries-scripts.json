@@ -5699,10 +5699,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 8175,
+      "bytes_lf": 11548,
       "classification": "calculation",
       "classification_basis": "path-marker:physics",
-      "content_sha256_lf": "facc028e6ef22d0e12427096a4ab15a75d747622fe55f7722fe01a36e6e3902a",
+      "content_sha256_lf": "0bd7c8472170b976c8e96b3b7d13fe359547750ea546431705086258bf8be848",
       "family": "repository-tooling-calculation",
       "id": "TOOLS-MODULE-SCRIPTS-CI-VERIFY-WSCG-PHYSICS-GATE-6415-PY-A67A0B536802",
       "language": "python",
@@ -5786,17 +5786,7 @@
           },
           {
             "kind": "constant",
-            "name": "TRIVIAL_STUB_RE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
             "name": "ZTCF_TOKEN_RE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_BLOCK_COMMENT_RE",
             "signature": null
           },
           {
@@ -5806,7 +5796,17 @@
           },
           {
             "kind": "constant",
-            "name": "_LINE_COMMENT_RE",
+            "name": "_LITERAL_ATOM_RE",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_OPERATOR_ONLY_RE",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_QUOTES",
             "signature": null
           },
           {

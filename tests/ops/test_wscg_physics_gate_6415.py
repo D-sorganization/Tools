@@ -111,6 +111,98 @@ def test_rejects_nondeterministic_rng_and_clock_calls(
         verify_physics_test_determinism(tdir)
 
 
+def test_trivial_numeric_matcher_stubs_are_not_substantive(tmp_path: Path) -> None:
+    content = (
+        'import { describe, it, expect } from "vitest";\n'
+        'describe("A2 KKT ZTCF physics", () => {\n'
+        '  it("kkt ztcf", () => {\n'
+        "    expect(1).toEqual(1);\n"
+        "    expect(0).toBeLessThan(1);\n"
+        "    expect(2).toBeGreaterThan(1);\n"
+        "  });\n"
+        "});\n"
+    )
+    tdir = _seed_clean_workspace(tmp_path, content=content)
+    with pytest.raises(WscgPhysicsGateError, match="MISSING_PHYSICS_ASSERTIONS"):
+        verify_kkt_ztcf_physics_assertions(tdir, min_physics_assertions=3)
+
+
+def test_valid_suite_with_extra_to_be_smoke_stubs_still_passes(tmp_path: Path) -> None:
+    content = VALID_PHYSICS_TS.replace(
+        'import { describe, it, expect } from "vitest";',
+        'import { describe, it, expect } from "vitest";\n'
+        'it("s", () => expect(1).toBe(1));\n'
+        'it("t", () => expect(true).toBe(true));',
+    )
+    tdir = _seed_clean_workspace(tmp_path, content=content)
+    report = verify_kkt_ztcf_physics_assertions(tdir, min_physics_assertions=3)
+    assert report.numeric_assertion_count == 3
+    assert report.has_kkt_tokens is True
+    assert report.has_ztcf_tokens is True
+
+
+@pytest.mark.parametrize(
+    "nondet_expr",
+    [
+        'const url = "http://x"; const r = Math.random();',
+        'const a = "/*"; const r = Date.now(); const b = "*/";',
+        "const tpl = `http://x`; const r = performance.now();",
+    ],
+)
+def test_comment_markers_inside_string_literals_cannot_hide_nondeterminism(
+    tmp_path: Path, nondet_expr: str
+) -> None:
+    tdir = _seed_clean_workspace(
+        tmp_path, content=f"{VALID_PHYSICS_TS}\n{nondet_expr}\n"
+    )
+    with pytest.raises(WscgPhysicsGateError, match="NONDETERMINISTIC_PHYSICS_TEST"):
+        verify_physics_test_determinism(tdir)
+
+
+def test_unreadable_test_file_raises_coded_error_and_cli_exits_two(
+    tmp_path: Path,
+) -> None:
+    tdir = _seed_clean_workspace(tmp_path)
+    (tdir / "wscg_broken.test.ts").write_bytes(b"\xff\xfe\x00expect(")
+    with pytest.raises(WscgPhysicsGateError, match="UNREADABLE_TEST_FILE"):
+        verify_kkt_ztcf_physics_assertions(tdir, min_physics_assertions=3)
+    with pytest.raises(WscgPhysicsGateError, match="UNREADABLE_TEST_FILE"):
+        verify_physics_test_determinism(tdir)
+    proc = subprocess.run(
+        [
+            sys.executable,
+            "-O",
+            str(SCRIPT_PATH),
+            "--repo-root",
+            str(tmp_path),
+            "--test-dir",
+            str(tdir),
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc.returncode == 2
+    assert "UNREADABLE_TEST_FILE" in proc.stderr
+
+
+def test_failure_message_names_only_the_missing_evidence(tmp_path: Path) -> None:
+    content = (
+        'import { describe, it, expect } from "vitest";\n'
+        'it("ztcf closure", () => {\n'
+        "  const delta = 1.2e-13;\n"
+        "  expect(delta).toBeLessThanOrEqual(1.3e-13);\n"
+        "});\n"
+    )
+    tdir = _seed_clean_workspace(tmp_path, content=content)
+    with pytest.raises(WscgPhysicsGateError) as caught:
+        verify_kkt_ztcf_physics_assertions(tdir, min_physics_assertions=1)
+    message = str(caught.value)
+    assert "kkt_tokens=False" in message
+    assert "ztcf_tokens=False" not in message
+    assert "substantive_assertions" not in message
+
+
 @pytest.mark.parametrize(
     "artifact_rel",
     [
