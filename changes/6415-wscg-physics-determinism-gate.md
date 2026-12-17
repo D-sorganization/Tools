@@ -27,5 +27,11 @@ here with failing-first tests:
   an empty subject count as constants, so those stubs are rejected; the
   attribution is now linear instead of quadratic for `.not` chains.
 
+A probe of that attribution found the opposite error: a literal subject
+against a computed bound (`expect(0).toBeLessThan(residual)`) was
+discounted as a stub, which could reject a valid suite. A matcher is now
+discounted only when both the subject and the expected argument are
+literal, pinned by failing-first tests.
+
 Wiring the gate into the workflow stays deferred until the shipped
 `tests/web/wscg_explorer` suite carries a KKT/A2 token.

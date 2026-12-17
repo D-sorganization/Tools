@@ -283,13 +283,16 @@ def _is_literal_expression(expression: str) -> bool:
 
 
 def _trivial_numeric_assertions(text: str) -> int:
-    """Count numeric-matcher assertions whose ``expect`` subject is a constant.
+    """Count numeric-matcher assertions whose subject and expectation are constants.
 
     Each matcher is attributed to the nearest preceding ``expect(`` or
     ``expect.soft(`` whose closing paren is followed only by ``.not`` /
-    ``.resolves`` / ``.rejects`` modifiers; only the subject's first argument
-    is inspected. Only matches counted as numeric are considered, so the
-    discount never exceeds ``NUMERIC_MATCHER_RE`` hits in the same text.
+    ``.resolves`` / ``.rejects`` modifiers; only the first argument of each side
+    is inspected. A literal subject against a computed bound
+    (``expect(0).toBeLessThan(residual)``) still asserts real state, so both
+    sides must be literal for the match to be discounted. Only matches counted
+    as numeric are considered, so the discount never exceeds
+    ``NUMERIC_MATCHER_RE`` hits in the same text.
     """
     openings = [match.end() - 1 for match in _EXPECT_OPEN_RE.finditer(text)]
     trivial = 0
@@ -304,7 +307,13 @@ def _trivial_numeric_assertions(text: str) -> int:
         between = text[close + 1 : matcher.start()]
         if _MODIFIER_CHAIN_RE.fullmatch(between) is None:
             continue
-        if _is_literal_expression(_first_argument(text[open_index + 1 : close])):
+        if not _is_literal_expression(_first_argument(text[open_index + 1 : close])):
+            continue
+        expected_close = _closing_paren(text, matcher.end() - 1)
+        if expected_close == -1:
+            continue
+        expected = _first_argument(text[matcher.end() : expected_close])
+        if _is_literal_expression(expected):
             trivial += 1
     return trivial
 

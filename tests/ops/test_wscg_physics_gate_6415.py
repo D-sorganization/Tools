@@ -263,6 +263,42 @@ def test_negated_and_messaged_assertions_on_values_still_count(
         pytest.fail(f"expected 3 numeric assertions, got {report}")
 
 
+def test_literal_subject_with_computed_matcher_is_substantive(tmp_path: Path) -> None:
+    content = (
+        'import { describe, it, expect } from "vitest";\n'
+        'describe("A2 KKT ZTCF physics", () => {\n'
+        '  it("kkt ztcf", () => {\n'
+        "    expect(0).toBeLessThan(residual);\n"
+        "    expect(0).toBeLessThan(margin);\n"
+        "    expect(0).toBeLessThan(tolerance);\n"
+        "  });\n"
+        "});\n"
+    )
+    tdir = _seed_clean_workspace(tmp_path, content=content)
+    report = verify_kkt_ztcf_physics_assertions(tdir, min_physics_assertions=3)
+    assert report.numeric_assertion_count == 3
+
+
+def test_constant_stub_discount_applies_only_when_both_sides_are_literal(
+    tmp_path: Path,
+) -> None:
+    content = (
+        'import { describe, it, expect } from "vitest";\n'
+        'describe("A2 KKT ZTCF physics", () => {\n'
+        '  it("kkt ztcf", () => {\n'
+        "    expect(1).toEqual(1);\n"
+        "    expect(0).toBeLessThan(residual);\n"
+        "    expect(2).toBeGreaterThan(limit);\n"
+        "  });\n"
+        "});\n"
+    )
+    tdir = _seed_clean_workspace(tmp_path, content=content)
+    report = verify_kkt_ztcf_physics_assertions(tdir, min_physics_assertions=2)
+    assert report.numeric_assertion_count == 3
+    with pytest.raises(WscgPhysicsGateError, match="substantive_assertions=2 < 3"):
+        verify_kkt_ztcf_physics_assertions(tdir, min_physics_assertions=3)
+
+
 def test_unreadable_test_file_raises_coded_error_and_cli_exits_two(
     tmp_path: Path,
 ) -> None:
