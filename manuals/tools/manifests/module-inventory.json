@@ -483,8 +483,8 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-rate-of-closure-scripts.json"
     },
     {
-      "content_sha256_lf": "b70fd71c06381f3981ad390f5d0745d66615e5e25bd585ff1aaf307c6d63680f",
-      "entry_count": 34,
+      "content_sha256_lf": "df95da201e7f5f615d5766b528a9d9c8f9a88d64d05dfb7eaa1f81e67faab9f6",
+      "entry_count": 35,
       "package": "src/rate_of_closure/simulation",
       "path": "manuals/tools/manifests/module-inventory/entries-src-rate-of-closure-simulation.json"
     },
