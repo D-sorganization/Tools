@@ -13194,6 +13194,111 @@
         ],
         "validation_paths": []
       }
+    },
+    {
+      "authority_status": "provisional",
+      "bytes_lf": 10023,
+      "classification": "calculation",
+      "classification_basis": "scientific-library-import",
+      "content_sha256_lf": "38df967389f76cfd2c14dd85423ae5adc23f47441408e4630cf6b427afb9bb08",
+      "family": "repository-tooling-calculation",
+      "id": "TOOLS-MODULE-SCRIPTS-WSCG-VERIFY-WSCG-ZTCF-ZVCF-DECOMPOSITION-PY-495CDE259A10",
+      "language": "python",
+      "maintainer": "Repository tooling maintainers",
+      "path": "scripts/wscg/verify_wscg_ztcf_zvcf_decomposition.py",
+      "purpose": "Pure-Python verifier for Tools#6388 WSCG ZTCF/ZVCF decomposition and speed additivity.",
+      "review_status": "review-required",
+      "risk_tags": [
+        "public-api",
+        "scientific-review-required",
+        "source-provenance-unmapped",
+        "unit-contract-review"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "unmapped-pending-TOOLS-D7",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "unavailable",
+        "equation_pathway": "unmapped-pending-TOOLS-D4",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "mapped",
+        "units": "unavailable",
+        "validation": "unavailable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "class",
+            "name": "WscgDecompositionError",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "ZtcfZvcfDecompositionReport",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "ADDITIVITY_TOL",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "FRAME_COUNT",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "QUADRATURE_TOL_M_S",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "SPEED_CLOSURE_TOL_M_S",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "UNIT_NORM_TOL",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "ZERO_VEL_TOL_RAD_S",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_MODES",
+            "signature": null
+          },
+          {
+            "kind": "function",
+            "name": "main",
+            "signature": "argv: Sequence[str] | None=None"
+          },
+          {
+            "kind": "function",
+            "name": "verify_ztcf_zvcf_decomposition",
+            "signature": "bundle: Mapping[str, Any]"
+          }
+        ],
+        "test_paths": [
+          "tests/unit/wscg/test_wscg_ztcf_zvcf_decomposition_6388.py"
+        ],
+        "unit_mentions": [],
+        "validation_paths": []
+      }
     }
   ],
   "package": "scripts",
