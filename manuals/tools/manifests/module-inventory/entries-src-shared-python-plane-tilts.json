@@ -449,6 +449,90 @@
     },
     {
       "authority_status": "provisional",
+      "bytes_lf": 4934,
+      "classification": "calculation",
+      "classification_basis": "scientific-library-import",
+      "content_sha256_lf": "64d988bad9ce49ed2604a2f83c17db234e6793e158e1192c3cc1df6723bf6c8c",
+      "family": "shared-tools-calculation",
+      "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-PLANE-TILTS-PLANE-AXIS-GUIDE-PY-D7E41970FB57",
+      "language": "python",
+      "maintainer": "Tools module maintainers",
+      "path": "src/shared/python/plane_tilts/plane_axis_guide.py",
+      "purpose": "Plane axis guide oracle for the Plane Tilts Lab (#6383).",
+      "review_status": "review-required",
+      "risk_tags": [
+        "downstream-consumer-risk",
+        "public-api",
+        "scientific-review-required",
+        "source-provenance-unmapped",
+        "unit-contract-review"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "unmapped-pending-TOOLS-D7",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "unavailable",
+        "equation_pathway": "unmapped-pending-TOOLS-D4",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "mapped",
+        "units": "mapped",
+        "validation": "unavailable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md",
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "class",
+            "name": "PlaneAxis",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "PlaneAxisError",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "PlaneAxisGuide",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "AXIS_NAMES",
+            "signature": null
+          },
+          {
+            "kind": "function",
+            "name": "plane_axis_guide",
+            "signature": "yaw_deg: float, side_tilt_deg: float, forward_tilt_deg: float, origin: Sequence[float] | NDArray[np.float64], length_m: float"
+          },
+          {
+            "kind": "function",
+            "name": "plane_rotation",
+            "signature": "yaw_deg: float, side_tilt_deg: float, forward_tilt_deg: float"
+          }
+        ],
+        "test_paths": [
+          "tests/shared/python/plane_tilts/test_plane_axis_guide_6383.py"
+        ],
+        "unit_mentions": [
+          "s"
+        ],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "provisional",
       "bytes_lf": 9691,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
