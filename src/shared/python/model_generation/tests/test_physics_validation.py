@@ -154,6 +154,87 @@ class TestStaticStability:
 
         assert result.center_of_mass == (0.0, 0.0, 0.0)
 
+    @staticmethod
+    def _grounded_link(
+        name: str, mass: float, x: float, y: float, z: float
+    ) -> MockLink:
+        return MockLink(
+            name=name,
+            inertial=MockInertial(mass=mass, origin=MockOrigin(x=x, y=y, z=z)),
+        )
+
+    def test_far_com_single_support_point_is_not_stable(
+        self, validator: PhysicsValidator
+    ) -> None:
+        """FC-020: one support point must not bless a COM 100 m away."""
+        links = [
+            self._grounded_link("foot", mass=1.0, x=0.0, y=0.0, z=0.0),
+            self._grounded_link("payload", mass=10.0, x=100.0, y=0.0, z=5.0),
+        ]
+
+        result = validator.check_static_stability(links)
+
+        assert not result.is_stable
+        assert result.margin_to_edge < 0
+        assert result.tipping_angle_deg == pytest.approx(0.0)
+
+    def test_far_com_two_support_points_is_not_stable(
+        self, validator: PhysicsValidator
+    ) -> None:
+        """FC-020: two support points form a segment, not a half-plane."""
+        links = [
+            self._grounded_link("foot_l", mass=1.0, x=0.0, y=0.0, z=0.0),
+            self._grounded_link("foot_r", mass=1.0, x=1.0, y=0.0, z=0.0),
+            self._grounded_link("payload", mass=10.0, x=100.0, y=0.0, z=5.0),
+        ]
+
+        result = validator.check_static_stability(links)
+
+        assert not result.is_stable
+        assert result.margin_to_edge < 0
+
+    def test_com_on_two_point_segment_is_stable(
+        self, validator: PhysicsValidator
+    ) -> None:
+        """COM projected onto the support segment is stable with zero margin."""
+        links = [
+            self._grounded_link("foot_l", mass=1.0, x=0.0, y=0.0, z=0.0),
+            self._grounded_link("foot_r", mass=1.0, x=2.0, y=0.0, z=0.0),
+            self._grounded_link("payload", mass=10.0, x=1.0, y=0.0, z=5.0),
+        ]
+
+        result = validator.check_static_stability(links)
+
+        assert result.is_stable
+        assert result.margin_to_edge == pytest.approx(0.0, abs=1e-9)
+
+    def test_collinear_support_points_far_com_is_not_stable(
+        self, validator: PhysicsValidator
+    ) -> None:
+        """FC-020: collinear supports degrade to a segment, never a crash."""
+        links = [
+            self._grounded_link("f0", mass=1.0, x=0.0, y=0.0, z=0.0),
+            self._grounded_link("f1", mass=1.0, x=1.0, y=0.0, z=0.0),
+            self._grounded_link("f2", mass=1.0, x=2.0, y=0.0, z=0.0),
+            self._grounded_link("payload", mass=10.0, x=100.0, y=0.0, z=5.0),
+        ]
+
+        result = validator.check_static_stability(links)
+
+        assert not result.is_stable
+        # COM x = (0 + 1 + 2 + 1000) / 13; margin is minus its overshoot.
+        expected_margin = -(1003.0 / 13.0 - 2.0)
+        assert result.margin_to_edge == pytest.approx(expected_margin, rel=1e-9)
+
+    def test_nonfinite_mass_fails_with_typed_error(
+        self, validator: PhysicsValidator
+    ) -> None:
+        """FC-020: NaN mass surfaces as ValueError, not a NaN COM verdict."""
+        link = self._grounded_link("base", mass=float("nan"), x=0.0, y=0.0, z=0.0)
+
+        with pytest.raises(ValueError, match="finite"):
+            validator.check_static_stability([link])
+
     def test_offset_com(self, validator: PhysicsValidator) -> None:
         """Test COM calculation with offset links."""
         link1 = MockLink(

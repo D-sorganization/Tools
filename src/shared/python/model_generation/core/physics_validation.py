@@ -277,6 +277,61 @@ class PhysicsValidator:
 
         return support_points, support_link_names
 
+    @staticmethod
+    def _hull_polygon(
+        points: np.ndarray,
+    ) -> list[tuple[float, float]] | None:
+        """Convex hull of *points*, or None when they span no area.
+
+        Fewer than three distinct points, collinear points, and a missing
+        SciPy all return None so the caller degrades to segment/point
+        geometry instead of guessing stability.
+        """
+        distinct = np.unique(points, axis=0)
+        if len(distinct) < 3:
+            return None
+        centered = distinct - distinct[0]
+        singular = np.linalg.svd(centered, compute_uv=False)
+        if singular[0] == 0 or singular[1] <= 1e-12 * singular[0]:
+            return None
+        try:
+            from scipy.spatial import ConvexHull, QhullError
+        except ImportError:
+            return None
+        try:
+            hull = ConvexHull(distinct)
+        except QhullError:
+            return None
+        return [tuple(distinct[i].tolist()) for i in hull.vertices]
+
+    def _degenerate_stability(
+        self, com_xy: np.ndarray, points: np.ndarray
+    ) -> tuple[bool, float]:
+        """Stability against a point/segment support set (FC-020).
+
+        The support set is one point, or the segment between the two
+        farthest-apart support points (the whole set when collinear).
+        Stable only when the COM projection lies on it; the margin is
+        zero there and the negative distance to it elsewhere.
+        """
+        if len(points) == 0:
+            return False, float("-inf")
+        distinct = np.unique(points, axis=0)
+        if len(distinct) == 1:
+            segment = [tuple(distinct[0].tolist())]
+        else:
+            pairs = [
+                (float(np.linalg.norm(a - b)), a, b)
+                for i, a in enumerate(distinct)
+                for b in distinct[i + 1 :]
+            ]
+            _, first, second = max(pairs, key=lambda pair: pair[0])
+            segment = [tuple(first.tolist()), tuple(second.tolist())]
+        distance = self._distance_to_polygon_edge(com_xy, segment)
+        if np.isclose(distance, 0.0, rtol=1e-9, atol=1e-12):
+            return True, 0.0
+        return False, -float(distance)
+
     def _evaluate_stability(
         self,
         com: np.ndarray,
@@ -287,34 +342,37 @@ class PhysicsValidator:
 
         Returns:
             Tuple of (is_stable, margin, support_polygon, tipping_angle_deg).
+            Margin is positive inside the support, negative outside, and
+            zero on a degenerate (point/segment) support under the COM.
         """
         if com is None:
             raise ValueError("com must be provided")
-        support_polygon: list[tuple[float, float]] | None = None
+        com_arr = np.asarray(com, dtype=float)
+        if com_arr.shape != (3,) or not np.all(np.isfinite(com_arr)):
+            raise ValueError("com must be finite")
+        points = (
+            np.asarray(support_points, dtype=float)
+            if support_points
+            else np.empty((0, 2))
+        )
+        if points.size and (
+            points.ndim != 2 or points.shape[1] != 2 or not np.all(np.isfinite(points))
+        ):
+            raise ValueError("support points must be finite")
 
-        if len(support_points) < 3:
-            is_stable = len(support_points) > 0
-            margin = 0.0 if is_stable else float("inf")
-            support_polygon = list(support_points) if support_points else None
+        com_2d = com_arr[:2]
+        hull_polygon = self._hull_polygon(points)
+        if hull_polygon is not None:
+            support_polygon = hull_polygon
+            is_stable = self._point_in_polygon(com_2d, support_polygon)
+            distance = self._distance_to_polygon_edge(com_2d, support_polygon)
+            margin = float(distance if is_stable else -distance)
         else:
-            try:
-                from scipy.spatial import ConvexHull
-
-                points = np.array(support_points)
-                hull = ConvexHull(points)
-                support_polygon = [tuple(points[i].tolist()) for i in hull.vertices]
-
-                com_2d = com[:2]
-                is_stable = self._point_in_polygon(com_2d, support_polygon)
-                margin = self._distance_to_polygon_edge(com_2d, support_polygon)
-
-            except ImportError:
-                is_stable = True
-                support_polygon = list(support_points)
-                margin = 0.0
+            is_stable, margin = self._degenerate_stability(com_2d, points)
+            support_polygon = [tuple(row) for row in points.tolist()] or None
 
         if margin > 0 and total_mass > 0:
-            height = com[2] if com[2] > 0 else 1.0
+            height = com_arr[2] if com_arr[2] > 0 else 1.0
             tipping_angle = float(np.degrees(np.arctan(margin / height)))
         else:
             tipping_angle = 0.0
