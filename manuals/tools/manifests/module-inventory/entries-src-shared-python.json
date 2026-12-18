@@ -729,6 +729,7 @@
           "tests/ops/test_rust_security_dependency_floors.py",
           "tests/ops/test_scheduled_ci_runner_placement.py",
           "tests/ops/test_workflow_run_security_guards.py",
+          "tests/ops/test_wscg_explorer_ci_gate_6415.py",
           "tests/rate_of_closure/test_ball_setup.py",
           "tests/rate_of_closure/test_ball_setup_gui.py",
           "tests/rate_of_closure/test_ball_setup_parity.py",
