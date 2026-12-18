@@ -129,13 +129,13 @@
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-data-processor-core.json"
     },
     {
-      "content_sha256_lf": "5f76d0664498ce10eeb66356b1146c0d490ded3363a2248fb59b28c52f1d6506",
+      "content_sha256_lf": "f760647f4881856cf92b86569c9fea726a1a98c3c18e94af657f172b6aece3fe",
       "entry_count": 5,
       "package": "rust_core/file_watcher",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-file-watcher.json"
     },
     {
-      "content_sha256_lf": "3889e27045daa59d9a8f834e39c490e7a724fc167a9e43bb3cc7bfb8e81da1fa",
+      "content_sha256_lf": "bf3e1e4d04b1902674899ec1313ad636b190b08c61c7e38f3a696f0d56e50c3d",
       "entry_count": 9,
       "package": "rust_core/math-primitives",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-math-primitives.json"
@@ -147,7 +147,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-swing-core.json"
     },
     {
-      "content_sha256_lf": "2d311d5c4f3d2b41f328fb648209f53bb7a62f3330b8e04f48d3c63f723487f2",
+      "content_sha256_lf": "98acf23c6dfb8563305f67d6491135359332be371cd8105a5ceb622e808a996a",
       "entry_count": 38,
       "package": "rust_core/tools-core",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-tools-core.json"
@@ -711,8 +711,8 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-notes.json"
     },
     {
-      "content_sha256_lf": "f33050a1bbc5b30bf01d838f74bea1f49f3eab2b8b11882b41f2d611a348f960",
-      "entry_count": 5,
+      "content_sha256_lf": "a2d213e4d16d139bbac8183c2c6175d2d16c41d78dd4791580c5fe517ceb15a8",
+      "entry_count": 6,
       "package": "src/shared/python/plane_tilts",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-plane-tilts.json"
     },
