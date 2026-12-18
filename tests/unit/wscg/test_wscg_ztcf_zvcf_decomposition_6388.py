@@ -280,3 +280,40 @@ def test_cli_exits_2_for_out_of_float_range_integer(tmp_path: Path) -> None:
     )
     assert proc.returncode == 2
     assert "Traceback" not in proc.stderr
+
+
+@pytest.mark.parametrize("bad_index", [True, False, 0, -1, 141, 1.5, "110", None])
+def test_rejects_invalid_or_out_of_range_impact_frame_index(
+    bad_index: object,
+) -> None:
+    bundle: dict[str, Any] = _make_valid_decomposition_bundle()
+    bundle["impact_frame_index"] = bad_index
+    with pytest.raises(WscgDecompositionError, match="INVALID_STRUCTURE"):
+        verify_ztcf_zvcf_decomposition(bundle)
+
+
+def test_rejects_wrong_container_types() -> None:
+    with pytest.raises(WscgDecompositionError, match="INVALID_STRUCTURE"):
+        verify_ztcf_zvcf_decomposition(["not", "a", "mapping"])  # type: ignore[arg-type]
+
+    bad_vec = _make_valid_decomposition_bundle()
+    bad_vec["frames"][5]["tau_ztcf_nm"] = "abc"  # type: ignore[index]
+    with pytest.raises(WscgDecompositionError, match="INVALID_STRUCTURE"):
+        verify_ztcf_zvcf_decomposition(bad_vec)
+
+
+def test_relative_additivity_tolerance_scales_with_vector_norm() -> None:
+    bundle: dict[str, Any] = _make_valid_decomposition_bundle()
+    frame = bundle["frames"][20]
+    scale = 1e6
+    frame["tau_ztcf_nm"] = [scale, 0.0, 0.0]
+    frame["tau_zvcf_nm"] = [0.0, 0.0, 0.0]
+    # 5e-7 exceeds bare ADDITIVITY_TOL (1e-12) but is 5e-13 * scale (< 1e-12 * scale).
+    frame["tau_total_nm"] = [scale + 5e-7, 0.0, 0.0]
+    report = verify_ztcf_zvcf_decomposition(bundle)
+    assert report.frame_count == 141
+
+    # 2e-6 exceeds 1e-12 * scale and must be rejected.
+    frame["tau_total_nm"] = [scale + 2e-6, 0.0, 0.0]
+    with pytest.raises(WscgDecompositionError, match="ADDITIVITY_RESIDUAL_EXCEEDED"):
+        verify_ztcf_zvcf_decomposition(bundle)

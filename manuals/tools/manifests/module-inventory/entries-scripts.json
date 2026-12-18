@@ -13197,10 +13197,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 10023,
+      "bytes_lf": 11321,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "38df967389f76cfd2c14dd85423ae5adc23f47441408e4630cf6b427afb9bb08",
+      "content_sha256_lf": "089bf239447b87785a594aa64261d77a34e27188678c728b80d6478a5569aca4",
       "family": "repository-tooling-calculation",
       "id": "TOOLS-MODULE-SCRIPTS-WSCG-VERIFY-WSCG-ZTCF-ZVCF-DECOMPOSITION-PY-495CDE259A10",
       "language": "python",
@@ -13229,7 +13229,8 @@
       },
       "traceability": {
         "adr_paths": [
-          "docs/adr/ADR-003-api-stability-policy.md"
+          "docs/adr/ADR-003-api-stability-policy.md",
+          "docs/adr/ADR-0062-canonical-zvcf-v2-affine-decomposition.md"
         ],
         "artifact_sha256": [],
         "chapter_paths": [],
@@ -13274,7 +13275,12 @@
           },
           {
             "kind": "constant",
-            "name": "ZERO_VEL_TOL_RAD_S",
+            "name": "ZTCF_TAG",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "ZVCF_TAG",
             "signature": null
           },
           {
