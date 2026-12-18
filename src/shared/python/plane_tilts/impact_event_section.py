@@ -153,8 +153,10 @@ def transversality(grad_g: Any, flow: Any) -> float:
 
 def transversality_reliability(value: Any) -> str:
     """Classify a transversality: ``LINEAR_OK`` or ``UNRELIABLE_LINEAR_ESTIMATE``."""
-    if isinstance(value, (bool, np.bool_)) or not isinstance(
-        value, (int, float, np.integer, np.floating)
+    if isinstance(value, bool) or type(value) is np.bool_:
+        raise EventSectionError("type", "transversality must be a real number")
+    if not isinstance(value, (int, float)) and not isinstance(
+        value, (np.integer, np.floating)
     ):
         raise EventSectionError("type", "transversality must be a real number")
     number = float(value)

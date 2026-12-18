@@ -246,10 +246,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 7418,
+      "bytes_lf": 7546,
       "classification": "calculation",
       "classification_basis": "path-marker:impact",
-      "content_sha256_lf": "1a17a7d95fb6e7da7b5ccf910cf29b02d55230cc3af432a02c738c4474b53fe7",
+      "content_sha256_lf": "2862f4b5dbc37b715237fe7d02ef7ba693e6b2da21f20be502aabf75eba4646b",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-PLANE-TILTS-IMPACT-EVENT-SECTION-PY-C7D64298B327",
       "language": "python",
@@ -524,6 +524,100 @@
         ],
         "test_paths": [
           "tests/shared/python/plane_tilts/test_plane_axis_guide_6383.py"
+        ],
+        "unit_mentions": [
+          "s"
+        ],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "provisional",
+      "bytes_lf": 9691,
+      "classification": "calculation",
+      "classification_basis": "scientific-library-import",
+      "content_sha256_lf": "561dd071145e452423f77fcbd1086875a7a560e21b2c1740e03aa485c09f2589",
+      "family": "shared-tools-calculation",
+      "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-PLANE-TILTS-SHARE-CODEC-PY-1541161C20CD",
+      "language": "python",
+      "maintainer": "Tools module maintainers",
+      "path": "src/shared/python/plane_tilts/share_codec.py",
+      "purpose": "Strict v=1 shareable-URL codec for Plane Tilts Lab state: a Python oracle (#6383).",
+      "review_status": "review-required",
+      "risk_tags": [
+        "downstream-consumer-risk",
+        "public-api",
+        "scientific-review-required",
+        "source-provenance-unmapped",
+        "unit-contract-review"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "unmapped-pending-TOOLS-D7",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "unavailable",
+        "equation_pathway": "unmapped-pending-TOOLS-D4",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "mapped",
+        "units": "mapped",
+        "validation": "unavailable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md",
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "class",
+            "name": "PlaneTiltsShareDecodeResult",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "PlaneTiltsShareError",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "PlaneTiltsShareState",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "APPROVED_CLUB_MESH_IDS",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "DEFAULT_PLANE_TILTS_STATE",
+            "signature": null
+          },
+          {
+            "kind": "function",
+            "name": "decode_plane_tilts_url_v1",
+            "signature": "text: str"
+          },
+          {
+            "kind": "function",
+            "name": "encode_plane_tilts_url_v1",
+            "signature": "state: PlaneTiltsShareState"
+          },
+          {
+            "kind": "function",
+            "name": "js_number_string",
+            "signature": "value: float"
+          }
+        ],
+        "test_paths": [
+          "tests/shared/python/plane_tilts/test_share_codec_6383.py"
         ],
         "unit_mentions": [
           "s"

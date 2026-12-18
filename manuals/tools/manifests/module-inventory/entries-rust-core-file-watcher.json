@@ -280,6 +280,7 @@
           "tests/shared/python/data_processing/test_processor.py",
           "tests/shared/python/launch_monitor/test_player_covariation_contract.py",
           "tests/shared/python/plane_tilts/test_plane_axis_guide_6383.py",
+          "tests/shared/python/plane_tilts/test_share_codec_6383.py",
           "tests/shared/python/process_calculators/test_flare_calculator_engine.py",
           "tests/shared/python/signal_toolkit/test_calculus.py",
           "tests/shared/python/signal_toolkit/test_import_identity.py",
