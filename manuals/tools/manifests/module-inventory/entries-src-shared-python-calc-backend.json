@@ -1780,10 +1780,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 2417,
+      "bytes_lf": 2802,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "8fbb8e6464c2278a0b0e3f19ca778e7d1bf89e8b3b3b43e53fd0f323e7b0dc77",
+      "content_sha256_lf": "b2afdb8251089636407392b37c9d08bdd9e2f3406ca5ea1744fcecc436f4f51b",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-CONTRACTS-SYNGAS-WATER-PY-5EEDC8D6194B",
       "language": "python",
@@ -4563,10 +4563,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 10332,
+      "bytes_lf": 11325,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "a35fdafdd177cf6a286ea7a840bf5726baf7a214e8ff94e1468d767798e09203",
+      "content_sha256_lf": "05664ce0bb7651c355e8bb4a0b5f6c775d79df12676b875313edf476879072d3",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-ROUTERS-SYNGAS-WATER-PY-C52D9CF2DC26",
       "language": "python",
@@ -4605,6 +4605,26 @@
         "equation_refs": [],
         "public_routes": [],
         "public_surfaces": [
+          {
+            "kind": "constant",
+            "name": "ANTOINE_MAX_TEMPERATURE_C",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "ANTOINE_MIN_TEMPERATURE_C",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "BUCK_MAX_TEMPERATURE_C",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "BUCK_MIN_TEMPERATURE_C",
+            "signature": null
+          },
           {
             "kind": "constant",
             "name": "COMPOSITION_KEYS",

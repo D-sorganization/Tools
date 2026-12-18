@@ -4,8 +4,9 @@
 from __future__ import annotations
 
 from enum import StrEnum
+from typing import Any
 
-from pydantic import Field
+from pydantic import Field, field_validator
 
 from .base import FiniteRequest, FiniteResponse
 
@@ -50,6 +51,14 @@ class SyngasWaterRequest(FiniteRequest):
         default="auto",
         description="Vapor pressure method: auto, antoine, buck, iapws, magnus",
     )
+
+    @field_validator("temperature_c", mode="before")
+    @classmethod
+    def _reject_bool_temperature(cls, value: Any) -> Any:
+        """Reject booleans: ``True`` would otherwise coerce to 1.0 C (#6439)."""
+        if isinstance(value, bool):
+            raise ValueError("temperature_c must be a number, not a boolean")
+        return value
 
 
 class WaterContentOut(FiniteResponse):

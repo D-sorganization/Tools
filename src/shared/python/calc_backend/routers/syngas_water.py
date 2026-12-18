@@ -49,10 +49,28 @@ METHODS: frozenset[str] = frozenset({"auto", "antoine", "buck", "iapws", "magnus
 MAGNUS_MIN_TEMPERATURE_C: float = 0.0
 MAGNUS_MAX_TEMPERATURE_C: float = 100.0
 
+#: Buck (1981) above-freezing validity window in degC.  The
+#: ``BUCK_ABOVE_FREEZING_*`` constants in ``constants.py`` are sourced from
+#: Buck, A.L. (1981) "New Equations for Computing Vapor Pressure", whose
+#: over-water equation is characterised for liquid water from 0 C to 100 C;
+#: the ``water_vapor_pressure`` contract states the same window.  Beyond it
+#: the curve drifts far from IAPWS-IF97 (-31% at 374 C, issue #6439).
+BUCK_MIN_TEMPERATURE_C: float = 0.0
+BUCK_MAX_TEMPERATURE_C: float = 100.0
+
+#: Antoine validity window in degC for the coefficients the syngas
+#: calculator uses (``ANTOINE_WATER_A/B/C``), documented in ``constants.py``
+#: as "Valid range: 1°C to 100°C" (the separate high-temperature Antoine set
+#: for 100-374 C is not used by this calculator).
+ANTOINE_MIN_TEMPERATURE_C: float = 1.0
+ANTOINE_MAX_TEMPERATURE_C: float = 100.0
+
 #: Temperature validity window (min C, max C) of explicit vapor-pressure
 #: methods.  ``auto`` is absent because it already selects an in-window fit.
 METHOD_TEMPERATURE_RANGES: dict[str, tuple[float, float]] = {
     "magnus": (MAGNUS_MIN_TEMPERATURE_C, MAGNUS_MAX_TEMPERATURE_C),
+    "buck": (BUCK_MIN_TEMPERATURE_C, BUCK_MAX_TEMPERATURE_C),
+    "antoine": (ANTOINE_MIN_TEMPERATURE_C, ANTOINE_MAX_TEMPERATURE_C),
 }
 
 
