@@ -65,7 +65,10 @@ def _canon(val: float) -> float:
 def _require_f64(name: str, val: Any) -> float:
     if isinstance(val, bool) or not isinstance(val, (int, float)):
         _fail("INVALID_SCALAR", f"{name} must be int/float, got {type(val).__name__}")
-    x = float(val)
+    try:
+        x = float(val)
+    except OverflowError:
+        _fail("INVALID_SCALAR", f"{name} is outside the float64 range")
     if not math.isfinite(x) or (x == 0.0 and math.copysign(1.0, x) < 0.0):
         _fail("INVALID_SCALAR", f"{name} must be finite and not -0.0, got {val!r}")
     return x

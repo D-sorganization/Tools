@@ -9,6 +9,7 @@ import math
 import subprocess
 import sys
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -214,3 +215,26 @@ def test_ast_hygiene_and_cli_exit_codes_under_python_o(tmp_path: Path) -> None:
     )
     assert proc_bad.returncode == 2
     assert "INVALID_JSON" in proc_bad.stderr
+
+
+def test_rejects_out_of_float_range_integer_as_contract_error() -> None:
+    bundle: dict[str, Any] = _make_valid_decomposition_bundle()
+    bundle["frames"][10]["tau_ztcf_nm"][0] = 10**400
+    with pytest.raises(WscgDecompositionError, match="INVALID_SCALAR"):
+        verify_ztcf_zvcf_decomposition(bundle)
+
+
+def test_cli_exits_2_for_out_of_float_range_integer(tmp_path: Path) -> None:
+    bundle: dict[str, Any] = _make_valid_decomposition_bundle()
+    bundle["frames"][10]["tau_ztcf_nm"][0] = 10**400
+    path = tmp_path / "huge_int_decomp.json"
+    path.write_text(json.dumps(bundle), encoding="utf-8")
+    assert main([str(path)]) == 2
+    proc = subprocess.run(
+        [sys.executable, "-O", str(MODULE_PATH), str(path)],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc.returncode == 2
+    assert "Traceback" not in proc.stderr
