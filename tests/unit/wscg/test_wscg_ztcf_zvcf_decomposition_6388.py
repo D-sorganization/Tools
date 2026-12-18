@@ -9,7 +9,7 @@ import math
 import subprocess
 import sys
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import pytest
 
@@ -67,6 +67,7 @@ def _make_valid_decomposition_bundle() -> dict[str, object]:
                 "tangent_unit": tangent,
                 "tau_ztcf_nm": tau_ztcf,
                 "tau_zvcf_nm": tau_zvcf,
+                "tau_control_nm": list(tau_zvcf),
                 "tau_total_nm": tau_total,
                 "accel_ztcf_m_s2": acc_ztcf,
                 "accel_zvcf_m_s2": acc_zvcf,
@@ -89,6 +90,7 @@ def _make_valid_decomposition_bundle() -> dict[str, object]:
 
     return {
         "panel_id": "th_1f8e40698912",
+        "definition_tags": {"ztcf": "ztcf/1", "zvcf": "zvcf/2"},
         "impact_frame_index": 110,
         "targetward_unit": [1.0, 0.0, 0.0],
         "time_s": time_s,
@@ -170,14 +172,134 @@ def test_rejects_speed_contribution_quadrature_or_closure_mismatch() -> None:
         verify_ztcf_zvcf_decomposition(bad_closure)
 
 
-def test_rejects_nonzero_zvcf_at_zero_angular_velocity() -> None:
-    bundle = _make_valid_decomposition_bundle()
-    bundle["frames"][0]["accel_zvcf_m_s2"] = [0.05, 0.0, 0.0]  # type: ignore[index]
-    bundle["frames"][0]["accel_total_m_s2"][0] += 0.05  # type: ignore[index]
-    bundle["frames"][0]["tangential_accel_m_s2"]["zvcf"] = 0.05  # type: ignore[index]
-    bundle["frames"][0]["tangential_accel_m_s2"]["total"] += 0.05  # type: ignore[index]
-    with pytest.raises(WscgDecompositionError, match="ZVCF_ZERO_VELOCITY_VIOLATION"):
+def test_accepts_nonzero_zvcf_at_zero_angular_velocity() -> None:
+    # ADR-0062: zvcf/2 is the control part H B tau, normally nonzero at rest.
+    bundle = _make_counterexample_bundle(initial_omega_rad_s=0.0)
+    report = verify_ztcf_zvcf_decomposition(bundle)
+    assert report.impact_zvcf_speed_m_s == pytest.approx(10.0, abs=1e-9)
+    assert report.impact_ztcf_speed_m_s == 0.0
+
+
+def _make_counterexample_bundle(initial_omega_rad_s: float) -> dict[str, object]:
+    """1 kg point mass on a 1 m rod under constant 50 N m control torque.
+
+    Tangential control accel = tau / (m * L) = 50 m/s^2 (zvcf/2);
+    zero-control-torque drift accel is 0 (ztcf/1). Over 0.20 s the
+    control part contributes 10 m/s of clubhead speed.
+    """
+    dt = 0.01
+    time_s = [round(i * dt, 6) for i in range(141)]
+    frames: list[dict[str, object]] = []
+    dv_zvcf = 0.0
+    prev_at_zvcf = 50.0
+    for i, t in enumerate(time_s):
+        at_zvcf = 50.0
+        at_ztcf = 0.0
+        if i > 0:
+            dv_zvcf += 0.5 * (prev_at_zvcf + at_zvcf) * (time_s[i] - time_s[i - 1])
+        prev_at_zvcf = at_zvcf
+        dv_total = dv_zvcf
+        frames.append(
+            {
+                "omega_rad_s": [0.0, 0.0, initial_omega_rad_s + 50.0 * t],
+                "tangent_unit": [1.0, 0.0, 0.0],
+                "tau_ztcf_nm": [0.0, 0.0, 0.0],
+                "tau_zvcf_nm": [50.0, 0.0, 0.0],
+                "tau_control_nm": [50.0, 0.0, 0.0],
+                "tau_total_nm": [50.0, 0.0, 0.0],
+                "accel_ztcf_m_s2": [0.0, 0.0, 0.0],
+                "accel_zvcf_m_s2": [50.0, 0.0, 0.0],
+                "accel_total_m_s2": [50.0, 0.0, 0.0],
+                "tangential_accel_m_s2": {
+                    "ztcf": at_ztcf,
+                    "zvcf": at_zvcf,
+                    "total": at_ztcf + at_zvcf,
+                },
+                "speed_contrib_m_s": {
+                    "ztcf": 0.0,
+                    "zvcf": 0.0 if dv_zvcf == 0.0 else dv_zvcf,
+                    "total": 0.0 if dv_total == 0.0 else dv_total,
+                },
+                "clubhead_speed_m_s": 0.0 if dv_total == 0.0 else dv_total,
+            }
+        )
+    return {
+        "definition_tags": {"ztcf": "ztcf/1", "zvcf": "zvcf/2"},
+        "impact_frame_index": 20,
+        "targetward_unit": [1.0, 0.0, 0.0],
+        "time_s": time_s,
+        "frames": frames,
+    }
+
+
+def test_counterexample_correct_booking_at_one_rad_s_passes() -> None:
+    bundle = _make_counterexample_bundle(initial_omega_rad_s=1.0)
+    report = verify_ztcf_zvcf_decomposition(bundle)
+    assert report.impact_zvcf_speed_m_s == pytest.approx(10.0, abs=1e-9)
+    assert report.impact_ztcf_speed_m_s == 0.0
+
+
+def test_counterexample_swapped_labels_from_rest_rejected() -> None:
+    bundle = _make_counterexample_bundle(initial_omega_rad_s=0.0)
+    frames = cast("list[dict[str, Any]]", bundle["frames"])
+    for frame in frames:
+        frame["tau_ztcf_nm"], frame["tau_zvcf_nm"] = (
+            frame["tau_zvcf_nm"],
+            frame["tau_ztcf_nm"],
+        )
+        frame["accel_ztcf_m_s2"], frame["accel_zvcf_m_s2"] = (
+            frame["accel_zvcf_m_s2"],
+            frame["accel_ztcf_m_s2"],
+        )
+        triad = cast("dict[str, Any]", frame["tangential_accel_m_s2"])
+        triad["ztcf"], triad["zvcf"] = triad["zvcf"], triad["ztcf"]
+        contrib = cast("dict[str, Any]", frame["speed_contrib_m_s"])
+        contrib["ztcf"], contrib["zvcf"] = contrib["zvcf"], contrib["ztcf"]
+    with pytest.raises(WscgDecompositionError, match="ZVCF_DEFINITION_MISMATCH"):
         verify_ztcf_zvcf_decomposition(bundle)
+
+
+def test_forged_record_recomputed_from_inputs_rejected() -> None:
+    # Forged claimed decomposition: torque booking contradicts tau_control_nm input.
+    forged_tau = _make_counterexample_bundle(initial_omega_rad_s=0.0)
+    forged_tau["frames"][3]["tau_zvcf_nm"] = [0.0, 0.0, 0.0]  # type: ignore[index]
+    forged_tau["frames"][3]["tau_ztcf_nm"] = [50.0, 0.0, 0.0]  # type: ignore[index]
+    with pytest.raises(WscgDecompositionError, match="ZVCF_DEFINITION_MISMATCH"):
+        verify_ztcf_zvcf_decomposition(forged_tau)
+    # Forged claimed speed contribution contradicts quadrature of tangential inputs.
+    forged_speed = _make_counterexample_bundle(initial_omega_rad_s=0.0)
+    forged_speed["frames"][20]["speed_contrib_m_s"]["zvcf"] += 1.0  # type: ignore[index]
+    forged_speed["frames"][20]["speed_contrib_m_s"]["total"] += 1.0  # type: ignore[index]
+    with pytest.raises(WscgDecompositionError, match="SPEED_CONTRIBUTION_MISMATCH"):
+        verify_ztcf_zvcf_decomposition(forged_speed)
+
+
+@pytest.mark.parametrize(
+    "tags",
+    [
+        None,
+        {},
+        {"ztcf": "ztcf/1"},
+        {"zvcf": "zvcf/2"},
+        {"ztcf": "ztcf/2", "zvcf": "zvcf/2"},
+        {"ztcf": "ztcf/1", "zvcf": "zvcf/1"},
+        {"ztcf": "ztcf/1", "zvcf": "zvcp/1"},
+    ],
+)
+def test_rejects_missing_or_wrong_definition_tags(tags: object) -> None:
+    bundle = _make_valid_decomposition_bundle()
+    if tags is None:
+        del bundle["definition_tags"]
+    else:
+        bundle["definition_tags"] = tags
+    with pytest.raises(WscgDecompositionError, match="DEFINITION_TAG_MISMATCH"):
+        verify_ztcf_zvcf_decomposition(bundle)
+
+
+def test_wscg_explorer_readme_settles_drift_control_label_as_zvcp_1() -> None:
+    readme = Path("src/web/wscg_explorer/README.md").read_text(encoding="utf-8")
+    assert "zvcp/1" in readme
+    assert "zvcf/2" in readme
 
 
 def test_ast_hygiene_and_cli_exit_codes_under_python_o(tmp_path: Path) -> None:
