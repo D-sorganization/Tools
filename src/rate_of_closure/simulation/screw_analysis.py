@@ -17,7 +17,7 @@ from types import MappingProxyType
 
 import numpy as np
 
-from rate_of_closure._contracts import ensure, require
+from rate_of_closure._contracts import PostconditionError, PreconditionError
 
 __all__ = [
     "JointMotionSeries",
@@ -32,6 +32,8 @@ __all__ = [
 ]
 
 _MOTION_EPS = 1e-10
+#: Largest orbital + axial reconstruction residual (m/s) a finite screw may carry.
+RECONSTRUCTION_TOLERANCE_M_S = 1e-9
 _GLYPH_POINTS = 96
 _DEFAULT_DIRECTIONS = MappingProxyType(
     {
@@ -40,6 +42,22 @@ _DEFAULT_DIRECTIONS = MappingProxyType(
         "lateral": np.array([0.0, 0.0, 1.0]),
     }
 )
+
+
+def require(condition: bool, message: str, value: object = None) -> None:
+    """Raise :class:`PreconditionError` when ``condition`` is false.
+
+    Unlike the shared contract shim this is an explicit raise, so the input
+    contracts of this module still hold under ``python -O``.
+    """
+    if not condition:
+        raise PreconditionError(message, value)
+
+
+def ensure(condition: bool, message: str, value: object = None) -> None:
+    """Raise :class:`PostconditionError` when ``condition`` is false."""
+    if not condition:
+        raise PostconditionError(message, value)
 
 
 class MotionKind(str, Enum):  # noqa: UP042 - Python 3.10 compatibility
@@ -122,7 +140,11 @@ def _finite_motion(
     orbital = velocity - axial
     radius = float(np.linalg.norm(reference - axis_point))
     residual = float(np.linalg.norm(orbital + axial - velocity))
-    ensure(residual <= 1e-9, "screw components must reconstruct velocity", residual)
+    ensure(
+        residual <= RECONSTRUCTION_TOLERANCE_M_S,
+        "screw components must reconstruct velocity",
+        residual,
+    )
     return ScrewMotion(
         MotionKind.FINITE,
         reference,
