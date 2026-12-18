@@ -80,6 +80,27 @@ describe("screw axis kernel contracts (fixes 3-7)", () => {
       .toThrow(/reconstruct/);
   });
 
+  it("fails closed when the twist decomposition overflows (review 6416165810 #1)", () => {
+    // |omega|^2 overflows to Infinity, so the axis point and radius become NaN.
+    expect(() => analyzeTwistChecked([1e200, 0, 0, 0, 1, 0], [0, 0, 0])).toThrow(/finite/);
+    expect(() => screwAxisLabReadout([1e200, 0, 0, 0, 1, 0], [0, 0, 0], 1)).toThrow(/finite/);
+  });
+
+  it("fails closed when joint segment lengths overflow (review 6416165810 #2)", () => {
+    const huge = positions.map((row) => row.map((p) => p.map((v) => v * 1e160) as Vec3));
+    expect(() => jointMotionSeries(times, huge, ids)).toThrow(/finite/);
+  });
+
+  it("validates direct gradient inputs (review 6416165810 #3)", () => {
+    const values: Vec3[] = [[0, 0, 0], [1, 1, 1], [2, 2, 2]];
+    expect(() => gradient(values, [0, 0, 1])).toThrow(/strictly increasing/);
+    expect(() => gradient(values, [0, Number.NaN, 1])).toThrow(/finite/);
+    expect(() => gradient([[0, 0, 0], [Number.POSITIVE_INFINITY, 1, 1], [2, 2, 2]], [0, 1, 2]))
+      .toThrow(/finite/);
+    expect(() => gradient([[0, 0, 0], [1e308, 0, 0], [-1e308, 0, 0]], [0, 1e-300, 2e-300]))
+      .toThrow(/finite/);
+  });
+
   it("requires an in-range integer sample index", () => {
     expect(requireSampleIndex(3, 6)).toBe(3);
     for (const bad of [-1, 6, 2.5, Number.NaN]) {

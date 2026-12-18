@@ -63,11 +63,28 @@ const combine = (terms: ReadonlyArray<readonly [number, Vec3]>): Vec3 => {
   return out;
 };
 
+const isFiniteVec3 = (point: readonly number[]): boolean =>
+  point.length === 3 && point.every((v) => Number.isFinite(v));
+
+function requireFiniteVectors(vectors: readonly (readonly number[])[], name: string): void {
+  if (!vectors.every(isFiniteVec3)) throw new RangeError(`${name} must be finite three-vectors`);
+}
+
+function validateTimes(times: readonly number[]): void {
+  if (times.length < 3) throw new RangeError("times must contain >= 3 samples");
+  if (times.some((t) => !Number.isFinite(t))) throw new RangeError("times must be finite");
+  for (let i = 1; i < times.length; i += 1) {
+    if (!(times[i] > times[i - 1])) throw new RangeError("times must be strictly increasing");
+  }
+}
+
 /** Second-order derivative of `values` over `times`, as numpy `gradient(edge_order=2)`. */
 export function gradient(values: readonly Vec3[], times: readonly number[]): Vec3[] {
+  validateTimes(times);
   const n = times.length;
-  if (n < 3 || values.length !== n) throw new RangeError("gradient needs >= 3 aligned samples");
-  return values.map((value, i) => {
+  if (values.length !== n) throw new RangeError("gradient needs one value per time sample");
+  requireFiniteVectors(values, "gradient values");
+  const derivative = values.map((value, i) => {
     if (i === 0) {
       const d1 = times[1] - times[0];
       const d2 = times[2] - times[1];
@@ -95,6 +112,8 @@ export function gradient(values: readonly Vec3[], times: readonly number[]): Vec
       [-hd * hd * scale, values[i - 1]],
     ]);
   });
+  requireFiniteVectors(derivative, "gradient result");
+  return derivative;
 }
 
 function validateJointInputs(
@@ -102,22 +121,14 @@ function validateJointInputs(
   positions: readonly (readonly Vec3[])[],
   jointIds: readonly string[],
 ): void {
-  if (times.length < 3) throw new RangeError("times must contain >= 3 samples");
-  if (times.some((t) => !Number.isFinite(t))) throw new RangeError("times must be finite");
-  for (let i = 1; i < times.length; i += 1) {
-    if (!(times[i] > times[i - 1])) throw new RangeError("times must be strictly increasing");
-  }
+  validateTimes(times);
   if (new Set(jointIds).size !== jointIds.length) throw new RangeError("joint IDs must be unique");
   if (positions.length !== times.length) throw new RangeError("one position row per time sample");
   for (const row of positions) {
     if (row.length !== jointIds.length + 1) {
       throw new RangeError("each row needs one more point than joint IDs");
     }
-    for (const point of row) {
-      if (point.length !== 3 || point.some((v) => !Number.isFinite(v))) {
-        throw new RangeError("joint positions must be finite three-vectors");
-      }
-    }
+    requireFiniteVectors(row, "joint positions");
   }
 }
 
@@ -134,6 +145,9 @@ export function jointMotionSeries(
     const rates = gradient(segments, times);
     segments.forEach((segment, i) => {
       const lengthSquared = dot(segment, segment);
+      if (!Number.isFinite(lengthSquared)) {
+        throw new RangeError("joint segment length must be finite");
+      }
       if (!(lengthSquared > EPSILON)) throw new RangeError("joint segments must be nonzero");
       const omega = cross(segment, rates[i]);
       absolute[i].push([omega[0] / lengthSquared, omega[1] / lengthSquared, omega[2] / lengthSquared]);
@@ -146,6 +160,11 @@ export function jointMotionSeries(
     row.map((omega, j) => cross(omega, sub(endpoints[i], positions[i][j]))));
   const residual = contributions.map((row, i) =>
     norm(sub(combine(row.map((c) => [1, c] as const)), endpointVelocity[i])));
+  relative.forEach((row) => requireFiniteVectors(row, "joint angular velocity"));
+  contributions.forEach((row) => requireFiniteVectors(row, "joint contribution velocity"));
+  if (!residual.every((r) => Number.isFinite(r))) {
+    throw new RangeError("joint reconstruction residual must be finite");
+  }
   return {
     jointIds: [...jointIds],
     angularVelocityRadS: relative,
@@ -163,10 +182,33 @@ export function requireSampleIndex(index: number, length: number): number {
   return index;
 }
 
-/** `analyzeTwist` plus the Python reconstruction postcondition. */
+function requireFiniteMotion(motion: ScrewMotionTs): void {
+  const vectors = [
+    motion.referencePointM,
+    motion.referenceVelocityMps,
+    motion.angularVelocityRadS,
+    motion.axisDirection,
+    motion.orbitalVelocityMps,
+    motion.axialVelocityMps,
+    ...(motion.axisPointM === null ? [] : [motion.axisPointM]),
+  ];
+  const scalars = [
+    motion.angularRateRadS,
+    motion.axialSpeedMps,
+    motion.reconstructionResidualMps,
+    ...(motion.pitchMPerRad === null ? [] : [motion.pitchMPerRad]),
+    ...(motion.radiusM === null ? [] : [motion.radiusM]),
+  ];
+  if (!vectors.every(isFiniteVec3) || !scalars.every((v) => Number.isFinite(v))) {
+    throw new RangeError("screw decomposition must be finite (twist magnitude overflows float64)");
+  }
+}
+
+/** `analyzeTwist` plus the Python reconstruction postcondition, failing closed on NaN. */
 export function analyzeTwistChecked(twist: Twist6, referencePointM: Vec3): ScrewMotionTs {
   const motion = analyzeTwist(twist, referencePointM);
-  if (motion.reconstructionResidualMps > RECONSTRUCTION_TOLERANCE_MPS) {
+  requireFiniteMotion(motion);
+  if (!(motion.reconstructionResidualMps <= RECONSTRUCTION_TOLERANCE_MPS)) {
     throw new RangeError(
       `screw components must reconstruct velocity (residual ${motion.reconstructionResidualMps})`,
     );
