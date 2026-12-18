@@ -33,20 +33,16 @@ def _make_valid_decomposition_bundle() -> dict[str, object]:
     prev_at_zvcf = 0.0
 
     for i, t in enumerate(time_s):
-        # Frames with ||omega|| <= 1e-12 (frames 0 and 140) have ZVCF == 0
+        # ADR-0062: zvcf/2 is the zero-velocity counterfactual, so its
+        # velocity-independent term (6.0) is non-zero at rest (omega == 0).
         omega_mag = 0.0 if i == 0 else 12.0 * math.sin(math.pi * i / 140.0)
-        is_zero_vel = omega_mag <= 1e-12
         tangent = [1.0, 0.0, 0.0]
         tau_ztcf = [35.0 * math.sin(0.5 + t), 5.0, -2.0]
-        tau_zvcf = (
-            [0.0, 0.0, 0.0] if is_zero_vel else [0.15 * (omega_mag**2), -1.5, 0.5]
-        )
+        tau_zvcf = [0.15 * (omega_mag**2), -1.5, 0.5]
         tau_total = [tau_ztcf[j] + tau_zvcf[j] for j in range(3)]
 
         acc_ztcf = [22.0 + 8.0 * math.cos(t), 1.0, 0.0]
-        acc_zvcf = (
-            [0.0, 0.0, 0.0] if is_zero_vel else [0.08 * (omega_mag**2), -1.0, 0.0]
-        )
+        acc_zvcf = [6.0 + 0.08 * (omega_mag**2), -1.0, 0.0]
         acc_total = [acc_ztcf[j] + acc_zvcf[j] for j in range(3)]
 
         at_ztcf = acc_ztcf[0]
@@ -89,6 +85,8 @@ def _make_valid_decomposition_bundle() -> dict[str, object]:
 
     return {
         "panel_id": "th_1f8e40698912",
+        "ztcf_tag": "ztcf/1",
+        "zvcf_tag": "zvcf/2",
         "impact_frame_index": 110,
         "targetward_unit": [1.0, 0.0, 0.0],
         "time_s": time_s,
@@ -170,13 +168,57 @@ def test_rejects_speed_contribution_quadrature_or_closure_mismatch() -> None:
         verify_ztcf_zvcf_decomposition(bad_closure)
 
 
-def test_rejects_nonzero_zvcf_at_zero_angular_velocity() -> None:
+def test_probe1_valid_zvcf2_from_rest_passes() -> None:
+    """ADR-0062 probe: zvcf/2 at rest is valid (no zero-velocity rejection)."""
     bundle = _make_valid_decomposition_bundle()
-    bundle["frames"][0]["accel_zvcf_m_s2"] = [0.05, 0.0, 0.0]  # type: ignore[index]
-    bundle["frames"][0]["accel_total_m_s2"][0] += 0.05  # type: ignore[index]
-    bundle["frames"][0]["tangential_accel_m_s2"]["zvcf"] = 0.05  # type: ignore[index]
-    bundle["frames"][0]["tangential_accel_m_s2"]["total"] += 0.05  # type: ignore[index]
-    with pytest.raises(WscgDecompositionError, match="ZVCF_ZERO_VELOCITY_VIOLATION"):
+    assert bundle["frames"][0]["omega_rad_s"] == [0.0, 0.0, 0.0]  # type: ignore[index]
+    assert bundle["frames"][0]["accel_zvcf_m_s2"][0] > 1.0  # type: ignore[index]
+    report = verify_ztcf_zvcf_decomposition(bundle)
+    assert report.frame_count == 141
+
+
+def test_probe2_swapped_ztcf_zvcf_tags_rejected() -> None:
+    """ADR-0062 probe: swapped ztcf/1 and zvcf/2 labels must be rejected."""
+    bundle = _make_valid_decomposition_bundle()
+    bundle["ztcf_tag"], bundle["zvcf_tag"] = bundle["zvcf_tag"], bundle["ztcf_tag"]
+    with pytest.raises(WscgDecompositionError, match="LABEL_TAG_MISMATCH"):
+        verify_ztcf_zvcf_decomposition(bundle)
+
+
+def test_probe3_forged_record_rejected_by_recomputation() -> None:
+    """Forged frame keeps additivity/tags but fails recomputed projection."""
+    bundle = _make_valid_decomposition_bundle()
+    bundle["frames"][60]["accel_zvcf_m_s2"][0] += 0.5  # type: ignore[index]
+    bundle["frames"][60]["accel_total_m_s2"][0] += 0.5  # type: ignore[index]
+    with pytest.raises(WscgDecompositionError, match="TANGENTIAL_SIGN_MISMATCH"):
+        verify_ztcf_zvcf_decomposition(bundle)
+
+
+@pytest.mark.parametrize(
+    "field,bad_tag",
+    [
+        ("ztcf_tag", "ztcf/2"),
+        ("ztcf_tag", "zvcf/1"),
+        ("zvcf_tag", "zvcf/1"),
+        ("zvcf_tag", "ztcf/2"),
+        ("ztcf_tag", ""),
+        ("ztcf_tag", 1),
+        ("zvcf_tag", True),
+        ("zvcf_tag", None),
+    ],
+)
+def test_rejects_wrong_or_nonstring_label_tags(field: str, bad_tag: object) -> None:
+    bundle = _make_valid_decomposition_bundle()
+    bundle[field] = bad_tag
+    with pytest.raises(WscgDecompositionError, match="LABEL_TAG_MISMATCH"):
+        verify_ztcf_zvcf_decomposition(bundle)
+
+
+@pytest.mark.parametrize("field", ["ztcf_tag", "zvcf_tag"])
+def test_rejects_missing_label_tags(field: str) -> None:
+    bundle = _make_valid_decomposition_bundle()
+    del bundle[field]
+    with pytest.raises(WscgDecompositionError, match="LABEL_TAG_MISMATCH"):
         verify_ztcf_zvcf_decomposition(bundle)
 
 
