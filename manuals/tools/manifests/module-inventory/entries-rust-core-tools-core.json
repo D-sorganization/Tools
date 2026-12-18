@@ -2764,6 +2764,7 @@
           "tests/shared/python/plane_tilts/test_cross_kernel_sign_gate_6383.py",
           "tests/shared/python/plane_tilts/test_impact_event_section_6383.py",
           "tests/shared/python/plane_tilts/test_pendulum_invariant_gate_6383.py",
+          "tests/shared/python/plane_tilts/test_plane_axis_guide_6383.py",
           "tests/shared/python/process_calculators/test_acid_gas_dewpoint_edge_cases.py",
           "tests/shared/python/process_calculators/test_analysis_utils.py",
           "tests/shared/python/process_calculators/test_baghouse_calculator.py",
