@@ -82,6 +82,83 @@
       }
     },
     {
+      "authority_status": "provisional",
+      "bytes_lf": 14316,
+      "classification": "calculation",
+      "classification_basis": "scientific-library-import",
+      "content_sha256_lf": "378bf5110d1d48224bf0213744974716913a27f40211295b1f608ff7bf61ac88",
+      "family": "repository-tooling-calculation",
+      "id": "TOOLS-MODULE-SCRIPTS-AI-BACKEND-SMOKE-MATRIX-PY-DFDFE26A7F3A",
+      "language": "python",
+      "maintainer": "Repository tooling maintainers",
+      "path": "scripts/ai_backend_smoke_matrix.py",
+      "purpose": "Build the 12-cell ai_backend native smoke matrix manifest (#5684).",
+      "review_status": "review-required",
+      "risk_tags": [
+        "public-api",
+        "scientific-review-required",
+        "source-provenance-unmapped",
+        "unit-contract-review"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "unmapped-pending-TOOLS-D7",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "unavailable",
+        "equation_pathway": "unmapped-pending-TOOLS-D4",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "mapped",
+        "units": "mapped",
+        "validation": "unavailable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "class",
+            "name": "CellSmokeInput",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "SmokeMatrixError",
+            "signature": null
+          },
+          {
+            "kind": "function",
+            "name": "build_smoke_matrix_manifest",
+            "signature": "results: Sequence[CellSmokeInput], *, git_sha: str, crate_version: str, generated_at_utc: str | None=None, board_approval_ref: str=DEFAULT_BOARD_APPROVAL_REF"
+          },
+          {
+            "kind": "function",
+            "name": "main",
+            "signature": "argv: Sequence[str] | None=None"
+          },
+          {
+            "kind": "function",
+            "name": "merge_smoke_manifests",
+            "signature": "base_manifest: Mapping[str, Any], incoming_results: Sequence[CellSmokeInput], *, expected_git_sha: str | None=None, generated_at_utc: str | None=None"
+          }
+        ],
+        "test_paths": [
+          "tests/unit/rust/test_ai_backend_smoke_matrix_5684.py"
+        ],
+        "unit_mentions": [
+          "s"
+        ],
+        "validation_paths": []
+      }
+    },
+    {
       "authority_status": "not-applicable",
       "bytes_lf": 13480,
       "classification": "non-calculation",
@@ -5617,6 +5694,163 @@
           "tests/scripts/test_rate_web_trusted_gate.py"
         ],
         "unit_mentions": [],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "provisional",
+      "bytes_lf": 17215,
+      "classification": "calculation",
+      "classification_basis": "path-marker:physics",
+      "content_sha256_lf": "d098717eade11a937fc397b553c6e594f8830e6031203a59a124f00106a08bcb",
+      "family": "repository-tooling-calculation",
+      "id": "TOOLS-MODULE-SCRIPTS-CI-VERIFY-WSCG-PHYSICS-GATE-6415-PY-A67A0B536802",
+      "language": "python",
+      "maintainer": "Repository tooling maintainers",
+      "path": "scripts/ci/verify_wscg_physics_gate_6415.py",
+      "purpose": "Verify the WSCG Explorer physics tests are substantive and deterministic.",
+      "review_status": "review-required",
+      "risk_tags": [
+        "public-api",
+        "scientific-review-required",
+        "source-provenance-unmapped",
+        "unit-contract-review"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "unmapped-pending-TOOLS-D7",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "unavailable",
+        "equation_pathway": "unmapped-pending-TOOLS-D4",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "mapped",
+        "units": "mapped",
+        "validation": "unavailable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "class",
+            "name": "PhysicsAssertionReport",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "WscgPhysicsGateError",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "DEFAULT_MIN_PHYSICS_ASSERTIONS",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "DEFAULT_TEST_DIR",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "KKT_TOKEN_RE",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "NONDET_CALL_RE",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "NUMERIC_MATCHER_RE",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "SMOKE_TEST_PREFIX",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "STALE_ARTIFACT_DIRS",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "ZTCF_TOKEN_RE",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_DESCRIPTION",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_EXPECT_OPEN_RE",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_LITERAL_ATOM_RE",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_MODIFIER_CHAIN_RE",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_OPERATOR_ONLY_RE",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_QUOTES",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_REGEX_PRECEDING_KEYWORDS",
+            "signature": null
+          },
+          {
+            "kind": "function",
+            "name": "main",
+            "signature": "argv: Sequence[str] | None=None"
+          },
+          {
+            "kind": "function",
+            "name": "verify_kkt_ztcf_physics_assertions",
+            "signature": "test_dir: Path, *, min_physics_assertions: int=DEFAULT_MIN_PHYSICS_ASSERTIONS"
+          },
+          {
+            "kind": "function",
+            "name": "verify_no_stale_vitest_artifacts",
+            "signature": "repo_root: Path, test_dir: Path"
+          },
+          {
+            "kind": "function",
+            "name": "verify_physics_test_determinism",
+            "signature": "test_dir: Path"
+          }
+        ],
+        "test_paths": [
+          "tests/ops/test_wscg_physics_gate_6415.py"
+        ],
+        "unit_mentions": [
+          "s"
+        ],
         "validation_paths": []
       }
     },
@@ -12587,6 +12821,7 @@
           }
         ],
         "test_paths": [
+          "tests/unit/rust/test_ai_backend_smoke_matrix_5684.py",
           "tests/unit/rust/test_verify_ai_backend_wheel_manifest_5684.py"
         ],
         "unit_mentions": [
@@ -12687,6 +12922,272 @@
         ],
         "test_paths": [
           "tests/unit/test_verify_coverage.py"
+        ],
+        "unit_mentions": [
+          "s"
+        ],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "provisional",
+      "bytes_lf": 10941,
+      "classification": "calculation",
+      "classification_basis": "scientific-library-import",
+      "content_sha256_lf": "2019656dc462624685ead9860ed356dcdc2c27e98599f140928a0db9a67bd99a",
+      "family": "repository-tooling-calculation",
+      "id": "TOOLS-MODULE-SCRIPTS-WSCG-VERIFY-WSCG-CAPTION-AND-CAMERA-PRESETS-PY-0C444E746C9D",
+      "language": "python",
+      "maintainer": "Repository tooling maintainers",
+      "path": "scripts/wscg/verify_wscg_caption_and_camera_presets.py",
+      "purpose": "Verifier for WSCG ZTCF/ZVCF Explorer caption provenance, camera presets, and offline purity.",
+      "review_status": "review-required",
+      "risk_tags": [
+        "public-api",
+        "scientific-review-required",
+        "source-provenance-unmapped",
+        "unit-contract-review"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "unmapped-pending-TOOLS-D7",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "unavailable",
+        "equation_pathway": "unmapped-pending-TOOLS-D4",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "mapped",
+        "units": "mapped",
+        "validation": "unavailable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "class",
+            "name": "CameraPreset",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "WscgVerificationError",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "CANONICAL_CAMERA_PRESETS",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "EXPECTED_FRAME_COUNT",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "OVERHEAD_MIN_DOWN_ALIGNMENT",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "REQUIRED_PRESET_NAMES",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "SIDE_VIEW_MIN_TRUE_UP_Z",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_FORBIDDEN_NETWORK_REGEXES",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_OVERHEAD_PRESET_NAME",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_SHA256_RE",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_SIDE_VIEW_PRESET_NAMES",
+            "signature": null
+          },
+          {
+            "kind": "function",
+            "name": "main",
+            "signature": "argv: list[str] | None=None"
+          },
+          {
+            "kind": "function",
+            "name": "verify_all_camera_presets",
+            "signature": "presets: Iterable[CameraPreset]"
+          },
+          {
+            "kind": "function",
+            "name": "verify_camera_preset",
+            "signature": "preset: CameraPreset"
+          },
+          {
+            "kind": "function",
+            "name": "verify_caption_provenance",
+            "signature": "fixture_path: Path"
+          },
+          {
+            "kind": "function",
+            "name": "verify_no_network_or_cdn",
+            "signature": "paths: Iterable[Path]"
+          }
+        ],
+        "test_paths": [
+          "tests/unit/wscg/test_wscg_caption_camera_6388.py",
+          "tests/unit/wscg/test_wscg_ci_metrics_6388.py"
+        ],
+        "unit_mentions": [
+          "deg",
+          "s"
+        ],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "provisional",
+      "bytes_lf": 12775,
+      "classification": "calculation",
+      "classification_basis": "scientific-library-import",
+      "content_sha256_lf": "d251dd769c567b33d553d7e3413d7ff9e7ecbbb559b7982f3a28c074565082d4",
+      "family": "repository-tooling-calculation",
+      "id": "TOOLS-MODULE-SCRIPTS-WSCG-VERIFY-WSCG-CI-METRICS-PY-CD3359069BBB",
+      "language": "python",
+      "maintainer": "Repository tooling maintainers",
+      "path": "scripts/wscg/verify_wscg_ci_metrics.py",
+      "purpose": "Node-free recompute of the WSCG Explorer ``ci_metrics`` from the raw frame arrays.",
+      "review_status": "review-required",
+      "risk_tags": [
+        "public-api",
+        "scientific-review-required",
+        "source-provenance-unmapped",
+        "unit-contract-review"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "unmapped-pending-TOOLS-D7",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "unavailable",
+        "equation_pathway": "unmapped-pending-TOOLS-D4",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "mapped",
+        "units": "mapped",
+        "validation": "unavailable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "class",
+            "name": "CiMetricsSettings",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "DEFAULT_SETTINGS_PATH",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "METRIC_KEYS",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_JS_FIXED_MAX_EXPONENT",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_JS_FIXED_MIN_EXPONENT",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_PIN_KEYS",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_UPPER_BOUND_KEYS",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_VECTOR_KEYS",
+            "signature": null
+          },
+          {
+            "kind": "function",
+            "name": "canonical_json",
+            "signature": "value: object"
+          },
+          {
+            "kind": "function",
+            "name": "js_number_string",
+            "signature": "value: float"
+          },
+          {
+            "kind": "function",
+            "name": "load_ci_metrics_settings",
+            "signature": "path: Path=DEFAULT_SETTINGS_PATH"
+          },
+          {
+            "kind": "function",
+            "name": "main",
+            "signature": "argv: list[str] | None=None"
+          },
+          {
+            "kind": "function",
+            "name": "recompute_ci_metrics",
+            "signature": "fixture: Mapping[str, Any], settings: CiMetricsSettings"
+          },
+          {
+            "kind": "function",
+            "name": "verify_ci_metrics",
+            "signature": "fixture: Mapping[str, Any], settings: CiMetricsSettings"
+          },
+          {
+            "kind": "function",
+            "name": "verify_fixture_file",
+            "signature": "path: Path, settings: CiMetricsSettings"
+          },
+          {
+            "kind": "function",
+            "name": "verify_payload_digest",
+            "signature": "document: Mapping[str, Any]"
+          }
+        ],
+        "test_paths": [
+          "tests/unit/wscg/test_wscg_ci_metrics_6388.py"
         ],
         "unit_mentions": [
           "s"

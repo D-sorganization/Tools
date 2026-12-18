@@ -123,13 +123,13 @@
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-ai-backend.json"
     },
     {
-      "content_sha256_lf": "a6df75661d297f98ecc6c237c16721e404156015e3bb28f0f33f342b159c7851",
+      "content_sha256_lf": "734bcfbd2c54584c49b1739f89efa38e8ecbff1b22da69bf9e4495744806abc7",
       "entry_count": 5,
       "package": "rust_core/data-processor-core",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-data-processor-core.json"
     },
     {
-      "content_sha256_lf": "bfbfa2428687473c232059346a4831c1ac2fb674b427837b17dc62c7c3ccc372",
+      "content_sha256_lf": "5f76d0664498ce10eeb66356b1146c0d490ded3363a2248fb59b28c52f1d6506",
       "entry_count": 5,
       "package": "rust_core/file_watcher",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-file-watcher.json"
@@ -147,7 +147,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-swing-core.json"
     },
     {
-      "content_sha256_lf": "b094802ef8ac2a9e6405de4e8b487e2d3df33fc02f1eccbe56ab4f03e25e931d",
+      "content_sha256_lf": "c7908c9c2a895ca24fc12fe16879d20b53703ec151780f66dd961e2151423d69",
       "entry_count": 38,
       "package": "rust_core/tools-core",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-tools-core.json"
@@ -159,8 +159,8 @@
       "path": "manuals/tools/manifests/module-inventory/entries-schemas.json"
     },
     {
-      "content_sha256_lf": "329452aab02cff81f73bf32f62071ebaa9b15a299a77298ad9bc75de82e9c21c",
-      "entry_count": 135,
+      "content_sha256_lf": "340c92cbdbcd8b38cf39c25b366f877137215d6501e1324761ef9e08ee5810aa",
+      "entry_count": 139,
       "package": "scripts",
       "path": "manuals/tools/manifests/module-inventory/entries-scripts.json"
     },
@@ -171,7 +171,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-shared-scripts.json"
     },
     {
-      "content_sha256_lf": "230120fdf0bddda56067c7a31ce570b1f21e66542ac642853a2525d8b4c315a4",
+      "content_sha256_lf": "de67684838468edc385980e8a9f7e91c5ae78733eb62b0af0553a534489b5fa5",
       "entry_count": 1,
       "package": "src",
       "path": "manuals/tools/manifests/module-inventory/entries-src.json"
@@ -483,8 +483,8 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-rate-of-closure-scripts.json"
     },
     {
-      "content_sha256_lf": "1d4f92223f0119135481533bef76c1e7b636ffb1ce335438c57ada3d5122daf3",
-      "entry_count": 34,
+      "content_sha256_lf": "8c431f243a7b41f43277b19519b0e23f9c9ed7b9a8ce150b55ac030b707accd1",
+      "entry_count": 35,
       "package": "src/rate_of_closure/simulation",
       "path": "manuals/tools/manifests/module-inventory/entries-src-rate-of-closure-simulation.json"
     },
@@ -603,7 +603,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared.json"
     },
     {
-      "content_sha256_lf": "05fb1463f189202ea2d2a5a6515780559ef14aad271b35e17c30cf6e46c70789",
+      "content_sha256_lf": "1f78c37f31fc6fda40f53698d6634358cfc5f52992ae7b331f46919fbfb108f5",
       "entry_count": 11,
       "package": "src/shared/python",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python.json"
@@ -615,7 +615,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-ai.json"
     },
     {
-      "content_sha256_lf": "8949d26e5cbd91e3f4204723ab6f20ff98fbdf4efdca4faf2ee4a1091220a6f1",
+      "content_sha256_lf": "73beeb973514eb71901c9d73ab83f3ed19c5d7d8b2f523834329aaca9f3a8709",
       "entry_count": 68,
       "package": "src/shared/python/calc_backend",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-calc-backend.json"
@@ -711,8 +711,8 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-notes.json"
     },
     {
-      "content_sha256_lf": "903d80adede1f0cd2a6aed04e2146f72f378c87790256d28e3ba04d01fbe501b",
-      "entry_count": 2,
+      "content_sha256_lf": "f33050a1bbc5b30bf01d838f74bea1f49f3eab2b8b11882b41f2d611a348f960",
+      "entry_count": 5,
       "package": "src/shared/python/plane_tilts",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-plane-tilts.json"
     },
