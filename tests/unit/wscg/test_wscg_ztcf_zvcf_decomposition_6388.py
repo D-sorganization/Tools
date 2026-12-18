@@ -8,8 +8,9 @@ import json
 import math
 import subprocess
 import sys
+import tokenize
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import pytest
 
@@ -170,9 +171,9 @@ def test_rejects_speed_contribution_quadrature_or_closure_mismatch() -> None:
 
 def test_probe1_valid_zvcf2_from_rest_passes() -> None:
     """ADR-0062 probe: zvcf/2 at rest is valid (no zero-velocity rejection)."""
-    bundle = _make_valid_decomposition_bundle()
-    assert bundle["frames"][0]["omega_rad_s"] == [0.0, 0.0, 0.0]  # type: ignore[index]
-    assert bundle["frames"][0]["accel_zvcf_m_s2"][0] > 1.0  # type: ignore[index]
+    bundle: dict[str, Any] = _make_valid_decomposition_bundle()
+    assert bundle["frames"][0]["omega_rad_s"] == [0.0, 0.0, 0.0]
+    assert bundle["frames"][0]["accel_zvcf_m_s2"][0] > 1.0
     report = verify_ztcf_zvcf_decomposition(bundle)
     assert report.frame_count == 141
 
@@ -187,9 +188,9 @@ def test_probe2_swapped_ztcf_zvcf_tags_rejected() -> None:
 
 def test_probe3_forged_record_rejected_by_recomputation() -> None:
     """Forged frame keeps additivity/tags but fails recomputed projection."""
-    bundle = _make_valid_decomposition_bundle()
-    bundle["frames"][60]["accel_zvcf_m_s2"][0] += 0.5  # type: ignore[index]
-    bundle["frames"][60]["accel_total_m_s2"][0] += 0.5  # type: ignore[index]
+    bundle: dict[str, Any] = _make_valid_decomposition_bundle()
+    bundle["frames"][60]["accel_zvcf_m_s2"][0] += 0.5
+    bundle["frames"][60]["accel_total_m_s2"][0] += 0.5
     with pytest.raises(WscgDecompositionError, match="TANGENTIAL_SIGN_MISMATCH"):
         verify_ztcf_zvcf_decomposition(bundle)
 
@@ -294,26 +295,71 @@ def test_rejects_invalid_or_out_of_range_impact_frame_index(
 
 def test_rejects_wrong_container_types() -> None:
     with pytest.raises(WscgDecompositionError, match="INVALID_STRUCTURE"):
-        verify_ztcf_zvcf_decomposition(["not", "a", "mapping"])  # type: ignore[arg-type]
+        verify_ztcf_zvcf_decomposition(cast(Any, ["not", "a", "mapping"]))
 
-    bad_vec = _make_valid_decomposition_bundle()
-    bad_vec["frames"][5]["tau_ztcf_nm"] = "abc"  # type: ignore[index]
+    bad_vec: dict[str, Any] = _make_valid_decomposition_bundle()
+    bad_vec["frames"][5]["tau_ztcf_nm"] = "abc"
     with pytest.raises(WscgDecompositionError, match="INVALID_STRUCTURE"):
         verify_ztcf_zvcf_decomposition(bad_vec)
 
 
-def test_relative_additivity_tolerance_scales_with_vector_norm() -> None:
+def test_additivity_tolerance_does_not_scale_with_vector_norm() -> None:
+    """ADR-0062: tolerances are absolute and never widened by operand magnitude."""
     bundle: dict[str, Any] = _make_valid_decomposition_bundle()
     frame = bundle["frames"][20]
     scale = 1e6
     frame["tau_ztcf_nm"] = [scale, 0.0, 0.0]
     frame["tau_zvcf_nm"] = [0.0, 0.0, 0.0]
-    # 5e-7 exceeds bare ADDITIVITY_TOL (1e-12) but is 5e-13 * scale (< 1e-12 * scale).
     frame["tau_total_nm"] = [scale + 5e-7, 0.0, 0.0]
-    report = verify_ztcf_zvcf_decomposition(bundle)
-    assert report.frame_count == 141
-
-    # 2e-6 exceeds 1e-12 * scale and must be rejected.
-    frame["tau_total_nm"] = [scale + 2e-6, 0.0, 0.0]
     with pytest.raises(WscgDecompositionError, match="ADDITIVITY_RESIDUAL_EXCEEDED"):
         verify_ztcf_zvcf_decomposition(bundle)
+
+
+def test_cancellation_cannot_hide_a_torque_residual() -> None:
+    bundle: dict[str, Any] = _make_valid_decomposition_bundle()
+    frame = bundle["frames"][5]
+    frame["tau_ztcf_nm"][0] += 1e12
+    frame["tau_zvcf_nm"][0] -= 1e12 - 0.5
+    with pytest.raises(WscgDecompositionError, match="ADDITIVITY_RESIDUAL_EXCEEDED"):
+        verify_ztcf_zvcf_decomposition(bundle)
+
+
+@pytest.mark.parametrize(
+    "field,value",
+    [
+        ("tau_ztcf_nm", [1e200, 0.0, 0.0]),
+        ("tau_total_nm", [1e200, 1e200, 1e200]),
+        ("accel_ztcf_m_s2", [1e200, 1e200, 1e200]),
+    ],
+)
+def test_overflowing_vector_norms_fail_closed(field: str, value: list[float]) -> None:
+    bundle: dict[str, Any] = _make_valid_decomposition_bundle()
+    bundle["frames"][5][field] = value
+    with pytest.raises(WscgDecompositionError):
+        verify_ztcf_zvcf_decomposition(bundle)
+
+
+def test_huge_targetward_unit_is_not_a_unit_vector() -> None:
+    bundle: dict[str, Any] = _make_valid_decomposition_bundle()
+    bundle["targetward_unit"] = [1e200, 0.0, 0.0]
+    with pytest.raises(WscgDecompositionError, match="UNIT_TANGENT_ERROR"):
+        verify_ztcf_zvcf_decomposition(bundle)
+
+
+def test_huge_frame_tangent_unit_is_not_a_unit_vector() -> None:
+    bundle: dict[str, Any] = _make_valid_decomposition_bundle()
+    bundle["frames"][7]["tangent_unit"] = [1e200, 0.0, 0.0]
+    with pytest.raises(WscgDecompositionError, match="UNIT_TANGENT_ERROR"):
+        verify_ztcf_zvcf_decomposition(bundle)
+
+
+def test_test_suite_adds_no_type_ignore_beyond_the_main_baseline() -> None:
+    """Review 6415912684: hostile inputs use cast(Any, ...), not new ignores."""
+    with Path(__file__).open(encoding="utf-8") as handle:
+        comments = [
+            tok.string
+            for tok in tokenize.generate_tokens(handle.readline)
+            if tok.type == tokenize.COMMENT and "type: ignore" in tok.string
+        ]
+    # The 8 suppressions inherited from main; this change adds none.
+    assert len(comments) <= 8, comments
