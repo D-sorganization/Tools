@@ -147,7 +147,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-swing-core.json"
     },
     {
-      "content_sha256_lf": "1a0e290cd7bc8f1aa249be85e8235e2183c2b0fe87f65120ac781da1d8e4a5c3",
+      "content_sha256_lf": "1d5911c9ccd9c45327cd3092035db269a7563e9cba056489c763cb2dedc993a3",
       "entry_count": 38,
       "package": "rust_core/tools-core",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-tools-core.json"
@@ -699,7 +699,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-logging-pkg.json"
     },
     {
-      "content_sha256_lf": "e4090bf518fea47adbe1e0462abc5d549d61bb457c66aef5f12f4fc05fd1c170",
+      "content_sha256_lf": "ca057c29758996213dab3ce4d50cda85c9c8c73ac287bc6c9e3659f997292697",
       "entry_count": 62,
       "package": "src/shared/python/model_generation",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-model-generation.json"
