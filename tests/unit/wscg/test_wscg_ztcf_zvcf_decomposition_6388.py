@@ -8,6 +8,7 @@ import json
 import math
 import subprocess
 import sys
+import tokenize
 from pathlib import Path
 from typing import Any, cast
 
@@ -475,3 +476,104 @@ def test_cli_exits_2_for_out_of_float_range_integer(tmp_path: Path) -> None:
     )
     assert proc.returncode == 2
     assert "Traceback" not in proc.stderr
+
+
+def test_vec3_norm_stays_finite_for_huge_finite_components() -> None:
+    from scripts.wscg.verify_wscg_ztcf_zvcf_decomposition import _vec3_norm
+
+    norm = _vec3_norm((1e200, 1e200, 1e200))
+    assert math.isfinite(norm)
+    assert norm == pytest.approx(math.sqrt(3.0) * 1e200, rel=1e-12)
+
+
+def test_exceeds_fails_closed_on_nonfinite_residual() -> None:
+    from scripts.wscg.verify_wscg_ztcf_zvcf_decomposition import _exceeds
+
+    assert _exceeds(float("nan"), 1e-12)
+    assert _exceeds(float("inf"), 1e-12)
+    assert _exceeds(-float("inf"), 1e-12)
+    assert not _exceeds(0.5e-12, 1e-12)
+    assert not _exceeds(1e-12, 1e-12)
+    assert _exceeds(2e-12, 1e-12)
+
+
+@pytest.mark.parametrize("bad_index", [True, False, 0, -1, 141, 1.5, "110", None])
+def test_rejects_invalid_or_out_of_range_impact_frame_index(
+    bad_index: object,
+) -> None:
+    bundle: dict[str, Any] = _make_valid_decomposition_bundle()
+    bundle["impact_frame_index"] = bad_index
+    with pytest.raises(WscgDecompositionError, match="INVALID_STRUCTURE"):
+        verify_ztcf_zvcf_decomposition(bundle)
+
+
+def test_rejects_wrong_container_types() -> None:
+    with pytest.raises(WscgDecompositionError, match="INVALID_STRUCTURE"):
+        verify_ztcf_zvcf_decomposition(cast(Any, ["not", "a", "mapping"]))
+
+    bad_vec: dict[str, Any] = _make_valid_decomposition_bundle()
+    bad_vec["frames"][5]["tau_ztcf_nm"] = "abc"
+    with pytest.raises(WscgDecompositionError, match="INVALID_STRUCTURE"):
+        verify_ztcf_zvcf_decomposition(bad_vec)
+
+
+def test_additivity_tolerance_does_not_scale_with_vector_norm() -> None:
+    """ADR-0062: tolerances are absolute and never widened by operand magnitude."""
+    bundle: dict[str, Any] = _make_valid_decomposition_bundle()
+    frame = bundle["frames"][20]
+    scale = 1e6
+    frame["tau_ztcf_nm"] = [scale, 0.0, 0.0]
+    frame["tau_zvcf_nm"] = [0.0, 0.0, 0.0]
+    frame["tau_total_nm"] = [scale + 5e-7, 0.0, 0.0]
+    with pytest.raises(WscgDecompositionError, match="ADDITIVITY_RESIDUAL_EXCEEDED"):
+        verify_ztcf_zvcf_decomposition(bundle)
+
+
+def test_cancellation_cannot_hide_a_torque_residual() -> None:
+    bundle: dict[str, Any] = _make_valid_decomposition_bundle()
+    frame = bundle["frames"][5]
+    frame["tau_ztcf_nm"][0] += 1e12
+    frame["tau_zvcf_nm"][0] -= 1e12 - 0.5
+    with pytest.raises(WscgDecompositionError, match="ADDITIVITY_RESIDUAL_EXCEEDED"):
+        verify_ztcf_zvcf_decomposition(bundle)
+
+
+@pytest.mark.parametrize(
+    "field,value",
+    [
+        ("tau_ztcf_nm", [1e200, 0.0, 0.0]),
+        ("tau_total_nm", [1e200, 1e200, 1e200]),
+        ("accel_ztcf_m_s2", [1e200, 1e200, 1e200]),
+    ],
+)
+def test_overflowing_vector_norms_fail_closed(field: str, value: list[float]) -> None:
+    bundle: dict[str, Any] = _make_valid_decomposition_bundle()
+    bundle["frames"][5][field] = value
+    with pytest.raises(WscgDecompositionError):
+        verify_ztcf_zvcf_decomposition(bundle)
+
+
+def test_huge_targetward_unit_is_not_a_unit_vector() -> None:
+    bundle: dict[str, Any] = _make_valid_decomposition_bundle()
+    bundle["targetward_unit"] = [1e200, 0.0, 0.0]
+    with pytest.raises(WscgDecompositionError, match="UNIT_TANGENT_ERROR"):
+        verify_ztcf_zvcf_decomposition(bundle)
+
+
+def test_huge_frame_tangent_unit_is_not_a_unit_vector() -> None:
+    bundle: dict[str, Any] = _make_valid_decomposition_bundle()
+    bundle["frames"][7]["tangent_unit"] = [1e200, 0.0, 0.0]
+    with pytest.raises(WscgDecompositionError, match="UNIT_TANGENT_ERROR"):
+        verify_ztcf_zvcf_decomposition(bundle)
+
+
+def test_test_suite_adds_no_type_ignore_beyond_the_main_baseline() -> None:
+    """Review 6415912684: hostile inputs use cast(Any, ...), not new ignores."""
+    with Path(__file__).open(encoding="utf-8") as handle:
+        comments = [
+            tok.string
+            for tok in tokenize.generate_tokens(handle.readline)
+            if tok.type == tokenize.COMMENT and "type: ignore" in tok.string
+        ]
+    # The 8 suppressions inherited from main; this change adds none.
+    assert len(comments) <= 8, comments
