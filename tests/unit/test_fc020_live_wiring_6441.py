@@ -10,7 +10,11 @@ import pytest
 from src.shared.python.ai.adapters import github_cli_provider as gh_provider
 
 WIRED_FILES = (Path("src/shared/python/ai/adapters/github_cli_provider.py"),)
-WIRED_FUNCS = {"resolve_pr_number", "detect_gh_intent"}
+WIRED_FUNCS = {
+    "_validate_pr_command_text",
+    "resolve_pr_number",
+    "detect_gh_intent",
+}
 
 
 @pytest.mark.parametrize(
@@ -22,6 +26,9 @@ WIRED_FUNCS = {"resolve_pr_number", "detect_gh_intent"}
         ("merge pull request #500", 500),
         ("view PR 42", 42),
         ("merge PR #500 and PR #500", 500),
+        ("branch pr2, merge PR #500", 500),
+        ("branch fix-pr2, merge #500", 500),
+        ("merge PR#500.", 500),
     ],
 )
 def test_ac01_github_cli_provider_ignores_branch_digits(
@@ -34,15 +41,28 @@ def test_ac01_github_cli_provider_ignores_branch_digits(
     ("bad_text", "expected_code"),
     [
         ("branch feat-v2", "NO_PR_REFERENCE"),
+        ("branch pr2", "NO_PR_REFERENCE"),
         ("merge feat-v2 into main", "NO_PR_REFERENCE"),
+        ("merge PR #-5", "NO_PR_REFERENCE"),
+        ("merge PR #500.5", "NO_PR_REFERENCE"),
         ("", "NO_PR_REFERENCE"),
         ("   ", "NO_PR_REFERENCE"),
+        ("merge PR #0", "OUT_OF_RANGE_PR_NUMBER"),
+        (
+            f"merge PR #{gh_provider.MAX_PR_NUMBER + 1}",
+            "OUT_OF_RANGE_PR_NUMBER",
+        ),
+        ("x" * (gh_provider.MAX_PR_COMMAND_LENGTH + 1), "INVALID_INPUT_LENGTH"),
         ("merge PR #500 and PR #501", "AMBIGUOUS_PR_REFERENCE"),
         (True, "INVALID_INPUT_TYPE"),
         (False, "INVALID_INPUT_TYPE"),
         (None, "INVALID_INPUT_TYPE"),
         (float("nan"), "INVALID_INPUT_TYPE"),
+        (float("inf"), "INVALID_INPUT_TYPE"),
+        (float("-inf"), "INVALID_INPUT_TYPE"),
         (123, "INVALID_INPUT_TYPE"),
+        (["PR #500"], "INVALID_INPUT_TYPE"),
+        ({"pr": 500}, "INVALID_INPUT_TYPE"),
     ],
 )
 def test_ac01_github_cli_provider_rejects_invalid_pr_inputs(

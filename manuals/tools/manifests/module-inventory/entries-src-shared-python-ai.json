@@ -1811,10 +1811,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 26070,
+      "bytes_lf": 29233,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "ca88ecbc4b3daf0cf0b9b5cecededbd568d2b6e584a61c8d043ffafbeeb3f3d3",
+      "content_sha256_lf": "e77e90d7837330398f96f9570753c9cff99b14f77f517ceb200e79650b0a1265",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-AI-ADAPTERS-GITHUB-CLI-PROVIDER-PY-037FDEDC5B48",
       "language": "python",
@@ -1868,6 +1868,11 @@
             "signature": null
           },
           {
+            "kind": "class",
+            "name": "PRReferenceContractError",
+            "signature": null
+          },
+          {
             "kind": "constant",
             "name": "DEFAULT_TIMEOUT",
             "signature": null
@@ -1875,6 +1880,16 @@
           {
             "kind": "constant",
             "name": "GH_EXECUTABLE",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "MAX_PR_COMMAND_LENGTH",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "MAX_PR_NUMBER",
             "signature": null
           },
           {
@@ -1894,7 +1909,17 @@
           },
           {
             "kind": "constant",
-            "name": "_HASH_NUMBER",
+            "name": "_HASH_REF_NUMBER",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_ISSUE_KEYWORD_NUMBER",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_PR_KEYWORD_NUMBER",
             "signature": null
           },
           {
@@ -1921,6 +1946,11 @@
             "kind": "function",
             "name": "detect_gh_intent",
             "signature": "message: str, repository: str | None=None"
+          },
+          {
+            "kind": "function",
+            "name": "resolve_pr_number",
+            "signature": "command_text: str"
           }
         ],
         "test_paths": [

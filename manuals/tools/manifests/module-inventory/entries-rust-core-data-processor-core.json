@@ -460,6 +460,7 @@
           "tests/unit/repo_hygiene/test_agents_md_hygiene_6369.py",
           "tests/unit/sidekick/test_dock_keyboard_shortcuts.py",
           "tests/unit/sidekick/test_standalone_canonical_package.py",
+          "tests/unit/test_fc020_live_wiring_6441.py",
           "tests/unit/test_project_metadata_contracts.py",
           "tests/unit/wscg/test_wscg_caption_camera_6388.py",
           "tests/unit/wscg/test_wscg_ci_metrics_6388.py",

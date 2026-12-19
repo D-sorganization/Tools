@@ -122,10 +122,12 @@ class PRReferenceContractError(ValueError):
 
 _TITLE_QUOTED = re.compile(r"""['"]([^'"]+)['"]""")
 _REPO_REF = re.compile(r"\b([A-Za-z0-9][\w.-]*/[A-Za-z0-9][\w.-]*)\b")
-_PR_KEYWORD_NUMBER = re.compile(r"\b(?:pr|pull\s+request)\s*#?(\d+)\b", re.IGNORECASE)
-_HASH_REF_NUMBER = re.compile(r"(?:^|[\s:(,])#(\d+)\b")
+_PR_KEYWORD_NUMBER = re.compile(
+    r"\b(?:pr|pull\s+request)(?:\s+#?|\s*#)(\d+)(?!\.\d)\b", re.IGNORECASE
+)
+_HASH_REF_NUMBER = re.compile(r"(?:^|[\s:(,])#(\d+)(?!\.\d)\b")
 _ISSUE_KEYWORD_NUMBER = re.compile(
-    r"(?:\bissue\s+#?(\d+)\b|(?:^|[\s:(,])#(\d+)\b)", re.IGNORECASE
+    r"(?:\bissue\s+#?(\d+)(?!\.\d)\b|(?:^|[\s:(,])#(\d+)(?!\.\d)\b)", re.IGNORECASE
 )
 # GitHub account names are <=39 chars of alphanumerics and single hyphens;
 # repository names are <=100 chars of alphanumerics, hyphens, dots, underscores.
@@ -154,16 +156,8 @@ def _continues_path(text: str, match: re.Match[str]) -> bool:
     return before == "/" or after == "/"
 
 
-def resolve_pr_number(command_text: str) -> int:
-    """Extract a PR number bound to PR/merge context; never match branch digits.
-
-    Preconditions:
-        - *command_text* must be a non-empty ``str`` of length <= 8192.
-        - *command_text* must contain an unambiguous PR reference.
-
-    Postconditions:
-        - Returns a positive ``int`` in ``[1, MAX_PR_NUMBER]``.
-    """
+def _validate_pr_command_text(command_text: str) -> None:
+    """Enforce input type, length, and non-empty preconditions for PR parsing."""
     if not isinstance(command_text, str):
         raise PRReferenceContractError(
             "INVALID_INPUT_TYPE",
@@ -178,6 +172,19 @@ def resolve_pr_number(command_text: str) -> int:
         raise PRReferenceContractError(
             "NO_PR_REFERENCE", "command_text is empty or whitespace"
         )
+
+
+def resolve_pr_number(command_text: str) -> int:
+    """Extract a PR number bound to PR/merge context; never match branch digits.
+
+    Preconditions:
+        - *command_text* must be a non-empty ``str`` of length <= 8192.
+        - *command_text* must contain an unambiguous PR reference.
+
+    Postconditions:
+        - Returns a positive ``int`` in ``[1, MAX_PR_NUMBER]``.
+    """
+    _validate_pr_command_text(command_text)
 
     raw_matches = _PR_KEYWORD_NUMBER.findall(command_text)
     if not raw_matches:
