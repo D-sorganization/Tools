@@ -73,18 +73,14 @@ jobs:
         shell: bash
         run: |
           # Keep the base fetch bounded so persistent self-hosted clones do
-          # not transfer full history; deepen only until a merge base exists.
+          # not transfer full history. No merge base is required: the budget
+          # script falls back from the three-dot diff to the two-dot diff,
+          # which only needs both trees (deepening here repeatedly stalled
+          # self-hosted runners until cancellation).
           base_ref="${{ steps.base-ref.outputs.base_ref }}"
           git fetch --depth=200 origin "$base_ref"
-          for deepen in 1000 4000; do
-            if git merge-base "origin/$base_ref" HEAD >/dev/null 2>&1; then
-              break
-            fi
-            echo "No merge base at current depth; deepening by $deepen"
-            git fetch --deepen="$deepen" origin "$base_ref"
-          done
           if ! git merge-base "origin/$base_ref" HEAD >/dev/null 2>&1; then
-            echo "::warning::No merge base with origin/$base_ref after bounded deepening; the budget check will scan all files against the baseline."
+            echo "::warning::No merge base with origin/$base_ref at this depth; the budget check will use the two-dot diff."
           fi
 
       - name: Enforce 500 LOC budget on changed files
