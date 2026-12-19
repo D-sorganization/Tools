@@ -129,7 +129,9 @@ class PhysicsValidator:
             gravity: Gravity vector [m/s²] (default: [0, 0, -GRAVITY_M_S2])
         """
         self.gravity = (
-            gravity if gravity is not None else np.array([0.0, 0.0, -GRAVITY_M_S2])
+            self._require_finite_vector(gravity, "gravity", size=3)
+            if gravity is not None
+            else np.array([0.0, 0.0, -GRAVITY_M_S2])
         )
         self._validator = Validator()
 
@@ -443,11 +445,35 @@ class PhysicsValidator:
         try:
             total_mass = math.fsum(masses)
         except OverflowError:
-            total_mass = float("inf")
+            raise ValueError("center of mass overflow: non-finite total mass") from None
+        if not math.isfinite(total_mass):
+            raise ValueError("center of mass overflow: non-finite total mass")
         return com, total_mass
 
     @staticmethod
+    def _coerce_support_link_names(
+        support_link_names: object,
+    ) -> list[str] | None:
+        """Return support link names as a list, rejecting wrong types.
+
+        Raises:
+            ValueError: If names are a string/bytes/mapping, not iterable,
+                or contain a non-string entry.
+        """
+        if support_link_names is None:
+            return None
+        if isinstance(support_link_names, (str, bytes, Mapping)) or not isinstance(
+            support_link_names, Iterable
+        ):
+            raise ValueError("support_link_names must be an iterable of link names")
+        names = list(support_link_names)
+        if any(not isinstance(name, str) for name in names):
+            raise ValueError("support_link_names must be an iterable of link names")
+        return names
+
+    @classmethod
     def _find_support_polygon(
+        cls,
         links: list[Link],
         support_link_names: list[str] | None,
     ) -> tuple[list[tuple[float, float]], list[str] | None]:
@@ -458,28 +484,37 @@ class PhysicsValidator:
         """
         if links is None:
             raise ValueError("links must be provided")
-        links = PhysicsValidator._coerce_links(links)
-        if support_link_names is None:
-            link_z_positions = []
-            for link in links:
-                if getattr(link, "inertial", None) is not None:
-                    z = link.inertial.origin.z
-                    link_z_positions.append((link.name, z))
+        links = cls._coerce_links(links)
+        support_link_names = cls._coerce_support_link_names(support_link_names)
 
-            if link_z_positions:
-                min_z = min(z for _, z in link_z_positions)
+        # Validate every inertial origin through the shared rule so a bad
+        # coordinate raises a typed ValueError instead of leaking TypeError
+        # or being silently dropped by a NaN comparison.
+        positioned_links: list[tuple[str, np.ndarray]] = []
+        for link in links:
+            inertial = getattr(link, "inertial", None)
+            if inertial is None:
+                continue
+            _mass, pos = cls._inertial_mass_and_position(inertial)
+            name = getattr(link, "name", None)
+            if not isinstance(name, str):
+                raise ValueError("link must have a name")
+            positioned_links.append((name, pos))
+
+        if support_link_names is None:
+            if positioned_links:
+                min_z = min(float(pos[2]) for _name, pos in positioned_links)
                 support_link_names = [
-                    name for name, z in link_z_positions if abs(z - min_z) < 0.1
+                    name
+                    for name, pos in positioned_links
+                    if abs(float(pos[2]) - min_z) < 0.1
                 ]
 
-        support_points: list[tuple[float, float]] = []
-        for link in links:
-            if (
-                link.name in (support_link_names or [])
-                and getattr(link, "inertial", None) is not None
-            ):
-                origin = link.inertial.origin
-                support_points.append((origin.x, origin.y))
+        support_points: list[tuple[float, float]] = [
+            (float(pos[0]), float(pos[1]))
+            for name, pos in positioned_links
+            if name in (support_link_names or [])
+        ]
 
         return support_points, support_link_names
 
@@ -654,32 +689,50 @@ class PhysicsValidator:
         """
         if links is None:
             raise ValueError("links must be provided")
+        links = self._coerce_links(links)
         result = CollisionCheckResult(has_self_intersection=False)
         collision_spheres = []
 
         # Extract bounding spheres for each collision geometry
         for link in links:
-            if hasattr(link, "collision") and link.collision:
-                # Simplified: use bounding sphere approximation
-                geom = link.collision.geometry
-                origin = link.collision.origin
+            collision = getattr(link, "collision", None)
+            if collision is not None:
+                geom = collision.geometry
+                origin = collision.origin
 
                 # Estimate bounding sphere based on geometry type
                 if hasattr(geom, "radius"):
-                    radius = geom.radius
+                    radius = self._require_finite_number(geom.radius, "radius")
                 elif hasattr(geom, "size"):
-                    radius = max(geom.size) / 2
+                    sizes = self._require_finite_vector(geom.size, "size")
+                    if sizes.size == 0:
+                        raise ValueError("size must have a finite component")
+                    radius = float(np.max(sizes)) / 2
                 else:
                     radius = 0.1  # Default
+                if radius < 0.0:
+                    raise ValueError("radius must be non-negative")
 
-                center = np.array([origin.x, origin.y, origin.z])
-                collision_spheres.append((link.name, center, radius))
+                center = self._require_finite_vector(
+                    [getattr(origin, axis, None) for axis in ("x", "y", "z")],
+                    "origin",
+                    size=3,
+                )
+                name = getattr(link, "name", None)
+                if not isinstance(name, str):
+                    raise ValueError("link must have a name")
+                collision_spheres.append((name, center, radius))
 
         # Check pairwise distances
         for i, (name1, center1, radius1) in enumerate(collision_spheres):
             for _j, (name2, center2, radius2) in enumerate(collision_spheres[i + 1 :]):
-                distance = np.linalg.norm(center1 - center2)
-                min_separation = distance - radius1 - radius2
+                with np.errstate(over="ignore", invalid="ignore"):
+                    distance = float(np.linalg.norm(center1 - center2))
+                    min_separation = distance - radius1 - radius2
+                if not math.isfinite(min_separation):
+                    raise ValueError(
+                        "collision geometry overflow: non-finite separation"
+                    )
 
                 result.min_separation = min(result.min_separation, min_separation)
 

@@ -222,8 +222,8 @@ class TestAuditOverflowContract:
         [
             (
                 [
-                    _audit_link("l1", mass=1e308, origin=_audit_origin(0.5)),
-                    _audit_link("l2", mass=1e308, origin=_audit_origin(0.5)),
+                    _audit_link("l1", mass=8e307, origin=_audit_origin(0.5)),
+                    _audit_link("l2", mass=8e307, origin=_audit_origin(0.5)),
                 ],
                 (0.5, 0.0, 0.0),
             ),
@@ -336,3 +336,123 @@ class TestLinksInputContract:
     def test_model_with_none_links_rejected(self, validator: PhysicsValidator) -> None:
         with pytest.raises(ValueError, match="links must"):
             validator.validate_physics(cast(Any, SimpleNamespace(links=None)))
+
+
+class TestOverflowSupportAndCollisionContract:
+    """Finite inputs that overflow aggregation fail closed, never inf/NaN."""
+
+    @pytest.fixture
+    def validator(self) -> PhysicsValidator:
+        return PhysicsValidator()
+
+    def test_total_mass_overflow_fails_closed(
+        self, validator: PhysicsValidator
+    ) -> None:
+        """Two finite masses whose sum overflows raise instead of inf total."""
+        links = [
+            _audit_link("l1", mass=1e308, origin=_audit_origin(0.5)),
+            _audit_link("l2", mass=1e308, origin=_audit_origin(0.5)),
+        ]
+        with pytest.raises(ValueError, match="overflow|non-finite"):
+            validator._compute_center_of_mass(links)
+        with pytest.raises(ValueError, match="overflow|non-finite|finite"):
+            validator.validate_physics(
+                links, check_stability=False, check_collisions=False
+            )
+
+    @pytest.mark.parametrize("bad_z", _BAD_SCALARS)
+    def test_find_support_polygon_rejects_bad_origin(
+        self, validator: PhysicsValidator, bad_z: object
+    ) -> None:
+        """Support selection validates origins instead of leaking TypeError."""
+        links = [
+            _audit_link("base", mass=1.0, origin=_audit_origin(z=cast(Any, bad_z)))
+        ]
+        with pytest.raises(ValueError, match="origin must be a finite number"):
+            validator._find_support_polygon(links, None)
+
+    @pytest.mark.parametrize("names", ["base", b"base", {"base": 1}, 5, [1], [None]])
+    def test_check_static_stability_rejects_wrong_type_support_names(
+        self, validator: PhysicsValidator, names: object
+    ) -> None:
+        """support_link_names must be an iterable of names, not a bare string."""
+        links = [_audit_link("base", mass=1.0, origin=_audit_origin())]
+        with pytest.raises(ValueError, match="support_link_names must"):
+            validator.check_static_stability(links, cast(Any, names))
+
+    def test_check_static_stability_accepts_name_list(
+        self, validator: PhysicsValidator
+    ) -> None:
+        """A list of support link names still resolves the support point."""
+        links = [_audit_link("base", mass=1.0, origin=_audit_origin())]
+        result = validator.check_static_stability(links, ["base"])
+        assert result.center_of_mass == pytest.approx((0.0, 0.0, 0.0))
+
+    @pytest.mark.parametrize(
+        ("radius", "match"),
+        [
+            (True, "radius must be a finite number"),
+            (float("nan"), "radius must be a finite number"),
+            (float("inf"), "radius must be a finite number"),
+            (-1.0, "radius must be non-negative"),
+        ],
+    )
+    def test_collision_bad_radius_rejected(
+        self, validator: PhysicsValidator, radius: object, match: str
+    ) -> None:
+        """Collision radii are finite and non-negative."""
+        link = SimpleNamespace(
+            name="a",
+            collision=SimpleNamespace(
+                geometry=SimpleNamespace(radius=radius),
+                origin=_audit_origin(),
+            ),
+        )
+        with pytest.raises(ValueError, match=match):
+            validator.check_collision_geometry([link])
+
+    @pytest.mark.parametrize("bad_x", _BAD_SCALARS)
+    def test_collision_bad_origin_rejected(
+        self, validator: PhysicsValidator, bad_x: object
+    ) -> None:
+        """Collision origins are finite numbers, even without a second link."""
+        link = SimpleNamespace(
+            name="a",
+            collision=SimpleNamespace(
+                geometry=SimpleNamespace(radius=0.1),
+                origin=_audit_origin(x=cast(Any, bad_x)),
+            ),
+        )
+        with pytest.raises(ValueError, match="origin must be a finite number"):
+            validator.check_collision_geometry([link])
+
+    def test_collision_separation_overflow_fails_closed(
+        self, validator: PhysicsValidator
+    ) -> None:
+        """Centres a float64 apart overflow the separation, not a silent inf."""
+        links = [
+            SimpleNamespace(
+                name="l1",
+                collision=SimpleNamespace(
+                    geometry=SimpleNamespace(radius=0.1),
+                    origin=_audit_origin(x=-1e308),
+                ),
+            ),
+            SimpleNamespace(
+                name="l2",
+                collision=SimpleNamespace(
+                    geometry=SimpleNamespace(radius=0.1),
+                    origin=_audit_origin(x=1e308),
+                ),
+            ),
+        ]
+        with pytest.raises(ValueError, match="overflow|non-finite"):
+            validator.check_collision_geometry(links)
+
+    @pytest.mark.parametrize(
+        "gravity", ["down", [0.0, 0.0], [0.0, 0.0, float("nan")], [0.0, 0.0, True]]
+    )
+    def test_gravity_wrong_type_rejected(self, gravity: object) -> None:
+        """The constructor gravity vector must be three finite numbers."""
+        with pytest.raises(ValueError, match="gravity"):
+            PhysicsValidator(gravity=cast(Any, gravity))

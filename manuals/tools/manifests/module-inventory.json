@@ -135,7 +135,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-file-watcher.json"
     },
     {
-      "content_sha256_lf": "dae6a2852929b271ba273c0cc92bfa60b74f9aa0975018845a5c1911cfb4e05d",
+      "content_sha256_lf": "fc8a4ff01f6722d40491b55ca89a91564da7a48b5f6ffbab13ff1ddda83f0909",
       "entry_count": 9,
       "package": "rust_core/math-primitives",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-math-primitives.json"
@@ -699,7 +699,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-logging-pkg.json"
     },
     {
-      "content_sha256_lf": "0a0fcb7fcd5c815b95b4137135f9babc40b10cbb4fa008f34e1da193bcdfdecd",
+      "content_sha256_lf": "4511b76d1f8328265c511edd9be659cf458da7e6a0079948d85773e1f9a019fb",
       "entry_count": 62,
       "package": "src/shared/python/model_generation",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-model-generation.json"
