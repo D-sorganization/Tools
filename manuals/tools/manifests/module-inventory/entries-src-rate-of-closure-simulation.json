@@ -2522,7 +2522,8 @@
         "test_paths": [
           "tests/rate_of_closure/test_screw_analysis.py",
           "tests/rate_of_closure/test_screw_analysis_contracts_6391.py",
-          "tests/rate_of_closure/test_screw_axis_golden.py"
+          "tests/rate_of_closure/test_screw_axis_golden.py",
+          "tests/rate_of_closure/test_screw_axis_kernel_fixture.py"
         ],
         "unit_mentions": [
           "N",

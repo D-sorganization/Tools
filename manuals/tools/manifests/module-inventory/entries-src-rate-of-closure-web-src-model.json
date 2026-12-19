@@ -21398,6 +21398,145 @@
     },
     {
       "authority_status": "not-applicable",
+      "bytes_lf": 5318,
+      "classification": "non-calculation",
+      "classification_basis": "no-conservative-calculation-signal",
+      "content_sha256_lf": "e4e2df6b821c9c00d44c08945ffd77bbef47ed1d32a2cd82abf0afb34863e66a",
+      "family": "rate-of-closure-non-calculation",
+      "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-SCREWAXISKERNEL-TEST-TS-CB9BF75D3AB1",
+      "language": "typescript",
+      "maintainer": "Rate of Closure maintainers",
+      "path": "src/rate_of_closure/web/src/model/screwAxisKernel.test.ts",
+      "purpose": null,
+      "review_status": "inventory-baseline",
+      "risk_tags": [],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "not-applicable",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "not-applicable",
+        "equation_pathway": "not-applicable",
+        "public_surfaces": "unavailable",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "not-applicable",
+        "units": "mapped",
+        "validation": "not-applicable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [],
+        "test_paths": [],
+        "unit_mentions": [
+          "m/s",
+          "rad/s"
+        ],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "not-applicable",
+      "bytes_lf": 9456,
+      "classification": "non-calculation",
+      "classification_basis": "no-conservative-calculation-signal",
+      "content_sha256_lf": "6ba610d4a83e713ee34ed986631f6a3de5fe36a90fa37d0913f69688acd145c8",
+      "family": "rate-of-closure-non-calculation",
+      "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-SCREWAXISKERNEL-TS-BD1209F1C17D",
+      "language": "typescript",
+      "maintainer": "Rate of Closure maintainers",
+      "path": "src/rate_of_closure/web/src/model/screwAxisKernel.ts",
+      "purpose": null,
+      "review_status": "inventory-baseline",
+      "risk_tags": [
+        "public-api"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "not-applicable",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "not-applicable",
+        "equation_pathway": "not-applicable",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "not-applicable",
+        "units": "mapped",
+        "validation": "not-applicable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md",
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "export",
+            "name": "JointMotionSeriesTs",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "RECONSTRUCTION_TOLERANCE_MPS",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "ScrewAxisLabReadout",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "analyzeTwistChecked",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "gradient",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "jointMotionSeries",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "projectMotionChecked",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "requireSampleIndex",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "screwAxisLabReadout",
+            "signature": null
+          }
+        ],
+        "test_paths": [],
+        "unit_mentions": [
+          "m/s",
+          "rad/s"
+        ],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "not-applicable",
       "bytes_lf": 2929,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
