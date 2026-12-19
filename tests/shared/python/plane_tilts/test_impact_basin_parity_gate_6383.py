@@ -21,6 +21,8 @@ from shared.python.plane_tilts.impact_basin_parity_gate import (
     verify_basin_parity,
 )
 
+pytestmark = pytest.mark.unit
+
 _SRC_DIR = Path(__file__).resolve().parents[4] / "src"
 
 
@@ -287,3 +289,45 @@ def test_parity_rejects_bool_nan_inf_and_wrong_types() -> None:
         verify_basin_parity([inp], [base], disc_tol=True)
     with pytest.raises(ImpactBasinGateError):
         verify_basin_parity([inp], [base], time_tol=float("nan"))
+
+
+def test_verify_rejects_wrong_type_containers() -> None:
+    inp = _inp(normal_velocity_m_s=5.0, t_max_s=0.5, restitution=0.5)
+    ref = classify_impact_basin(inp)
+    base = {
+        "outcome": ref.outcome.value,
+        "discriminant": ref.discriminant,
+        "t_impact_s": ref.t_impact_s,
+        "t_capture_s": ref.t_capture_s,
+        "impact_speed_m_s": ref.impact_speed_m_s,
+    }
+    for bad_inputs, bad_cands in [
+        (None, [base]),
+        ([inp], None),
+        ("x", [base]),
+        ([inp], "x"),
+        ((x for x in [inp]), [base]),
+        ([inp], (x for x in [base])),
+    ]:
+        with pytest.raises(ImpactBasinGateError):
+            verify_basin_parity(bad_inputs, bad_cands)  # type: ignore[arg-type]
+
+
+def test_verify_rejects_forged_candidate_magnitudes() -> None:
+    # Tolerances scale with the recomputed reference only: a candidate that
+    # inflates its own discriminant/speed cannot widen its own tolerance.
+    inp = _inp(normal_velocity_m_s=5.0, t_max_s=0.5, restitution=0.5)
+    ref = classify_impact_basin(inp)
+    base = {
+        "outcome": ref.outcome.value,
+        "discriminant": ref.discriminant,
+        "t_impact_s": ref.t_impact_s,
+        "t_capture_s": ref.t_capture_s,
+        "impact_speed_m_s": ref.impact_speed_m_s,
+    }
+    for field in ("discriminant", "impact_speed_m_s"):
+        cand = dict(base)
+        cand[field] = 1e12
+        with pytest.raises(ImpactBasinGateError) as exc:
+            verify_basin_parity([inp], [cand])
+        assert exc.value.code == "PARITY_TOLERANCE_EXCEEDED"

@@ -248,6 +248,14 @@ def _optional_time_err(name: str, cand_val: object, ref_val: float | None) -> fl
     return abs(_require_f64(name, cand_val) - ref_val)
 
 
+def _require_sequence(name: str, val: object, code: str) -> Sequence[object]:
+    if isinstance(val, (str, bytes, bytearray)) or not isinstance(val, Sequence):
+        raise ImpactBasinGateError(
+            code, f"{name} must be a Sequence, got {type(val).__name__}"
+        )
+    return val
+
+
 def verify_basin_parity(
     inputs: Sequence[BasinCellInput],
     candidates: Sequence[Mapping[str, object]],
@@ -263,6 +271,8 @@ def verify_basin_parity(
     if d_tol < 0.0 or t_tol < 0.0 or s_tol < 0.0:
         raise ImpactBasinGateError("DOMAIN_BOUND_VIOLATION", "tolerances must be >= 0")
 
+    _require_sequence("inputs", inputs, "INVALID_INPUT")
+    _require_sequence("candidates", candidates, "INVALID_CANDIDATE")
     if len(inputs) == 0 or len(inputs) != len(candidates):
         raise ImpactBasinGateError(
             "BATCH_LENGTH_MISMATCH",
