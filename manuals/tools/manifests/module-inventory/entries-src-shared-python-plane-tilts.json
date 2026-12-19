@@ -246,6 +246,202 @@
     },
     {
       "authority_status": "provisional",
+      "bytes_lf": 13005,
+      "classification": "calculation",
+      "classification_basis": "path-marker:impact",
+      "content_sha256_lf": "24a8054c691c8bd3a031b32718110c5a75329a07672d2fad0b430b1a2c209d2f",
+      "family": "shared-tools-calculation",
+      "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-PLANE-TILTS-IMPACT-BASIN-PARITY-GATE-PY-84DBD2CCDBD0",
+      "language": "python",
+      "maintainer": "Tools module maintainers",
+      "path": "src/shared/python/plane_tilts/impact_basin_parity_gate.py",
+      "purpose": "Plane Tilts Phase 2 impact-map grazing-bifurcation & basin parity gate (#6383).",
+      "review_status": "review-required",
+      "risk_tags": [
+        "downstream-consumer-risk",
+        "public-api",
+        "scientific-review-required",
+        "source-provenance-unmapped",
+        "unit-contract-review"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "unmapped-pending-TOOLS-D7",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "unavailable",
+        "equation_pathway": "unmapped-pending-TOOLS-D4",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "mapped",
+        "units": "mapped",
+        "validation": "unavailable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md",
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "function",
+            "name": "classify_impact_basin",
+            "signature": "inp: BasinCellInput"
+          },
+          {
+            "kind": "function",
+            "name": "verify_basin_parity",
+            "signature": "inputs: Sequence[BasinCellInput], candidates: Sequence[Mapping[str, object]], *, disc_tol: float=1e-09, time_tol: float=1e-09, speed_tol: float=1e-09"
+          },
+          {
+            "kind": "re-export",
+            "name": "ALPHA_LIMIT_RAD",
+            "signature": null
+          },
+          {
+            "kind": "re-export",
+            "name": "BasinCellInput",
+            "signature": null
+          },
+          {
+            "kind": "re-export",
+            "name": "BasinCellResult",
+            "signature": null
+          },
+          {
+            "kind": "re-export",
+            "name": "BasinParityReport",
+            "signature": null
+          },
+          {
+            "kind": "re-export",
+            "name": "GRAZING_EPS_MAX",
+            "signature": null
+          },
+          {
+            "kind": "re-export",
+            "name": "ImpactBasinGateError",
+            "signature": null
+          },
+          {
+            "kind": "re-export",
+            "name": "ImpactOutcome",
+            "signature": null
+          },
+          {
+            "kind": "re-export",
+            "name": "PARITY_TOL_MAX",
+            "signature": null
+          }
+        ],
+        "test_paths": [
+          "tests/shared/python/plane_tilts/test_impact_basin_parity_gate_6383.py",
+          "tests/shared/python/plane_tilts/test_impact_basin_parity_gate_audit_6449.py"
+        ],
+        "unit_mentions": [
+          "s"
+        ],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "provisional",
+      "bytes_lf": 7374,
+      "classification": "calculation",
+      "classification_basis": "path-marker:impact",
+      "content_sha256_lf": "beae6110d53d367ac4161a6657d2b28f51aeb0a27a4b45e1a972384aca2efbae",
+      "family": "shared-tools-calculation",
+      "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-PLANE-TILTS-IMPACT-BASIN-TYPES-PY-74E7967BB62E",
+      "language": "python",
+      "maintainer": "Tools module maintainers",
+      "path": "src/shared/python/plane_tilts/impact_basin_types.py",
+      "purpose": "Shared types and validated inputs for the impact-basin parity gate (#6449).",
+      "review_status": "review-required",
+      "risk_tags": [
+        "downstream-consumer-risk",
+        "public-api",
+        "scientific-review-required",
+        "source-provenance-unmapped",
+        "test-evidence-unmapped",
+        "unit-contract-review"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "unmapped-pending-TOOLS-D7",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "unavailable",
+        "equation_pathway": "unmapped-pending-TOOLS-D4",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "unavailable",
+        "units": "unavailable",
+        "validation": "unavailable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md",
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "class",
+            "name": "BasinCellInput",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "BasinCellResult",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "BasinParityReport",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "ImpactBasinGateError",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "ImpactOutcome",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "ALPHA_LIMIT_RAD",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "GRAZING_EPS_MAX",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "PARITY_TOL_MAX",
+            "signature": null
+          }
+        ],
+        "test_paths": [],
+        "unit_mentions": [],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "provisional",
       "bytes_lf": 7546,
       "classification": "calculation",
       "classification_basis": "path-marker:impact",
