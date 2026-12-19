@@ -39,6 +39,14 @@ class ProvenanceHeader:
     source_tag: str
     dt_s: float
 
+    def __post_init__(self) -> None:
+        schema_version, source_tag, dt_s = _validate_provenance_fields(
+            self.schema_version, self.source_tag, self.dt_s
+        )
+        object.__setattr__(self, "schema_version", schema_version)
+        object.__setattr__(self, "source_tag", source_tag)
+        object.__setattr__(self, "dt_s", dt_s)
+
 
 @dataclass(frozen=True, slots=True)
 class ArchivedFramePayload:
@@ -49,6 +57,27 @@ class ArchivedFramePayload:
     pose_xyz_m: tuple[float, float, float]
     provenance: ProvenanceHeader
     payload_sha256: str
+
+    def __post_init__(self) -> None:
+        frame_index = _require_frame_index(self.frame_index)
+        joint_angles = _validate_joint_pairs(self.joint_angles_rad)
+        pose_xyz = _validate_pose_xyz(self.pose_xyz_m)
+        _require(
+            isinstance(self.provenance, ProvenanceHeader),
+            "INVALID_PROVENANCE",
+            "provenance must be a ProvenanceHeader",
+        )
+        digest = compute_canonical_payload_sha256(
+            frame_index, joint_angles, pose_xyz, self.provenance
+        )
+        _require(
+            isinstance(self.payload_sha256, str) and self.payload_sha256 == digest,
+            "PAYLOAD_DIGEST_MISMATCH",
+            "payload_sha256 does not match recomputed canonical digest",
+        )
+        object.__setattr__(self, "frame_index", frame_index)
+        object.__setattr__(self, "joint_angles_rad", joint_angles)
+        object.__setattr__(self, "pose_xyz_m", pose_xyz)
 
 
 def _require(condition: bool, code: str, message: str) -> None:
@@ -62,7 +91,10 @@ def _require_finite_f64(name: str, value: Any, code: str = "INVALID_SCALAR") -> 
         code,
         f"{name} must be a non-bool int or float",
     )
-    scalar = float(value)
+    try:
+        scalar = float(value)
+    except OverflowError:
+        raise ArchivedFramePayloadError(code, f"{name} must be finite") from None
     _require(math.isfinite(scalar), code, f"{name} must be finite")
     _require(
         not (scalar == 0.0 and math.copysign(1.0, scalar) < 0.0),
@@ -101,6 +133,63 @@ def _validate_joint_angles(raw: Any) -> tuple[tuple[str, float], ...]:
     return tuple(items)
 
 
+def _validate_joint_pairs(
+    raw: Any,
+) -> tuple[tuple[str, float], ...]:
+    _require(
+        isinstance(raw, Sequence)
+        and not isinstance(raw, (str, bytes, bytearray))
+        and len(raw) > 0,
+        "INVALID_VECTOR",
+        "joint_angles_rad must be a non-empty sequence of (name, value) pairs",
+    )
+    pairs: list[tuple[str, float]] = []
+    seen: set[str] = set()
+    for entry in raw:
+        _require(
+            isinstance(entry, Sequence)
+            and not isinstance(entry, (str, bytes, bytearray))
+            and len(entry) == 2,
+            "INVALID_VECTOR",
+            "joint_angles_rad entries must be (name, value) pairs",
+        )
+        key, val = entry[0], entry[1]
+        _require(
+            isinstance(key, str) and len(key) > 0 and key not in seen,
+            "INVALID_VECTOR",
+            "joint_angles_rad keys must be unique non-empty strings",
+        )
+        seen.add(key)
+        pairs.append((key, _require_finite_f64(f"joint_angles_rad[{key}]", val)))
+    pairs.sort(key=lambda pair: pair[0])
+    return tuple(pairs)
+
+
+def _validate_provenance_fields(
+    schema_version: Any, source_tag: Any, dt_s_raw: Any
+) -> tuple[str, str, float]:
+    _require(
+        schema_version == SUPPORTED_SCHEMA_VERSION,
+        "INVALID_PROVENANCE",
+        f"schema_version must equal {SUPPORTED_SCHEMA_VERSION!r}",
+    )
+    _require(
+        isinstance(source_tag, str)
+        and _SOURCE_TAG_RE.fullmatch(source_tag) is not None
+        and source_tag.lower() not in _FLOATING_REFS,
+        "INVALID_PROVENANCE",
+        "source_tag must be an immutable ref matching "
+        "^[A-Za-z0-9][A-Za-z0-9._-]{1,63}$",
+    )
+    dt_s = _require_finite_f64("dt_s", dt_s_raw, "INVALID_PROVENANCE")
+    _require(
+        _MIN_DT_S <= dt_s <= _MAX_DT_S,
+        "INVALID_PROVENANCE",
+        f"dt_s must be in [{_MIN_DT_S}, {_MAX_DT_S}]",
+    )
+    return str(schema_version), str(source_tag), dt_s
+
+
 def _validate_pose_xyz(raw: Any) -> tuple[float, float, float]:
     _require(
         isinstance(raw, Sequence)
@@ -122,30 +211,12 @@ def validate_provenance_header(raw: Mapping[str, Any]) -> ProvenanceHeader:
         "INVALID_CONTAINER",
         "provenance must be a mapping",
     )
-    schema_version = raw.get("schema_version")
-    _require(
-        schema_version == SUPPORTED_SCHEMA_VERSION,
-        "INVALID_PROVENANCE",
-        f"schema_version must equal {SUPPORTED_SCHEMA_VERSION!r}",
-    )
-    source_tag = raw.get("source_tag")
-    _require(
-        isinstance(source_tag, str)
-        and _SOURCE_TAG_RE.fullmatch(source_tag) is not None
-        and source_tag.lower() not in _FLOATING_REFS,
-        "INVALID_PROVENANCE",
-        "source_tag must be an immutable ref matching "
-        "^[A-Za-z0-9][A-Za-z0-9._-]{1,63}$",
-    )
-    dt_s = _require_finite_f64("dt_s", raw.get("dt_s"), "INVALID_PROVENANCE")
-    _require(
-        _MIN_DT_S <= dt_s <= _MAX_DT_S,
-        "INVALID_PROVENANCE",
-        f"dt_s must be in [{_MIN_DT_S}, {_MAX_DT_S}]",
+    schema_version, source_tag, dt_s = _validate_provenance_fields(
+        raw.get("schema_version"), raw.get("source_tag"), raw.get("dt_s")
     )
     return ProvenanceHeader(
-        schema_version=str(schema_version),
-        source_tag=str(source_tag),
+        schema_version=schema_version,
+        source_tag=source_tag,
         dt_s=dt_s,
     )
 
@@ -157,10 +228,18 @@ def compute_canonical_payload_sha256(
     provenance: ProvenanceHeader,
 ) -> str:
     """Compute canonical UTF-8 JSON SHA-256 hex digest for validated frame data."""
+    frame_index = _require_frame_index(frame_index)
+    joint_angles = _validate_joint_pairs(joint_angles_rad)
+    pose_xyz = _validate_pose_xyz(pose_xyz_m)
+    _require(
+        isinstance(provenance, ProvenanceHeader),
+        "INVALID_PROVENANCE",
+        "provenance must be a ProvenanceHeader",
+    )
     canonical_obj = {
         "frame_index": frame_index,
-        "joint_angles_rad": {k: v for k, v in sorted(joint_angles_rad)},
-        "pose_xyz_m": [pose_xyz_m[0], pose_xyz_m[1], pose_xyz_m[2]],
+        "joint_angles_rad": {k: v for k, v in joint_angles},
+        "pose_xyz_m": [pose_xyz[0], pose_xyz[1], pose_xyz[2]],
         "provenance": {
             "schema_version": provenance.schema_version,
             "source_tag": provenance.source_tag,

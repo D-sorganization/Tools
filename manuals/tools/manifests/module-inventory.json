@@ -1035,7 +1035,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-web-applications.json"
     },
     {
-      "content_sha256_lf": "c6982ba656a3b6ec88cbbf1f526c2a492cc5b910440271ea0d7ead8a449edc7d",
+      "content_sha256_lf": "2ee85b2687ba57fce4394e2ef6c04c40cbdee012dc13e957ddfece9cf2ec3321",
       "entry_count": 1,
       "package": "src/wscg_explorer",
       "path": "manuals/tools/manifests/module-inventory/entries-src-wscg-explorer.json"

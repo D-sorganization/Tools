@@ -14,7 +14,10 @@ import pytest
 from wscg_explorer.archived_frame_payload import (
     ARCHIVE_FRAME_COUNT,
     SUPPORTED_SCHEMA_VERSION,
+    ArchivedFramePayload,
     ArchivedFramePayloadError,
+    ProvenanceHeader,
+    compute_canonical_payload_sha256,
     validate_archived_frame_payload,
 )
 
@@ -114,6 +117,63 @@ def test_rejects_digest_mismatch_and_malformed_expected_sha256() -> None:
         validate_archived_frame_payload(payload, expected_sha256="0" * 64)
     with pytest.raises(ArchivedFramePayloadError, match="PAYLOAD_DIGEST_MISMATCH"):
         validate_archived_frame_payload(payload, expected_sha256="not-a-hex-digest")
+
+
+def test_rejects_huge_int_that_overflows_float_conversion() -> None:
+    p_joint = _make_valid_payload()
+    p_joint["joint_angles_rad"]["hip_yaw"] = 10**400
+    with pytest.raises(ArchivedFramePayloadError, match="INVALID_SCALAR"):
+        validate_archived_frame_payload(p_joint)
+
+    p_dt = _make_valid_payload()
+    p_dt["provenance"]["dt_s"] = 10**400
+    with pytest.raises(ArchivedFramePayloadError, match="INVALID_PROVENANCE"):
+        validate_archived_frame_payload(p_dt)
+
+
+def test_forged_dataclass_records_are_rejected() -> None:
+    with pytest.raises(ArchivedFramePayloadError):
+        ProvenanceHeader(
+            schema_version="wscg-frame-payload/v99",
+            source_tag="main",
+            dt_s=float("nan"),
+        )
+    valid = validate_archived_frame_payload(_make_valid_payload(3))
+    with pytest.raises(ArchivedFramePayloadError, match="PAYLOAD_DIGEST_MISMATCH"):
+        ArchivedFramePayload(
+            frame_index=3,
+            joint_angles_rad=valid.joint_angles_rad,
+            pose_xyz_m=valid.pose_xyz_m,
+            provenance=valid.provenance,
+            payload_sha256="0" * 64,
+        )
+    with pytest.raises(ArchivedFramePayloadError, match="INVALID_FRAME_INDEX"):
+        ArchivedFramePayload(
+            frame_index=999,
+            joint_angles_rad=valid.joint_angles_rad,
+            pose_xyz_m=valid.pose_xyz_m,
+            provenance=valid.provenance,
+            payload_sha256=valid.payload_sha256,
+        )
+
+
+def test_compute_digest_rejects_unvalidated_inputs() -> None:
+    valid = validate_archived_frame_payload(_make_valid_payload(3))
+    with pytest.raises(ArchivedFramePayloadError):
+        compute_canonical_payload_sha256(
+            True,
+            valid.joint_angles_rad,
+            valid.pose_xyz_m,
+            valid.provenance,  # type: ignore[arg-type]
+        )
+    with pytest.raises(ArchivedFramePayloadError):
+        compute_canonical_payload_sha256(
+            3, (("hip_yaw", float("inf")),), valid.pose_xyz_m, valid.provenance
+        )
+    with pytest.raises(ArchivedFramePayloadError):
+        compute_canonical_payload_sha256(  # type: ignore[arg-type]
+            3, valid.joint_angles_rad, (0.0, 0.0), valid.provenance
+        )
 
 
 def test_ast_has_zero_bare_assert_and_zero_print() -> None:

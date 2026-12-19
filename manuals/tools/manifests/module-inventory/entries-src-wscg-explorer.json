@@ -3,10 +3,10 @@
   "entries": [
     {
       "authority_status": "provisional",
-      "bytes_lf": 7266,
+      "bytes_lf": 10257,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "2b45aa701115d11b5e4cefbd92d3db49b1efeb80838f6dfda55564c4d8a9f689",
+      "content_sha256_lf": "90d555e2ff8bac5fb084e593a70f00a7a64bb0622864eb8387d66747b2382b1e",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-WSCG-EXPLORER-ARCHIVED-FRAME-PAYLOAD-PY-4A9EC749CEC9",
       "language": "python",
