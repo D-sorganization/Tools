@@ -174,6 +174,29 @@ def _validate_pr_command_text(command_text: str) -> None:
         )
 
 
+def _parse_pr_token(token: str) -> int:
+    """Convert a digit *token* to ``int`` without leaking ``ValueError``.
+
+    Tokens longer (after leading zeros) than ``MAX_PR_NUMBER`` has digits
+    are out of range by construction, so reject them before ``int()``;
+    Python's 4300-digit string-conversion limit would otherwise raise a
+    raw ``ValueError`` for tokens well within ``MAX_PR_COMMAND_LENGTH``.
+    """
+    significant = token.lstrip("0")
+    if len(significant) > len(str(MAX_PR_NUMBER)):
+        raise PRReferenceContractError(
+            "OUT_OF_RANGE_PR_NUMBER",
+            f"PR number out of valid range [1, {MAX_PR_NUMBER}]",
+        )
+    try:
+        return int(significant or "0")
+    except ValueError as exc:
+        raise PRReferenceContractError(
+            "OUT_OF_RANGE_PR_NUMBER",
+            f"PR number out of valid range [1, {MAX_PR_NUMBER}]",
+        ) from exc
+
+
 def resolve_pr_number(command_text: str) -> int:
     """Extract a PR number bound to PR/merge context; never match branch digits.
 
@@ -198,7 +221,7 @@ def resolve_pr_number(command_text: str) -> int:
 
     candidates: list[int] = []
     for token in raw_matches:
-        value = int(token)
+        value = _parse_pr_token(token)
         if value < 1 or value > MAX_PR_NUMBER:
             raise PRReferenceContractError(
                 "OUT_OF_RANGE_PR_NUMBER",

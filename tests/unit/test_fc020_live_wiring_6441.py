@@ -29,6 +29,7 @@ WIRED_FUNCS = {
         ("branch pr2, merge PR #500", 500),
         ("branch fix-pr2, merge #500", 500),
         ("merge PR#500.", 500),
+        ("merge PR #" + "0" * 5000 + "500", 500),
     ],
 )
 def test_ac01_github_cli_provider_ignores_branch_digits(
@@ -54,6 +55,8 @@ def test_ac01_github_cli_provider_ignores_branch_digits(
         ),
         ("x" * (gh_provider.MAX_PR_COMMAND_LENGTH + 1), "INVALID_INPUT_LENGTH"),
         ("merge PR #500 and PR #501", "AMBIGUOUS_PR_REFERENCE"),
+        ("merge PR #" + "9" * 5000, "OUT_OF_RANGE_PR_NUMBER"),
+        ("merge #" + "9" * 5000, "OUT_OF_RANGE_PR_NUMBER"),
         (True, "INVALID_INPUT_TYPE"),
         (False, "INVALID_INPUT_TYPE"),
         (None, "INVALID_INPUT_TYPE"),
@@ -97,6 +100,14 @@ def test_ac01_detect_gh_intent_does_not_leak_branch_digits_without_pr_ref() -> N
     assert intent is not None
     assert intent.args[:2] == ["pr", "merge"]
     assert "2" not in intent.args
+
+
+def test_detect_gh_intent_stays_typed_on_oversized_digit_token() -> None:
+    message = "merge PR #" + "9" * 5000
+    intent = gh_provider.detect_gh_intent(message, repository="D-sorganization/Tools")
+    assert intent is not None
+    assert intent.args[:2] == ["pr", "merge"]
+    assert "9" * 5000 not in intent.args
 
 
 def test_ac05_wired_functions_have_zero_bare_asserts() -> None:
