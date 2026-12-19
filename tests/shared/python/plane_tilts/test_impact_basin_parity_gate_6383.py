@@ -8,6 +8,7 @@ import math
 import os
 import subprocess
 import sys
+from fractions import Fraction
 from pathlib import Path
 
 import pytest
@@ -334,10 +335,20 @@ def test_verify_rejects_forged_candidate_magnitudes() -> None:
         assert exc.value.code == "PARITY_TOLERANCE_EXCEEDED"
 
 
+def _exact_fma(a: float, b: float, c: float) -> float:
+    """Single-rounded ``a*b + c`` on every supported Python version.
+
+    ``math.fma`` only exists on Python 3.13+, but CI runs 3.11/3.12; exact
+    rational arithmetic over the float64 operands then one rounding matches
+    a hardware FMA (and Rust ``f64::mul_add``) bit for bit.
+    """
+    return float(Fraction(a) * Fraction(b) + Fraction(c))
+
+
 def _fma_candidate(inp: BasinCellInput, ref: BasinCellResult) -> dict[str, object]:
     """Candidate computed as an FMA-faithful float64 implementation would."""
     g_perp = inp.g0_m_s2 * math.cos(abs(inp.alpha_rad))
-    disc = math.fma(
+    disc = _exact_fma(
         inp.normal_velocity_m_s,
         inp.normal_velocity_m_s,
         -2.0 * g_perp * inp.initial_clearance_m,
