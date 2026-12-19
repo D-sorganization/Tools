@@ -2514,10 +2514,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 5667,
+      "bytes_lf": 6262,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "b7d4e9fbe211fd659da8ede98062366a07c873a554ad16d512130618e5aa7471",
+      "content_sha256_lf": "3eb85888a057ed49cf5e2abb8cd8e7b744b773f07b9c5b7b614ab92c6589701b",
       "family": "repository-tooling-non-calculation",
       "id": "TOOLS-MODULE-SCRIPTS-CHECK-FILE-SIZE-BUDGET-PY-4AF71F626405",
       "language": "python",
@@ -2537,7 +2537,7 @@
         "public_surfaces": "mapped",
         "publication": "blocked",
         "routes": "not-applicable",
-        "tests": "not-applicable",
+        "tests": "mapped",
         "units": "mapped",
         "validation": "not-applicable"
       },
@@ -2612,7 +2612,9 @@
             "signature": "path: Path"
           }
         ],
-        "test_paths": [],
+        "test_paths": [
+          "tests/scripts/test_check_file_size_budget.py"
+        ],
         "unit_mentions": [
           "s"
         ],
