@@ -236,3 +236,52 @@ def test_cli_still_fails_closed_under_python_optimize(document, tmp_path) -> Non
 def test_module_has_no_bare_assert() -> None:
     tree = ast.parse(MODULE_PATH.read_text(encoding="utf-8"))
     assert not [node for node in ast.walk(tree) if isinstance(node, ast.Assert)]
+
+
+def test_huge_finite_velocities_recompute_to_finite_rms(document, settings) -> None:
+    """`v*v` overflows for 1e200; the RMS must stay finite (hypot-scaled)."""
+    fixture = document["fixture"]
+    fixture["velocity_m_s"] = [1e200] * len(fixture["velocity_m_s"])
+    recomputed = recompute_ci_metrics(fixture, settings)
+    assert math.isfinite(recomputed["rms_velocity_m_s"])
+    assert recomputed["rms_velocity_m_s"] == pytest.approx(1e200, rel=1e-12)
+
+
+def test_forged_huge_velocity_record_fails_pin_on_recompute(document, settings) -> None:
+    """Forged record: declared metrics match the (finite) recompute, pin rejects."""
+    fixture = document["fixture"]
+    fixture["velocity_m_s"] = [1e200] * len(fixture["velocity_m_s"])
+    fixture["ci_metrics"].update(recompute_ci_metrics(fixture, settings))
+    with pytest.raises(WscgVerificationError, match="rms_velocity_m_s"):
+        verify_ci_metrics(fixture, settings)
+
+
+def test_overflowing_determinant_fails_closed_not_silently_zero(document, settings) -> None:
+    """inf-inf determinant (NaN) must raise, not be dropped by max()."""
+    fixture = document["fixture"]
+    fixture["frames"][5]["rotation_matrix"] = [
+        [1e200, 1e200, 0.0],
+        [1e200, 1e200, 0.0],
+        [0.0, 0.0, 1.0],
+    ]
+    with pytest.raises(WscgVerificationError, match="non-finite"):
+        recompute_ci_metrics(fixture, settings)
+
+
+def test_overflowing_targetward_dot_fails_closed(document, settings) -> None:
+    """inf + -inf targetward dot (NaN) must raise, not slip past pin checks."""
+    fixture = document["fixture"]
+    target = fixture["target_frame_index"]
+    fixture["frames"][target]["rotation_matrix"][0] = [1e200, 1e200, 0.0]
+    fixture["targetward_e_hat"] = [1.0, -1.0, 0.0]
+    with pytest.raises(WscgVerificationError, match="non-finite"):
+        recompute_ci_metrics(fixture, settings)
+
+
+def test_overflowing_delta_fails_closed(document, settings) -> None:
+    """abs(1e308 - -1e308) is inf from finite inputs; delta must raise."""
+    fixture = document["fixture"]
+    fixture["frames"][5]["base"] = [1e308, 0.0, 0.0]
+    fixture["frames"][5]["ztcf"] = [-1e308, 0.0, 0.0]
+    with pytest.raises(WscgVerificationError, match="non-finite"):
+        recompute_ci_metrics(fixture, settings)
