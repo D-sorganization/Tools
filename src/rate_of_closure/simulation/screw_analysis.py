@@ -18,7 +18,14 @@ from typing import cast
 
 import numpy as np
 
-from rate_of_closure._contracts import PostconditionError, PreconditionError
+from rate_of_closure._contracts import PreconditionError
+from rate_of_closure.simulation._screw_inputs import (
+    _as_float_array,
+    _finite_real,
+    _vector3,
+    ensure,
+    require,
+)
 
 __all__ = [
     "JointMotionSeries",
@@ -43,22 +50,6 @@ _DEFAULT_DIRECTIONS = MappingProxyType(
         "lateral": np.array([0.0, 0.0, 1.0]),
     }
 )
-
-
-def require(condition: bool, message: str, value: object = None) -> None:
-    """Raise :class:`PreconditionError` when ``condition`` is false.
-
-    Unlike the shared contract shim this is an explicit raise, so the input
-    contracts of this module still hold under ``python -O``.
-    """
-    if not condition:
-        raise PreconditionError(message, value)
-
-
-def ensure(condition: bool, message: str, value: object = None) -> None:
-    """Raise :class:`PostconditionError` when ``condition`` is false."""
-    if not condition:
-        raise PostconditionError(message, value)
 
 
 class MotionKind(str, Enum):  # noqa: UP042 - Python 3.10 compatibility
@@ -118,106 +109,6 @@ class JointMotionSeries:
     contribution_velocity_m_s: np.ndarray
     endpoint_velocity_m_s: np.ndarray
     reconstruction_residual_m_s: np.ndarray
-
-
-#: Scalar/container types that must never be coerced to real numbers.
-_FORBIDDEN_TYPES: tuple[type[object], ...] = (
-    bool,
-    np.bool_,
-    complex,
-    np.complexfloating,
-    str,
-    bytes,
-    bytearray,
-    memoryview,
-)
-
-
-def _is_forbidden(item: object) -> bool:
-    """Return whether ``item`` is a type that must not coerce to a float."""
-    return isinstance(item, _FORBIDDEN_TYPES)
-
-
-def _as_float_array(value: object, name: str) -> np.ndarray:
-    """Return ``value`` as a float array, refusing coerced wrong-type input.
-
-    Bools, complex numbers, strings and object arrays are rejected rather
-    than silently converted (``True`` would become ``1.0`` and ``"1.0"``
-    would parse), and int-to-float overflow becomes a precondition error
-    instead of leaking ``OverflowError``.
-    """
-    require(
-        not isinstance(value, (str, bytes, bytearray, memoryview)),
-        f"{name} must be a real numeric array",
-        type(value).__name__,
-    )
-    if isinstance(value, (list, tuple)):
-        ancestors: set[int] = set()
-        stack: list[tuple[object, bool]] = [(value, False)]
-        while stack:
-            item, exiting = stack.pop()
-            if exiting:
-                ancestors.discard(id(item))
-                continue
-            if isinstance(item, (list, tuple)):
-                require(
-                    id(item) not in ancestors,
-                    f"{name} must not contain a cyclic container",
-                    type(item).__name__,
-                )
-                ancestors.add(id(item))
-                stack.append((item, True))
-                stack.extend((child, False) for child in reversed(item))
-            else:
-                require(
-                    not _is_forbidden(item),
-                    f"{name} must not contain bool, complex or string values",
-                    type(item).__name__,
-                )
-    try:
-        probe = np.asarray(value, dtype=object)
-    except (TypeError, ValueError, OverflowError) as exc:
-        raise PreconditionError(f"{name} must be a real numeric array") from exc
-    require(
-        not any(_is_forbidden(item) for item in probe.ravel()),
-        f"{name} must not contain bool, complex or string values",
-        probe.dtype,
-    )
-    try:
-        raw = np.asarray(value)
-        array = raw.astype(float, copy=False)
-    except (TypeError, ValueError, OverflowError) as exc:
-        raise PreconditionError(f"{name} must be a real numeric array") from exc
-    require(
-        raw.dtype.kind in "fiu",
-        f"{name} must be a real numeric array",
-        raw.dtype,
-    )
-    return np.asarray(array, dtype=float)
-
-
-def _finite_real(value: object, name: str) -> float:
-    """Return ``value`` as a finite-checked real scalar without coercion."""
-    require(
-        isinstance(value, (int, float, np.integer, np.floating))
-        and not isinstance(value, (bool, np.bool_)),
-        f"{name} must be a real number",
-        type(value).__name__,
-    )
-    try:
-        number = float(value)  # type: ignore[arg-type]
-    except OverflowError as exc:
-        raise PreconditionError(f"{name} must be a real number") from exc
-    require(math.isfinite(number), f"{name} must be finite", value)
-    return number
-
-
-def _vector3(value: np.ndarray, name: str) -> np.ndarray:
-    """Return a finite three-vector after enforcing the public contract."""
-    vector = _as_float_array(value, name)
-    require(vector.shape == (3,), f"{name} must have shape (3,)", vector.shape)
-    require(bool(np.all(np.isfinite(vector))), f"{name} must be finite", vector)
-    return vector
 
 
 def _finite_motion(
