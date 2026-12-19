@@ -11,7 +11,7 @@ import sys
 import tempfile
 import venv
 import zipfile
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -88,10 +88,29 @@ def _require(condition: bool, code: str, detail: str) -> None:
         raise WheelInstallGateError(code, detail)
 
 
+def _materialize_required_exports(required_exports: object) -> tuple[str, ...]:
+    """Materialize required export names, failing closed on non-iterables."""
+    if not isinstance(required_exports, Iterable) or isinstance(
+        required_exports, (str, bytes)
+    ):
+        raise WheelInstallGateError(
+            "INVALID_REQUIRED_EXPORTS",
+            f"required_exports must be an iterable of export names, got {type(required_exports).__name__}",
+        )
+    names = tuple(required_exports)
+    _require(
+        len(names) > 0
+        and all(isinstance(sym, str) and bool(sym.strip()) for sym in names),
+        "INVALID_REQUIRED_EXPORTS",
+        "required_exports must contain non-empty export names",
+    )
+    return tuple(str(sym) for sym in names)
+
+
 def _validate_preconditions(
     wheel_path: Path,
     host_env: HostEnvironment,
-    required_exports: Sequence[str],
+    required_exports: tuple[str, ...],
     timeout_sec: float,
 ) -> None:
     _require(
@@ -134,7 +153,13 @@ def _sha256_file(path: Path) -> str:
 
 
 def _read_wheel_metadata_tags(wheel_path: Path) -> list[str]:
-    with zipfile.ZipFile(wheel_path, "r") as zf:
+    try:
+        archive = zipfile.ZipFile(wheel_path, "r")
+    except (zipfile.BadZipFile, OSError) as exc:
+        raise WheelInstallGateError(
+            "CORRUPT_WHEEL", f"Unreadable wheel archive {wheel_path.name}: {exc}"
+        ) from exc
+    with archive as zf:
         wheel_entries = [
             name for name in zf.namelist() if name.endswith(".dist-info/WHEEL")
         ]
@@ -143,7 +168,12 @@ def _read_wheel_metadata_tags(wheel_path: Path) -> list[str]:
             "SPOOFED_WHEEL_TAG",
             "Wheel must contain exactly one .dist-info/WHEEL entry",
         )
-        raw = zf.read(wheel_entries[0]).decode("utf-8", errors="replace")
+        try:
+            raw = zf.read(wheel_entries[0]).decode("utf-8", errors="replace")
+        except (zipfile.BadZipFile, RuntimeError, NotImplementedError) as exc:
+            raise WheelInstallGateError(
+                "CORRUPT_WHEEL", f"Unreadable wheel metadata: {exc}"
+            ) from exc
     tags = [
         line.split(":", 1)[1].strip()
         for line in raw.splitlines()
@@ -185,19 +215,13 @@ def _arch_matches_platform(host_env: HostEnvironment, plat: str) -> bool:
 
 def _parse_and_verify_wheel_tags(wheel_path: Path, host_env: HostEnvironment) -> str:
     match = _WHEEL_FILENAME_RE.match(wheel_path.name)
-    _require(
-        match is not None,
-        "SPOOFED_WHEEL_TAG",
-        f"Invalid wheel filename: {wheel_path.name}",
-    )
-    assert_match = match  # type narrowing
-    if assert_match is None:
+    if match is None:
         raise WheelInstallGateError(
             "SPOOFED_WHEEL_TAG", f"Invalid wheel filename: {wheel_path.name}"
         )
-    py_tag = assert_match.group("py")
-    abi_tag = assert_match.group("abi")
-    plat_tag = assert_match.group("plat")
+    py_tag = match.group("py")
+    abi_tag = match.group("abi")
+    plat_tag = match.group("plat")
     filename_tag = f"{py_tag}-{abi_tag}-{plat_tag}"
 
     _require(
@@ -292,13 +316,14 @@ def verify_wheel_install(
     wheel_path: Path,
     *,
     host_env: HostEnvironment,
-    required_exports: Sequence[str] = DEFAULT_REQUIRED_EXPORTS,
+    required_exports: Iterable[str] = DEFAULT_REQUIRED_EXPORTS,
     runner: CommandRunner | None = None,
     receipt_path: Path | None = None,
     timeout_sec: float = 120.0,
 ) -> InstallReceipt:
     """Verify a native ai_backend wheel via isolated consumer venv install and import probe."""
-    _validate_preconditions(wheel_path, host_env, required_exports, timeout_sec)
+    export_names = _materialize_required_exports(required_exports)
+    _validate_preconditions(wheel_path, host_env, export_names, timeout_sec)
     compatible_tag = _parse_and_verify_wheel_tags(wheel_path, host_env)
     wheel_sha256 = _sha256_file(wheel_path)
 
@@ -361,7 +386,7 @@ def verify_wheel_install(
             "-I",
             "-O",
             "-c",
-            _build_probe_script(required_exports, venv_dir),
+            _build_probe_script(export_names, venv_dir),
         ]
         probe_proc = exec_runner(probe_cmd, env=probe_env, timeout=timeout_sec)
         _require(
@@ -392,9 +417,9 @@ def verify_wheel_install(
     _require(
         isinstance(version, str)
         and bool(version.strip())
-        and set(required_exports) <= set(verified_exports),
+        and set(export_names) <= set(verified_exports),
         "MISSING_REQUIRED_EXPORT",
-        f"Missing required exports: expected {sorted(required_exports)}, got {list(verified_exports)}",
+        f"Missing required exports: expected {sorted(export_names)}, got {list(verified_exports)}",
     )
 
     receipt = InstallReceipt(

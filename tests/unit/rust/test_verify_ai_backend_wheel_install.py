@@ -51,7 +51,7 @@ def _fake_runner_factory(
             )
         payload = probe_stdout or json.dumps(
             {
-                "import_origin": "/tmp/venv/lib/site-packages/ai_backend/__init__.py",
+                "import_origin": "/opt/venv/lib/site-packages/ai_backend/__init__.py",
                 "version": "0.1.0",
                 "verified_exports": sorted(DEFAULT_REQUIRED_EXPORTS),
                 "in_venv_site_packages": True,
@@ -237,7 +237,7 @@ def test_ac4_rejects_non_wheel_origin_and_missing_required_export(
     _, runner_missing = _fake_runner_factory(
         probe_stdout=json.dumps(
             {
-                "import_origin": "/tmp/venv/lib/site-packages/ai_backend/__init__.py",
+                "import_origin": "/opt/venv/lib/site-packages/ai_backend/__init__.py",
                 "version": "0.1.0",
                 "verified_exports": [],
                 "in_venv_site_packages": True,
@@ -285,6 +285,74 @@ def test_ac6_ast_hygiene_and_python_o_cli_exit_code_for_open_capacity(
     )
     assert proc.returncode == 2
     assert json.loads(proc.stdout)["blocker_code"] == "MISSING_NATIVE_RUNNER_CAPACITY"
+
+
+def test_corrupt_wheel_archive_raises_coded_error_not_raw_zipfile(
+    tmp_path: Path,
+) -> None:
+    whl = tmp_path / "ai_backend-0.1.0-cp312-cp312-win_amd64.whl"
+    whl.write_bytes(b"this is not a zip container")
+    host = HostEnvironment(
+        os_name="Windows", arch="AMD64", python_tag="cp312", runner_label="d-sorg-win"
+    )
+    calls, runner = _fake_runner_factory()
+    with pytest.raises(WheelInstallGateError) as exc:
+        verify_wheel_install(whl, host_env=host, runner=runner)
+    assert exc.value.code == "CORRUPT_WHEEL"
+    assert calls == []
+
+
+def test_cli_reports_corrupt_wheel_as_structured_json(tmp_path: Path) -> None:
+    whl = tmp_path / "ai_backend-0.1.0-cp312-cp312-win_amd64.whl"
+    whl.write_bytes(b"\x00" * 64)
+    proc = subprocess.run(
+        [
+            sys.executable,
+            "-O",
+            str(MODULE_PATH),
+            "--wheel",
+            str(whl),
+            "--host-os",
+            "Windows",
+            "--host-arch",
+            "AMD64",
+            "--python-tag",
+            "cp312",
+            "--runner-label",
+            "d-sorg-win",
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc.returncode == 1
+    assert json.loads(proc.stderr)["code"] == "CORRUPT_WHEEL"
+
+
+def test_required_exports_iterable_is_materialized_and_rejects_non_iterables(
+    tmp_path: Path,
+) -> None:
+    whl = _make_wheel(
+        tmp_path, "ai_backend-0.1.0-cp312-cp312-win_amd64.whl", "cp312-cp312-win_amd64"
+    )
+    host = HostEnvironment(
+        os_name="Windows", arch="AMD64", python_tag="cp312", runner_label="d-sorg-win"
+    )
+    _, runner = _fake_runner_factory()
+    receipt = verify_wheel_install(
+        whl,
+        host_env=host,
+        required_exports=(name for name in DEFAULT_REQUIRED_EXPORTS),
+        runner=runner,
+    )
+    assert receipt.status == "QUALIFIED"
+
+    for bad_exports in (42, None, "version", (symbol for symbol in ()), ("",)):
+        with pytest.raises(WheelInstallGateError) as exc:
+            verify_wheel_install(
+                whl, host_env=host, required_exports=bad_exports, runner=runner
+            )
+        assert exc.value.code == "INVALID_REQUIRED_EXPORTS"
 
 
 def test_preconditions_validate_wheel_host_and_timeout(tmp_path: Path) -> None:

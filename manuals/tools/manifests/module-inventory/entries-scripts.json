@@ -12857,10 +12857,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 16703,
+      "bytes_lf": 17783,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "d16d93f3465d764451ac453baaee45d1bd6b45763a7d51773a8924d56ac5dcbc",
+      "content_sha256_lf": "b5a1ac17c8cf7fc37b26389d3c320933a31a3569c81cdc5d84ad3c924b8af963",
       "family": "repository-tooling-calculation",
       "id": "TOOLS-MODULE-SCRIPTS-VERIFY-AI-BACKEND-WHEEL-INSTALL-PY-B4608FA746D1",
       "language": "python",
@@ -12950,7 +12950,7 @@
           {
             "kind": "function",
             "name": "verify_wheel_install",
-            "signature": "wheel_path: Path, *, host_env: HostEnvironment, required_exports: Sequence[str]=DEFAULT_REQUIRED_EXPORTS, runner: CommandRunner | None=None, receipt_path: Path | None=None, timeout_sec: float=120.0"
+            "signature": "wheel_path: Path, *, host_env: HostEnvironment, required_exports: Iterable[str]=DEFAULT_REQUIRED_EXPORTS, runner: CommandRunner | None=None, receipt_path: Path | None=None, timeout_sec: float=120.0"
           }
         ],
         "test_paths": [
