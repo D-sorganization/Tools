@@ -21,6 +21,7 @@ Example:
 from __future__ import annotations  # noqa: E402, F404
 
 import logging  # noqa: E402
+import math  # noqa: E402
 from dataclasses import dataclass, field  # noqa: E402
 from typing import TYPE_CHECKING  # noqa: E402
 
@@ -39,6 +40,10 @@ if TYPE_CHECKING:
     from shared.python.model_generation.core.types import Inertia, Joint, Link
 
 logger = logging.getLogger(__name__)
+
+# Relative slack for "COM lies on a degenerate support": scaled by the
+# larger of the COM norm and the support extent, never a bare absolute.
+_DEGENERATE_SUPPORT_RTOL = 1e-12
 
 
 @dataclass
@@ -217,7 +222,61 @@ class PhysicsValidator:
         return result
 
     @staticmethod
+    def _require_finite_number(value: object, name: str) -> float:
+        """Return *value* as a float, rejecting bool/non-numeric/non-finite."""
+        if isinstance(value, bool) or not isinstance(
+            value, (int, float, np.integer, np.floating)
+        ):
+            raise ValueError(f"{name} must be a finite number")
+        number = float(value)
+        if not math.isfinite(number):
+            raise ValueError(f"{name} must be a finite number")
+        return number
+
+    @classmethod
+    def _require_finite_vector(
+        cls, values: object, name: str, size: int | None = None
+    ) -> np.ndarray:
+        """Return *values* as a 1-D float array of finite numbers only."""
+        if isinstance(values, np.ndarray):
+            if values.dtype.kind not in "fiu":
+                raise ValueError(f"{name} must be a finite number vector")
+            items: list[object] = list(values.ravel())
+        else:
+            try:
+                items = list(values)  # type: ignore[arg-type]
+            except TypeError as exc:
+                raise ValueError(f"{name} must be a finite number vector") from exc
+        if size is not None and len(items) != size:
+            raise ValueError(f"{name} must have {size} finite components")
+        return np.array(
+            [cls._require_finite_number(item, name) for item in items], dtype=float
+        )
+
+    @classmethod
+    def _require_support_points(cls, support_points: object) -> np.ndarray:
+        """Return support points as an (n, 2) float array, or empty (0, 2)."""
+        if support_points is None:
+            return np.empty((0, 2))
+        if isinstance(support_points, np.ndarray):
+            if support_points.dtype.kind not in "fiu":
+                raise ValueError("support points must be finite")
+            rows: list[object] = list(support_points)
+        else:
+            try:
+                rows = list(support_points)  # type: ignore[arg-type]
+            except TypeError as exc:
+                raise ValueError("support points must be finite") from exc
+        if not rows:
+            return np.empty((0, 2))
+        return np.array(
+            [cls._require_finite_vector(row, "support point", size=2) for row in rows],
+            dtype=float,
+        )
+
+    @classmethod
     def _compute_center_of_mass(
+        cls,
         links: list[Link],
     ) -> tuple[np.ndarray, float] | None:
         """Compute overall center of mass from links with inertial data.
@@ -230,9 +289,11 @@ class PhysicsValidator:
 
         for link in links:
             if hasattr(link, "inertial") and link.inertial:
-                mass = link.inertial.mass
+                mass = cls._require_finite_number(link.inertial.mass, "mass")
                 origin = link.inertial.origin
-                pos = np.array([origin.x, origin.y, origin.z])
+                pos = cls._require_finite_vector(
+                    [origin.x, origin.y, origin.z], "origin", size=3
+                )
                 weighted_position += mass * pos
                 total_mass += mass
 
@@ -327,10 +388,16 @@ class PhysicsValidator:
             ]
             _, first, second = max(pairs, key=lambda pair: pair[0])
             segment = [tuple(first.tolist()), tuple(second.tolist())]
-        distance = self._distance_to_polygon_edge(com_xy, segment)
-        if np.isclose(distance, 0.0, rtol=1e-9, atol=1e-12):
+        distance = float(self._distance_to_polygon_edge(com_xy, segment))
+        segment_length = (
+            float(np.linalg.norm(np.asarray(segment[0]) - np.asarray(segment[1])))
+            if len(segment) == 2
+            else 0.0
+        )
+        scale = max(float(np.linalg.norm(com_xy)), segment_length, distance)
+        if distance <= _DEGENERATE_SUPPORT_RTOL * scale:
             return True, 0.0
-        return False, -float(distance)
+        return False, -distance
 
     def _evaluate_stability(
         self,
@@ -347,18 +414,9 @@ class PhysicsValidator:
         """
         if com is None:
             raise ValueError("com must be provided")
-        com_arr = np.asarray(com, dtype=float)
-        if com_arr.shape != (3,) or not np.all(np.isfinite(com_arr)):
-            raise ValueError("com must be finite")
-        points = (
-            np.asarray(support_points, dtype=float)
-            if support_points
-            else np.empty((0, 2))
-        )
-        if points.size and (
-            points.ndim != 2 or points.shape[1] != 2 or not np.all(np.isfinite(points))
-        ):
-            raise ValueError("support points must be finite")
+        com_arr = self._require_finite_vector(com, "com", size=3)
+        total_mass = self._require_finite_number(total_mass, "total_mass")
+        points = self._require_support_points(support_points)
 
         com_2d = com_arr[:2]
         hull_polygon = self._hull_polygon(points)

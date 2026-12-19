@@ -1,6 +1,7 @@
 """Tests for Physics Validation module."""
 
 from dataclasses import dataclass
+from typing import Any, cast
 
 import numpy as np
 import pytest
@@ -234,6 +235,88 @@ class TestStaticStability:
 
         with pytest.raises(ValueError, match="finite"):
             validator.check_static_stability([link])
+
+    @pytest.mark.parametrize("mass", [True, float("inf"), float("-inf"), "1.0", None])
+    def test_invalid_mass_fails_with_typed_error(
+        self, validator: PhysicsValidator, mass: object
+    ) -> None:
+        """Bool/non-numeric/non-finite mass is rejected, never coerced."""
+        link = self._grounded_link("base", mass=cast(Any, mass), x=0.0, y=0.0, z=0.0)
+
+        with pytest.raises(ValueError, match="finite"):
+            validator.check_static_stability([link])
+
+    @pytest.mark.parametrize("x", [True, float("nan"), float("inf"), "0.0", None])
+    def test_invalid_origin_coordinate_fails_with_typed_error(
+        self, validator: PhysicsValidator, x: object
+    ) -> None:
+        """Bool/non-numeric/non-finite origin coordinates are rejected."""
+        link = self._grounded_link("base", mass=1.0, x=cast(Any, x), y=0.0, z=0.0)
+
+        with pytest.raises(ValueError, match="finite"):
+            validator.check_static_stability([link])
+
+    @pytest.mark.parametrize(
+        "com", [[True, 0.0, 0.0], ["0.0", 0.0, 0.0], [0.0, 0.0, float("nan")]]
+    )
+    def test_invalid_com_fails_with_typed_error(
+        self, validator: PhysicsValidator, com: object
+    ) -> None:
+        """Bool/string/NaN COM components are rejected by _evaluate_stability."""
+        with pytest.raises(ValueError, match="finite"):
+            validator._evaluate_stability(
+                cast(Any, com), total_mass=1.0, support_points=[(0.0, 0.0)]
+            )
+
+    def test_ndarray_support_points_are_accepted(
+        self, validator: PhysicsValidator
+    ) -> None:
+        """Support points may arrive as an ndarray, not only a list."""
+        is_stable, margin, _, _ = validator._evaluate_stability(
+            np.array([1.0, 0.5, 1.0]),
+            total_mass=1.0,
+            support_points=cast(Any, np.array([[0.0, 0.0], [2.0, 0.0], [1.0, 2.0]])),
+        )
+
+        assert is_stable
+        assert margin > 0
+
+    def test_bool_support_point_fails_with_typed_error(
+        self, validator: PhysicsValidator
+    ) -> None:
+        """Bool support coordinates are rejected, never coerced to 1.0."""
+        with pytest.raises(ValueError, match="finite"):
+            validator._evaluate_stability(
+                np.array([0.0, 0.0, 1.0]),
+                total_mass=1.0,
+                support_points=cast(Any, [(True, 0.0)]),
+            )
+
+    def test_degenerate_tolerance_scales_with_support_extent(
+        self, validator: PhysicsValidator
+    ) -> None:
+        """A 1e-6 offset on a 1e9-wide segment is rounding noise, not tipping."""
+        is_stable, margin, _, _ = validator._evaluate_stability(
+            np.array([0.0, 1e-6, 1.0]),
+            total_mass=1.0,
+            support_points=[(-5e8, 0.0), (5e8, 0.0)],
+        )
+
+        assert is_stable
+        assert margin == pytest.approx(0.0)
+
+    def test_degenerate_tolerance_rejects_offset_at_unit_scale(
+        self, validator: PhysicsValidator
+    ) -> None:
+        """The same 1e-6 offset on a unit segment is a real tipping offset."""
+        is_stable, margin, _, _ = validator._evaluate_stability(
+            np.array([0.0, 1e-6, 1.0]),
+            total_mass=1.0,
+            support_points=[(-1.0, 0.0), (1.0, 0.0)],
+        )
+
+        assert not is_stable
+        assert margin == pytest.approx(-1e-6, rel=1e-9)
 
     def test_offset_com(self, validator: PhysicsValidator) -> None:
         """Test COM calculation with offset links."""
