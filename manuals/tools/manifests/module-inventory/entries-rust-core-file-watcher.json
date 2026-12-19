@@ -367,6 +367,7 @@
           "tests/unit/test_epic_2661_children_verification.py",
           "tests/unit/test_sidekick_import_deprecation.py",
           "tests/unit/test_sidekick_package_rename.py",
+          "tests/unit/wscg_explorer/test_archived_frame_payload_6388.py",
           "tests/vessel_drafter/conftest.py",
           "tests/vessel_drafter/test_contracts_fallback.py",
           "tests/vessel_drafter/test_vessel_drafter_contracts.py"

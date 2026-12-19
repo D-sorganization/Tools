@@ -1,0 +1,128 @@
+{
+  "authority": "D-sorganization/Tools",
+  "entries": [
+    {
+      "authority_status": "provisional",
+      "bytes_lf": 7266,
+      "classification": "calculation",
+      "classification_basis": "scientific-library-import",
+      "content_sha256_lf": "2b45aa701115d11b5e4cefbd92d3db49b1efeb80838f6dfda55564c4d8a9f689",
+      "family": "shared-tools-calculation",
+      "id": "TOOLS-MODULE-SRC-WSCG-EXPLORER-ARCHIVED-FRAME-PAYLOAD-PY-4A9EC749CEC9",
+      "language": "python",
+      "maintainer": "Tools module maintainers",
+      "path": "src/wscg_explorer/archived_frame_payload.py",
+      "purpose": "Archived 141-frame payload and provenance header validator for WSCG Explorer.",
+      "review_status": "review-required",
+      "risk_tags": [
+        "public-api",
+        "scientific-review-required",
+        "source-provenance-unmapped",
+        "unit-contract-review"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "unmapped-pending-TOOLS-D7",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "unavailable",
+        "equation_pathway": "unmapped-pending-TOOLS-D4",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "mapped",
+        "units": "unavailable",
+        "validation": "unavailable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md",
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "class",
+            "name": "ArchivedFramePayload",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "ArchivedFramePayloadError",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "ProvenanceHeader",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "ARCHIVE_FRAME_COUNT",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "MAX_FRAME_INDEX",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "SUPPORTED_SCHEMA_VERSION",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_FLOATING_REFS",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_HEX64_RE",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_MAX_DT_S",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_MIN_DT_S",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_SOURCE_TAG_RE",
+            "signature": null
+          },
+          {
+            "kind": "function",
+            "name": "compute_canonical_payload_sha256",
+            "signature": "frame_index: int, joint_angles_rad: Sequence[tuple[str, float]], pose_xyz_m: tuple[float, float, float], provenance: ProvenanceHeader"
+          },
+          {
+            "kind": "function",
+            "name": "validate_archived_frame_payload",
+            "signature": "raw_payload: Mapping[str, Any], expected_sha256: str | None=None"
+          },
+          {
+            "kind": "function",
+            "name": "validate_provenance_header",
+            "signature": "raw: Mapping[str, Any]"
+          }
+        ],
+        "test_paths": [
+          "tests/unit/wscg_explorer/test_archived_frame_payload_6388.py"
+        ],
+        "unit_mentions": [],
+        "validation_paths": []
+      }
+    }
+  ],
+  "package": "src/wscg_explorer",
+  "schema_version": "tools-module-inventory-shard/1.1.0"
+}
