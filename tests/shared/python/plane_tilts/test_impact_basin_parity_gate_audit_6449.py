@@ -1,0 +1,126 @@
+"""Audit-6449 regression tests: confirmed findings F1-F6 (adapted to actual API)."""
+
+from __future__ import annotations
+
+import math
+
+import pytest
+
+from shared.python.plane_tilts.impact_basin_parity_gate import (
+    BasinCellInput,
+    BasinCellResult,
+    BasinParityReport,
+    ImpactOutcome,
+    _validate_result_postconditions,
+    classify_impact_basin,
+    verify_basin_parity,
+)
+
+pytestmark = pytest.mark.unit
+
+
+def _valid_inp(**kw: object) -> BasinCellInput:
+    base: dict[str, object] = {
+        "alpha_rad": 0.0,
+        "initial_clearance_m": 1.0,
+        "normal_velocity_m_s": 5.0,
+        "restitution": 0.5,
+        "t_max_s": 10.0,
+        "g0_m_s2": 9.80665,
+        "grazing_eps": 1e-9,
+    }
+    base.update(kw)
+    return BasinCellInput(**base)  # type: ignore[arg-type]
+
+
+def test_f1_rest_drop_impacts_and_captures_under_floor_gravity() -> None:
+    res = classify_impact_basin(_valid_inp(normal_velocity_m_s=0.0))
+    assert res.outcome is ImpactOutcome.CHATTERING_CAPTURE
+    t1 = math.sqrt(2.0 / 9.80665)
+    assert res.t_impact_s is not None
+    assert math.isclose(res.t_impact_s, t1, rel_tol=1e-12)
+    assert res.discriminant == pytest.approx(2.0 * 9.80665, rel=1e-12)
+    assert res.impact_speed_m_s == pytest.approx(math.sqrt(2.0 * 9.80665), rel=1e-12)
+    assert res.t_capture_s is not None
+    assert math.isclose(res.t_capture_s, 3.0 * t1, rel_tol=1e-12)
+
+
+@pytest.mark.parametrize(
+    "tol_kw",
+    [
+        {"disc_tol": 1e9},
+        {"time_tol": 1e9},
+        {"speed_tol": 1e9},
+        {"disc_tol": float("inf")},
+        {"time_tol": float("nan")},
+        {"speed_tol": -1e-9},
+        {"disc_tol": True},
+        {"time_tol": "1e-9"},  # type: ignore[dict-item]
+    ],
+)
+def test_f2_rejects_widened_or_invalid_parity_tolerances(tol_kw: dict) -> None:
+    inp = _valid_inp()
+    ref = classify_impact_basin(inp)
+    cand = {
+        "outcome": ref.outcome.value,
+        "discriminant": ref.discriminant,
+        "t_impact_s": ref.t_impact_s,
+        "t_capture_s": ref.t_capture_s,
+        "impact_speed_m_s": ref.impact_speed_m_s,
+    }
+    with pytest.raises((ValueError, TypeError)):
+        verify_basin_parity([inp], [cand], **tol_kw)
+
+
+def test_f3_single_impact_postconditions_enforced() -> None:
+    with pytest.raises(ValueError):
+        _validate_result_postconditions(
+            BasinCellResult(
+                ImpactOutcome.SINGLE_IMPACT, -5.0, -1.0, None, float("nan")
+            ),
+            t_max_s=10.0,
+        )
+
+
+def test_f4_dto_post_init_blocks_forged_result_and_report() -> None:
+    with pytest.raises((ValueError, TypeError)):
+        BasinCellResult(ImpactOutcome.SINGLE_IMPACT, float("nan"), 0.5, None, 1.0)
+    with pytest.raises((ValueError, TypeError)):
+        BasinParityReport(
+            passed=True,
+            cells_checked=0,
+            max_disc_err=0.0,
+            max_time_err=0.0,
+            max_speed_err=float("inf"),
+        )
+    with pytest.raises((ValueError, TypeError)):
+        BasinCellResult(ImpactOutcome.FREE_FLIGHT, 1.0, 0.5, None, 0.0)
+
+
+def test_f5_grazing_eps_upper_bound_blocks_false_grazing() -> None:
+    with pytest.raises(ValueError):
+        _valid_inp(normal_velocity_m_s=1.0, grazing_eps=1.0)
+
+
+def test_f6_candidate_extra_keys_rejected_and_nan_fails_closed() -> None:
+    inp = _valid_inp()
+    ref = classify_impact_basin(inp)
+    base = {
+        "outcome": ref.outcome.value,
+        "discriminant": ref.discriminant,
+        "t_impact_s": ref.t_impact_s,
+        "t_capture_s": ref.t_capture_s,
+        "impact_speed_m_s": ref.impact_speed_m_s,
+    }
+    with pytest.raises(ValueError):
+        verify_basin_parity([], [])
+    extra = {**base, "rogue": 1}
+    with pytest.raises(ValueError):
+        verify_basin_parity([inp], [extra])
+    missing = dict(base)
+    del missing["discriminant"]
+    with pytest.raises(ValueError):
+        verify_basin_parity([inp], [missing])
+    nan_cand = {**base, "impact_speed_m_s": float("nan")}
+    with pytest.raises(ValueError):
+        verify_basin_parity([inp], [nan_cand])

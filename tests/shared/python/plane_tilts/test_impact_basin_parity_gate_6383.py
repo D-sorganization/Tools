@@ -45,61 +45,71 @@ def _inp(**kw: object) -> BasinCellInput:
 @pytest.mark.parametrize(
     ("kwargs", "exp_outcome", "exp_disc", "exp_t1", "exp_tcap", "exp_vimp"),
     [
+        # Floor gravity (audit #6449 F1): disc = v^2 + 2*g*h, impact always
+        # occurs unless t_1 > t_max.
         (
-            {"normal_velocity_m_s": 3.0},
+            {"normal_velocity_m_s": 0.0, "t_max_s": 0.39},
             ImpactOutcome.FREE_FLIGHT,
-            -7.0,
+            16.0,
             None,
             None,
             0.0,
+        ),
+        (
+            {"normal_velocity_m_s": 0.0},
+            ImpactOutcome.SINGLE_IMPACT,
+            16.0,
+            0.4,
+            None,
+            4.0,
         ),
         (
             {"normal_velocity_m_s": 4.0, "t_max_s": 0.4},
-            ImpactOutcome.GRAZING_TANGENCY,
-            0.0,
-            0.4,
+            ImpactOutcome.SINGLE_IMPACT,
+            32.0,
+            0.16568542494923805,
             None,
-            0.0,
-        ),
-        (
-            {"normal_velocity_m_s": 4.0, "t_max_s": 0.399},
-            ImpactOutcome.FREE_FLIGHT,
-            0.0,
-            None,
-            None,
-            0.0,
+            5.656854249492381,
         ),
         (
             {"normal_velocity_m_s": 5.0, "t_max_s": 0.5, "restitution": 0.5},
             ImpactOutcome.SINGLE_IMPACT,
-            9.0,
-            0.2,
+            41.0,
+            0.14031242374328487,
             None,
-            3.0,
+            6.4031242374328485,
         ),
         (
-            {"normal_velocity_m_s": 5.0, "t_max_s": 0.8, "restitution": 0.5},
+            {"normal_velocity_m_s": 5.0, "t_max_s": 10.0, "restitution": 0.5},
             ImpactOutcome.CHATTERING_CAPTURE,
-            9.0,
-            0.2,
-            0.8,
-            3.0,
+            41.0,
+            0.14031242374328487,
+            1.4209372712298547,
+            6.4031242374328485,
         ),
         (
             {"normal_velocity_m_s": 5.0, "t_max_s": 10.0, "restitution": 1.0},
             ImpactOutcome.SINGLE_IMPACT,
-            9.0,
-            0.2,
+            41.0,
+            0.14031242374328487,
             None,
-            3.0,
+            6.4031242374328485,
         ),
         (
             {"normal_velocity_m_s": 5.0, "t_max_s": 0.2, "restitution": 0.0},
             ImpactOutcome.CHATTERING_CAPTURE,
-            9.0,
+            41.0,
+            0.14031242374328487,
+            0.14031242374328487,
+            6.4031242374328485,
+        ),
+        (
+            {"normal_velocity_m_s": 3.0},
+            ImpactOutcome.SINGLE_IMPACT,
+            25.0,
             0.2,
-            0.2,
-            3.0,
+            None,
+            5.0,
         ),
     ],
 )
@@ -165,7 +175,7 @@ def test_ac04_verify_basin_parity_pass_and_fail_closed() -> None:
     assert report.max_disc_err <= 1e-12
 
     flipped = [dict(c) for c in cands]
-    flipped[1]["outcome"] = "single_impact"
+    flipped[1]["outcome"] = "free_flight"
     with pytest.raises(ImpactBasinGateError) as exc_flip:
         verify_basin_parity(inputs, flipped)
     assert exc_flip.value.code == "BASIN_CLASSIFICATION_MISMATCH"
@@ -255,15 +265,17 @@ def test_parity_tolerances_are_relative_to_reference_scale() -> None:
     assert report.passed is True
 
 
-def test_grazing_band_scales_with_discriminant_terms() -> None:
-    # Terms are 1e12 each; a -20 discriminant offset is 2e-11 relative, well
-    # inside the relative grazing band, so this must classify as grazing.
+def test_large_scale_discriminant_is_floor_gravity_sum() -> None:
+    # disc = v^2 + 2*g*h = 1e12 + 1e12 + 20 under floor gravity (audit F1);
+    # capture time exceeds t_max, so this is a single impact at large scale.
     inp = _inp(
         normal_velocity_m_s=1e6,
         initial_clearance_m=5e10 + 1.0,
         t_max_s=200000.0,
     )
-    assert classify_impact_basin(inp).outcome is ImpactOutcome.GRAZING_TANGENCY
+    res = classify_impact_basin(inp)
+    assert res.outcome is ImpactOutcome.SINGLE_IMPACT
+    assert res.discriminant == pytest.approx(2.0e12 + 20.0, rel=1e-12)
 
 
 def test_parity_rejects_bool_nan_inf_and_wrong_types() -> None:
@@ -351,7 +363,7 @@ def _fma_candidate(inp: BasinCellInput, ref: BasinCellResult) -> dict[str, objec
     disc = _exact_fma(
         inp.normal_velocity_m_s,
         inp.normal_velocity_m_s,
-        -2.0 * g_perp * inp.initial_clearance_m,
+        2.0 * g_perp * inp.initial_clearance_m,
     )
     cand: dict[str, object] = {
         "outcome": ref.outcome.value,
@@ -369,9 +381,9 @@ def _fma_candidate(inp: BasinCellInput, ref: BasinCellResult) -> dict[str, objec
     return cand
 
 
-def test_near_grazing_parity_accepts_fma_discriminant() -> None:
-    # Review 6424411854 repro: near grazing the discriminant cancels, so its
-    # rounding error scales with max(v^2, 2*g_perp*h), not with |disc| (~0).
+def test_large_scale_parity_accepts_fma_discriminant() -> None:
+    # Review 6424411854 repro (adapted to floor gravity, audit #6449 F1):
+    # discriminant rounding error scales with max(v^2, 2*g_perp*h).
     inp = _inp(
         initial_clearance_m=1e8,
         normal_velocity_m_s=math.sqrt(2e8) * (1.0 + 1e-14),
@@ -380,12 +392,12 @@ def test_near_grazing_parity_accepts_fma_discriminant() -> None:
         g0_m_s2=1.0,
     )
     ref = classify_impact_basin(inp)
-    assert ref.outcome is ImpactOutcome.GRAZING_TANGENCY
+    assert ref.outcome is ImpactOutcome.CHATTERING_CAPTURE
     report = verify_basin_parity([inp], [_fma_candidate(inp, ref)])
     assert report.passed is True
 
 
-def test_grazing_cell_parity_accepts_one_ulp_of_v_squared() -> None:
+def test_large_scale_parity_accepts_one_ulp_of_v_squared() -> None:
     inp = _inp(
         normal_velocity_m_s=1e6,
         initial_clearance_m=5e10 + 1.0,
@@ -393,14 +405,14 @@ def test_grazing_cell_parity_accepts_one_ulp_of_v_squared() -> None:
         g0_m_s2=10.0,
     )
     ref = classify_impact_basin(inp)
-    assert ref.outcome is ImpactOutcome.GRAZING_TANGENCY
+    assert ref.outcome is ImpactOutcome.SINGLE_IMPACT
     cand = _fma_candidate(inp, ref)
     cand["discriminant"] = ref.discriminant + math.ulp(1e12)
     report = verify_basin_parity([inp], [cand])
     assert report.passed is True
 
 
-def test_just_above_grazing_band_parity_accepts_fma_candidate() -> None:
+def test_large_scale_single_parity_accepts_fma_candidate() -> None:
     inp = _inp(
         initial_clearance_m=5e10,
         normal_velocity_m_s=math.sqrt(2.0 * 10.0 * 5e10 + 5e3),
@@ -414,7 +426,7 @@ def test_just_above_grazing_band_parity_accepts_fma_candidate() -> None:
     assert report.passed is True
 
 
-def test_near_grazing_parity_still_rejects_forged_values() -> None:
+def test_large_scale_parity_still_rejects_forged_values() -> None:
     inp = _inp(
         initial_clearance_m=5e10,
         normal_velocity_m_s=math.sqrt(2.0 * 10.0 * 5e10 + 5e3),

@@ -246,10 +246,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 12933,
+      "bytes_lf": 18712,
       "classification": "calculation",
       "classification_basis": "path-marker:impact",
-      "content_sha256_lf": "7f4dfbfe7b88f3cf5c24f76dc2c0b2593bb29c9add3ea6ff50a4937fbc916582",
+      "content_sha256_lf": "fb8906acf15e3b177ca47df766cd4162706301d695dd1e68528132e5a3082669",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-PLANE-TILTS-IMPACT-BASIN-PARITY-GATE-PY-84DBD2CCDBD0",
       "language": "python",
@@ -274,7 +274,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "unavailable",
+        "units": "mapped",
         "validation": "unavailable"
       },
       "traceability": {
@@ -319,6 +319,16 @@
             "signature": null
           },
           {
+            "kind": "constant",
+            "name": "GRAZING_EPS_MAX",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "PARITY_TOL_MAX",
+            "signature": null
+          },
+          {
             "kind": "function",
             "name": "classify_impact_basin",
             "signature": "inp: BasinCellInput"
@@ -332,7 +342,9 @@
         "test_paths": [
           "tests/shared/python/plane_tilts/test_impact_basin_parity_gate_6383.py"
         ],
-        "unit_mentions": [],
+        "unit_mentions": [
+          "s"
+        ],
         "validation_paths": []
       }
     },

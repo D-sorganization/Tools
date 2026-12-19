@@ -3,6 +3,16 @@
 Provides a ``python -O``-safe, stdlib-only float64 reference classifier and
 parity verifier for the four planar impact basins (``free_flight``,
 ``grazing_tangency``, ``single_impact``, and ``chattering_capture``).
+
+Geometry/sign convention (audit #6449 F1): the plane is a floor at normal
+clearance ``h > 0``; the body approaches it at ``v_n0 >= 0`` while gravity
+``g_perp = g0*cos(|alpha|) > 0`` accelerates it toward the floor, so
+``s(t) = h - v_n0*t - g_perp*t^2/2`` and the discriminant is
+``v_n0^2 + 2*g_perp*h`` (always positive for ``h > 0``). Rebounds leave the
+floor against gravity and therefore return, so Zeno chattering capture is
+physically reachable. ``grazing_tangency`` is retained in the outcome enum
+for parity-schema compatibility but is unreachable for ``h > 0`` under this
+sign convention (it would require an impact speed of exactly zero).
 """
 
 from __future__ import annotations
@@ -14,6 +24,8 @@ from enum import StrEnum
 
 __all__ = [
     "ALPHA_LIMIT_RAD",
+    "GRAZING_EPS_MAX",
+    "PARITY_TOL_MAX",
     "BasinCellInput",
     "BasinCellResult",
     "BasinParityReport",
@@ -24,6 +36,17 @@ __all__ = [
 ]
 
 ALPHA_LIMIT_RAD: float = math.pi / 4.0
+GRAZING_EPS_MAX: float = 1e-6
+PARITY_TOL_MAX: float = 1e-6
+_CANDIDATE_KEYS: frozenset[str] = frozenset(
+    {
+        "outcome",
+        "discriminant",
+        "t_impact_s",
+        "t_capture_s",
+        "impact_speed_m_s",
+    }
+)
 
 
 class ImpactBasinGateError(ValueError):
@@ -101,6 +124,11 @@ class BasinCellInput:
                 "DOMAIN_BOUND_VIOLATION",
                 "clearance, t_max, g0, grazing_eps must be > 0 and v_n0 >= 0",
             )
+        if eps > GRAZING_EPS_MAX:
+            raise ImpactBasinGateError(
+                "DOMAIN_BOUND_VIOLATION",
+                f"grazing_eps={eps} exceeds cap {GRAZING_EPS_MAX}",
+            )
 
         object.__setattr__(self, "alpha_rad", alpha)
         object.__setattr__(self, "initial_clearance_m", clearance)
@@ -109,6 +137,12 @@ class BasinCellInput:
         object.__setattr__(self, "t_max_s", t_max)
         object.__setattr__(self, "g0_m_s2", g0)
         object.__setattr__(self, "grazing_eps", eps)
+
+
+def _require_optional_time(name: str, val: object) -> float | None:
+    if val is None:
+        return None
+    return _require_f64(name, val)
 
 
 @dataclass(frozen=True, slots=True)
@@ -121,6 +155,46 @@ class BasinCellResult:
     t_capture_s: float | None
     impact_speed_m_s: float
 
+    def __post_init__(self) -> None:
+        if not isinstance(self.outcome, ImpactOutcome):
+            raise ImpactBasinGateError(
+                "INVALID_OUTCOME_LABEL",
+                f"outcome must be an ImpactOutcome, got {type(self.outcome).__name__}",
+            )
+        disc = _require_f64("discriminant", self.discriminant)
+        speed = _require_f64("impact_speed_m_s", self.impact_speed_m_s)
+        t1 = _require_optional_time("t_impact_s", self.t_impact_s)
+        tcap = _require_optional_time("t_capture_s", self.t_capture_s)
+        for name, val in (("t_impact_s", t1), ("t_capture_s", tcap)):
+            if val is not None and val < 0.0:
+                raise ImpactBasinGateError(
+                    "POSTCONDITION_VIOLATION", f"{name} must be >= 0"
+                )
+        if speed < 0.0:
+            raise ImpactBasinGateError(
+                "POSTCONDITION_VIOLATION", "impact_speed_m_s must be >= 0"
+            )
+        mismatch = ImpactBasinGateError(
+            "POSTCONDITION_VIOLATION",
+            f"fields inconsistent with outcome {self.outcome.value}",
+        )
+        if self.outcome is ImpactOutcome.FREE_FLIGHT:
+            if t1 is not None or tcap is not None or speed != 0.0:
+                raise mismatch
+        elif self.outcome is ImpactOutcome.GRAZING_TANGENCY:
+            if t1 is None or tcap is not None or speed != 0.0:
+                raise mismatch
+        elif self.outcome is ImpactOutcome.SINGLE_IMPACT:
+            if t1 is None or t1 <= 0.0 or tcap is not None or speed <= 0.0:
+                raise mismatch
+        elif self.outcome is ImpactOutcome.CHATTERING_CAPTURE:
+            if t1 is None or tcap is None or t1 <= 0.0 or tcap < t1 or speed <= 0.0:
+                raise mismatch
+        object.__setattr__(self, "discriminant", disc)
+        object.__setattr__(self, "impact_speed_m_s", speed)
+        object.__setattr__(self, "t_impact_s", t1)
+        object.__setattr__(self, "t_capture_s", tcap)
+
 
 @dataclass(frozen=True, slots=True)
 class BasinParityReport:
@@ -132,17 +206,34 @@ class BasinParityReport:
     max_time_err: float
     max_speed_err: float
 
+    def __post_init__(self) -> None:
+        if not isinstance(self.passed, bool):
+            raise ImpactBasinGateError("INVALID_SCALAR", "passed must be bool")
+        if isinstance(self.cells_checked, bool) or not isinstance(
+            self.cells_checked, int
+        ):
+            raise ImpactBasinGateError("INVALID_SCALAR", "cells_checked must be an int")
+        if self.cells_checked < 0 or (self.passed and self.cells_checked < 1):
+            raise ImpactBasinGateError(
+                "INVALID_SCALAR", "cells_checked must be >= 1 for a passing report"
+            )
+        for name in ("max_disc_err", "max_time_err", "max_speed_err"):
+            err = _require_f64(name, getattr(self, name))
+            if err < 0.0:
+                raise ImpactBasinGateError("INVALID_SCALAR", f"{name} must be >= 0")
+            object.__setattr__(self, name, err)
+
 
 def _disc_scale(inp: BasinCellInput) -> float:
-    """Conditioning scale of ``v^2 - 2*g_perp*h`` recomputed from the inputs.
+    """Conditioning scale of ``v^2 + 2*g_perp*h`` recomputed from the inputs.
 
-    Near grazing the discriminant cancels catastrophically, so float64
-    rounding error scales with the larger term, not with the (near-zero)
-    result. Both the grazing band and parity tolerances derive from this.
+    Float64 rounding error in the discriminant scales with the larger term,
+    not with the result alone. Both the grazing band and parity tolerances
+    derive from this recomputed (never candidate-derived) scale.
     """
     g_perp = inp.g0_m_s2 * math.cos(abs(inp.alpha_rad))
     v = inp.normal_velocity_m_s
-    return max(1.0, v * v, 2.0 * g_perp * inp.initial_clearance_m)
+    return max(v * v, 2.0 * g_perp * inp.initial_clearance_m)
 
 
 def _validate_result_postconditions(res: BasinCellResult, t_max_s: float) -> None:
@@ -169,6 +260,16 @@ def _validate_result_postconditions(res: BasinCellResult, t_max_s: float) -> Non
             raise ImpactBasinGateError(
                 "POSTCONDITION_VIOLATION", "invalid grazing invariants"
             )
+    elif res.outcome is ImpactOutcome.SINGLE_IMPACT:
+        if (
+            res.t_impact_s is None
+            or not (0.0 < res.t_impact_s <= t_max_s)
+            or res.t_capture_s is not None
+            or res.impact_speed_m_s <= 0.0
+        ):
+            raise ImpactBasinGateError(
+                "POSTCONDITION_VIOLATION", "invalid single_impact invariants"
+            )
     elif res.outcome is ImpactOutcome.CHATTERING_CAPTURE:
         if (
             res.t_impact_s is None
@@ -186,26 +287,43 @@ def classify_impact_basin(inp: BasinCellInput) -> BasinCellResult:
         raise ImpactBasinGateError("INVALID_INPUT", "inp must be a BasinCellInput")
 
     g_perp = inp.g0_m_s2 * math.cos(abs(inp.alpha_rad))
+    # Floor gravity accelerates the approach: disc = v^2 + 2*g_perp*h > 0.
     disc = _canon_zero(
         inp.normal_velocity_m_s * inp.normal_velocity_m_s
-        - 2.0 * g_perp * inp.initial_clearance_m
+        + 2.0 * g_perp * inp.initial_clearance_m
     )
+    if not math.isfinite(disc):
+        raise ImpactBasinGateError(
+            "POSTCONDITION_VIOLATION", "non-finite discriminant (overflow)"
+        )
+    v_imp = _canon_zero(math.sqrt(disc))
+    if not math.isfinite(v_imp):
+        raise ImpactBasinGateError(
+            "POSTCONDITION_VIOLATION", "non-finite impact speed (overflow)"
+        )
+    denom = inp.normal_velocity_m_s + v_imp
+    if denom == 0.0 or not math.isfinite(denom):
+        raise ImpactBasinGateError(
+            "POSTCONDITION_VIOLATION", "degenerate impact-time denominator"
+        )
+    t_1 = _canon_zero((2.0 * inp.initial_clearance_m) / denom)
+    if not math.isfinite(t_1):
+        raise ImpactBasinGateError(
+            "POSTCONDITION_VIOLATION", "non-finite impact time (overflow)"
+        )
 
     # grazing_eps scales with the larger discriminant term so the band is
     # relative to the velocity/clearance magnitude, never a bare absolute.
+    # With eps capped at 1e-6 and disc >= disc_scale, grazing is unreachable
+    # for h > 0; the branch is retained for enum/schema completeness.
     disc_scale = _disc_scale(inp)
     grazing_eps_eff = inp.grazing_eps * disc_scale
-    if math.isfinite(disc) and abs(disc) <= grazing_eps_eff:
-        t_g = _canon_zero(inp.normal_velocity_m_s / g_perp)
-        if t_g <= inp.t_max_s:
-            res = BasinCellResult(ImpactOutcome.GRAZING_TANGENCY, disc, t_g, None, 0.0)
+    if disc <= grazing_eps_eff:
+        if t_1 <= inp.t_max_s:
+            res = BasinCellResult(ImpactOutcome.GRAZING_TANGENCY, disc, t_1, None, 0.0)
         else:
             res = BasinCellResult(ImpactOutcome.FREE_FLIGHT, disc, None, None, 0.0)
     elif disc > grazing_eps_eff:
-        v_imp = _canon_zero(math.sqrt(disc))
-        t_1 = _canon_zero(
-            (2.0 * inp.initial_clearance_m) / (inp.normal_velocity_m_s + v_imp)
-        )
         if t_1 > inp.t_max_s:
             res = BasinCellResult(ImpactOutcome.FREE_FLIGHT, disc, None, None, 0.0)
         elif inp.restitution < 1.0:
@@ -278,6 +396,11 @@ def verify_basin_parity(
     s_tol = _require_f64("speed_tol", speed_tol)
     if d_tol < 0.0 or t_tol < 0.0 or s_tol < 0.0:
         raise ImpactBasinGateError("DOMAIN_BOUND_VIOLATION", "tolerances must be >= 0")
+    if d_tol > PARITY_TOL_MAX or t_tol > PARITY_TOL_MAX or s_tol > PARITY_TOL_MAX:
+        raise ImpactBasinGateError(
+            "DOMAIN_BOUND_VIOLATION",
+            f"tolerances must be <= {PARITY_TOL_MAX} (non-widening cap)",
+        )
 
     _require_sequence("inputs", inputs, "INVALID_INPUT")
     _require_sequence("candidates", candidates, "INVALID_CANDIDATE")
@@ -296,6 +419,12 @@ def verify_basin_parity(
         if not isinstance(cand, Mapping):
             raise ImpactBasinGateError(
                 "INVALID_CANDIDATE", f"candidate[{idx}] must be a Mapping"
+            )
+        if set(cand.keys()) != _CANDIDATE_KEYS:
+            raise ImpactBasinGateError(
+                "INVALID_CANDIDATE",
+                f"candidate[{idx}] keys must be exactly {sorted(_CANDIDATE_KEYS)}, "
+                f"got {sorted(str(k) for k in cand.keys())}",
             )
         cand_outcome = _parse_outcome(cand.get("outcome"))
         ref = classify_impact_basin(inp)
