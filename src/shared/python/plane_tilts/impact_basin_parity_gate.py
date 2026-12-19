@@ -133,6 +133,18 @@ class BasinParityReport:
     max_speed_err: float
 
 
+def _disc_scale(inp: BasinCellInput) -> float:
+    """Conditioning scale of ``v^2 - 2*g_perp*h`` recomputed from the inputs.
+
+    Near grazing the discriminant cancels catastrophically, so float64
+    rounding error scales with the larger term, not with the (near-zero)
+    result. Both the grazing band and parity tolerances derive from this.
+    """
+    g_perp = inp.g0_m_s2 * math.cos(abs(inp.alpha_rad))
+    v = inp.normal_velocity_m_s
+    return max(1.0, v * v, 2.0 * g_perp * inp.initial_clearance_m)
+
+
 def _validate_result_postconditions(res: BasinCellResult, t_max_s: float) -> None:
     if not math.isfinite(res.discriminant) or not math.isfinite(res.impact_speed_m_s):
         raise ImpactBasinGateError(
@@ -181,11 +193,7 @@ def classify_impact_basin(inp: BasinCellInput) -> BasinCellResult:
 
     # grazing_eps scales with the larger discriminant term so the band is
     # relative to the velocity/clearance magnitude, never a bare absolute.
-    disc_scale = max(
-        1.0,
-        inp.normal_velocity_m_s * inp.normal_velocity_m_s,
-        2.0 * g_perp * inp.initial_clearance_m,
-    )
+    disc_scale = _disc_scale(inp)
     grazing_eps_eff = inp.grazing_eps * disc_scale
     if math.isfinite(disc) and abs(disc) <= grazing_eps_eff:
         t_g = _canon_zero(inp.normal_velocity_m_s / g_perp)
@@ -312,11 +320,13 @@ def verify_basin_parity(
         )
         time_err = max(t1_err, tcap_err)
 
-        # Tolerances scale with the recomputed reference magnitude (never a
-        # bare absolute), so parity stays meaningful at any input scale and
-        # a forged candidate magnitude cannot widen its own tolerance.
-        disc_lim = d_tol * max(1.0, abs(ref.discriminant))
-        speed_lim = s_tol * max(1.0, abs(ref.impact_speed_m_s))
+        # Tolerances scale with the conditioning scale recomputed from the
+        # inputs (never candidate magnitude, never |ref.discriminant|):
+        # near grazing |disc| ~ 0 while its float64 error is ~ulp(disc_scale).
+        # Speed propagates through sqrt(disc), so it scales by sqrt(disc_scale).
+        disc_scale = _disc_scale(inp)
+        disc_lim = d_tol * disc_scale
+        speed_lim = s_tol * max(1.0, math.sqrt(disc_scale))
         time_scale = max(
             1.0,
             abs(ref.t_impact_s or 0.0),

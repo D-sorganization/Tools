@@ -15,6 +15,7 @@ import pytest
 from shared.python.plane_tilts import impact_basin_parity_gate as gate
 from shared.python.plane_tilts.impact_basin_parity_gate import (
     BasinCellInput,
+    BasinCellResult,
     ImpactBasinGateError,
     ImpactOutcome,
     classify_impact_basin,
@@ -328,6 +329,96 @@ def test_verify_rejects_forged_candidate_magnitudes() -> None:
     for field in ("discriminant", "impact_speed_m_s"):
         cand = dict(base)
         cand[field] = 1e12
+        with pytest.raises(ImpactBasinGateError) as exc:
+            verify_basin_parity([inp], [cand])
+        assert exc.value.code == "PARITY_TOLERANCE_EXCEEDED"
+
+
+def _fma_candidate(inp: BasinCellInput, ref: BasinCellResult) -> dict[str, object]:
+    """Candidate computed as an FMA-faithful float64 implementation would."""
+    g_perp = inp.g0_m_s2 * math.cos(abs(inp.alpha_rad))
+    disc = math.fma(
+        inp.normal_velocity_m_s,
+        inp.normal_velocity_m_s,
+        -2.0 * g_perp * inp.initial_clearance_m,
+    )
+    cand: dict[str, object] = {
+        "outcome": ref.outcome.value,
+        "discriminant": disc,
+        "t_impact_s": ref.t_impact_s,
+        "t_capture_s": ref.t_capture_s,
+        "impact_speed_m_s": ref.impact_speed_m_s,
+    }
+    if disc > 0.0 and ref.outcome is ImpactOutcome.SINGLE_IMPACT:
+        speed = math.sqrt(disc)
+        cand["impact_speed_m_s"] = speed
+        cand["t_impact_s"] = (2.0 * inp.initial_clearance_m) / (
+            inp.normal_velocity_m_s + speed
+        )
+    return cand
+
+
+def test_near_grazing_parity_accepts_fma_discriminant() -> None:
+    # Review 6424411854 repro: near grazing the discriminant cancels, so its
+    # rounding error scales with max(v^2, 2*g_perp*h), not with |disc| (~0).
+    inp = _inp(
+        initial_clearance_m=1e8,
+        normal_velocity_m_s=math.sqrt(2e8) * (1.0 + 1e-14),
+        restitution=0.5,
+        t_max_s=1e6,
+        g0_m_s2=1.0,
+    )
+    ref = classify_impact_basin(inp)
+    assert ref.outcome is ImpactOutcome.GRAZING_TANGENCY
+    report = verify_basin_parity([inp], [_fma_candidate(inp, ref)])
+    assert report.passed is True
+
+
+def test_grazing_cell_parity_accepts_one_ulp_of_v_squared() -> None:
+    inp = _inp(
+        normal_velocity_m_s=1e6,
+        initial_clearance_m=5e10 + 1.0,
+        t_max_s=200000.0,
+        g0_m_s2=10.0,
+    )
+    ref = classify_impact_basin(inp)
+    assert ref.outcome is ImpactOutcome.GRAZING_TANGENCY
+    cand = _fma_candidate(inp, ref)
+    cand["discriminant"] = ref.discriminant + math.ulp(1e12)
+    report = verify_basin_parity([inp], [cand])
+    assert report.passed is True
+
+
+def test_just_above_grazing_band_parity_accepts_fma_candidate() -> None:
+    inp = _inp(
+        initial_clearance_m=5e10,
+        normal_velocity_m_s=math.sqrt(2.0 * 10.0 * 5e10 + 5e3),
+        restitution=1.0,
+        t_max_s=1e6,
+        g0_m_s2=10.0,
+    )
+    ref = classify_impact_basin(inp)
+    assert ref.outcome is ImpactOutcome.SINGLE_IMPACT
+    report = verify_basin_parity([inp], [_fma_candidate(inp, ref)])
+    assert report.passed is True
+
+
+def test_near_grazing_parity_still_rejects_forged_values() -> None:
+    inp = _inp(
+        initial_clearance_m=5e10,
+        normal_velocity_m_s=math.sqrt(2.0 * 10.0 * 5e10 + 5e3),
+        restitution=1.0,
+        t_max_s=1e6,
+        g0_m_s2=10.0,
+    )
+    ref = classify_impact_basin(inp)
+    base = _fma_candidate(inp, ref)
+    for field, bad in [
+        ("discriminant", ref.discriminant * 2.0),
+        ("impact_speed_m_s", ref.impact_speed_m_s + 10.0),
+    ]:
+        cand = dict(base)
+        cand[field] = bad
         with pytest.raises(ImpactBasinGateError) as exc:
             verify_basin_parity([inp], [cand])
         assert exc.value.code == "PARITY_TOLERANCE_EXCEEDED"
