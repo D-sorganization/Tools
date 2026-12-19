@@ -157,6 +157,34 @@ def test_forged_dataclass_records_are_rejected() -> None:
         )
 
 
+def test_forged_provenance_records_are_rejected_by_digest_and_payload() -> None:
+    forged_bad = object.__new__(ProvenanceHeader)
+    object.__setattr__(forged_bad, "schema_version", "evil/v99")
+    object.__setattr__(forged_bad, "source_tag", "main")
+    object.__setattr__(forged_bad, "dt_s", 999.0)
+    forged_nan = object.__new__(ProvenanceHeader)
+    object.__setattr__(forged_nan, "schema_version", SUPPORTED_SCHEMA_VERSION)
+    object.__setattr__(forged_nan, "source_tag", "wscg-a1-v1.0.0")
+    object.__setattr__(forged_nan, "dt_s", float("nan"))
+    forged_huge = object.__new__(ProvenanceHeader)
+    object.__setattr__(forged_huge, "schema_version", SUPPORTED_SCHEMA_VERSION)
+    object.__setattr__(forged_huge, "source_tag", "wscg-a1-v1.0.0")
+    object.__setattr__(forged_huge, "dt_s", 10**400)
+    for forged in (forged_bad, forged_nan, forged_huge):
+        with pytest.raises(ArchivedFramePayloadError, match="INVALID_PROVENANCE"):
+            compute_canonical_payload_sha256(
+                3, (("hip_yaw", 0.1),), (0.0, 0.0, 1.0), forged
+            )
+        with pytest.raises(ArchivedFramePayloadError):
+            ArchivedFramePayload(
+                frame_index=3,
+                joint_angles_rad=(("hip_yaw", 0.1),),
+                pose_xyz_m=(0.0, 0.0, 1.0),
+                provenance=forged,
+                payload_sha256="0" * 64,
+            )
+
+
 def test_compute_digest_rejects_unvalidated_inputs() -> None:
     valid = validate_archived_frame_payload(_make_valid_payload(3))
     with pytest.raises(ArchivedFramePayloadError):

@@ -236,14 +236,17 @@ def compute_canonical_payload_sha256(
         "INVALID_PROVENANCE",
         "provenance must be a ProvenanceHeader",
     )
+    schema_version, source_tag, dt_s = _validate_provenance_fields(
+        provenance.schema_version, provenance.source_tag, provenance.dt_s
+    )
     canonical_obj = {
         "frame_index": frame_index,
         "joint_angles_rad": {k: v for k, v in joint_angles},
         "pose_xyz_m": [pose_xyz[0], pose_xyz[1], pose_xyz[2]],
         "provenance": {
-            "schema_version": provenance.schema_version,
-            "source_tag": provenance.source_tag,
-            "dt_s": provenance.dt_s,
+            "schema_version": schema_version,
+            "source_tag": source_tag,
+            "dt_s": dt_s,
         },
     }
     encoded = json.dumps(
