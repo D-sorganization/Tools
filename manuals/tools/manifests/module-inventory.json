@@ -699,7 +699,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-logging-pkg.json"
     },
     {
-      "content_sha256_lf": "e4090bf518fea47adbe1e0462abc5d549d61bb457c66aef5f12f4fc05fd1c170",
+      "content_sha256_lf": "65d9bae6994a83c8213bdc0ae8c23ae8eeb3755fe56ea0bf63a92182dc2c3173",
       "entry_count": 62,
       "package": "src/shared/python/model_generation",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-model-generation.json"
