@@ -219,3 +219,66 @@ def test_ac06_python_minus_O_survival_and_ast_hygiene() -> None:
         check=False,
     )
     assert proc.returncode == 0, proc.stderr
+
+
+def test_huge_int_scalar_fails_closed_with_gate_error() -> None:
+    with pytest.raises(ImpactBasinGateError) as exc:
+        _inp(alpha_rad=10**400)
+    assert exc.value.code == "INVALID_SCALAR"
+
+
+def test_parity_tolerances_are_relative_to_reference_scale() -> None:
+    inp = _inp(
+        normal_velocity_m_s=1e7,
+        initial_clearance_m=0.8,
+        restitution=1.0,
+        t_max_s=1.0,
+    )
+    ref = classify_impact_basin(inp)
+    cand = {
+        "outcome": ref.outcome.value,
+        "discriminant": ref.discriminant + 1e-3,
+        "t_impact_s": ref.t_impact_s,
+        "t_capture_s": ref.t_capture_s,
+        "impact_speed_m_s": ref.impact_speed_m_s + 1e-3,
+    }
+    report = verify_basin_parity([inp], [cand])
+    assert report.passed is True
+
+
+def test_grazing_band_scales_with_discriminant_terms() -> None:
+    # Terms are 1e12 each; a -20 discriminant offset is 2e-11 relative, well
+    # inside the relative grazing band, so this must classify as grazing.
+    inp = _inp(
+        normal_velocity_m_s=1e6,
+        initial_clearance_m=5e10 + 1.0,
+        t_max_s=200000.0,
+    )
+    assert classify_impact_basin(inp).outcome is ImpactOutcome.GRAZING_TANGENCY
+
+
+def test_parity_rejects_bool_nan_inf_and_wrong_types() -> None:
+    inp = _inp(normal_velocity_m_s=5.0, t_max_s=0.5, restitution=0.5)
+    ref = classify_impact_basin(inp)
+    base = {
+        "outcome": ref.outcome.value,
+        "discriminant": ref.discriminant,
+        "t_impact_s": ref.t_impact_s,
+        "t_capture_s": ref.t_capture_s,
+        "impact_speed_m_s": ref.impact_speed_m_s,
+    }
+    for field, bad in [
+        ("discriminant", True),
+        ("discriminant", float("nan")),
+        ("impact_speed_m_s", float("inf")),
+        ("t_impact_s", "0.2"),
+        ("discriminant", 10**400),
+    ]:
+        cand = dict(base)
+        cand[field] = bad
+        with pytest.raises(ImpactBasinGateError):
+            verify_basin_parity([inp], [cand])
+    with pytest.raises(ImpactBasinGateError):
+        verify_basin_parity([inp], [base], disc_tol=True)
+    with pytest.raises(ImpactBasinGateError):
+        verify_basin_parity([inp], [base], time_tol=float("nan"))

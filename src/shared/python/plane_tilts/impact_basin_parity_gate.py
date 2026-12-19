@@ -54,7 +54,12 @@ def _require_f64(name: str, val: object) -> float:
         raise ImpactBasinGateError(
             "INVALID_SCALAR", f"{name} must be a real scalar, got {type(val).__name__}"
         )
-    out = float(val)
+    try:
+        out = float(val)
+    except OverflowError as exc:
+        raise ImpactBasinGateError(
+            "INVALID_SCALAR", f"{name} is out of float64 range"
+        ) from exc
     if not math.isfinite(out):
         raise ImpactBasinGateError(
             "INVALID_SCALAR", f"{name} must be finite, got {val!r}"
@@ -174,13 +179,21 @@ def classify_impact_basin(inp: BasinCellInput) -> BasinCellResult:
         - 2.0 * g_perp * inp.initial_clearance_m
     )
 
-    if abs(disc) <= inp.grazing_eps:
+    # grazing_eps scales with the larger discriminant term so the band is
+    # relative to the velocity/clearance magnitude, never a bare absolute.
+    disc_scale = max(
+        1.0,
+        inp.normal_velocity_m_s * inp.normal_velocity_m_s,
+        2.0 * g_perp * inp.initial_clearance_m,
+    )
+    grazing_eps_eff = inp.grazing_eps * disc_scale
+    if math.isfinite(disc) and abs(disc) <= grazing_eps_eff:
         t_g = _canon_zero(inp.normal_velocity_m_s / g_perp)
         if t_g <= inp.t_max_s:
             res = BasinCellResult(ImpactOutcome.GRAZING_TANGENCY, disc, t_g, None, 0.0)
         else:
             res = BasinCellResult(ImpactOutcome.FREE_FLIGHT, disc, None, None, 0.0)
-    elif disc > inp.grazing_eps:
+    elif disc > grazing_eps_eff:
         v_imp = _canon_zero(math.sqrt(disc))
         t_1 = _canon_zero(
             (2.0 * inp.initial_clearance_m) / (inp.normal_velocity_m_s + v_imp)
@@ -289,7 +302,21 @@ def verify_basin_parity(
         )
         time_err = max(t1_err, tcap_err)
 
-        if disc_err > d_tol or time_err > t_tol or speed_err > s_tol:
+        # Tolerances scale with the recomputed reference magnitude (never a
+        # bare absolute), so parity stays meaningful at any input scale and
+        # a forged candidate magnitude cannot widen its own tolerance.
+        disc_lim = d_tol * max(1.0, abs(ref.discriminant))
+        speed_lim = s_tol * max(1.0, abs(ref.impact_speed_m_s))
+        time_scale = max(
+            1.0,
+            abs(ref.t_impact_s or 0.0),
+            abs(ref.t_capture_s or 0.0),
+        )
+        if (
+            disc_err > disc_lim
+            or time_err > t_tol * time_scale
+            or speed_err > speed_lim
+        ):
             raise ImpactBasinGateError(
                 "PARITY_TOLERANCE_EXCEEDED",
                 f"cell {idx} exceeded tolerances: "
