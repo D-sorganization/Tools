@@ -2432,10 +2432,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 16937,
+      "bytes_lf": 18536,
       "classification": "calculation",
       "classification_basis": "path-marker:simulation",
-      "content_sha256_lf": "435b4b0a9fc74614ace102f65457a9a11cdb513192ee0056978c04dbe45149c9",
+      "content_sha256_lf": "3c606003c9e86607b5488745e14b6ec79a0bc81981a5db80a98e89ecfa1c19e9",
       "family": "rate-of-closure-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-SIMULATION-SCREW-ANALYSIS-PY-2816CA7972B5",
       "language": "python",
@@ -2611,10 +2611,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 4606,
+      "bytes_lf": 4665,
       "classification": "calculation",
       "classification_basis": "path-marker:simulation",
-      "content_sha256_lf": "f4fb3f30ac62d3ecc5f57c5b7c5da374ffbf0f9516dc75754ec63d264f2e30c5",
+      "content_sha256_lf": "bb0dd4a2d198e1e3dcc51656d6530a6980a55aca124e791a1adef3ade1554178",
       "family": "rate-of-closure-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-SIMULATION-SCREW-VERIFICATION-PY-4D0359E4D0CB",
       "language": "python",
@@ -2638,7 +2638,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "unavailable",
+        "units": "mapped",
         "validation": "unavailable"
       },
       "traceability": {
@@ -2671,7 +2671,9 @@
         "test_paths": [
           "tests/rate_of_closure/test_screw_analysis_verifier_6391.py"
         ],
-        "unit_mentions": [],
+        "unit_mentions": [
+          "s"
+        ],
         "validation_paths": []
       }
     },

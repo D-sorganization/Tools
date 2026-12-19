@@ -120,6 +120,24 @@ class JointMotionSeries:
     reconstruction_residual_m_s: np.ndarray
 
 
+#: Scalar/container types that must never be coerced to real numbers.
+_FORBIDDEN_TYPES: tuple[type[object], ...] = (
+    bool,
+    np.bool_,
+    complex,
+    np.complexfloating,
+    str,
+    bytes,
+    bytearray,
+    memoryview,
+)
+
+
+def _is_forbidden(item: object) -> bool:
+    """Return whether ``item`` is a type that must not coerce to a float."""
+    return isinstance(item, _FORBIDDEN_TYPES)
+
+
 def _as_float_array(value: object, name: str) -> np.ndarray:
     """Return ``value`` as a float array, refusing coerced wrong-type input.
 
@@ -129,21 +147,30 @@ def _as_float_array(value: object, name: str) -> np.ndarray:
     instead of leaking ``OverflowError``.
     """
     require(
-        not isinstance(value, (str, bytes)),
+        not isinstance(value, (str, bytes, bytearray, memoryview)),
         f"{name} must be a real numeric array",
         type(value).__name__,
     )
     if isinstance(value, (list, tuple)):
-        stack: list[object] = list(value)
+        ancestors: set[int] = set()
+        stack: list[tuple[object, bool]] = [(value, False)]
         while stack:
-            item = stack.pop()
+            item, exiting = stack.pop()
+            if exiting:
+                ancestors.discard(id(item))
+                continue
             if isinstance(item, (list, tuple)):
-                stack.extend(item)
+                require(
+                    id(item) not in ancestors,
+                    f"{name} must not contain a cyclic container",
+                    type(item).__name__,
+                )
+                ancestors.add(id(item))
+                stack.append((item, True))
+                stack.extend((child, False) for child in reversed(item))
             else:
                 require(
-                    not isinstance(
-                        item, (bool, np.bool_, complex, np.complexfloating, str, bytes)
-                    ),
+                    not _is_forbidden(item),
                     f"{name} must not contain bool, complex or string values",
                     type(item).__name__,
                 )
@@ -152,10 +179,7 @@ def _as_float_array(value: object, name: str) -> np.ndarray:
     except (TypeError, ValueError, OverflowError) as exc:
         raise PreconditionError(f"{name} must be a real numeric array") from exc
     require(
-        not any(
-            isinstance(item, (bool, np.bool_, complex, np.complexfloating, str, bytes))
-            for item in probe.ravel()
-        ),
+        not any(_is_forbidden(item) for item in probe.ravel()),
         f"{name} must not contain bool, complex or string values",
         probe.dtype,
     )
@@ -298,6 +322,11 @@ def _require_finite_motion(motion: object) -> ScrewMotion:
     """Return ``motion`` after proving it is a finite ScrewMotion record."""
     require(isinstance(motion, ScrewMotion), "motion must be a ScrewMotion")
     motion = cast(ScrewMotion, motion)
+    require(
+        isinstance(motion.kind, MotionKind),
+        "motion.kind must be a MotionKind",
+        type(motion.kind).__name__,
+    )
     for field_name in (
         "reference_point_m",
         "reference_velocity_m_s",
@@ -444,18 +473,34 @@ def analyze_joint_motion(
     derivative of that endpoint and must remain visible to consumers.
     """
     times, points, ids = _joint_inputs(times_s, joint_positions_m, joint_ids)
-    segments = points[:, 1:, :] - points[:, :-1, :]
-    segment_rates = np.gradient(segments, times, axis=0, edge_order=2)
-    lengths_squared = np.einsum("nji,nji->nj", segments, segments)
-    require(bool(np.all(lengths_squared > _MOTION_EPS)), "segments must be nonzero")
-    absolute_omega = np.cross(segments, segment_rates) / lengths_squared[..., None]
-    relative_omega = absolute_omega.copy()
-    relative_omega[:, 1:, :] -= absolute_omega[:, :-1, :]
-    endpoint = points[:, -1, :]
-    arms = endpoint[:, None, :] - points[:, :-1, :]
-    contributions = np.cross(relative_omega, arms)
-    endpoint_velocity = np.gradient(endpoint, times, axis=0, edge_order=2)
-    residual = np.linalg.norm(contributions.sum(axis=1) - endpoint_velocity, axis=1)
+    with np.errstate(over="ignore", invalid="ignore", divide="ignore"):
+        segments = points[:, 1:, :] - points[:, :-1, :]
+        segment_rates = np.gradient(segments, times, axis=0, edge_order=2)
+        lengths_squared = np.einsum("nji,nji->nj", segments, segments)
+        ensure(
+            bool(np.all(np.isfinite(segments)))
+            and bool(np.all(np.isfinite(segment_rates)))
+            and bool(np.all(np.isfinite(lengths_squared))),
+            "joint segment quantities must be finite (magnitude overflows float64)",
+            lengths_squared,
+        )
+        require(bool(np.all(lengths_squared > _MOTION_EPS)), "segments must be nonzero")
+        absolute_omega = np.cross(segments, segment_rates) / lengths_squared[..., None]
+        relative_omega = absolute_omega.copy()
+        relative_omega[:, 1:, :] -= absolute_omega[:, :-1, :]
+        endpoint = points[:, -1, :]
+        arms = endpoint[:, None, :] - points[:, :-1, :]
+        contributions = np.cross(relative_omega, arms)
+        endpoint_velocity = np.gradient(endpoint, times, axis=0, edge_order=2)
+        residual = np.linalg.norm(contributions.sum(axis=1) - endpoint_velocity, axis=1)
+    ensure(
+        bool(np.all(np.isfinite(relative_omega)))
+        and bool(np.all(np.isfinite(contributions)))
+        and bool(np.all(np.isfinite(endpoint_velocity)))
+        and bool(np.all(np.isfinite(residual))),
+        "joint motion quantities must be finite (magnitude overflows float64)",
+        residual,
+    )
     return JointMotionSeries(
         ids,
         points[:, :-1, :].copy(),

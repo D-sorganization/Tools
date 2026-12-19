@@ -1,12 +1,10 @@
 """Recomputed-verdict verifier for claimed screw-motion records (#6391).
 
 Kept separate from ``screw_analysis`` so the reference module stays within
-the 500-line file-size budget; this module only reads its public types.
+the 500-line file-size budget; it reuses that module's validation helpers.
 """
 
 from __future__ import annotations
-
-import math
 
 import numpy as np
 
@@ -63,14 +61,12 @@ def verify_screw_motion(
         )
 
     def close_scalar(name: str, actual: object, want: float) -> None:
-        require(
-            not isinstance(actual, (bool, np.bool_)),
-            f"claimed {name} must not be bool",
-            actual,
-        )
         got = _finite_real(actual, f"claimed {name}")
+        # Match close_vector's np.allclose semantics (tolerance scaled by
+        # |want|, not max(|got|, |want|)) so a forged nonzero scalar cannot
+        # satisfy the check against a zero recomputed value at rel_tol >= 1.
         require(
-            math.isclose(got, want, rel_tol=relative, abs_tol=absolute),
+            abs(got - want) <= absolute + relative * abs(want),
             f"claimed {name} does not match recomputed value",
             got,
         )
