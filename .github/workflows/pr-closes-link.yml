@@ -1,0 +1,52 @@
+name: PR Closes Link (report-only)
+
+# Tools #6443 report-only rollout: warns on feat/fix PRs without a closing
+# issue reference, never blocks. pull_request_target checks out the base
+# copy of the parser; PR head code is never executed.
+on:
+  pull_request_target:
+    types:
+      - opened
+      - edited
+      - labeled
+      - unlabeled
+
+permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+
+concurrency:
+  group: pr-closes-link-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  closes-link:
+    if: >-
+      github.event.pull_request.head.repo.full_name ==
+      github.repository
+    name: PR Closes Link (report-only)
+    runs-on: d-sorg-fleet
+    timeout-minutes: 5
+    continue-on-error: true
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
+    steps:
+      - name: Checkout base
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+      - name: Report closes-link validation
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY_JSON: ${{ toJSON(github.event.pull_request.body || '') }}
+          PR_LABELS_JSON: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+        run: python -m scripts.pr_closes_link
