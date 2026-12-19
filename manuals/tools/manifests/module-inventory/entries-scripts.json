@@ -12856,6 +12856,111 @@
       }
     },
     {
+      "authority_status": "provisional",
+      "bytes_lf": 17783,
+      "classification": "calculation",
+      "classification_basis": "scientific-library-import",
+      "content_sha256_lf": "b5a1ac17c8cf7fc37b26389d3c320933a31a3569c81cdc5d84ad3c924b8af963",
+      "family": "repository-tooling-calculation",
+      "id": "TOOLS-MODULE-SCRIPTS-VERIFY-AI-BACKEND-WHEEL-INSTALL-PY-B4608FA746D1",
+      "language": "python",
+      "maintainer": "Repository tooling maintainers",
+      "path": "scripts/verify_ai_backend_wheel_install.py",
+      "purpose": null,
+      "review_status": "review-required",
+      "risk_tags": [
+        "public-api",
+        "scientific-review-required",
+        "source-provenance-unmapped",
+        "unit-contract-review"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "unmapped-pending-TOOLS-D7",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "unavailable",
+        "equation_pathway": "unmapped-pending-TOOLS-D4",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "mapped",
+        "units": "unavailable",
+        "validation": "unavailable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "class",
+            "name": "HostEnvironment",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "InstallReceipt",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "WheelInstallGateError",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "DEFAULT_REQUIRED_EXPORTS",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "SUPPORTED_ARCHES",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "SUPPORTED_OS_NAMES",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "SUPPORTED_PYTHON_TAGS",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_FORBIDDEN_RUNNER_RE",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_WHEEL_FILENAME_RE",
+            "signature": null
+          },
+          {
+            "kind": "function",
+            "name": "main",
+            "signature": "argv: Sequence[str] | None=None"
+          },
+          {
+            "kind": "function",
+            "name": "verify_wheel_install",
+            "signature": "wheel_path: Path, *, host_env: HostEnvironment, required_exports: Iterable[str]=DEFAULT_REQUIRED_EXPORTS, runner: CommandRunner | None=None, receipt_path: Path | None=None, timeout_sec: float=120.0"
+          }
+        ],
+        "test_paths": [
+          "tests/unit/rust/test_verify_ai_backend_wheel_install.py"
+        ],
+        "unit_mentions": [],
+        "validation_paths": []
+      }
+    },
+    {
       "authority_status": "not-applicable",
       "bytes_lf": 11588,
       "classification": "non-calculation",
@@ -13165,10 +13270,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 12775,
+      "bytes_lf": 14804,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "d251dd769c567b33d553d7e3413d7ff9e7ecbbb559b7982f3a28c074565082d4",
+      "content_sha256_lf": "9ff836a9f3a4baf6cdd29c24f840288cb6892ceed4fb2145a3f2f18ea00c5631",
       "family": "repository-tooling-calculation",
       "id": "TOOLS-MODULE-SCRIPTS-WSCG-VERIFY-WSCG-CI-METRICS-PY-CD3359069BBB",
       "language": "python",
@@ -13297,10 +13402,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 12666,
+      "bytes_lf": 13298,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "5dcefb97ef5ceb74bdc24f7d3e75fc9aa4ba62dd6b3ff84f4c87fcdf8ff48abb",
+      "content_sha256_lf": "460014f03cdd6c214f90c1e62639da3efe582370b8ca2d9da8f7f84ddc7fb485",
       "family": "repository-tooling-calculation",
       "id": "TOOLS-MODULE-SCRIPTS-WSCG-VERIFY-WSCG-ZTCF-ZVCF-DECOMPOSITION-PY-495CDE259A10",
       "language": "python",
@@ -13329,7 +13434,8 @@
       },
       "traceability": {
         "adr_paths": [
-          "docs/adr/ADR-003-api-stability-policy.md"
+          "docs/adr/ADR-003-api-stability-policy.md",
+          "docs/adr/ADR-0062-canonical-zvcf-v2-affine-decomposition.md"
         ],
         "artifact_sha256": [],
         "chapter_paths": [],

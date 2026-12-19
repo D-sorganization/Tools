@@ -109,7 +109,8 @@ def _require_mat3(name: str, raw: Any) -> Mat3:
 
 
 def _vec3_norm(v: Vec3) -> float:
-    return math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2])
+    # hypot avoids the x*x overflow that sent components above ~1.34e154 to inf.
+    return math.hypot(v[0], v[1], v[2])
 
 
 def _vec3_dot(a: Vec3, b: Vec3) -> float:
@@ -124,6 +125,16 @@ def _vec3_add_err(a: Vec3, b: Vec3, total: Vec3) -> float:
     return _vec3_norm(
         (a[0] + b[0] - total[0], a[1] + b[1] - total[1], a[2] + b[2] - total[2])
     )
+
+
+def _exceeds(err: float, tol: float) -> bool:
+    """Absolute tolerance check that fails closed on a non-finite residual.
+
+    ADR-0062: tolerances are machine-precision and never widened, so ``tol``
+    does not scale with operand magnitude (cancellation could otherwise hide
+    residuals). A NaN/inf residual must reject, never slip past ``err > tol``.
+    """
+    return not (math.isfinite(err) and err <= tol)
 
 
 def _require_definition_tags(bundle: Mapping[str, Any]) -> None:
@@ -163,7 +174,7 @@ def _verify_single_frame(idx: int, raw: Any) -> _ValidatedFrame:
     # Validated for input shape/finiteness; ADR-0062 zvcf/2 does not depend on omega.
     _omega = _require_vec3(f"{p}.omega_rad_s", raw.get("omega_rad_s"))
     tangent = _require_vec3(f"{p}.tangent_unit", raw.get("tangent_unit"))
-    if abs(_vec3_norm(tangent) - 1.0) > UNIT_NORM_TOL:
+    if _exceeds(abs(_vec3_norm(tangent) - 1.0), UNIT_NORM_TOL):
         _fail("UNIT_TANGENT_ERROR", f"{p}.tangent_unit must have unit norm")
 
     tau_zvcf = _require_vec3(f"{p}.tau_zvcf_nm", raw.get("tau_zvcf_nm"))
@@ -172,7 +183,7 @@ def _verify_single_frame(idx: int, raw: Any) -> _ValidatedFrame:
         tau_zvcf,
         _require_vec3(f"{p}.tau_total_nm", raw.get("tau_total_nm")),
     )
-    if tau_err > ADDITIVITY_TOL:
+    if _exceeds(tau_err, ADDITIVITY_TOL):
         _fail("ADDITIVITY_RESIDUAL_EXCEEDED", f"{p} torque residual {tau_err}")
     # zvcf/2 is the control part H B tau: require tau_control_nm on every frame
     # and recompute both torque booking and acceleration from inputs.
@@ -184,7 +195,7 @@ def _verify_single_frame(idx: int, raw: Any) -> _ValidatedFrame:
             tau_zvcf[2] - tau_control[2],
         )
     )
-    if control_err > ADDITIVITY_TOL:
+    if _exceeds(control_err, ADDITIVITY_TOL):
         _fail(
             "ZVCF_DEFINITION_MISMATCH",
             f"{p} tau_zvcf must equal tau_control_nm (zvcf/2 control part)",
@@ -203,7 +214,7 @@ def _verify_single_frame(idx: int, raw: Any) -> _ValidatedFrame:
             acc_zvcf[2] - expected_acc_zvcf[2],
         )
     )
-    if acc_control_err > ADDITIVITY_TOL:
+    if _exceeds(acc_control_err, ADDITIVITY_TOL):
         _fail(
             "ZVCF_DEFINITION_MISMATCH",
             f"{p} accel_zvcf_m_s2 must equal control_operator @ tau_control_nm "
@@ -211,15 +222,16 @@ def _verify_single_frame(idx: int, raw: Any) -> _ValidatedFrame:
         )
     acc_total = _require_vec3(f"{p}.accel_total_m_s2", raw.get("accel_total_m_s2"))
     acc_err = _vec3_add_err(acc_ztcf, acc_zvcf, acc_total)
-    if acc_err > ADDITIVITY_TOL:
+    if _exceeds(acc_err, ADDITIVITY_TOL):
         _fail("ADDITIVITY_RESIDUAL_EXCEEDED", f"{p} accel residual {acc_err}")
 
     at_triad = _require_mode_triad(
         f"{p}.tangential_accel_m_s2", raw.get("tangential_accel_m_s2")
     )
     accs = (acc_ztcf, acc_zvcf, acc_total)
-    max_proj_err = max(abs(at_triad[m] - _vec3_dot(accs[m], tangent)) for m in range(3))
-    if max_proj_err > ADDITIVITY_TOL:
+    proj_errs = [abs(at_triad[m] - _vec3_dot(accs[m], tangent)) for m in range(3)]
+    max_proj_err = max(proj_errs)
+    if any(_exceeds(err, ADDITIVITY_TOL) for err in proj_errs):
         _fail("TANGENTIAL_SIGN_MISMATCH", f"{p} tangential proj err {max_proj_err}")
 
     dv_triad = _require_mode_triad(
@@ -246,19 +258,21 @@ def _verify_speed_quadrature(
         for m in range(3):
             err = abs(dv[m] - frame.speed_contrib[m])
             max_quad_err = max(max_quad_err, err)
-            if err > QUADRATURE_TOL_M_S:
+            if _exceeds(err, QUADRATURE_TOL_M_S):
                 _fail(
                     "SPEED_CONTRIBUTION_MISMATCH",
                     f"frames[{i}] {_MODES[m]} quad err {err}",
                 )
-        if (
+        if _exceeds(
             abs(
                 frame.speed_contrib[0] + frame.speed_contrib[1] - frame.speed_contrib[2]
-            )
-            > ADDITIVITY_TOL
+            ),
+            ADDITIVITY_TOL,
         ):
             _fail("SPEED_CONTRIBUTION_MISMATCH", f"frames[{i}] speed additivity err")
-        if abs((v0 + dv[2]) - frame.clubhead_speed_m_s) > SPEED_CLOSURE_TOL_M_S:
+        if _exceeds(
+            abs((v0 + dv[2]) - frame.clubhead_speed_m_s), SPEED_CLOSURE_TOL_M_S
+        ):
             _fail("SPEED_CONTRIBUTION_MISMATCH", f"frames[{i}] closure err")
     return max_quad_err
 
@@ -284,7 +298,7 @@ def verify_ztcf_zvcf_decomposition(
         _fail("INVALID_STRUCTURE", "impact_frame_index must be an int in [1, 140]")
 
     target_unit = _require_vec3("targetward_unit", bundle.get("targetward_unit"))
-    if abs(_vec3_norm(target_unit) - 1.0) > UNIT_NORM_TOL:
+    if _exceeds(abs(_vec3_norm(target_unit) - 1.0), UNIT_NORM_TOL):
         _fail("UNIT_TANGENT_ERROR", "targetward_unit must have unit norm")
 
     frames = [_verify_single_frame(i, raw) for i, raw in enumerate(raw_frames)]

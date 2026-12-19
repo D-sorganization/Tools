@@ -123,19 +123,19 @@
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-ai-backend.json"
     },
     {
-      "content_sha256_lf": "58fd34485b64ed04b38f5b050593ed638bcfa8b28ac4b7cc63facc7c97803eae",
+      "content_sha256_lf": "9a068a71813d71c4121f381f61818333be646b9490d92bc0dd234de0bb6e69ae",
       "entry_count": 5,
       "package": "rust_core/data-processor-core",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-data-processor-core.json"
     },
     {
-      "content_sha256_lf": "abaa37031b8377f4f94e9ba6c36653476dc5c9ed850c96155ee35b8285d420a6",
+      "content_sha256_lf": "cf7aaa43bfb2a0f778e676fd08fe57119db72ef593179f7fea319e8052bc54d1",
       "entry_count": 5,
       "package": "rust_core/file_watcher",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-file-watcher.json"
     },
     {
-      "content_sha256_lf": "bf3e1e4d04b1902674899ec1313ad636b190b08c61c7e38f3a696f0d56e50c3d",
+      "content_sha256_lf": "6dc8a792103d3665c542cb6b001cfef1fa173e1b1fa4b7c81b43cf785add1430",
       "entry_count": 9,
       "package": "rust_core/math-primitives",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-math-primitives.json"
@@ -147,7 +147,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-swing-core.json"
     },
     {
-      "content_sha256_lf": "158cade9ae90bfd862a0718300d77e12e9b6ac91a83cc738d1d628a778c8f294",
+      "content_sha256_lf": "1a0e290cd7bc8f1aa249be85e8235e2183c2b0fe87f65120ac781da1d8e4a5c3",
       "entry_count": 38,
       "package": "rust_core/tools-core",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-tools-core.json"
@@ -159,8 +159,8 @@
       "path": "manuals/tools/manifests/module-inventory/entries-schemas.json"
     },
     {
-      "content_sha256_lf": "f0152a3ee50d1cda564c810ffee86f2a45c398525b9b1ee9fe6dee4ed1263aa7",
-      "entry_count": 141,
+      "content_sha256_lf": "6330d1829f2b9db9061b87f405f6f2927efe07c87806e6aa7d7cbbd12970fd9a",
+      "entry_count": 142,
       "package": "scripts",
       "path": "manuals/tools/manifests/module-inventory/entries-scripts.json"
     },
@@ -699,7 +699,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-logging-pkg.json"
     },
     {
-      "content_sha256_lf": "a9606499e4daf330f4f4753639beb3c019f5d6797df0ced94416adb23c885122",
+      "content_sha256_lf": "e4090bf518fea47adbe1e0462abc5d549d61bb457c66aef5f12f4fc05fd1c170",
       "entry_count": 62,
       "package": "src/shared/python/model_generation",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-model-generation.json"
@@ -1033,6 +1033,12 @@
       "entry_count": 33,
       "package": "src/web_applications",
       "path": "manuals/tools/manifests/module-inventory/entries-src-web-applications.json"
+    },
+    {
+      "content_sha256_lf": "10e75b5de2a2a94c02c5034183694d912a9ccb9be2977a318a798c56c3572f68",
+      "entry_count": 1,
+      "package": "src/wscg_explorer",
+      "path": "manuals/tools/manifests/module-inventory/entries-src-wscg-explorer.json"
     }
   ]
 }
