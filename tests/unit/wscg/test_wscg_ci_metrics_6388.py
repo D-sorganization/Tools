@@ -256,7 +256,9 @@ def test_forged_huge_velocity_record_fails_pin_on_recompute(document, settings) 
         verify_ci_metrics(fixture, settings)
 
 
-def test_overflowing_determinant_fails_closed_not_silently_zero(document, settings) -> None:
+def test_overflowing_determinant_fails_closed_not_silently_zero(
+    document, settings
+) -> None:
     """inf-inf determinant (NaN) must raise, not be dropped by max()."""
     fixture = document["fixture"]
     fixture["frames"][5]["rotation_matrix"] = [

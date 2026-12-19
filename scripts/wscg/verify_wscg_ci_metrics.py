@@ -200,14 +200,27 @@ def _det3(m: list[list[float]]) -> float:
     )
 
 
+def _require_finite_metric(value: float, label: str) -> float:
+    """Fail closed when finite inputs overflow/cancel into a non-finite metric.
+
+    ``max(err, nan)`` silently keeps the old value and ``nan > tol`` is
+    False, so a NaN recompute would otherwise pass pins and agreement.
+    """
+    if not math.isfinite(value):
+        raise WscgVerificationError(f"{label}: non-finite recompute {value!r}")
+    return value
+
+
 def _orthogonality_error(m: list[list[float]]) -> float:
-    total = 0.0
+    diffs = []
     for i in range(3):
         for j in range(3):
             identity = 1 if i == j else 0
-            d = m[0][i] * m[0][j] + m[1][i] * m[1][j] + m[2][i] * m[2][j] - identity
-            total += d * d
-    return math.sqrt(total)
+            diffs.append(
+                m[0][i] * m[0][j] + m[1][i] * m[1][j] + m[2][i] * m[2][j] - identity
+            )
+    # hypot scales internally, avoiding the d*d overflow of a plain sum of squares.
+    return math.hypot(*diffs)
 
 
 def recompute_ci_metrics(
@@ -231,9 +244,26 @@ def recompute_ci_metrics(
         base, ztcf = (
             _vector(frame.get(k), f"frames[{index}].{k}") for k in _VECTOR_KEYS
         )
-        det_err = max(det_err, abs(_det3(matrix) - 1))
-        orth_err = max(orth_err, _orthogonality_error(matrix))
-        delta = max([delta, *(abs(b - z) for b, z in zip(base, ztcf, strict=True))])
+        det_err = max(
+            det_err,
+            _require_finite_metric(
+                abs(_det3(matrix) - 1), f"frames[{index}].det_r_max_err"
+            ),
+        )
+        orth_err = max(
+            orth_err,
+            _require_finite_metric(
+                _orthogonality_error(matrix),
+                f"frames[{index}].orthogonality_max_err",
+            ),
+        )
+        for component, (b, z) in enumerate(zip(base, ztcf, strict=True)):
+            delta = max(
+                delta,
+                _require_finite_metric(
+                    abs(b - z), f"frames[{index}].delta_max[{component}]"
+                ),
+            )
         matrices.append(matrix)
     target = fixture.get("target_frame_index")
     if (
@@ -244,31 +274,48 @@ def recompute_ci_metrics(
         raise WscgVerificationError(f"target_frame_index: out of range, got {target!r}")
     e_hat = _vector(fixture.get("targetward_e_hat"), "targetward_e_hat")
     row = matrices[target][0]
+    targetward_dot = _require_finite_metric(
+        math.fsum(r * e for r, e in zip(row, e_hat, strict=True)),
+        "targetward_dot",
+    )
+    # Keep the TypeScript operation order when it stays finite; fall back to
+    # the scaled hypot form only when v*v overflows (|v| above ~1.34e154).
     squares = 0.0
     for v in velocity:
         squares += v * v
+    if math.isfinite(squares):
+        rms_value = math.sqrt(squares / len(velocity))
+    else:
+        rms_value = math.hypot(*velocity) / math.sqrt(len(velocity))
+    rms = _require_finite_metric(rms_value, "rms_velocity_m_s")
     return {
         "det_r_max_err": det_err,
         "orthogonality_max_err": orth_err,
-        "targetward_dot": row[0] * e_hat[0] + row[1] * e_hat[1] + row[2] * e_hat[2],
+        "targetward_dot": targetward_dot,
         "delta_max": delta,
-        "rms_velocity_m_s": math.sqrt(squares / len(velocity)),
+        "rms_velocity_m_s": rms,
     }
 
 
 def _check_pins(recomputed: Mapping[str, float], pins: Mapping[str, float]) -> None:
     for key in _UPPER_BOUND_KEYS:
-        if recomputed[key] > pins[key]:
+        if not (math.isfinite(recomputed[key]) and recomputed[key] <= pins[key]):
             raise WscgVerificationError(
                 f"{key}: {recomputed[key]!r} exceeds pin {pins[key]!r}"
             )
     rms = recomputed["rms_velocity_m_s"]
-    if abs(rms - pins["rms_velocity_m_s"]) > pins["rms_velocity_tol"]:
+    if not (
+        math.isfinite(rms)
+        and abs(rms - pins["rms_velocity_m_s"]) <= pins["rms_velocity_tol"]
+    ):
         raise WscgVerificationError(
             f"rms_velocity_m_s: {rms!r} outside "
             f"{pins['rms_velocity_m_s']!r} +/- {pins['rms_velocity_tol']!r}"
         )
-    if recomputed["targetward_dot"] <= pins["targetward_dot_min"]:
+    if not (
+        math.isfinite(recomputed["targetward_dot"])
+        and recomputed["targetward_dot"] > pins["targetward_dot_min"]
+    ):
         raise WscgVerificationError(
             f"targetward_dot: {recomputed['targetward_dot']!r} must exceed "
             f"{pins['targetward_dot_min']!r}"
@@ -287,7 +334,8 @@ def verify_ci_metrics(
         if key not in declared:
             raise WscgVerificationError(f"ci_metrics.{key}: missing")
         value = _finite_number(declared[key], f"ci_metrics.{key}")
-        if abs(value - recomputed[key]) > settings.agreement_tol[key]:
+        diff = abs(value - recomputed[key])
+        if not (math.isfinite(diff) and diff <= settings.agreement_tol[key]):
             raise WscgVerificationError(
                 f"ci_metrics.{key}: declared {value!r} disagrees with frames {recomputed[key]!r}"
             )
