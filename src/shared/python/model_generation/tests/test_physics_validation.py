@@ -1,5 +1,6 @@
 """Tests for Physics Validation module."""
 
+import math
 from dataclasses import dataclass
 from typing import Any, cast
 
@@ -317,6 +318,36 @@ class TestStaticStability:
 
         assert not is_stable
         assert margin == pytest.approx(-1e-6, rel=1e-9)
+
+    @pytest.mark.parametrize(
+        ("support_x", "offset"),
+        [(1e9, 1e-3), (1e14, 50.0)],
+    )
+    def test_degenerate_tolerance_is_translation_invariant(
+        self, validator: PhysicsValidator, support_x: float, offset: float
+    ) -> None:
+        """Slack must not grow with distance from the world origin."""
+        is_stable, margin, _, _ = validator._evaluate_stability(
+            np.array([support_x, offset, 1.0]),
+            total_mass=1.0,
+            support_points=[(support_x, 0.0)],
+        )
+
+        assert not is_stable
+        assert margin == pytest.approx(-offset, rel=1e-9)
+
+    def test_hull_edge_margin_is_not_negative_zero(
+        self, validator: PhysicsValidator
+    ) -> None:
+        """A COM exactly on a hull edge reports +0.0, never -0.0."""
+        _, margin, _, _ = validator._evaluate_stability(
+            np.array([2.0, 1.0, 1.0]),
+            total_mass=1.0,
+            support_points=[(0.0, 0.0), (2.0, 0.0), (2.0, 2.0), (0.0, 2.0)],
+        )
+
+        assert margin == 0.0
+        assert math.copysign(1.0, margin) == 1.0
 
     def test_offset_com(self, validator: PhysicsValidator) -> None:
         """Test COM calculation with offset links."""

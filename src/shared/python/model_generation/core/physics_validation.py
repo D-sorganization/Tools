@@ -22,6 +22,7 @@ from __future__ import annotations  # noqa: E402, F404
 
 import logging  # noqa: E402
 import math  # noqa: E402
+from collections.abc import Iterable  # noqa: E402
 from dataclasses import dataclass, field  # noqa: E402
 from typing import TYPE_CHECKING  # noqa: E402
 
@@ -41,9 +42,12 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
-# Relative slack for "COM lies on a degenerate support": scaled by the
-# larger of the COM norm and the support extent, never a bare absolute.
+# Slack for "COM lies on a degenerate support": relative part scales with
+# the support extent / COM distance (translation-invariant — never the COM
+# norm, i.e. distance from the world origin); the atol floor (metres) covers
+# the zero-extent single-point case where no relative scale exists.
 _DEGENERATE_SUPPORT_RTOL = 1e-12
+_DEGENERATE_SUPPORT_ATOL_M = 1e-9
 
 
 @dataclass
@@ -242,11 +246,10 @@ class PhysicsValidator:
             if values.dtype.kind not in "fiu":
                 raise ValueError(f"{name} must be a finite number vector")
             items: list[object] = list(values.ravel())
+        elif isinstance(values, (str, bytes)) or not isinstance(values, Iterable):
+            raise ValueError(f"{name} must be a finite number vector")
         else:
-            try:
-                items = list(values)  # type: ignore[arg-type]
-            except TypeError as exc:
-                raise ValueError(f"{name} must be a finite number vector") from exc
+            items = list(values)
         if size is not None and len(items) != size:
             raise ValueError(f"{name} must have {size} finite components")
         return np.array(
@@ -262,11 +265,12 @@ class PhysicsValidator:
             if support_points.dtype.kind not in "fiu":
                 raise ValueError("support points must be finite")
             rows: list[object] = list(support_points)
+        elif isinstance(support_points, (str, bytes)) or not isinstance(
+            support_points, Iterable
+        ):
+            raise ValueError("support points must be finite")
         else:
-            try:
-                rows = list(support_points)  # type: ignore[arg-type]
-            except TypeError as exc:
-                raise ValueError("support points must be finite") from exc
+            rows = list(support_points)
         if not rows:
             return np.empty((0, 2))
         return np.array(
@@ -394,8 +398,9 @@ class PhysicsValidator:
             if len(segment) == 2
             else 0.0
         )
-        scale = max(float(np.linalg.norm(com_xy)), segment_length, distance)
-        if distance <= _DEGENERATE_SUPPORT_RTOL * scale:
+        scale = max(segment_length, distance)
+        slack = _DEGENERATE_SUPPORT_ATOL_M + _DEGENERATE_SUPPORT_RTOL * scale
+        if distance <= slack:
             return True, 0.0
         return False, -distance
 
@@ -425,6 +430,8 @@ class PhysicsValidator:
             is_stable = self._point_in_polygon(com_2d, support_polygon)
             distance = self._distance_to_polygon_edge(com_2d, support_polygon)
             margin = float(distance if is_stable else -distance)
+            if margin == 0:
+                margin = 0.0  # normalize -0.0 (COM exactly on hull edge)
         else:
             is_stable, margin = self._degenerate_stability(com_2d, points)
             support_polygon = [tuple(row) for row in points.tolist()] or None
