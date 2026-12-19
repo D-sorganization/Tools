@@ -1,4 +1,10 @@
-"""Pure-Python verifier for Tools#6388 WSCG ZTCF/ZVCF decomposition and speed additivity."""
+"""Pure-Python verifier for Tools#6388 WSCG ZTCF/ZVCF decomposition and speed additivity.
+
+Definitions follow UpstreamDrift ADR-0062: bundles must declare
+``ztcf/1`` (zero-control-torque drift) and ``zvcf/2`` (control part
+``H B tau``, normally nonzero at rest). Verdicts are recomputed from
+the input fields, never trusted from claimed contributions.
+"""
 
 from __future__ import annotations
 
@@ -15,11 +21,11 @@ ADDITIVITY_TOL: float = 1e-12
 UNIT_NORM_TOL: float = 1e-12
 QUADRATURE_TOL_M_S: float = 1e-11
 SPEED_CLOSURE_TOL_M_S: float = 1e-9
-# ADR-0062 canonical decomposition tags (ztcf/1 vs zvcf/2 are not interchangeable).
-ZTCF_TAG: str = "ztcf/1"
-ZVCF_TAG: str = "zvcf/2"
+ZTCF_DEFINITION_TAG: str = "ztcf/1"
+ZVCF_DEFINITION_TAG: str = "zvcf/2"
 _MODES: tuple[str, str, str] = ("ztcf", "zvcf", "total")
 Vec3 = tuple[float, float, float]
+Mat3 = tuple[Vec3, Vec3, Vec3]
 
 
 class WscgDecompositionError(ValueError):
@@ -92,13 +98,27 @@ def _require_mode_triad(name: str, raw: Any) -> Vec3:
     return tuple(_require_f64(f"{name}.{m}", raw.get(m)) for m in _MODES)  # type: ignore[return-value]
 
 
+def _require_mat3(name: str, raw: Any) -> Mat3:
+    if not isinstance(raw, Sequence) or isinstance(raw, (str, bytes)) or len(raw) != 3:
+        _fail("INVALID_STRUCTURE", f"{name} must be a 3x3 sequence")
+    return (
+        _require_vec3(f"{name}[0]", raw[0]),
+        _require_vec3(f"{name}[1]", raw[1]),
+        _require_vec3(f"{name}[2]", raw[2]),
+    )
+
+
 def _vec3_norm(v: Vec3) -> float:
-    # hypot avoids the x*x overflow that sent finite components above ~1.34e154 to inf.
+    # hypot avoids the x*x overflow that sent components above ~1.34e154 to inf.
     return math.hypot(v[0], v[1], v[2])
 
 
 def _vec3_dot(a: Vec3, b: Vec3) -> float:
     return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+
+
+def _mat3_vec3_mul(m: Mat3, v: Vec3) -> Vec3:
+    return (_vec3_dot(m[0], v), _vec3_dot(m[1], v), _vec3_dot(m[2], v))
 
 
 def _vec3_add_err(a: Vec3, b: Vec3, total: Vec3) -> float:
@@ -110,20 +130,31 @@ def _vec3_add_err(a: Vec3, b: Vec3, total: Vec3) -> float:
 def _exceeds(err: float, tol: float) -> bool:
     """Absolute tolerance check that fails closed on a non-finite residual.
 
-    ADR-0062: tolerances are machine-precision and never widened, so ``tol`` does
-    not scale with operand magnitude (cancellation could otherwise hide residuals).
+    ADR-0062: tolerances are machine-precision and never widened, so ``tol``
+    does not scale with operand magnitude (cancellation could otherwise hide
+    residuals). A NaN/inf residual must reject, never slip past ``err > tol``.
     """
     return not (math.isfinite(err) and err <= tol)
 
 
-def _require_label_tags(bundle: Mapping[str, Any]) -> None:
-    for field, expected in (("ztcf_tag", ZTCF_TAG), ("zvcf_tag", ZVCF_TAG)):
-        got = bundle.get(field)
-        if not isinstance(got, str) or got != expected:
-            _fail(
-                "LABEL_TAG_MISMATCH",
-                f"{field} must be {expected!r}, got {got!r}",
-            )
+def _require_definition_tags(bundle: Mapping[str, Any]) -> None:
+    tags = bundle.get("definition_tags")
+    if tags is None:
+        tags = {
+            "ztcf": bundle.get("ztcf_definition"),
+            "zvcf": bundle.get("zvcf_definition"),
+        }
+    if not isinstance(tags, Mapping):
+        _fail("DEFINITION_TAG_MISMATCH", "definition_tags must be a mapping")
+    if (
+        tags.get("ztcf") != ZTCF_DEFINITION_TAG
+        or tags.get("zvcf") != ZVCF_DEFINITION_TAG
+    ):
+        _fail(
+            "DEFINITION_TAG_MISMATCH",
+            f"definition_tags must be ztcf={ZTCF_DEFINITION_TAG!r} "
+            f"zvcf={ZVCF_DEFINITION_TAG!r} (ADR-0062 D2)",
+        )
 
 
 def _verify_timebase(raw_time: Any) -> tuple[float, ...]:
@@ -140,22 +171,55 @@ def _verify_single_frame(idx: int, raw: Any) -> _ValidatedFrame:
     if not isinstance(raw, Mapping):
         _fail("INVALID_STRUCTURE", f"frames[{idx}] must be a mapping")
     p = f"frames[{idx}]"
+    # Validated for input shape/finiteness; ADR-0062 zvcf/2 does not depend on omega.
     _omega = _require_vec3(f"{p}.omega_rad_s", raw.get("omega_rad_s"))
     tangent = _require_vec3(f"{p}.tangent_unit", raw.get("tangent_unit"))
     if _exceeds(abs(_vec3_norm(tangent) - 1.0), UNIT_NORM_TOL):
         _fail("UNIT_TANGENT_ERROR", f"{p}.tangent_unit must have unit norm")
 
+    tau_zvcf = _require_vec3(f"{p}.tau_zvcf_nm", raw.get("tau_zvcf_nm"))
     tau_err = _vec3_add_err(
         _require_vec3(f"{p}.tau_ztcf_nm", raw.get("tau_ztcf_nm")),
-        _require_vec3(f"{p}.tau_zvcf_nm", raw.get("tau_zvcf_nm")),
+        tau_zvcf,
         _require_vec3(f"{p}.tau_total_nm", raw.get("tau_total_nm")),
     )
     if _exceeds(tau_err, ADDITIVITY_TOL):
         _fail("ADDITIVITY_RESIDUAL_EXCEEDED", f"{p} torque residual {tau_err}")
+    # zvcf/2 is the control part H B tau: require tau_control_nm on every frame
+    # and recompute both torque booking and acceleration from inputs.
+    tau_control = _require_vec3(f"{p}.tau_control_nm", raw.get("tau_control_nm"))
+    control_err = _vec3_norm(
+        (
+            tau_zvcf[0] - tau_control[0],
+            tau_zvcf[1] - tau_control[1],
+            tau_zvcf[2] - tau_control[2],
+        )
+    )
+    if _exceeds(control_err, ADDITIVITY_TOL):
+        _fail(
+            "ZVCF_DEFINITION_MISMATCH",
+            f"{p} tau_zvcf must equal tau_control_nm (zvcf/2 control part)",
+        )
+    control_operator = _require_mat3(
+        f"{p}.control_operator", raw.get("control_operator")
+    )
+    expected_acc_zvcf = _mat3_vec3_mul(control_operator, tau_control)
 
-    # ADR-0062: zvcf/2 is non-zero at rest; no zero-velocity rejection applies.
     acc_ztcf = _require_vec3(f"{p}.accel_ztcf_m_s2", raw.get("accel_ztcf_m_s2"))
     acc_zvcf = _require_vec3(f"{p}.accel_zvcf_m_s2", raw.get("accel_zvcf_m_s2"))
+    acc_control_err = _vec3_norm(
+        (
+            acc_zvcf[0] - expected_acc_zvcf[0],
+            acc_zvcf[1] - expected_acc_zvcf[1],
+            acc_zvcf[2] - expected_acc_zvcf[2],
+        )
+    )
+    if _exceeds(acc_control_err, ADDITIVITY_TOL):
+        _fail(
+            "ZVCF_DEFINITION_MISMATCH",
+            f"{p} accel_zvcf_m_s2 must equal control_operator @ tau_control_nm "
+            f"(zvcf/2 control part)",
+        )
     acc_total = _require_vec3(f"{p}.accel_total_m_s2", raw.get("accel_total_m_s2"))
     acc_err = _vec3_add_err(acc_ztcf, acc_zvcf, acc_total)
     if _exceeds(acc_err, ADDITIVITY_TOL):
@@ -219,7 +283,7 @@ def verify_ztcf_zvcf_decomposition(
     """Verify a 141-frame WSCG ZTCF/ZVCF decomposition bundle against AC-01..AC-06."""
     if not isinstance(bundle, Mapping):
         _fail("INVALID_STRUCTURE", "bundle must be a mapping")
-    _require_label_tags(bundle)
+    _require_definition_tags(bundle)
     time_s = _verify_timebase(bundle.get("time_s"))
     raw_frames = bundle.get("frames")
     if not isinstance(raw_frames, list) or len(raw_frames) != FRAME_COUNT:

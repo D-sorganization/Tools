@@ -50,7 +50,11 @@ test("gateway hard loss fails closed without publishing private identity", async
     maxTransportFailures: 2,
   });
   try {
-    await page.goto(`${companion.origin}/`);
+    // The gateway-loss contract needs the app shell, not every font and
+    // asset: wait for the document and the heading, not the load event,
+    // which exceeded the 15 s navigation bound once on a loaded Firefox
+    // runner (#6393 CI). The same-origin audit still records every request.
+    await page.goto(`${companion.origin}/`, { waitUntil: "domcontentloaded" });
     await expect(page.getByRole("heading", { name: "Rate of Closure Impact Explorer" }))
       .toBeVisible();
     expect(await companion.command("gateway_hard_loss")).toMatchObject({

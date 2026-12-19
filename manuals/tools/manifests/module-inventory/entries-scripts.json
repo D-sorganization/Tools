@@ -13197,10 +13197,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 10954,
+      "bytes_lf": 13298,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "85fcedd0660fc3305e05a3185d0e3009e203979de52cc18fe78afc9e22d4c776",
+      "content_sha256_lf": "460014f03cdd6c214f90c1e62639da3efe582370b8ca2d9da8f7f84ddc7fb485",
       "family": "repository-tooling-calculation",
       "id": "TOOLS-MODULE-SCRIPTS-WSCG-VERIFY-WSCG-ZTCF-ZVCF-DECOMPOSITION-PY-495CDE259A10",
       "language": "python",
@@ -13275,12 +13275,12 @@
           },
           {
             "kind": "constant",
-            "name": "ZTCF_TAG",
+            "name": "ZTCF_DEFINITION_TAG",
             "signature": null
           },
           {
             "kind": "constant",
-            "name": "ZVCF_TAG",
+            "name": "ZVCF_DEFINITION_TAG",
             "signature": null
           },
           {

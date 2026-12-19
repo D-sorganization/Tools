@@ -49,10 +49,41 @@ METHODS: frozenset[str] = frozenset({"auto", "antoine", "buck", "iapws", "magnus
 MAGNUS_MIN_TEMPERATURE_C: float = 0.0
 MAGNUS_MAX_TEMPERATURE_C: float = 100.0
 
-#: Temperature validity window (min C, max C) of explicit vapor-pressure
-#: methods.  ``auto`` is absent because it already selects an in-window fit.
+#: Buck (1981) above-freezing validity window in degC.  The
+#: ``BUCK_ABOVE_FREEZING_*`` constants in ``constants.py`` are sourced from
+#: Buck, A.L. (1981) "New Equations for Computing Vapor Pressure", whose
+#: over-water equation is characterised for liquid water from 0 C to 100 C;
+#: the ``water_vapor_pressure`` contract states the same window.  Beyond it
+#: the curve drifts far from IAPWS-IF97 (-31% at 374 C, issue #6439).
+#: Explicit ``method="buck"`` below 0 C is refused to match that 0-100 C
+#: liquid-water contract even though ``_buck_equation`` also contains an
+#: internal over-ice branch (``WATER_VAPOR_A..D``), which ``auto`` uses
+#: between -20 C and 0 C.
+BUCK_MIN_TEMPERATURE_C: float = 0.0
+BUCK_MAX_TEMPERATURE_C: float = 100.0
+
+#: Antoine validity window in degC for the coefficients the syngas
+#: calculator uses (``ANTOINE_WATER_A/B/C``), documented in ``constants.py``
+#: as "Valid range: 1°C to 100°C" (the separate high-temperature Antoine set
+#: for 100-374 C is not used by this calculator).
+ANTOINE_MIN_TEMPERATURE_C: float = 1.0
+ANTOINE_MAX_TEMPERATURE_C: float = 100.0
+
+#: Auto-select validity window in degC: ``SyngasWaterCalculator`` routes
+#: ``-20 <= T < 0`` to Buck over-ice (``WATER_VAPOR_A..D``, Buck 1981),
+#: ``0 <= T <= 100`` to Magnus, and ``100 < T <= WATER_VAPOR_SCHEMA_MAX_C``
+#: (374.0 C in ``constants.py``) to IAPWS-IF97.  Outside ``[-20, 374]`` C it
+#: previously fell through to the 1-100 C Antoine fit.
+AUTO_MIN_TEMPERATURE_C: float = -20.0
+AUTO_MAX_TEMPERATURE_C: float = 374.0
+
+#: Temperature validity window (min C, max C) of vapor-pressure methods
+#: whose underlying correlations are bounded inside the request schema range.
 METHOD_TEMPERATURE_RANGES: dict[str, tuple[float, float]] = {
+    "auto": (AUTO_MIN_TEMPERATURE_C, AUTO_MAX_TEMPERATURE_C),
     "magnus": (MAGNUS_MIN_TEMPERATURE_C, MAGNUS_MAX_TEMPERATURE_C),
+    "buck": (BUCK_MIN_TEMPERATURE_C, BUCK_MAX_TEMPERATURE_C),
+    "antoine": (ANTOINE_MIN_TEMPERATURE_C, ANTOINE_MAX_TEMPERATURE_C),
 }
 
 
@@ -71,7 +102,7 @@ def _require_known(field_name: str, value: str, allowed: frozenset[str]) -> None
 
 
 def _require_method_window(method: str, temperature_c: float) -> None:
-    """Reject an explicit method evaluated outside its correlation window."""
+    """Reject a method evaluated outside its correlation validity window."""
     window = METHOD_TEMPERATURE_RANGES.get(method)
     if window is None:
         return

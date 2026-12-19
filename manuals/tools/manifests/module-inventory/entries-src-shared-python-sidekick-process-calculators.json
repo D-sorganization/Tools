@@ -1440,6 +1440,7 @@
           "src/shared/python/sidekick/tests/process_calculators/test_mmhg_constant_unified_3676.py",
           "src/shared/python/sidekick/tests/test_process_constants.py",
           "tests/calc_backend/test_scrubber_unit_invariants_6023.py",
+          "tests/calc_backend/test_syngas_water_method_range_6439.py",
           "tests/calc_backend/test_water_vapor_pressure_api.py",
           "tests/shared/python/process_calculators/test_syngas_water_overflow.py",
           "tests/shared/python/process_calculators/test_water_vapor_pressure_nonfinite_6206.py",
