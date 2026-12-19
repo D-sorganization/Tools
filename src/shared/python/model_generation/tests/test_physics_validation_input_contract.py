@@ -2,6 +2,7 @@
 
 import math
 from dataclasses import dataclass, field
+from types import SimpleNamespace
 from typing import Any, cast
 
 import numpy as np
@@ -124,3 +125,149 @@ class TestInertiaInputContract:
 
         assert result.total_mass == pytest.approx(2.0, rel=1e-12)
         assert math.isfinite(result.total_mass)
+
+
+def _audit_link(name: str, **inertial_kwargs: object) -> SimpleNamespace:
+    return SimpleNamespace(name=name, inertial=SimpleNamespace(**inertial_kwargs))
+
+
+def _audit_origin(x: float = 0.0, y: float = 0.0, z: float = 0.0) -> SimpleNamespace:
+    return SimpleNamespace(x=x, y=y, z=z)
+
+
+class TestAuditOverflowContract:
+    """Gemini audit 2986 P0/P1: finite inputs must not overflow to NaN/inf."""
+
+    @pytest.fixture
+    def validator(self) -> PhysicsValidator:
+        return PhysicsValidator()
+
+    @pytest.mark.parametrize("bad_bool", [np.bool_(True), np.bool_(False)])
+    def test_numpy_bool_rejected_on_mass_and_inertia(
+        self, validator: PhysicsValidator, bad_bool: object
+    ) -> None:
+        links = [
+            _audit_link(
+                "b",
+                mass=bad_bool,
+                origin=_audit_origin(),
+                ixx=1.0,
+                iyy=1.0,
+                izz=1.0,
+                ixy=0.0,
+                ixz=0.0,
+                iyz=0.0,
+            )
+        ]
+        with pytest.raises((TypeError, ValueError)):
+            validator.validate_physics(links)
+        with pytest.raises((TypeError, ValueError)):
+            validator.validate_inertia_tensor(
+                SimpleNamespace(
+                    ixx=bad_bool, iyy=1.0, izz=1.0, ixy=0.0, ixz=0.0, iyz=0.0
+                )
+            )
+
+    def test_negative_zero_mass_canonicalized(
+        self, validator: PhysicsValidator
+    ) -> None:
+        mass, pos = validator._inertial_mass_and_position(
+            SimpleNamespace(mass=-0.0, origin=_audit_origin())
+        )
+        assert mass == 0.0 and math.copysign(1.0, mass) == 1.0
+        assert pos.shape == (3,)
+
+    @pytest.mark.parametrize(
+        ("links", "expected_com"),
+        [
+            (
+                [
+                    _audit_link("l1", mass=1e308, origin=_audit_origin(0.5)),
+                    _audit_link("l2", mass=1e308, origin=_audit_origin(0.5)),
+                ],
+                (0.5, 0.0, 0.0),
+            ),
+            (
+                [
+                    _audit_link(
+                        "l1", mass=np.nextafter(0.0, 1.0), origin=_audit_origin(0.4)
+                    )
+                ],
+                (0.4, 0.0, 0.0),
+            ),
+        ],
+    )
+    def test_com_preserves_convex_hull(
+        self, validator: PhysicsValidator, links: object, expected_com: tuple
+    ) -> None:
+        res = validator._compute_center_of_mass(links)
+        assert res is not None
+        com, _total = res
+        assert np.all(np.isfinite(com)) and np.allclose(
+            com, expected_com, rtol=1e-12, atol=1e-15
+        )
+
+    def test_com_mass_times_pos_overflow_fails_closed(
+        self, validator: PhysicsValidator
+    ) -> None:
+        links = [
+            _audit_link("l1", mass=1e200, origin=_audit_origin(1e200)),
+            _audit_link("l2", mass=1e200, origin=_audit_origin(-1e200)),
+        ]
+        with pytest.raises(ValueError, match="overflow|non-finite"):
+            validator.validate_physics(links)
+
+    @pytest.mark.parametrize(
+        "kwargs",
+        [
+            dict(
+                ixx=1.5e308,
+                iyy=1.5e308,
+                izz=1.5e308,
+                ixy=1.0e308,
+                ixz=1.0e308,
+                iyz=1.0e308,
+            ),
+            dict(ixx=1.2e308, iyy=1.2e308, izz=1.7e308, ixy=0.0, ixz=0.0, iyz=0.0),
+            dict(ixx=1e-305, iyy=1e10, izz=1e10, ixy=0.0, ixz=0.0, iyz=0.0),
+        ],
+    )
+    def test_inertia_finite_overflow_fails_closed(
+        self, validator: PhysicsValidator, kwargs: dict
+    ) -> None:
+        res = validator.validate_inertia_tensor(SimpleNamespace(**kwargs))
+        assert not res.is_valid
+        if res.eigenvalues is not None:
+            assert all(math.isfinite(v) for v in res.eigenvalues)
+        if res.condition_number is not None:
+            assert math.isfinite(res.condition_number)
+
+    def test_validate_physics_catches_infinite_izz_without_iyy(
+        self, validator: PhysicsValidator
+    ) -> None:
+        links = [
+            _audit_link(
+                "partial", mass=1.0, origin=_audit_origin(), ixx=1.0, izz=float("inf")
+            )
+        ]
+        with pytest.raises((TypeError, ValueError)):
+            validator.validate_physics(links)
+
+    def test_zero_mass_with_nonzero_inertia_rejected(
+        self, validator: PhysicsValidator
+    ) -> None:
+        links = [
+            _audit_link(
+                "ghost",
+                mass=0.0,
+                origin=_audit_origin(),
+                ixx=1.0,
+                iyy=1.0,
+                izz=1.0,
+                ixy=0.0,
+                ixz=0.0,
+                iyz=0.0,
+            )
+        ]
+        res = validator.validate_physics(links)
+        assert not res.is_valid
