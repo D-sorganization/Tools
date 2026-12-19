@@ -4565,10 +4565,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 11325,
+      "bytes_lf": 12060,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "05664ce0bb7651c355e8bb4a0b5f6c775d79df12676b875313edf476879072d3",
+      "content_sha256_lf": "4b3ecac6dfd3a701daa3930945e154e482c1c154674dcfdb982cbfd269af1559",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CALC-BACKEND-ROUTERS-SYNGAS-WATER-PY-C52D9CF2DC26",
       "language": "python",
@@ -4615,6 +4615,16 @@
           {
             "kind": "constant",
             "name": "ANTOINE_MIN_TEMPERATURE_C",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "AUTO_MAX_TEMPERATURE_C",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "AUTO_MIN_TEMPERATURE_C",
             "signature": null
           },
           {
