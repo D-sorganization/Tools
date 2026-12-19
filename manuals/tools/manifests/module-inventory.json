@@ -711,7 +711,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-notes.json"
     },
     {
-      "content_sha256_lf": "61e08773ed2d90e12315d89a7483a82361b3443079fbcf0949158a7bc436775f",
+      "content_sha256_lf": "2d1576cfadd8dc0ff85e12d5e047a9ad1c357897b8896dfd389099851162cbbe",
       "entry_count": 8,
       "package": "src/shared/python/plane_tilts",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-plane-tilts.json"

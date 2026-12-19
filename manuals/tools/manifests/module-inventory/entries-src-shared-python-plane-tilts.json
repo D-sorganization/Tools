@@ -246,10 +246,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 19664,
+      "bytes_lf": 13005,
       "classification": "calculation",
       "classification_basis": "path-marker:impact",
-      "content_sha256_lf": "db48be49e558177cd31a66bd881788eac764568d998ad014a2e6d7e133091e46",
+      "content_sha256_lf": "24a8054c691c8bd3a031b32718110c5a75329a07672d2fad0b430b1a2c209d2f",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-PLANE-TILTS-IMPACT-BASIN-PARITY-GATE-PY-84DBD2CCDBD0",
       "language": "python",
@@ -289,46 +289,6 @@
         "public_routes": [],
         "public_surfaces": [
           {
-            "kind": "class",
-            "name": "BasinCellInput",
-            "signature": null
-          },
-          {
-            "kind": "class",
-            "name": "BasinCellResult",
-            "signature": null
-          },
-          {
-            "kind": "class",
-            "name": "BasinParityReport",
-            "signature": null
-          },
-          {
-            "kind": "class",
-            "name": "ImpactBasinGateError",
-            "signature": null
-          },
-          {
-            "kind": "class",
-            "name": "ImpactOutcome",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "ALPHA_LIMIT_RAD",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "GRAZING_EPS_MAX",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "PARITY_TOL_MAX",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "classify_impact_basin",
             "signature": "inp: BasinCellInput"
@@ -337,6 +297,46 @@
             "kind": "function",
             "name": "verify_basin_parity",
             "signature": "inputs: Sequence[BasinCellInput], candidates: Sequence[Mapping[str, object]], *, disc_tol: float=1e-09, time_tol: float=1e-09, speed_tol: float=1e-09"
+          },
+          {
+            "kind": "re-export",
+            "name": "ALPHA_LIMIT_RAD",
+            "signature": null
+          },
+          {
+            "kind": "re-export",
+            "name": "BasinCellInput",
+            "signature": null
+          },
+          {
+            "kind": "re-export",
+            "name": "BasinCellResult",
+            "signature": null
+          },
+          {
+            "kind": "re-export",
+            "name": "BasinParityReport",
+            "signature": null
+          },
+          {
+            "kind": "re-export",
+            "name": "GRAZING_EPS_MAX",
+            "signature": null
+          },
+          {
+            "kind": "re-export",
+            "name": "ImpactBasinGateError",
+            "signature": null
+          },
+          {
+            "kind": "re-export",
+            "name": "ImpactOutcome",
+            "signature": null
+          },
+          {
+            "kind": "re-export",
+            "name": "PARITY_TOL_MAX",
+            "signature": null
           }
         ],
         "test_paths": [
