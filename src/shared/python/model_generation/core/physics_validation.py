@@ -22,7 +22,7 @@ from __future__ import annotations  # noqa: E402, F404
 
 import logging  # noqa: E402
 import math  # noqa: E402
-from collections.abc import Iterable  # noqa: E402
+from collections.abc import Iterable, Mapping  # noqa: E402
 from dataclasses import dataclass, field  # noqa: E402
 from typing import TYPE_CHECKING  # noqa: E402
 
@@ -377,12 +377,20 @@ class PhysicsValidator:
 
     @staticmethod
     def _coerce_links(links: object) -> list:
-        """Return the link list for a link iterable or a model with ``.links``."""
-        if links is None:
-            raise ValueError("links must be provided")
-        if hasattr(links, "links"):
-            return list(links.links)  # type: ignore[attr-defined]
-        return list(links)  # type: ignore[arg-type]
+        """Return the link list for a link iterable or a model with ``.links``.
+
+        Raises:
+            ValueError: If links (or a model's ``.links``) is None, a
+                string/bytes/mapping, or otherwise not iterable.
+        """
+        candidate = links.links if hasattr(links, "links") else links  # type: ignore[attr-defined]
+        if (
+            candidate is None
+            or isinstance(candidate, (str, bytes, Mapping))
+            or not isinstance(candidate, Iterable)
+        ):
+            raise ValueError("links must be provided as an iterable of links")
+        return list(candidate)
 
     @classmethod
     def _compute_center_of_mass(

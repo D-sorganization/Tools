@@ -311,3 +311,28 @@ class TestAuditOverflowContract:
         ]
         res = validator.validate_physics(links)
         assert not res.is_valid
+
+
+class TestLinksInputContract:
+    """Wrong-type ``links`` arguments fail closed with a typed error."""
+
+    @pytest.fixture
+    def validator(self) -> PhysicsValidator:
+        return PhysicsValidator()
+
+    @pytest.mark.parametrize("links", ["ab", b"ab", {"a": 1}])
+    def test_validate_physics_rejects_non_link_iterables(
+        self, validator: PhysicsValidator, links: object
+    ) -> None:
+        with pytest.raises(ValueError, match="links must"):
+            validator.validate_physics(cast(Any, links))
+
+    def test_check_static_stability_rejects_string_links(
+        self, validator: PhysicsValidator
+    ) -> None:
+        with pytest.raises(ValueError, match="links must"):
+            validator.check_static_stability(cast(Any, "ab"))
+
+    def test_model_with_none_links_rejected(self, validator: PhysicsValidator) -> None:
+        with pytest.raises(ValueError, match="links must"):
+            validator.validate_physics(cast(Any, SimpleNamespace(links=None)))
