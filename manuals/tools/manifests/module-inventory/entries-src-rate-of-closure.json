@@ -89,7 +89,8 @@
           "tests/rate_of_closure/test_club_heads.py",
           "tests/rate_of_closure/test_flight_explorer.py",
           "tests/rate_of_closure/test_mesh.py",
-          "tests/rate_of_closure/test_screw_analysis_contracts_6391.py"
+          "tests/rate_of_closure/test_screw_analysis_contracts_6391.py",
+          "tests/rate_of_closure/test_screw_analysis_verifier_6391.py"
         ],
         "unit_mentions": [
           "g",
