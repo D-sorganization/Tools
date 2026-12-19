@@ -246,6 +246,98 @@
     },
     {
       "authority_status": "provisional",
+      "bytes_lf": 10934,
+      "classification": "calculation",
+      "classification_basis": "path-marker:impact",
+      "content_sha256_lf": "b4c450275153deccf51390cf52af70a4c701953a5946e1d55edf3b99def5acdb",
+      "family": "shared-tools-calculation",
+      "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-PLANE-TILTS-IMPACT-BASIN-PARITY-GATE-PY-84DBD2CCDBD0",
+      "language": "python",
+      "maintainer": "Tools module maintainers",
+      "path": "src/shared/python/plane_tilts/impact_basin_parity_gate.py",
+      "purpose": "Plane Tilts Phase 2 impact-map grazing-bifurcation & basin parity gate (#6383).",
+      "review_status": "review-required",
+      "risk_tags": [
+        "downstream-consumer-risk",
+        "public-api",
+        "scientific-review-required",
+        "source-provenance-unmapped",
+        "unit-contract-review"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "unmapped-pending-TOOLS-D7",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "unavailable",
+        "equation_pathway": "unmapped-pending-TOOLS-D4",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "mapped",
+        "units": "unavailable",
+        "validation": "unavailable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md",
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "class",
+            "name": "BasinCellInput",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "BasinCellResult",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "BasinParityReport",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "ImpactBasinGateError",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "ImpactOutcome",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "ALPHA_LIMIT_RAD",
+            "signature": null
+          },
+          {
+            "kind": "function",
+            "name": "classify_impact_basin",
+            "signature": "inp: BasinCellInput"
+          },
+          {
+            "kind": "function",
+            "name": "verify_basin_parity",
+            "signature": "inputs: Sequence[BasinCellInput], candidates: Sequence[Mapping[str, object]], *, disc_tol: float=1e-09, time_tol: float=1e-09, speed_tol: float=1e-09"
+          }
+        ],
+        "test_paths": [
+          "tests/shared/python/plane_tilts/test_impact_basin_parity_gate_6383.py"
+        ],
+        "unit_mentions": [],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "provisional",
       "bytes_lf": 7546,
       "classification": "calculation",
       "classification_basis": "path-marker:impact",
