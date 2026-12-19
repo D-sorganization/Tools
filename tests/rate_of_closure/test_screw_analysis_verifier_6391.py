@@ -23,8 +23,8 @@ from rate_of_closure.simulation.screw_analysis import (
     analyze_twist,
     build_screw_glyph,
     project_motion,
-    verify_screw_motion,
 )
+from rate_of_closure.simulation.screw_verification import verify_screw_motion
 
 pytestmark = pytest.mark.unit
 

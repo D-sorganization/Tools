@@ -2432,10 +2432,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 21121,
+      "bytes_lf": 16937,
       "classification": "calculation",
       "classification_basis": "path-marker:simulation",
-      "content_sha256_lf": "becbe1ecc322157db8f9bb7e0bfd3b01524fa4e1aaebfd648526f4b2d91c758d",
+      "content_sha256_lf": "435b4b0a9fc74614ace102f65457a9a11cdb513192ee0056978c04dbe45149c9",
       "family": "rate-of-closure-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-SIMULATION-SCREW-ANALYSIS-PY-2816CA7972B5",
       "language": "python",
@@ -2499,16 +2499,6 @@
             "signature": null
           },
           {
-            "kind": "constant",
-            "name": "VERIFY_ABS_TOL",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "VERIFY_REL_TOL",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "analyze_joint_motion",
             "signature": "times_s: np.ndarray, joint_positions_m: np.ndarray, joint_ids: tuple[str, ...]"
@@ -2527,11 +2517,6 @@
             "kind": "function",
             "name": "project_motion",
             "signature": "motion: ScrewMotion, directions: Mapping[str, np.ndarray] | None=None"
-          },
-          {
-            "kind": "function",
-            "name": "verify_screw_motion",
-            "signature": "twist: np.ndarray, reference_point_m: np.ndarray, claimed: ScrewMotion, *, rel_tol: float=VERIFY_REL_TOL, abs_tol: float=VERIFY_ABS_TOL"
           }
         ],
         "test_paths": [
@@ -2621,6 +2606,72 @@
         "unit_mentions": [
           "s"
         ],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "provisional",
+      "bytes_lf": 4606,
+      "classification": "calculation",
+      "classification_basis": "path-marker:simulation",
+      "content_sha256_lf": "f4fb3f30ac62d3ecc5f57c5b7c5da374ffbf0f9516dc75754ec63d264f2e30c5",
+      "family": "rate-of-closure-calculation",
+      "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-SIMULATION-SCREW-VERIFICATION-PY-4D0359E4D0CB",
+      "language": "python",
+      "maintainer": "Rate of Closure maintainers",
+      "path": "src/rate_of_closure/simulation/screw_verification.py",
+      "purpose": "Recomputed-verdict verifier for claimed screw-motion records (#6391).",
+      "review_status": "review-required",
+      "risk_tags": [
+        "public-api",
+        "scientific-review-required",
+        "source-provenance-unmapped",
+        "unit-contract-review"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "unmapped-pending-TOOLS-D7",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "unavailable",
+        "equation_pathway": "unmapped-pending-TOOLS-D4",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "mapped",
+        "units": "unavailable",
+        "validation": "unavailable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md",
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "constant",
+            "name": "VERIFY_ABS_TOL",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "VERIFY_REL_TOL",
+            "signature": null
+          },
+          {
+            "kind": "function",
+            "name": "verify_screw_motion",
+            "signature": "twist: np.ndarray, reference_point_m: np.ndarray, claimed: ScrewMotion, *, rel_tol: float=VERIFY_REL_TOL, abs_tol: float=VERIFY_ABS_TOL"
+          }
+        ],
+        "test_paths": [
+          "tests/rate_of_closure/test_screw_analysis_verifier_6391.py"
+        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
