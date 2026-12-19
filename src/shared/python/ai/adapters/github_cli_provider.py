@@ -108,9 +108,27 @@ class GhIntent:
     repository: str | None = None
 
 
+MAX_PR_COMMAND_LENGTH = 8192
+MAX_PR_NUMBER = 2_147_483_647
+
+
+class PRReferenceContractError(ValueError):
+    """Raised when a PR reference string violates the parsing contract."""
+
+    def __init__(self, code: str, message: str) -> None:
+        super().__init__(message)
+        self.code = code
+
+
 _TITLE_QUOTED = re.compile(r"""['"]([^'"]+)['"]""")
 _REPO_REF = re.compile(r"\b([A-Za-z0-9][\w.-]*/[A-Za-z0-9][\w.-]*)\b")
-_HASH_NUMBER = re.compile(r"#?(\d+)\b")
+_PR_KEYWORD_NUMBER = re.compile(
+    r"\b(?:pr|pull\s+request)(?:\s+#?|\s*#)(\d+)(?!\.\d)\b", re.IGNORECASE
+)
+_HASH_REF_NUMBER = re.compile(r"(?:^|[\s:(,])#(\d+)(?!\.\d)\b")
+_ISSUE_KEYWORD_NUMBER = re.compile(
+    r"(?:\bissue\s+#?(\d+)(?!\.\d)\b|(?:^|[\s:(,])#(\d+)(?!\.\d)\b)", re.IGNORECASE
+)
 # GitHub account names are <=39 chars of alphanumerics and single hyphens;
 # repository names are <=100 chars of alphanumerics, hyphens, dots, underscores.
 _GITHUB_REPO_SCOPE = re.compile(
@@ -138,9 +156,107 @@ def _continues_path(text: str, match: re.Match[str]) -> bool:
     return before == "/" or after == "/"
 
 
+def _validate_pr_command_text(command_text: str) -> None:
+    """Enforce input type, length, and non-empty preconditions for PR parsing."""
+    if not isinstance(command_text, str):
+        raise PRReferenceContractError(
+            "INVALID_INPUT_TYPE",
+            f"Expected str for command_text, got {type(command_text).__name__}",
+        )
+    if len(command_text) > MAX_PR_COMMAND_LENGTH:
+        raise PRReferenceContractError(
+            "INVALID_INPUT_LENGTH",
+            f"command_text exceeds {MAX_PR_COMMAND_LENGTH} characters",
+        )
+    if not command_text.strip():
+        raise PRReferenceContractError(
+            "NO_PR_REFERENCE", "command_text is empty or whitespace"
+        )
+
+
+def _parse_pr_token(token: str) -> int:
+    """Convert a digit *token* to ``int`` without leaking ``ValueError``.
+
+    Tokens longer (after leading zeros) than ``MAX_PR_NUMBER`` has digits
+    are out of range by construction, so reject them before ``int()``;
+    Python's 4300-digit string-conversion limit would otherwise raise a
+    raw ``ValueError`` for tokens well within ``MAX_PR_COMMAND_LENGTH``.
+    """
+    significant = token.lstrip("0")
+    if len(significant) > len(str(MAX_PR_NUMBER)):
+        raise PRReferenceContractError(
+            "OUT_OF_RANGE_PR_NUMBER",
+            f"PR number out of valid range [1, {MAX_PR_NUMBER}]",
+        )
+    try:
+        return int(significant or "0")
+    except ValueError as exc:
+        raise PRReferenceContractError(
+            "OUT_OF_RANGE_PR_NUMBER",
+            f"PR number out of valid range [1, {MAX_PR_NUMBER}]",
+        ) from exc
+
+
+def resolve_pr_number(command_text: str) -> int:
+    """Extract a PR number bound to PR/merge context; never match branch digits.
+
+    Preconditions:
+        - *command_text* must be a non-empty ``str`` of length <= 8192.
+        - *command_text* must contain an unambiguous PR reference.
+
+    Postconditions:
+        - Returns a positive ``int`` in ``[1, MAX_PR_NUMBER]``.
+    """
+    _validate_pr_command_text(command_text)
+
+    raw_matches = _PR_KEYWORD_NUMBER.findall(command_text)
+    if not raw_matches:
+        raw_matches = _HASH_REF_NUMBER.findall(command_text)
+
+    if not raw_matches:
+        raise PRReferenceContractError(
+            "NO_PR_REFERENCE",
+            "No unambiguous PR reference found in command_text",
+        )
+
+    candidates: list[int] = []
+    for token in raw_matches:
+        value = _parse_pr_token(token)
+        if value < 1 or value > MAX_PR_NUMBER:
+            raise PRReferenceContractError(
+                "OUT_OF_RANGE_PR_NUMBER",
+                f"PR number {value} out of valid range [1, {MAX_PR_NUMBER}]",
+            )
+        if value not in candidates:
+            candidates.append(value)
+
+    if len(candidates) > 1:
+        raise PRReferenceContractError(
+            "AMBIGUOUS_PR_REFERENCE",
+            f"Multiple distinct PR numbers found: {candidates}",
+        )
+
+    result = candidates[0]
+    if isinstance(result, bool) or not isinstance(result, int) or result < 1:
+        raise PRReferenceContractError(
+            "POSTCONDITION_FAILED", "Resolved PR number must be a positive int"
+        )
+    return result
+
+
+def _resolve_optional_pr_number(message: str) -> str | None:
+    """Return the resolved PR number as a string, or ``None`` if absent/ambiguous."""
+    try:
+        return str(resolve_pr_number(message))
+    except PRReferenceContractError:
+        return None
+
+
 def _extract_number(message: str) -> str | None:
-    match = _HASH_NUMBER.search(message)
-    return match.group(1) if match else None
+    match = _ISSUE_KEYWORD_NUMBER.search(message)
+    if not match:
+        return None
+    return match.group(1) or match.group(2)
 
 
 def _extract_title(message: str) -> str | None:
@@ -235,7 +351,7 @@ def detect_gh_intent(message: str, repository: str | None = None) -> GhIntent | 
     if re.search(r"\bmerge (a |the )?pr\b", text) or re.search(
         r"\bmerge pull request\b", text
     ):
-        number = _extract_number(message)
+        number = _resolve_optional_pr_number(message)
         args = ["pr", "merge"]
         if number:
             args.append(number)
@@ -253,7 +369,7 @@ def detect_gh_intent(message: str, repository: str | None = None) -> GhIntent | 
     if re.search(r"\bview (a |the )?pr\b", text) or re.search(
         r"\bview pull request\b", text
     ):
-        number = _extract_number(message)
+        number = _resolve_optional_pr_number(message)
         args = ["pr", "view"]
         if number:
             args.append(number)
