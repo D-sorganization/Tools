@@ -223,6 +223,44 @@ def _orthogonality_error(m: list[list[float]]) -> float:
     return math.hypot(*diffs)
 
 
+def _frame_metric_errors(
+    frame: object, index: int
+) -> tuple[float, float, float, list[list[float]]]:
+    """Finite det/orthogonality/delta errors and matrix for one frame."""
+    if not isinstance(frame, dict):
+        raise WscgVerificationError(f"frames[{index}]: expected an object")
+    matrix = _matrix(frame.get("rotation_matrix"), f"frames[{index}].rotation_matrix")
+    base, ztcf = (_vector(frame.get(k), f"frames[{index}].{k}") for k in _VECTOR_KEYS)
+    det_err = _require_finite_metric(
+        abs(_det3(matrix) - 1), f"frames[{index}].det_r_max_err"
+    )
+    orth_err = _require_finite_metric(
+        _orthogonality_error(matrix),
+        f"frames[{index}].orthogonality_max_err",
+    )
+    delta = 0.0
+    for component, (b, z) in enumerate(zip(base, ztcf, strict=True)):
+        delta = max(
+            delta,
+            _require_finite_metric(
+                abs(b - z), f"frames[{index}].delta_max[{component}]"
+            ),
+        )
+    return det_err, orth_err, delta, matrix
+
+
+def _rms_velocity(velocity: list[float]) -> float:
+    """Finite RMS velocity, keeping TS order with a hypot fallback on overflow."""
+    squares = 0.0
+    for v in velocity:
+        squares += v * v
+    if math.isfinite(squares):
+        rms_value = math.sqrt(squares / len(velocity))
+    else:
+        rms_value = math.hypot(*velocity) / math.sqrt(len(velocity))
+    return _require_finite_metric(rms_value, "rms_velocity_m_s")
+
+
 def recompute_ci_metrics(
     fixture: Mapping[str, Any], settings: CiMetricsSettings
 ) -> dict[str, float]:
@@ -236,34 +274,9 @@ def recompute_ci_metrics(
     det_err = orth_err = delta = 0.0
     matrices = []
     for index, frame in enumerate(frames):
-        if not isinstance(frame, dict):
-            raise WscgVerificationError(f"frames[{index}]: expected an object")
-        matrix = _matrix(
-            frame.get("rotation_matrix"), f"frames[{index}].rotation_matrix"
-        )
-        base, ztcf = (
-            _vector(frame.get(k), f"frames[{index}].{k}") for k in _VECTOR_KEYS
-        )
-        det_err = max(
-            det_err,
-            _require_finite_metric(
-                abs(_det3(matrix) - 1), f"frames[{index}].det_r_max_err"
-            ),
-        )
-        orth_err = max(
-            orth_err,
-            _require_finite_metric(
-                _orthogonality_error(matrix),
-                f"frames[{index}].orthogonality_max_err",
-            ),
-        )
-        for component, (b, z) in enumerate(zip(base, ztcf, strict=True)):
-            delta = max(
-                delta,
-                _require_finite_metric(
-                    abs(b - z), f"frames[{index}].delta_max[{component}]"
-                ),
-            )
+        frame_det, frame_orth, frame_delta, matrix = _frame_metric_errors(frame, index)
+        det_err, orth_err = max(det_err, frame_det), max(orth_err, frame_orth)
+        delta = max(delta, frame_delta)
         matrices.append(matrix)
     target = fixture.get("target_frame_index")
     if (
@@ -274,26 +287,18 @@ def recompute_ci_metrics(
         raise WscgVerificationError(f"target_frame_index: out of range, got {target!r}")
     e_hat = _vector(fixture.get("targetward_e_hat"), "targetward_e_hat")
     row = matrices[target][0]
+    # TS operation order; plain arithmetic yields inf/nan (never raises) on
+    # overflow, so _require_finite_metric fails closed as WscgVerificationError.
     targetward_dot = _require_finite_metric(
-        math.fsum(r * e for r, e in zip(row, e_hat, strict=True)),
+        row[0] * e_hat[0] + row[1] * e_hat[1] + row[2] * e_hat[2],
         "targetward_dot",
     )
-    # Keep the TypeScript operation order when it stays finite; fall back to
-    # the scaled hypot form only when v*v overflows (|v| above ~1.34e154).
-    squares = 0.0
-    for v in velocity:
-        squares += v * v
-    if math.isfinite(squares):
-        rms_value = math.sqrt(squares / len(velocity))
-    else:
-        rms_value = math.hypot(*velocity) / math.sqrt(len(velocity))
-    rms = _require_finite_metric(rms_value, "rms_velocity_m_s")
     return {
         "det_r_max_err": det_err,
         "orthogonality_max_err": orth_err,
         "targetward_dot": targetward_dot,
         "delta_max": delta,
-        "rms_velocity_m_s": rms,
+        "rms_velocity_m_s": _rms_velocity(velocity),
     }
 
 

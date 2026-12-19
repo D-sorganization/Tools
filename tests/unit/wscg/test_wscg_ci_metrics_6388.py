@@ -129,8 +129,27 @@ def test_non_positive_targetward_dot_is_rejected(document, settings) -> None:
             r"frames\[4\].rotation_matrix",
         ),
         (lambda fx: fx["frames"][2]["ztcf"].__setitem__(1, True), r"frames\[2\].ztcf"),
+        (lambda fx: fx.__setitem__("target_frame_index", True), "target_frame_index"),
+        (
+            lambda fx: fx["targetward_e_hat"].__setitem__(0, float("inf")),
+            "targetward_e_hat",
+        ),
+        (
+            lambda fx: fx["targetward_e_hat"].__setitem__(1, "x"),
+            "targetward_e_hat",
+        ),
     ],
-    ids=["short-frames", "short-velocity", "target-range", "base-len", "nan", "bool"],
+    ids=[
+        "short-frames",
+        "short-velocity",
+        "target-range",
+        "base-len",
+        "nan",
+        "bool",
+        "bool-target",
+        "inf-e-hat",
+        "str-e-hat",
+    ],
 )
 def test_malformed_raw_arrays_are_rejected(document, settings, mutate, match) -> None:
     mutate(document["fixture"])
@@ -266,17 +285,35 @@ def test_overflowing_determinant_fails_closed_not_silently_zero(
         [1e200, 1e200, 0.0],
         [0.0, 0.0, 1.0],
     ]
-    with pytest.raises(WscgVerificationError, match="non-finite"):
+    with pytest.raises(WscgVerificationError, match=r"det_r_max_err.*non-finite"):
         recompute_ci_metrics(fixture, settings)
 
 
-def test_overflowing_targetward_dot_fails_closed(document, settings) -> None:
-    """inf + -inf targetward dot (NaN) must raise, not slip past pin checks."""
+@pytest.mark.parametrize(
+    ("row", "e_hat"),
+    [
+        ([0.8, 0.6, 0.0], [1.5e308, 1.5e308, 0.0]),
+        ([2.0, 2.0, 0.0], [1e308, -1e308, 0.0]),
+    ],
+    ids=["overflow-inf", "cancellation-nan"],
+)
+def test_overflowing_targetward_dot_fails_closed(
+    document, settings, row, e_hat
+) -> None:
+    """Finite inputs overflowing the dot must raise targetward_dot non-finite.
+
+    The rotation stays finite (det/orthogonality finite) so the failure is
+    reached at targetward_dot, unlike a huge row which fails earlier.
+    """
     fixture = document["fixture"]
     target = fixture["target_frame_index"]
-    fixture["frames"][target]["rotation_matrix"][0] = [1e200, 1e200, 0.0]
-    fixture["targetward_e_hat"] = [1.0, -1.0, 0.0]
-    with pytest.raises(WscgVerificationError, match="non-finite"):
+    fixture["frames"][target]["rotation_matrix"] = [
+        row,
+        [-0.6, 0.8, 0.0] if row[0] == 0.8 else [0.0, 1.0, 0.0],
+        [0.0, 0.0, 1.0],
+    ]
+    fixture["targetward_e_hat"] = e_hat
+    with pytest.raises(WscgVerificationError, match=r"targetward_dot.*non-finite"):
         recompute_ci_metrics(fixture, settings)
 
 
@@ -285,5 +322,5 @@ def test_overflowing_delta_fails_closed(document, settings) -> None:
     fixture = document["fixture"]
     fixture["frames"][5]["base"] = [1e308, 0.0, 0.0]
     fixture["frames"][5]["ztcf"] = [-1e308, 0.0, 0.0]
-    with pytest.raises(WscgVerificationError, match="non-finite"):
+    with pytest.raises(WscgVerificationError, match=r"delta_max.*non-finite"):
         recompute_ci_metrics(fixture, settings)
