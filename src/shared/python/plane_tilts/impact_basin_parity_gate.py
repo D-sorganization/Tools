@@ -266,6 +266,13 @@ def _validate_result_postconditions(res: BasinCellResult, t_max_s: float) -> Non
             or not (0.0 < res.t_impact_s <= t_max_s)
             or res.t_capture_s is not None
             or res.impact_speed_m_s <= 0.0
+            or res.discriminant <= 0.0
+            or not math.isclose(
+                res.impact_speed_m_s,
+                math.sqrt(res.discriminant),
+                rel_tol=1e-12,
+                abs_tol=0.0,
+            )
         ):
             raise ImpactBasinGateError(
                 "POSTCONDITION_VIOLATION", "invalid single_impact invariants"
@@ -275,6 +282,14 @@ def _validate_result_postconditions(res: BasinCellResult, t_max_s: float) -> Non
             res.t_impact_s is None
             or res.t_capture_s is None
             or not (0.0 < res.t_impact_s <= res.t_capture_s <= t_max_s)
+            or res.impact_speed_m_s <= 0.0
+            or res.discriminant <= 0.0
+            or not math.isclose(
+                res.impact_speed_m_s,
+                math.sqrt(res.discriminant),
+                rel_tol=1e-12,
+                abs_tol=0.0,
+            )
         ):
             raise ImpactBasinGateError(
                 "POSTCONDITION_VIOLATION", "invalid chattering invariants"
@@ -371,7 +386,12 @@ def _optional_time_err(name: str, cand_val: object, ref_val: float | None) -> fl
             "PARITY_TOLERANCE_EXCEEDED",
             f"{name} presence mismatch: cand={cand_val!r}, ref={ref_val!r}",
         )
-    return abs(_require_f64(name, cand_val) - ref_val)
+    cand_time = _require_f64(name, cand_val)
+    if cand_time < 0.0:
+        raise ImpactBasinGateError(
+            "INVALID_CANDIDATE", f"{name} must be >= 0, got {cand_time}"
+        )
+    return abs(cand_time - ref_val)
 
 
 def _require_sequence(name: str, val: object, code: str) -> Sequence[object]:
@@ -434,13 +454,16 @@ def verify_basin_parity(
                 f"cell {idx}: expected {ref.outcome.value}, got {cand_outcome.value}",
             )
 
-        disc_err = abs(
-            _require_f64("discriminant", cand.get("discriminant")) - ref.discriminant
-        )
-        speed_err = abs(
-            _require_f64("impact_speed_m_s", cand.get("impact_speed_m_s"))
-            - ref.impact_speed_m_s
-        )
+        cand_disc = _require_f64("discriminant", cand.get("discriminant"))
+        cand_speed = _require_f64("impact_speed_m_s", cand.get("impact_speed_m_s"))
+        if cand_disc < 0.0 or cand_speed < 0.0:
+            raise ImpactBasinGateError(
+                "INVALID_CANDIDATE",
+                f"cell {idx}: discriminant and impact speed must be >= 0, "
+                f"got disc={cand_disc}, speed={cand_speed}",
+            )
+        disc_err = abs(cand_disc - ref.discriminant)
+        speed_err = abs(cand_speed - ref.impact_speed_m_s)
         t1_err = _optional_time_err(
             "t_impact_s", cand.get("t_impact_s"), ref.t_impact_s
         )

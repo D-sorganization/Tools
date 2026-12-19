@@ -73,13 +73,23 @@ def test_f2_rejects_widened_or_invalid_parity_tolerances(tol_kw: dict) -> None:
 
 
 def test_f3_single_impact_postconditions_enforced() -> None:
+    # Constructor-accepted results (built outside the raises block) that only
+    # the postcondition validator can reject: impact after t_max, and a
+    # non-positive discriminant for an impacting outcome.
+    late = BasinCellResult(ImpactOutcome.SINGLE_IMPACT, 1.0, 11.0, None, 1.0)
     with pytest.raises(ValueError):
-        _validate_result_postconditions(
-            BasinCellResult(
-                ImpactOutcome.SINGLE_IMPACT, -5.0, -1.0, None, float("nan")
-            ),
-            t_max_s=10.0,
-        )
+        _validate_result_postconditions(late, t_max_s=10.0)
+    neg_disc = BasinCellResult(ImpactOutcome.SINGLE_IMPACT, -5.0, 1.0, None, 1.0)
+    with pytest.raises(ValueError):
+        _validate_result_postconditions(neg_disc, t_max_s=10.0)
+    neg_disc_chatter = BasinCellResult(
+        ImpactOutcome.CHATTERING_CAPTURE, -5.0, 1.0, 2.0, 1.0
+    )
+    with pytest.raises(ValueError):
+        _validate_result_postconditions(neg_disc_chatter, t_max_s=10.0)
+    bad_speed = BasinCellResult(ImpactOutcome.SINGLE_IMPACT, 4.0, 1.0, None, 3.0)
+    with pytest.raises(ValueError):
+        _validate_result_postconditions(bad_speed, t_max_s=10.0)
 
 
 def test_f4_dto_post_init_blocks_forged_result_and_report() -> None:
@@ -124,3 +134,24 @@ def test_f6_candidate_extra_keys_rejected_and_nan_fails_closed() -> None:
     nan_cand = {**base, "impact_speed_m_s": float("nan")}
     with pytest.raises(ValueError):
         verify_basin_parity([inp], [nan_cand])
+
+
+def test_candidate_negative_values_rejected_at_tiny_scale() -> None:
+    inp = _valid_inp(initial_clearance_m=1e-20, normal_velocity_m_s=0.0)
+    ref = classify_impact_basin(inp)
+    assert ref.t_impact_s is not None
+    base = {
+        "outcome": ref.outcome.value,
+        "discriminant": ref.discriminant,
+        "t_impact_s": ref.t_impact_s,
+        "t_capture_s": ref.t_capture_s,
+        "impact_speed_m_s": ref.impact_speed_m_s,
+    }
+    with pytest.raises(ValueError):
+        verify_basin_parity(
+            [inp], [{**base, "impact_speed_m_s": -ref.impact_speed_m_s}]
+        )
+    with pytest.raises(ValueError):
+        verify_basin_parity([inp], [{**base, "t_impact_s": -ref.t_impact_s}])
+    with pytest.raises(ValueError):
+        verify_basin_parity([inp], [{**base, "discriminant": -ref.discriminant}])
