@@ -43,9 +43,20 @@ def _make_valid_decomposition_bundle() -> dict[str, object]:
         )
         tau_total = [tau_ztcf[j] + tau_zvcf[j] for j in range(3)]
 
+        control_operator = [
+            [0.08 / 0.15, 0.0, 0.0],
+            [0.0, 1.0 / 1.5, 0.0],
+            [0.0, 0.0, 0.0],
+        ]
         acc_ztcf = [22.0 + 8.0 * math.cos(t), 1.0, 0.0]
         acc_zvcf = (
-            [0.0, 0.0, 0.0] if is_zero_vel else [0.08 * (omega_mag**2), -1.0, 0.0]
+            [0.0, 0.0, 0.0]
+            if is_zero_vel
+            else [
+                control_operator[0][0] * tau_zvcf[0],
+                control_operator[1][1] * tau_zvcf[1],
+                0.0,
+            ]
         )
         acc_total = [acc_ztcf[j] + acc_zvcf[j] for j in range(3)]
 
@@ -68,6 +79,7 @@ def _make_valid_decomposition_bundle() -> dict[str, object]:
                 "tau_ztcf_nm": tau_ztcf,
                 "tau_zvcf_nm": tau_zvcf,
                 "tau_control_nm": list(tau_zvcf),
+                "control_operator": control_operator,
                 "tau_total_nm": tau_total,
                 "accel_ztcf_m_s2": acc_ztcf,
                 "accel_zvcf_m_s2": acc_zvcf,
@@ -206,6 +218,11 @@ def _make_counterexample_bundle(initial_omega_rad_s: float) -> dict[str, object]
                 "tau_ztcf_nm": [0.0, 0.0, 0.0],
                 "tau_zvcf_nm": [50.0, 0.0, 0.0],
                 "tau_control_nm": [50.0, 0.0, 0.0],
+                "control_operator": [
+                    [1.0, 0.0, 0.0],
+                    [0.0, 1.0, 0.0],
+                    [0.0, 0.0, 1.0],
+                ],
                 "tau_total_nm": [50.0, 0.0, 0.0],
                 "accel_ztcf_m_s2": [0.0, 0.0, 0.0],
                 "accel_zvcf_m_s2": [50.0, 0.0, 0.0],
@@ -262,16 +279,110 @@ def test_counterexample_swapped_labels_from_rest_rejected() -> None:
 def test_forged_record_recomputed_from_inputs_rejected() -> None:
     # Forged claimed decomposition: torque booking contradicts tau_control_nm input.
     forged_tau = _make_counterexample_bundle(initial_omega_rad_s=0.0)
-    forged_tau["frames"][3]["tau_zvcf_nm"] = [0.0, 0.0, 0.0]  # type: ignore[index]
-    forged_tau["frames"][3]["tau_ztcf_nm"] = [50.0, 0.0, 0.0]  # type: ignore[index]
+    tau_frames = cast("list[dict[str, Any]]", forged_tau["frames"])
+    tau_frames[3]["tau_zvcf_nm"] = [0.0, 0.0, 0.0]
+    tau_frames[3]["tau_ztcf_nm"] = [50.0, 0.0, 0.0]
     with pytest.raises(WscgDecompositionError, match="ZVCF_DEFINITION_MISMATCH"):
         verify_ztcf_zvcf_decomposition(forged_tau)
     # Forged claimed speed contribution contradicts quadrature of tangential inputs.
     forged_speed = _make_counterexample_bundle(initial_omega_rad_s=0.0)
-    forged_speed["frames"][20]["speed_contrib_m_s"]["zvcf"] += 1.0  # type: ignore[index]
-    forged_speed["frames"][20]["speed_contrib_m_s"]["total"] += 1.0  # type: ignore[index]
+    speed_frames = cast("list[dict[str, Any]]", forged_speed["frames"])
+    speed_contrib = cast("dict[str, float]", speed_frames[20]["speed_contrib_m_s"])
+    speed_contrib["zvcf"] += 1.0
+    speed_contrib["total"] += 1.0
     with pytest.raises(WscgDecompositionError, match="SPEED_CONTRIBUTION_MISMATCH"):
         verify_ztcf_zvcf_decomposition(forged_speed)
+
+
+def test_rejects_missing_tau_control_nm_on_all_or_some_frames() -> None:
+    # Blocking (1): omitting tau_control_nm on all frames must fail closed even
+    # when ztcf/zvcf labels are swapped from rest.
+    missing_all = _make_counterexample_bundle(initial_omega_rad_s=0.0)
+    all_frames = cast("list[dict[str, Any]]", missing_all["frames"])
+    for frame in all_frames:
+        frame["tau_ztcf_nm"], frame["tau_zvcf_nm"] = (
+            frame["tau_zvcf_nm"],
+            frame["tau_ztcf_nm"],
+        )
+        frame["accel_ztcf_m_s2"], frame["accel_zvcf_m_s2"] = (
+            frame["accel_zvcf_m_s2"],
+            frame["accel_ztcf_m_s2"],
+        )
+        triad = cast("dict[str, Any]", frame["tangential_accel_m_s2"])
+        triad["ztcf"], triad["zvcf"] = triad["zvcf"], triad["ztcf"]
+        contrib = cast("dict[str, Any]", frame["speed_contrib_m_s"])
+        contrib["ztcf"], contrib["zvcf"] = contrib["zvcf"], contrib["ztcf"]
+        del frame["tau_control_nm"]
+    with pytest.raises(WscgDecompositionError, match="INVALID_STRUCTURE"):
+        verify_ztcf_zvcf_decomposition(missing_all)
+
+    # Blocking (1): keeping tau_control_nm on frame 0 only (set to forged value)
+    # and omitting it on remaining frames must fail closed.
+    only_frame_zero = _make_counterexample_bundle(initial_omega_rad_s=0.0)
+    zero_frames = cast("list[dict[str, Any]]", only_frame_zero["frames"])
+    for idx, frame in enumerate(zero_frames):
+        frame["tau_ztcf_nm"], frame["tau_zvcf_nm"] = (
+            frame["tau_zvcf_nm"],
+            frame["tau_ztcf_nm"],
+        )
+        frame["accel_ztcf_m_s2"], frame["accel_zvcf_m_s2"] = (
+            frame["accel_zvcf_m_s2"],
+            frame["accel_ztcf_m_s2"],
+        )
+        triad = cast("dict[str, Any]", frame["tangential_accel_m_s2"])
+        triad["ztcf"], triad["zvcf"] = triad["zvcf"], triad["ztcf"]
+        contrib = cast("dict[str, Any]", frame["speed_contrib_m_s"])
+        contrib["ztcf"], contrib["zvcf"] = contrib["zvcf"], contrib["ztcf"]
+        if idx == 0:
+            frame["tau_control_nm"] = list(cast("list[float]", frame["tau_zvcf_nm"]))
+        else:
+            del frame["tau_control_nm"]
+    with pytest.raises(WscgDecompositionError, match="INVALID_STRUCTURE"):
+        verify_ztcf_zvcf_decomposition(only_frame_zero)
+
+
+def test_rejects_kinematic_only_label_swap_with_correct_torques() -> None:
+    # Blocking (2): torques and tau_control_nm are correct, but accel, tangential
+    # accel, and speed labels are swapped; must reject via H B tau recomputation.
+    bundle = _make_counterexample_bundle(initial_omega_rad_s=0.0)
+    frames = cast("list[dict[str, Any]]", bundle["frames"])
+    for frame in frames:
+        frame["accel_ztcf_m_s2"], frame["accel_zvcf_m_s2"] = (
+            frame["accel_zvcf_m_s2"],
+            frame["accel_ztcf_m_s2"],
+        )
+        triad = cast("dict[str, Any]", frame["tangential_accel_m_s2"])
+        triad["ztcf"], triad["zvcf"] = triad["zvcf"], triad["ztcf"]
+        contrib = cast("dict[str, Any]", frame["speed_contrib_m_s"])
+        contrib["ztcf"], contrib["zvcf"] = contrib["zvcf"], contrib["ztcf"]
+    with pytest.raises(WscgDecompositionError, match="ZVCF_DEFINITION_MISMATCH"):
+        verify_ztcf_zvcf_decomposition(bundle)
+
+
+def test_rejects_missing_control_operator_on_all_or_some_frames() -> None:
+    missing_all = _make_counterexample_bundle(initial_omega_rad_s=0.0)
+    for frame in cast("list[dict[str, Any]]", missing_all["frames"]):
+        del frame["control_operator"]
+    with pytest.raises(WscgDecompositionError, match="INVALID_STRUCTURE"):
+        verify_ztcf_zvcf_decomposition(missing_all)
+
+    missing_one = _make_counterexample_bundle(initial_omega_rad_s=0.0)
+    del cast("list[dict[str, Any]]", missing_one["frames"])[5]["control_operator"]
+    with pytest.raises(WscgDecompositionError, match="INVALID_STRUCTURE"):
+        verify_ztcf_zvcf_decomposition(missing_one)
+
+
+def test_accepts_and_validates_top_level_definition_tag_fallbacks() -> None:
+    bundle = _make_valid_decomposition_bundle()
+    del bundle["definition_tags"]
+    bundle["ztcf_definition"] = "ztcf/1"
+    bundle["zvcf_definition"] = "zvcf/2"
+    report = verify_ztcf_zvcf_decomposition(bundle)
+    assert report.frame_count == 141
+
+    bundle["zvcf_definition"] = "zvcf/1"
+    with pytest.raises(WscgDecompositionError, match="DEFINITION_TAG_MISMATCH"):
+        verify_ztcf_zvcf_decomposition(bundle)
 
 
 @pytest.mark.parametrize(
@@ -298,8 +409,12 @@ def test_rejects_missing_or_wrong_definition_tags(tags: object) -> None:
 
 def test_wscg_explorer_readme_settles_drift_control_label_as_zvcp_1() -> None:
     readme = Path("src/web/wscg_explorer/README.md").read_text(encoding="utf-8")
-    assert "zvcp/1" in readme
-    assert "zvcf/2" in readme
+    expected_line = (
+        "- The pointwise DRIFT + CONTROL display is zvcp/1, distinct from "
+        "canonical zvcf/2 (the control part H B tau); it has no integrated "
+        "trajectory; quivers share one fixed MATLAB scale across frames."
+    )
+    assert expected_line in readme.splitlines()
 
 
 def test_ast_hygiene_and_cli_exit_codes_under_python_o(tmp_path: Path) -> None:

@@ -25,6 +25,7 @@ ZTCF_DEFINITION_TAG: str = "ztcf/1"
 ZVCF_DEFINITION_TAG: str = "zvcf/2"
 _MODES: tuple[str, str, str] = ("ztcf", "zvcf", "total")
 Vec3 = tuple[float, float, float]
+Mat3 = tuple[Vec3, Vec3, Vec3]
 
 
 class WscgDecompositionError(ValueError):
@@ -97,12 +98,26 @@ def _require_mode_triad(name: str, raw: Any) -> Vec3:
     return tuple(_require_f64(f"{name}.{m}", raw.get(m)) for m in _MODES)  # type: ignore[return-value]
 
 
+def _require_mat3(name: str, raw: Any) -> Mat3:
+    if not isinstance(raw, Sequence) or isinstance(raw, (str, bytes)) or len(raw) != 3:
+        _fail("INVALID_STRUCTURE", f"{name} must be a 3x3 sequence")
+    return (
+        _require_vec3(f"{name}[0]", raw[0]),
+        _require_vec3(f"{name}[1]", raw[1]),
+        _require_vec3(f"{name}[2]", raw[2]),
+    )
+
+
 def _vec3_norm(v: Vec3) -> float:
     return math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2])
 
 
 def _vec3_dot(a: Vec3, b: Vec3) -> float:
     return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+
+
+def _mat3_vec3_mul(m: Mat3, v: Vec3) -> Vec3:
+    return (_vec3_dot(m[0], v), _vec3_dot(m[1], v), _vec3_dot(m[2], v))
 
 
 def _vec3_add_err(a: Vec3, b: Vec3, total: Vec3) -> float:
@@ -145,6 +160,7 @@ def _verify_single_frame(idx: int, raw: Any) -> _ValidatedFrame:
     if not isinstance(raw, Mapping):
         _fail("INVALID_STRUCTURE", f"frames[{idx}] must be a mapping")
     p = f"frames[{idx}]"
+    # Validated for input shape/finiteness; ADR-0062 zvcf/2 does not depend on omega.
     _omega = _require_vec3(f"{p}.omega_rad_s", raw.get("omega_rad_s"))
     tangent = _require_vec3(f"{p}.tangent_unit", raw.get("tangent_unit"))
     if abs(_vec3_norm(tangent) - 1.0) > UNIT_NORM_TOL:
@@ -158,25 +174,41 @@ def _verify_single_frame(idx: int, raw: Any) -> _ValidatedFrame:
     )
     if tau_err > ADDITIVITY_TOL:
         _fail("ADDITIVITY_RESIDUAL_EXCEEDED", f"{p} torque residual {tau_err}")
-    if "tau_control_nm" in raw:
-        # zvcf/2 is the control part H B tau: recompute it from the input
-        # control torque instead of trusting the claimed booking.
-        tau_control = _require_vec3(f"{p}.tau_control_nm", raw.get("tau_control_nm"))
-        control_err = _vec3_norm(
-            (
-                tau_zvcf[0] - tau_control[0],
-                tau_zvcf[1] - tau_control[1],
-                tau_zvcf[2] - tau_control[2],
-            )
+    # zvcf/2 is the control part H B tau: require tau_control_nm on every frame
+    # and recompute both torque booking and acceleration from inputs.
+    tau_control = _require_vec3(f"{p}.tau_control_nm", raw.get("tau_control_nm"))
+    control_err = _vec3_norm(
+        (
+            tau_zvcf[0] - tau_control[0],
+            tau_zvcf[1] - tau_control[1],
+            tau_zvcf[2] - tau_control[2],
         )
-        if control_err > ADDITIVITY_TOL:
-            _fail(
-                "ZVCF_DEFINITION_MISMATCH",
-                f"{p} tau_zvcf must equal tau_control_nm (zvcf/2 control part)",
-            )
+    )
+    if control_err > ADDITIVITY_TOL:
+        _fail(
+            "ZVCF_DEFINITION_MISMATCH",
+            f"{p} tau_zvcf must equal tau_control_nm (zvcf/2 control part)",
+        )
+    control_operator = _require_mat3(
+        f"{p}.control_operator", raw.get("control_operator")
+    )
+    expected_acc_zvcf = _mat3_vec3_mul(control_operator, tau_control)
 
     acc_ztcf = _require_vec3(f"{p}.accel_ztcf_m_s2", raw.get("accel_ztcf_m_s2"))
     acc_zvcf = _require_vec3(f"{p}.accel_zvcf_m_s2", raw.get("accel_zvcf_m_s2"))
+    acc_control_err = _vec3_norm(
+        (
+            acc_zvcf[0] - expected_acc_zvcf[0],
+            acc_zvcf[1] - expected_acc_zvcf[1],
+            acc_zvcf[2] - expected_acc_zvcf[2],
+        )
+    )
+    if acc_control_err > ADDITIVITY_TOL:
+        _fail(
+            "ZVCF_DEFINITION_MISMATCH",
+            f"{p} accel_zvcf_m_s2 must equal control_operator @ tau_control_nm "
+            f"(zvcf/2 control part)",
+        )
     acc_total = _require_vec3(f"{p}.accel_total_m_s2", raw.get("accel_total_m_s2"))
     acc_err = _vec3_add_err(acc_ztcf, acc_zvcf, acc_total)
     if acc_err > ADDITIVITY_TOL:
