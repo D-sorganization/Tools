@@ -8795,6 +8795,106 @@
     },
     {
       "authority_status": "not-applicable",
+      "bytes_lf": 4977,
+      "classification": "non-calculation",
+      "classification_basis": "no-conservative-calculation-signal",
+      "content_sha256_lf": "ed9bd96708d99a10e41fe15a9d4cc8ed675a329866246a4c9c8ea7c282d3aca1",
+      "family": "repository-tooling-non-calculation",
+      "id": "TOOLS-MODULE-SCRIPTS-PR-CLOSES-LINK-PY-3C394421841D",
+      "language": "python",
+      "maintainer": "Repository tooling maintainers",
+      "path": "scripts/pr_closes_link.py",
+      "purpose": "Report-only closes-link verdict for feat/fix pull requests (Tools #6443).",
+      "review_status": "inventory-baseline",
+      "risk_tags": [
+        "public-api"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "not-applicable",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "not-applicable",
+        "equation_pathway": "not-applicable",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "mapped",
+        "units": "mapped",
+        "validation": "not-applicable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "class",
+            "name": "ClosesLinkVerdict",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_BOT_AUTHORS",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_CLOSING",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_EXEMPT",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_GATED",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_PREFIX",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_REFS",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_WAIVER_LABEL",
+            "signature": null
+          },
+          {
+            "kind": "function",
+            "name": "evaluate_closes_link",
+            "signature": "title: str, body: str | None=None, labels: Sequence[str] | None=None, author: str | None=None, *, event_name: str='pull_request'"
+          },
+          {
+            "kind": "function",
+            "name": "main",
+            "signature": ""
+          }
+        ],
+        "test_paths": [
+          "tests/test_pr_closes_link.py"
+        ],
+        "unit_mentions": [
+          "N",
+          "s"
+        ],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "not-applicable",
       "bytes_lf": 9644,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
