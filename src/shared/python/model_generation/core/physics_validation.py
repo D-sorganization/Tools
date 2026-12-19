@@ -198,7 +198,11 @@ class PhysicsValidator:
                 lower_value = self._require_finite_number(
                     getattr(inertia, lower), lower
                 )
-                tolerance = TRIANGLE_INEQUALITY_RTOL * max(1.0, scale)
+                # Purely relative to the tensor/pair magnitude: a bare
+                # absolute floor (e.g. max(1.0, scale)) would accept total
+                # asymmetry on tensors scaled far below 1.0.
+                pair_scale = max(scale, abs(lower_value), abs(components[upper]))
+                tolerance = TRIANGLE_INEQUALITY_RTOL * pair_scale
                 if abs(components[upper] - lower_value) > tolerance:
                     result.is_symmetric = False
                     result.is_valid = False

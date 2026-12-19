@@ -70,6 +70,46 @@ class TestInertiaInputContract:
         assert validator.validate_inertia_tensor(boundary).is_valid
         assert not validator.validate_inertia_tensor(violated).is_valid
 
+    @pytest.mark.parametrize("scale", [1e-12, 1e-6, 1.0, 1e6, 1e12])
+    def test_asymmetric_lower_component_rejected_at_every_scale(
+        self, validator: PhysicsValidator, scale: float
+    ) -> None:
+        """iyx != ixy fails symmetry relative to the tensor scale, never absolute."""
+        inertia = SimpleNamespace(
+            ixx=1.0 * scale,
+            iyy=1.5 * scale,
+            izz=2.0 * scale,
+            ixy=0.0,
+            ixz=0.0,
+            iyz=0.0,
+            iyx=1.0 * scale,
+        )
+
+        result = validator.validate_inertia_tensor(cast(Any, inertia))
+
+        assert not result.is_symmetric
+        assert not result.is_valid
+
+    @pytest.mark.parametrize("scale", [1e-12, 1.0, 1e12])
+    def test_nearly_symmetric_lower_component_accepted(
+        self, validator: PhysicsValidator, scale: float
+    ) -> None:
+        """A lower component within relative tolerance stays valid at any scale."""
+        inertia = SimpleNamespace(
+            ixx=1.0 * scale,
+            iyy=1.5 * scale,
+            izz=2.0 * scale,
+            ixy=0.1 * scale,
+            ixz=0.0,
+            iyz=0.0,
+            iyx=0.1 * scale * (1.0 + 1e-12),
+        )
+
+        result = validator.validate_inertia_tensor(cast(Any, inertia))
+
+        assert result.is_symmetric
+        assert result.is_valid
+
     def test_infinite_inertia_fails_validate_physics_with_typed_error(
         self, validator: PhysicsValidator
     ) -> None:
