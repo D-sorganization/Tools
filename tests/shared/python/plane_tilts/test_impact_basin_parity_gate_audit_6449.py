@@ -155,3 +155,40 @@ def test_candidate_negative_values_rejected_at_tiny_scale() -> None:
         verify_basin_parity([inp], [{**base, "t_impact_s": -ref.t_impact_s}])
     with pytest.raises(ValueError):
         verify_basin_parity([inp], [{**base, "discriminant": -ref.discriminant}])
+
+
+def test_tiny_g0_capture_denominator_underflow_fails_closed() -> None:
+    # g_perp = 5e-324 (smallest subnormal); g_perp*(1-e) underflows to 0.0,
+    # so the capture-time division must raise the gate error, never leak a
+    # bare ZeroDivisionError.
+    with pytest.raises(ValueError):
+        classify_impact_basin(
+            _valid_inp(g0_m_s2=5e-324, normal_velocity_m_s=1.0, restitution=0.5)
+        )
+
+
+def test_capture_time_overflow_fails_closed() -> None:
+    # t_capture = t1 + 2*e*v_imp / (g_perp*(1-e)) overflows float64 here;
+    # a non-finite capture time must fail closed, not silently classify.
+    with pytest.raises(ValueError):
+        classify_impact_basin(
+            _valid_inp(g0_m_s2=1e-310, normal_velocity_m_s=1.0, restitution=0.5)
+        )
+
+
+def test_zero_parity_tolerances_rejected() -> None:
+    inp = _valid_inp()
+    ref = classify_impact_basin(inp)
+    cand = {
+        "outcome": ref.outcome.value,
+        "discriminant": ref.discriminant,
+        "t_impact_s": ref.t_impact_s,
+        "t_capture_s": ref.t_capture_s,
+        "impact_speed_m_s": ref.impact_speed_m_s,
+    }
+    with pytest.raises(ValueError):
+        verify_basin_parity([inp], [cand], disc_tol=0.0)
+    with pytest.raises(ValueError):
+        verify_basin_parity([inp], [cand], time_tol=0.0)
+    with pytest.raises(ValueError):
+        verify_basin_parity([inp], [cand], speed_tol=0.0)

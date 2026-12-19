@@ -135,6 +135,11 @@ def classify_impact_basin(inp: BasinCellInput) -> BasinCellResult:
         raise ImpactBasinGateError("INVALID_INPUT", "inp must be a BasinCellInput")
 
     g_perp = inp.g0_m_s2 * math.cos(abs(inp.alpha_rad))
+    if not math.isfinite(g_perp) or g_perp <= 0.0:
+        raise ImpactBasinGateError(
+            "POSTCONDITION_VIOLATION",
+            "degenerate normal gravity g_perp (underflow/overflow)",
+        )
     # Floor gravity accelerates the approach: disc = v^2 + 2*g_perp*h > 0.
     disc = _canon_zero(
         inp.normal_velocity_m_s * inp.normal_velocity_m_s
@@ -175,10 +180,18 @@ def classify_impact_basin(inp: BasinCellInput) -> BasinCellResult:
         if t_1 > inp.t_max_s:
             res = BasinCellResult(ImpactOutcome.FREE_FLIGHT, disc, None, None, 0.0)
         elif inp.restitution < 1.0:
-            t_cap = _canon_zero(
-                t_1
-                + (2.0 * inp.restitution * v_imp) / (g_perp * (1.0 - inp.restitution))
-            )
+            cap_denom = g_perp * (1.0 - inp.restitution)
+            if not math.isfinite(cap_denom) or cap_denom <= 0.0:
+                raise ImpactBasinGateError(
+                    "POSTCONDITION_VIOLATION",
+                    "degenerate capture-time denominator (underflow/overflow)",
+                )
+            t_cap = _canon_zero(t_1 + (2.0 * inp.restitution * v_imp) / cap_denom)
+            if not math.isfinite(t_cap):
+                raise ImpactBasinGateError(
+                    "POSTCONDITION_VIOLATION",
+                    "non-finite capture time (overflow)",
+                )
             if t_cap <= inp.t_max_s:
                 res = BasinCellResult(
                     ImpactOutcome.CHATTERING_CAPTURE, disc, t_1, t_cap, v_imp
@@ -247,8 +260,8 @@ def verify_basin_parity(
     d_tol = _require_f64("disc_tol", disc_tol)
     t_tol = _require_f64("time_tol", time_tol)
     s_tol = _require_f64("speed_tol", speed_tol)
-    if d_tol < 0.0 or t_tol < 0.0 or s_tol < 0.0:
-        raise ImpactBasinGateError("DOMAIN_BOUND_VIOLATION", "tolerances must be >= 0")
+    if d_tol <= 0.0 or t_tol <= 0.0 or s_tol <= 0.0:
+        raise ImpactBasinGateError("DOMAIN_BOUND_VIOLATION", "tolerances must be > 0")
     if d_tol > PARITY_TOL_MAX or t_tol > PARITY_TOL_MAX or s_tol > PARITY_TOL_MAX:
         raise ImpactBasinGateError(
             "DOMAIN_BOUND_VIOLATION",
