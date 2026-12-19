@@ -13402,10 +13402,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 12666,
+      "bytes_lf": 13298,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "5dcefb97ef5ceb74bdc24f7d3e75fc9aa4ba62dd6b3ff84f4c87fcdf8ff48abb",
+      "content_sha256_lf": "460014f03cdd6c214f90c1e62639da3efe582370b8ca2d9da8f7f84ddc7fb485",
       "family": "repository-tooling-calculation",
       "id": "TOOLS-MODULE-SCRIPTS-WSCG-VERIFY-WSCG-ZTCF-ZVCF-DECOMPOSITION-PY-495CDE259A10",
       "language": "python",
@@ -13434,7 +13434,8 @@
       },
       "traceability": {
         "adr_paths": [
-          "docs/adr/ADR-003-api-stability-policy.md"
+          "docs/adr/ADR-003-api-stability-policy.md",
+          "docs/adr/ADR-0062-canonical-zvcf-v2-affine-decomposition.md"
         ],
         "artifact_sha256": [],
         "chapter_paths": [],
