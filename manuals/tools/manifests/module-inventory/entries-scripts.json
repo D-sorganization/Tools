@@ -13065,10 +13065,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 12775,
+      "bytes_lf": 14426,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "d251dd769c567b33d553d7e3413d7ff9e7ecbbb559b7982f3a28c074565082d4",
+      "content_sha256_lf": "acad59f9ad6f82ed58d45523f75044cf12fc114da332e26ac507835249b7e5ea",
       "family": "repository-tooling-calculation",
       "id": "TOOLS-MODULE-SCRIPTS-WSCG-VERIFY-WSCG-CI-METRICS-PY-CD3359069BBB",
       "language": "python",
