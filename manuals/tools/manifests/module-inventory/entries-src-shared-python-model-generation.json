@@ -2603,6 +2603,7 @@
         ],
         "test_paths": [
           "src/shared/python/model_generation/tests/test_physics_validation.py",
+          "src/shared/python/model_generation/tests/test_physics_validation_input_contract.py",
           "tests/shared/python/model_generation/test_inertia_principal_triangle.py"
         ],
         "unit_mentions": [
@@ -2610,7 +2611,8 @@
           "s"
         ],
         "validation_paths": [
-          "src/shared/python/model_generation/tests/test_physics_validation.py"
+          "src/shared/python/model_generation/tests/test_physics_validation.py",
+          "src/shared/python/model_generation/tests/test_physics_validation_input_contract.py"
         ]
       }
     },
