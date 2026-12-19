@@ -85,21 +85,36 @@ def iter_tracked_files(root: Path) -> list[Path]:
     return sorted(results)
 
 
-def changed_files(base_ref: str, root: Path) -> list[Path]:
-    """Return tracked files changed relative to ``base_ref`` via git diff."""
+def _diff_name_only(range_spec: str) -> str | None:
+    """Return ``git diff --name-only`` output for ``range_spec``, or None."""
     try:
         result = subprocess.run(
-            ["git", "diff", "--name-only", f"{base_ref}...HEAD"],
+            ["git", "diff", "--name-only", range_spec],
             capture_output=True,
             text=True,
             check=True,
         )
     except (subprocess.CalledProcessError, FileNotFoundError) as exc:
-        logger.warning("git diff failed (%s); scanning all files instead.", exc)
-        return iter_tracked_files(root)
+        logger.warning("git diff %s failed (%s).", range_spec, exc)
+        return None
+    return result.stdout
 
+
+def changed_files(base_ref: str, root: Path) -> list[Path]:
+    """Return tracked files changed relative to ``base_ref`` via git diff.
+
+    The three-dot diff needs a merge base, which shallow CI checkouts may
+    not have fetched; the two-dot diff only needs both trees, so it is the
+    fallback before giving up and scanning the whole tree.
+    """
+    stdout = _diff_name_only(f"{base_ref}...HEAD")
+    if stdout is None:
+        stdout = _diff_name_only(f"{base_ref}..HEAD")
+    if stdout is None:
+        logger.warning("git diff failed (%s..HEAD); scanning all files.", base_ref)
+        return iter_tracked_files(root)
     candidates: list[Path] = []
-    for line in result.stdout.splitlines():
+    for line in stdout.splitlines():
         line = line.strip()
         if not line:
             continue

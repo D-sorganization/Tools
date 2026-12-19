@@ -14,10 +14,18 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from enum import Enum
 from types import MappingProxyType
+from typing import cast
 
 import numpy as np
 
-from rate_of_closure._contracts import PostconditionError, PreconditionError
+from rate_of_closure._contracts import PreconditionError
+from rate_of_closure.simulation._screw_inputs import (
+    _as_float_array,
+    _finite_real,
+    _vector3,
+    ensure,
+    require,
+)
 
 __all__ = [
     "JointMotionSeries",
@@ -42,22 +50,6 @@ _DEFAULT_DIRECTIONS = MappingProxyType(
         "lateral": np.array([0.0, 0.0, 1.0]),
     }
 )
-
-
-def require(condition: bool, message: str, value: object = None) -> None:
-    """Raise :class:`PreconditionError` when ``condition`` is false.
-
-    Unlike the shared contract shim this is an explicit raise, so the input
-    contracts of this module still hold under ``python -O``.
-    """
-    if not condition:
-        raise PreconditionError(message, value)
-
-
-def ensure(condition: bool, message: str, value: object = None) -> None:
-    """Raise :class:`PostconditionError` when ``condition`` is false."""
-    if not condition:
-        raise PostconditionError(message, value)
 
 
 class MotionKind(str, Enum):  # noqa: UP042 - Python 3.10 compatibility
@@ -119,31 +111,39 @@ class JointMotionSeries:
     reconstruction_residual_m_s: np.ndarray
 
 
-def _vector3(value: np.ndarray, name: str) -> np.ndarray:
-    """Return a finite three-vector after enforcing the public contract."""
-    vector: np.ndarray = np.asarray(value, dtype=float)
-    require(vector.shape == (3,), f"{name} must have shape (3,)", vector.shape)
-    require(bool(np.all(np.isfinite(vector))), f"{name} must be finite", vector)
-    return vector
-
-
 def _finite_motion(
     omega: np.ndarray, velocity: np.ndarray, reference: np.ndarray
 ) -> ScrewMotion:
     """Decompose a nonzero-angular-velocity reference-point twist."""
-    rate_squared = float(omega @ omega)
-    rate = math.sqrt(rate_squared)
-    direction = omega / rate
-    pitch = float(omega @ velocity / rate_squared)
-    axis_point = reference + np.cross(omega, velocity) / rate_squared
-    axial = pitch * omega
-    orbital = velocity - axial
-    radius = float(np.linalg.norm(reference - axis_point))
-    residual = float(np.linalg.norm(orbital + axial - velocity))
+    with np.errstate(over="ignore", invalid="ignore", divide="ignore"):
+        rate_squared = float(omega @ omega)
+        rate = math.sqrt(rate_squared) if math.isfinite(rate_squared) else math.inf
+        direction = omega / rate
+        pitch = float(omega @ velocity / rate_squared)
+        axis_point = reference + np.cross(omega, velocity) / rate_squared
+        axial = pitch * omega
+        orbital = velocity - axial
+        radius = float(np.linalg.norm(reference - axis_point))
+        residual = float(np.linalg.norm(orbital + axial - velocity))
     ensure(
         residual <= RECONSTRUCTION_TOLERANCE_M_S,
         "screw components must reconstruct velocity",
         residual,
+    )
+    finite = (
+        math.isfinite(pitch)
+        and math.isfinite(rate)
+        and math.isfinite(pitch * rate)
+        and math.isfinite(radius)
+        and bool(np.all(np.isfinite(direction)))
+        and bool(np.all(np.isfinite(axis_point)))
+        and bool(np.all(np.isfinite(orbital)))
+        and bool(np.all(np.isfinite(axial)))
+    )
+    ensure(
+        finite,
+        "finite screw quantities must be finite (twist magnitude overflows float64)",
+        (pitch, rate, radius),
     )
     return ScrewMotion(
         MotionKind.FINITE,
@@ -169,15 +169,19 @@ def analyze_twist(twist: np.ndarray, reference_point_m: np.ndarray) -> ScrewMoti
     no axis.  Both therefore return ``axis_point_m=None`` rather than inventing
     finite display geometry.
     """
-    values = np.asarray(twist, dtype=float)
+    values = _as_float_array(twist, "twist")
     require(values.shape == (6,), "twist must have shape (6,)", values.shape)
     require(bool(np.all(np.isfinite(values))), "twist must be finite", values)
     reference = _vector3(reference_point_m, "reference_point_m")
     omega, velocity = values[:3], values[3:]
-    if float(np.linalg.norm(omega)) > _MOTION_EPS:
+    with np.errstate(over="ignore", invalid="ignore"):
+        omega_norm = float(np.linalg.norm(omega))
+        velocity_norm = float(np.linalg.norm(velocity))
+    if omega_norm > _MOTION_EPS:
         return _finite_motion(omega, velocity, reference)
-    speed = float(np.linalg.norm(velocity))
+    speed = velocity_norm
     kind = MotionKind.TRANSLATION if speed > _MOTION_EPS else MotionKind.STATIONARY
+    ensure(math.isfinite(speed), "motion speed must be finite (overflow)", speed)
     direction = velocity / speed if speed > _MOTION_EPS else np.zeros(3)
     return ScrewMotion(
         kind,
@@ -205,16 +209,58 @@ def _unit_direction(value: np.ndarray, name: str) -> np.ndarray:
     return unit
 
 
+def _require_finite_motion(motion: object) -> ScrewMotion:
+    """Return ``motion`` after proving it is a finite ScrewMotion record."""
+    require(isinstance(motion, ScrewMotion), "motion must be a ScrewMotion")
+    motion = cast(ScrewMotion, motion)
+    require(
+        isinstance(motion.kind, MotionKind),
+        "motion.kind must be a MotionKind",
+        type(motion.kind).__name__,
+    )
+    for field_name in (
+        "reference_point_m",
+        "reference_velocity_m_s",
+        "angular_velocity_rad_s",
+        "axis_direction",
+        "orbital_velocity_m_s",
+        "axial_velocity_m_s",
+    ):
+        _vector3(getattr(motion, field_name), field_name)
+    if motion.axis_point_m is not None:
+        _vector3(motion.axis_point_m, "axis_point_m")
+    for field_name in (
+        "angular_rate_rad_s",
+        "axial_speed_m_s",
+        "reconstruction_residual_m_s",
+    ):
+        _finite_real(getattr(motion, field_name), field_name)
+    for field_name in ("pitch_m_rad", "radius_m"):
+        optional = getattr(motion, field_name)
+        if optional is not None:
+            _finite_real(optional, field_name)
+    return motion
+
+
 def project_motion(
     motion: ScrewMotion,
     directions: Mapping[str, np.ndarray] | None = None,
 ) -> dict[str, MotionProjection]:
     """Project total, orbital, and axial velocity onto named directions."""
-    require(isinstance(motion, ScrewMotion), "motion must be a ScrewMotion")
+    _require_finite_motion(motion)
+    require(
+        directions is None or isinstance(directions, Mapping),
+        "directions must be a mapping of names to unit directions",
+        type(directions).__name__,
+    )
     selected = directions or _DEFAULT_DIRECTIONS
     result: dict[str, MotionProjection] = {}
     for name, raw_direction in selected.items():
-        require(bool(name.strip()), "projection names must be nonempty", name)
+        require(
+            isinstance(name, str) and bool(name.strip()),
+            "projection names must be nonempty strings",
+            name,
+        )
         direction = _unit_direction(raw_direction, f"direction[{name}]")
         result[name] = MotionProjection(
             direction,
@@ -246,11 +292,10 @@ def build_screw_glyph(motion: ScrewMotion, scene_extent_m: float) -> ScrewGlyph 
     current swing-scale extent, preventing extreme rates or pitch from changing
     plot bounds.  Helix handedness follows the dominant signed angular component.
     """
-    require(
-        math.isfinite(scene_extent_m) and scene_extent_m > 0.0,
-        "scene_extent_m must be finite and > 0",
-        scene_extent_m,
-    )
+    _require_finite_motion(motion)
+    extent = _finite_real(scene_extent_m, "scene_extent_m")
+    require(extent > 0.0, "scene_extent_m must be > 0", scene_extent_m)
+    scene_extent_m = extent
     if motion.kind is not MotionKind.FINITE or motion.axis_point_m is None:
         return None
     growth = 0.55 + 0.35 * math.tanh(motion.angular_rate_rad_s / 10.0)
@@ -275,21 +320,35 @@ def build_screw_glyph(motion: ScrewMotion, scene_extent_m: float) -> ScrewGlyph 
 
 def _joint_inputs(
     times_s: np.ndarray, joint_positions_m: np.ndarray, joint_ids: tuple[str, ...]
-) -> tuple[np.ndarray, np.ndarray]:
+) -> tuple[np.ndarray, np.ndarray, tuple[str, ...]]:
     """Validate and normalize sampled articulated geometry."""
-    times = np.asarray(times_s, dtype=float)
-    points = np.asarray(joint_positions_m, dtype=float)
+    require(
+        not isinstance(joint_ids, (str, bytes)),
+        "joint_ids must be a sequence of names, not a bare string",
+        type(joint_ids).__name__,
+    )
+    try:
+        ids = tuple(joint_ids)
+    except TypeError as exc:
+        raise PreconditionError("joint_ids must be a sequence of names") from exc
+    require(
+        all(isinstance(joint_id, str) and bool(joint_id.strip()) for joint_id in ids),
+        "joint_ids must be nonempty strings",
+        ids,
+    )
+    require(len(set(ids)) == len(ids), "joint_ids must be unique")
+    times = _as_float_array(times_s, "times_s")
+    points = _as_float_array(joint_positions_m, "joint_positions_m")
     require(times.ndim == 1 and len(times) >= 3, "times_s must contain >= 3 samples")
     require(bool(np.all(np.isfinite(times))), "times_s must be finite")
     require(bool(np.all(np.diff(times) > 0.0)), "times_s must be strictly increasing")
     require(
-        points.shape == (len(times), len(joint_ids) + 1, 3),
+        points.shape == (len(times), len(ids) + 1, 3),
         "joint_positions_m must have shape (N, len(joint_ids)+1, 3)",
         points.shape,
     )
     require(bool(np.all(np.isfinite(points))), "joint_positions_m must be finite")
-    require(len(set(joint_ids)) == len(joint_ids), "joint_ids must be unique")
-    return times, points
+    return times, points, ids
 
 
 def analyze_joint_motion(
@@ -304,21 +363,37 @@ def analyze_joint_motion(
     endpoint.  The returned residual quantifies disagreement with the numerical
     derivative of that endpoint and must remain visible to consumers.
     """
-    times, points = _joint_inputs(times_s, joint_positions_m, joint_ids)
-    segments = points[:, 1:, :] - points[:, :-1, :]
-    segment_rates = np.gradient(segments, times, axis=0, edge_order=2)
-    lengths_squared = np.einsum("nji,nji->nj", segments, segments)
-    require(bool(np.all(lengths_squared > _MOTION_EPS)), "segments must be nonzero")
-    absolute_omega = np.cross(segments, segment_rates) / lengths_squared[..., None]
-    relative_omega = absolute_omega.copy()
-    relative_omega[:, 1:, :] -= absolute_omega[:, :-1, :]
-    endpoint = points[:, -1, :]
-    arms = endpoint[:, None, :] - points[:, :-1, :]
-    contributions = np.cross(relative_omega, arms)
-    endpoint_velocity = np.gradient(endpoint, times, axis=0, edge_order=2)
-    residual = np.linalg.norm(contributions.sum(axis=1) - endpoint_velocity, axis=1)
+    times, points, ids = _joint_inputs(times_s, joint_positions_m, joint_ids)
+    with np.errstate(over="ignore", invalid="ignore", divide="ignore"):
+        segments = points[:, 1:, :] - points[:, :-1, :]
+        segment_rates = np.gradient(segments, times, axis=0, edge_order=2)
+        lengths_squared = np.einsum("nji,nji->nj", segments, segments)
+        ensure(
+            bool(np.all(np.isfinite(segments)))
+            and bool(np.all(np.isfinite(segment_rates)))
+            and bool(np.all(np.isfinite(lengths_squared))),
+            "joint segment quantities must be finite (magnitude overflows float64)",
+            lengths_squared,
+        )
+        require(bool(np.all(lengths_squared > _MOTION_EPS)), "segments must be nonzero")
+        absolute_omega = np.cross(segments, segment_rates) / lengths_squared[..., None]
+        relative_omega = absolute_omega.copy()
+        relative_omega[:, 1:, :] -= absolute_omega[:, :-1, :]
+        endpoint = points[:, -1, :]
+        arms = endpoint[:, None, :] - points[:, :-1, :]
+        contributions = np.cross(relative_omega, arms)
+        endpoint_velocity = np.gradient(endpoint, times, axis=0, edge_order=2)
+        residual = np.linalg.norm(contributions.sum(axis=1) - endpoint_velocity, axis=1)
+    ensure(
+        bool(np.all(np.isfinite(relative_omega)))
+        and bool(np.all(np.isfinite(contributions)))
+        and bool(np.all(np.isfinite(endpoint_velocity)))
+        and bool(np.all(np.isfinite(residual))),
+        "joint motion quantities must be finite (magnitude overflows float64)",
+        residual,
+    )
     return JointMotionSeries(
-        tuple(joint_ids),
+        ids,
         points[:, :-1, :].copy(),
         relative_omega,
         contributions,
