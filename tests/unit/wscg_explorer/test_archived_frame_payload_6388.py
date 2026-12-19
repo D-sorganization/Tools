@@ -125,6 +125,11 @@ def test_rejects_huge_int_that_overflows_float_conversion() -> None:
     with pytest.raises(ArchivedFramePayloadError, match="INVALID_SCALAR"):
         validate_archived_frame_payload(p_joint)
 
+    p_pose = _make_valid_payload()
+    p_pose["pose_xyz_m"][0] = 10**400
+    with pytest.raises(ArchivedFramePayloadError, match="INVALID_SCALAR"):
+        validate_archived_frame_payload(p_pose)
+
     p_dt = _make_valid_payload()
     p_dt["provenance"]["dt_s"] = 10**400
     with pytest.raises(ArchivedFramePayloadError, match="INVALID_PROVENANCE"):
@@ -158,6 +163,7 @@ def test_forged_dataclass_records_are_rejected() -> None:
 
 
 def test_forged_provenance_records_are_rejected_by_digest_and_payload() -> None:
+    forged_empty = object.__new__(ProvenanceHeader)
     forged_bad = object.__new__(ProvenanceHeader)
     object.__setattr__(forged_bad, "schema_version", "evil/v99")
     object.__setattr__(forged_bad, "source_tag", "main")
@@ -170,12 +176,12 @@ def test_forged_provenance_records_are_rejected_by_digest_and_payload() -> None:
     object.__setattr__(forged_huge, "schema_version", SUPPORTED_SCHEMA_VERSION)
     object.__setattr__(forged_huge, "source_tag", "wscg-a1-v1.0.0")
     object.__setattr__(forged_huge, "dt_s", 10**400)
-    for forged in (forged_bad, forged_nan, forged_huge):
+    for forged in (forged_empty, forged_bad, forged_nan, forged_huge):
         with pytest.raises(ArchivedFramePayloadError, match="INVALID_PROVENANCE"):
             compute_canonical_payload_sha256(
                 3, (("hip_yaw", 0.1),), (0.0, 0.0, 1.0), forged
             )
-        with pytest.raises(ArchivedFramePayloadError):
+        with pytest.raises(ArchivedFramePayloadError, match="INVALID_PROVENANCE"):
             ArchivedFramePayload(
                 frame_index=3,
                 joint_angles_rad=(("hip_yaw", 0.1),),
@@ -183,6 +189,20 @@ def test_forged_provenance_records_are_rejected_by_digest_and_payload() -> None:
                 provenance=forged,
                 payload_sha256="0" * 64,
             )
+
+
+def test_rejects_non_string_schema_version_spoof() -> None:
+    class _SchemaSpoof:
+        def __eq__(self, other: object) -> bool:
+            return other == SUPPORTED_SCHEMA_VERSION
+
+        def __str__(self) -> str:
+            return SUPPORTED_SCHEMA_VERSION
+
+    payload = _make_valid_payload()
+    payload["provenance"]["schema_version"] = _SchemaSpoof()
+    with pytest.raises(ArchivedFramePayloadError, match="INVALID_PROVENANCE"):
+        validate_archived_frame_payload(payload)
 
 
 def test_compute_digest_rejects_unvalidated_inputs() -> None:
