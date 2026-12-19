@@ -2533,10 +2533,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 32230,
+      "bytes_lf": 32514,
       "classification": "calculation",
       "classification_basis": "path-marker:physics",
-      "content_sha256_lf": "adb5769824ac831e78108f8c82d56a7f46473648d52749f7a9a1533badfe83b8",
+      "content_sha256_lf": "da61b6cbc7deaf15591bff5b1bcd6c40d298fb5f1875c1f5efc7abc8e89ee206",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-MODEL-GENERATION-CORE-PHYSICS-VALIDATION-PY-F37EEE99B218",
       "language": "python",
@@ -2607,6 +2607,7 @@
           "tests/shared/python/model_generation/test_inertia_principal_triangle.py"
         ],
         "unit_mentions": [
+          "g",
           "m/s",
           "s"
         ],
