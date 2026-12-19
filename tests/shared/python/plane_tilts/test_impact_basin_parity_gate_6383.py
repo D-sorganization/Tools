@@ -5,6 +5,7 @@ from __future__ import annotations
 import ast
 import inspect
 import math
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -19,6 +20,8 @@ from shared.python.plane_tilts.impact_basin_parity_gate import (
     classify_impact_basin,
     verify_basin_parity,
 )
+
+_SRC_DIR = Path(__file__).resolve().parents[4] / "src"
 
 
 def _inp(**kw: object) -> BasinCellInput:
@@ -217,6 +220,8 @@ def test_ac06_python_minus_O_survival_and_ast_hygiene() -> None:
         capture_output=True,
         text=True,
         check=False,
+        env={**os.environ, "PYTHONPATH": str(_SRC_DIR)},
+        timeout=60,
     )
     assert proc.returncode == 0, proc.stderr
 
