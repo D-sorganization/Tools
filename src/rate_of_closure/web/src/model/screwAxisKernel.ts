@@ -52,7 +52,7 @@ const cross = (a: Vec3, b: Vec3): Vec3 => [
   a[2] * b[0] - a[0] * b[2],
   a[0] * b[1] - a[1] * b[0],
 ];
-const norm = (a: Vec3): number => Math.sqrt(dot(a, a));
+const norm = (a: Vec3): number => Math.hypot(a[0], a[1], a[2]);
 const combine = (terms: ReadonlyArray<readonly [number, Vec3]>): Vec3 => {
   const out: Vec3 = [0, 0, 0];
   for (const [weight, value] of terms) {
@@ -66,11 +66,15 @@ const combine = (terms: ReadonlyArray<readonly [number, Vec3]>): Vec3 => {
 const isFiniteNumber = (v: unknown): boolean =>
   typeof v === "number" && Number.isFinite(v);
 
-const isFiniteVec3 = (point: readonly number[]): boolean =>
-  point.length === 3 && point.every(isFiniteNumber);
+const isFiniteVec3 = (point: unknown): point is readonly number[] =>
+  Array.isArray(point) &&
+  point.length === 3 &&
+  isFiniteNumber(point[0]) &&
+  isFiniteNumber(point[1]) &&
+  isFiniteNumber(point[2]);
 
 function requireFiniteVectors(vectors: readonly (readonly number[])[], name: string): void {
-  if (!vectors.every(isFiniteVec3)) throw new RangeError(`${name} must be finite three-vectors`);
+  if (!Array.isArray(vectors) || !vectors.every(isFiniteVec3)) throw new RangeError(`${name} must be finite three-vectors`);
 }
 
 function validateTimes(times: readonly number[]): void {
@@ -209,7 +213,11 @@ function requireFiniteMotion(motion: ScrewMotionTs): void {
 
 /** `analyzeTwist` plus the Python reconstruction postcondition, failing closed on NaN. */
 export function analyzeTwistChecked(twist: Twist6, referencePointM: Vec3): ScrewMotionTs {
-  if (twist.length !== 6 || !(twist as readonly unknown[]).every(isFiniteNumber) || !isFiniteVec3(referencePointM)) {
+  const twistOk =
+    Array.isArray(twist) &&
+    twist.length === 6 &&
+    [0, 1, 2, 3, 4, 5].every((i) => isFiniteNumber(twist[i]));
+  if (!twistOk || !isFiniteVec3(referencePointM)) {
     throw new RangeError("twist and reference point must be finite number vectors");
   }
   const motion = analyzeTwist(twist, referencePointM);
@@ -253,6 +261,9 @@ const canonVec = (v: readonly number[]): Vec3 => [canon(v[0]), canon(v[1]), cano
 
 /** Iterative cycle/depth guard for fixture payloads (cf. Python reference). */
 export function assertAcyclicPayload(payload: unknown, maxDepth = 16): void {
+  if (typeof maxDepth !== "number" || !Number.isInteger(maxDepth) || maxDepth < 0) {
+    throw new RangeError("invalid maxDepth: must be a non-negative integer");
+  }
   const ancestors = new Set<object>();
   const stack: Array<[unknown, number, boolean]> = [[payload, 0, false]];
   while (stack.length > 0) {
@@ -270,6 +281,9 @@ export function assertAcyclicPayload(payload: unknown, maxDepth = 16): void {
 /** Scale-aware 3-state COM twist decomposition (pitch m/rad vs lead m/turn). */
 export function analyzeComTwistChecked(omegaRadS: Vec3, vCmMps: Vec3, thresholds: ScrewThresholdConfigTs = { lengthScaleM: 1, epsOmegaAbs: 1e-9, epsVAbs: 1e-9, epsRel: 1e-9 }): ComTwistResultTs {
   if (!isFiniteVec3(omegaRadS) || !isFiniteVec3(vCmMps)) throw new RangeError("COM twist vectors must be finite numbers");
+  if (thresholds === null || typeof thresholds !== "object" || Array.isArray(thresholds)) {
+    throw new RangeError("invalid screw threshold config");
+  }
   const { lengthScaleM, epsOmegaAbs, epsVAbs, epsRel } = thresholds;
   if (![lengthScaleM, epsOmegaAbs, epsVAbs, epsRel].every(isFiniteNumber) || !(lengthScaleM > 0) || !(epsOmegaAbs > 0) || !(epsVAbs > 0) || epsRel < 0 || epsRel >= 1) {
     throw new RangeError("invalid screw threshold config");
@@ -278,15 +292,21 @@ export function analyzeComTwistChecked(omegaRadS: Vec3, vCmMps: Vec3, thresholds
   if (!Number.isFinite(wNorm) || !Number.isFinite(vNorm)) throw new RangeError("twist magnitude overflows float64");
   const epsOmega = Math.max(epsOmegaAbs, (epsRel * vNorm) / lengthScaleM);
   const epsV = Math.max(epsVAbs, epsRel * lengthScaleM * wNorm);
+  if (!Number.isFinite(epsOmega) || !Number.isFinite(epsV)) throw new RangeError("screw thresholds overflow float64");
   const zero: Vec3 = [0, 0, 0];
   const base = { pitchUnit: "m/rad" as const, leadUnit: "m/turn" as const, referenceLabel: "from the COM" as const, fixedAxode: "planar" as const, movingAxode: "cylindrical" as const };
   if (wNorm > epsOmega) {
-    const h = dot(omegaRadS, vCmMps) / (wNorm * wNorm);
-    const rPerp = canonVec(cross(omegaRadS, vCmMps).map((c) => c / (wNorm * wNorm)));
+    const axisHat = canonVec(omegaRadS.map((c) => c / wNorm));
+    const h = dot(axisHat, vCmMps) / wNorm;
+    const rPerp = canonVec(cross(axisHat, vCmMps).map((c) => c / wNorm));
     const vPar = canonVec([h * omegaRadS[0], h * omegaRadS[1], h * omegaRadS[2]]);
     const vPerp = canonVec(sub(vCmMps, vPar));
     const d = canon(norm(rPerp));
-    return { ...base, kind: "screw", axisHat: canonVec(omegaRadS.map((c) => c / wNorm)), pitchMPerRad: canon(h), leadMPerTurn: canon(2 * Math.PI * h), offsetFromComM: rPerp, offsetDM: d, vParallelMps: vPar, axisTranslationVPerpMps: vPerp, movingAxodeRadiusM: d, bodyPointCurve: d > 0 && norm(vPerp) > epsV ? "3d-trochoid" : "helix" };
+    const lead = canon(2 * Math.PI * h);
+    const vPerpNorm = norm(vPerp);
+    const outputs = [h, lead, d, vPerpNorm, ...axisHat, ...rPerp, ...vPar, ...vPerp];
+    if (!outputs.every((v) => Number.isFinite(v))) throw new RangeError("screw output overflows float64");
+    return { ...base, kind: "screw", axisHat, pitchMPerRad: canon(h), leadMPerTurn: lead, offsetFromComM: rPerp, offsetDM: d, vParallelMps: vPar, axisTranslationVPerpMps: vPerp, movingAxodeRadiusM: d, bodyPointCurve: d > 0 && vPerpNorm > epsV ? "3d-trochoid" : "helix" };
   }
   if (vNorm > epsV) {
     return { ...base, kind: "pure-translation", axisHat: canonVec(vCmMps.map((c) => c / vNorm)), pitchMPerRad: null, leadMPerTurn: null, offsetFromComM: zero, offsetDM: 0, vParallelMps: zero, axisTranslationVPerpMps: canonVec(vCmMps), movingAxodeRadiusM: 0, bodyPointCurve: "straight-line" };

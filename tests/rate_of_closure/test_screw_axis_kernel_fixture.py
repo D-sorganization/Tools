@@ -170,3 +170,75 @@ def test_cyclic_and_overdeep_fixture_guards_and_zero_ast_asserts() -> None:
         validate_fixture_payload(deep, max_depth=16)
     tree = ast.parse(REF_MODULE_PATH.read_text(encoding="utf-8"))
     assert [n for n in ast.walk(tree) if isinstance(n, ast.Assert)] == []
+
+
+@pytest.mark.parametrize(
+    ("bad_omega", "bad_v"),
+    [
+        (("1.0", 0.0, 0.0), (1.0, 0.0, 0.0)),
+        ((None, 0.0, 0.0), (1.0, 0.0, 0.0)),
+        ((complex(1.0, 0.0), 0.0, 0.0), (1.0, 0.0, 0.0)),
+        ("123", (1.0, 0.0, 0.0)),
+        (bytearray(b"abc"), (1.0, 0.0, 0.0)),
+        (memoryview(b"abc"), (1.0, 0.0, 0.0)),
+        ((1.0, 0.0, 0.0), bytearray(b"abc")),
+        ((1.0, 0.0, 0.0), (1.0, None, 0.0)),
+    ],
+)
+def test_rejects_wrong_scalar_and_container_types(
+    bad_omega: object, bad_v: object
+) -> None:
+    with pytest.raises(ScrewKernelContractError):
+        analyze_com_twist_checked(bad_omega, bad_v)
+
+
+@pytest.mark.parametrize("bad_cfg", ["x", 123, {"eps_rel": 0.0}, (1.0,)])
+def test_rejects_wrong_thresholds_type(bad_cfg: object) -> None:
+    with pytest.raises(ScrewKernelContractError):
+        analyze_com_twist_checked((1.0, 0.0, 0.0), (0.0, 1.0, 0.0), thresholds=bad_cfg)  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"length_scale_m": "1.0"},
+        {"eps_rel": None},
+        {"eps_omega_abs": complex(1e-9, 0)},
+        {"length_scale_m": float("nan")},
+        {"eps_rel": True},
+    ],
+)
+def test_rejects_invalid_threshold_config_values(kwargs: dict[str, object]) -> None:
+    with pytest.raises(ScrewKernelContractError):
+        ThresholdConfig(**kwargs)  # type: ignore[arg-type]
+
+
+def test_output_overflow_lead_fails_closed() -> None:
+    cfg = ThresholdConfig(eps_omega_abs=1e-155, eps_rel=0.0)
+    with pytest.raises(ScrewKernelContractError):
+        analyze_com_twist_checked((1e-154, 0.0, 0.0), (5e153, 0.0, 0.0), thresholds=cfg)
+
+
+def test_threshold_overflow_eps_w_fails_closed() -> None:
+    cfg = ThresholdConfig(length_scale_m=1e-200, eps_rel=0.5)
+    with pytest.raises(ScrewKernelContractError):
+        analyze_com_twist_checked((1.0, 0.0, 0.0), (1e150, 0.0, 0.0), thresholds=cfg)
+
+
+def test_threshold_overflow_eps_v_fails_closed() -> None:
+    cfg = ThresholdConfig(length_scale_m=1e200, eps_omega_abs=1e160, eps_rel=0.5)
+    with pytest.raises(ScrewKernelContractError):
+        analyze_com_twist_checked((1e150, 0.0, 0.0), (10.0, 0.0, 0.0), thresholds=cfg)
+
+
+def test_large_magnitude_never_emits_inf() -> None:
+    # Finite correct result or contract error; never inf/nan leakage.
+    cfg = ThresholdConfig(eps_omega_abs=1e-101, eps_rel=0.0)
+    try:
+        res = analyze_com_twist_checked(
+            (1e-100, 0.0, 0.0), (0.0, 1e100, 0.0), thresholds=cfg
+        )
+    except ScrewKernelContractError:
+        return
+    assert math.isfinite(res.offset_d_m) and math.isfinite(res.moving_axode_radius_m)
+    assert all(math.isfinite(c) for c in res.offset_from_com_m)  # type: ignore[arg-type]

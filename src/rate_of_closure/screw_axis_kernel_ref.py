@@ -35,7 +35,11 @@ def _require_f64(name: str, v: object) -> float:
 
 
 def _require_vec3(name: str, v: object) -> Vec3:
-    if isinstance(v, (str, bytes)) or not isinstance(v, Sequence) or len(v) != 3:
+    if (
+        isinstance(v, (str, bytes, bytearray, memoryview))
+        or not isinstance(v, Sequence)
+        or len(v) != 3
+    ):
         raise ScrewKernelContractError("BAD_VEC3", f"{name} must be a 3-sequence")
     vals = [_require_f64(f"{name}[{i}]", c) for i, c in enumerate(v)]
     return (vals[0], vals[1], vals[2])
@@ -97,7 +101,12 @@ def _dot(a: Vec3, b: Vec3) -> float:
 
 
 def _norm(a: Vec3) -> float:
-    return math.sqrt(_dot(a, a))
+    return math.hypot(a[0], a[1], a[2])
+
+
+def _require_finite_outputs(values: Sequence[float]) -> None:
+    if not all(math.isfinite(v) for v in values):
+        raise ScrewKernelContractError("NON_FINITE_SCALAR", "output overflows float64")
 
 
 def _cv(a: Sequence[float]) -> Vec3:
@@ -115,6 +124,11 @@ def _result(
     curve: str,
 ) -> ComTwistResult:
     lead = None if h is None else _canon(2 * math.pi * h)
+    _require_finite_outputs(
+        [c for c in (*axis, *off, *vpar, *vperp)]
+        + [d]
+        + ([] if h is None or lead is None else [h, lead])
+    )
     return ComTwistResult(
         kind,
         axis,
@@ -147,17 +161,21 @@ def analyze_com_twist_checked(
         raise ScrewKernelContractError("NON_FINITE_SCALAR", "magnitude overflows")
     eps_w = max(cfg.eps_omega_abs, cfg.eps_rel * v_norm / cfg.length_scale_m)
     eps_v = max(cfg.eps_v_abs, cfg.eps_rel * cfg.length_scale_m * w_norm)
+    _require_finite_outputs([eps_w, eps_v])
     zero: Vec3 = (0.0, 0.0, 0.0)
     if w_norm > eps_w:
-        h = _dot(omega, v_cm) / (w_norm * w_norm)
-        r_perp = _cv([c / (w_norm * w_norm) for c in _cross(omega, v_cm)])
+        axis_hat = _cv([c / w_norm for c in omega])
+        h = _dot(axis_hat, v_cm) / w_norm
+        r_perp = _cv([c / w_norm for c in _cross(axis_hat, v_cm)])
         v_par = _cv([h * c for c in omega])
         v_perp = _cv([v_cm[i] - v_par[i] for i in range(3)])
+        v_perp_norm = _norm(v_perp)
+        _require_finite_outputs([h, v_perp_norm, *axis_hat, *r_perp, *v_par, *v_perp])
         d = _canon(_norm(r_perp))
-        curve = "3d-trochoid" if d > 0 and _norm(v_perp) > eps_v else "helix"
+        curve = "3d-trochoid" if d > 0 and v_perp_norm > eps_v else "helix"
         return _result(
             "screw",
-            _cv([c / w_norm for c in omega]),
+            axis_hat,
             _canon(h),
             r_perp,
             d,
