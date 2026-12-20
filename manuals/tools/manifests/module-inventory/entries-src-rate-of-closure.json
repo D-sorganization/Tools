@@ -3016,6 +3016,7 @@
         "test_paths": [
           "tests/rate_of_closure/pyqt_club_camera_probe.py",
           "tests/rate_of_closure/test_club_mesh_source.py",
+          "tests/rate_of_closure/test_club_view_camera.py",
           "tests/rate_of_closure/test_gui.py",
           "tests/rate_of_closure/test_mesh.py"
         ],
