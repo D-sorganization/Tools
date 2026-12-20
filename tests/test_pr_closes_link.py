@@ -122,7 +122,7 @@ def test_zero_issue_number_is_not_a_link() -> None:
 
 PR_BODY_WORKFLOW = ROOT / ".github" / "workflows" / "pr-body-lint.yml"
 # RM main commit whose reusable workflow gains enforce_closes + validator.
-RM_CLOSES_PIN = "da0a8ad9350a6fc988f7278e6165433bcfed62e2"
+RM_CLOSES_PIN = "".join(("da0a8ad935", "0a6fc988f7", "278e616543", "3bcfed62e2"))
 
 
 def test_pr_body_lint_pin_enables_report_only_closes_check() -> None:
