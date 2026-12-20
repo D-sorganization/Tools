@@ -841,10 +841,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 11096,
+      "bytes_lf": 16716,
       "classification": "calculation",
       "classification_basis": "path-marker:impact",
-      "content_sha256_lf": "5457e51c4f03d89e56511b736ac15676a6116139637b6324bfdf9fc8ef91adaf",
+      "content_sha256_lf": "6706d2291a2a6e1241dffacc212084b3147b51d2fd22b3f35aa6d64c615c61b1",
       "family": "pendulum-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-PLANE-TILTS-TILT-DOUBLE-PENDULUM-IMPACT-KERNEL-PY-4D2A9106752B",
       "language": "python",
@@ -925,7 +925,27 @@
           },
           {
             "kind": "constant",
+            "name": "_IMPACT_MODES",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_RATE_MAX_RAD_S",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_RATE_SLOTS",
+            "signature": null
+          },
+          {
+            "kind": "constant",
             "name": "_REQUIRED",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_SI_BOUNDS",
             "signature": null
           },
           {
@@ -953,7 +973,13 @@
           "tests/shared/python/plane_tilts/test_tilt_double_pendulum_impact_kernel_6383.py"
         ],
         "unit_mentions": [
+          "J",
+          "N",
+          "N*m",
+          "W",
           "g",
+          "m/s^2",
+          "rad/s",
           "s"
         ],
         "validation_paths": []
