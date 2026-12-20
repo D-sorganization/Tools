@@ -89,8 +89,60 @@ def test_axis_guide_verifier_rejects_forged_scale_and_bad_tolerance() -> None:
             0.0,
             0.0,
             (0.0, 0.0, 0.0),
-            1.0,  # type: ignore[arg-type]
+            1.0,
         )
+
+
+def test_axis_guide_rejects_overflowed_tip_and_forged_finite_tip() -> None:
+    guide = plane_axis_guide(0.0, 0.0, 0.0, (0.0, 0.0, 0.0), 1.0)
+    with pytest.raises(PlaneAxisError) as info:
+        plane_axis_guide(0.0, 0.0, 0.0, (1e308, 0.0, 0.0), 1e308)
+    _require(info.value.code == "not_finite", "code == 'not_finite'")
+    with pytest.raises(PlaneAxisError) as verify_info:
+        verify_plane_axis_guide(
+            guide,
+            0.0,
+            0.0,
+            0.0,
+            (1e308, 0.0, 0.0),
+            1e308,
+        )
+    _require(verify_info.value.code == "not_finite", "code == 'not_finite'")
+
+
+def test_axis_guide_rejects_huge_int_and_zero_d_array() -> None:
+    guide = plane_axis_guide(0.0, 0.0, 0.0, (0.0, 0.0, 0.0), 1.0)
+    with pytest.raises(PlaneAxisError) as info:
+        verify_plane_axis_guide(
+            guide,
+            10**400,
+            0.0,
+            0.0,
+            (0.0, 0.0, 0.0),
+            1.0,
+        )
+    _require(info.value.code == "not_finite", "code == 'not_finite'")
+    with pytest.raises(PlaneAxisError) as tol_info:
+        verify_plane_axis_guide(
+            guide,
+            0.0,
+            0.0,
+            0.0,
+            (0.0, 0.0, 0.0),
+            1.0,
+            rel_tol=10**400,
+        )
+    _require(tol_info.value.code == "not_finite", "code == 'not_finite'")
+    with pytest.raises(PlaneAxisError) as shape_info:
+        verify_plane_axis_guide(
+            guide,
+            0.0,
+            0.0,
+            0.0,
+            np.array(1.0),
+            1.0,
+        )
+    _require(shape_info.value.code == "shape", "code == 'shape'")
 
 
 # --- impact event-section verifier ---------------------------------------------
@@ -113,11 +165,26 @@ def test_section_jacobian_verifier_accepts_fresh_and_rejects_forged() -> None:
         verify_section_jacobian(forged_nan, fixed, grad, flow)
 
 
-@pytest.mark.parametrize("bad_tol", [0.0, -1e-9, math.nan, math.inf, True, "x"])
+@pytest.mark.parametrize(
+    "bad_tol", [0.0, -1e-9, math.nan, math.inf, True, "x", 10**400]
+)
 def test_section_jacobian_verifier_rejects_bad_tolerance(bad_tol: Any) -> None:
     fixed = np.eye(2)
     with pytest.raises(EventSectionError):
         verify_section_jacobian(fixed, fixed, [1.0, 0.0], [0.0, 1.0], rel_tol=bad_tol)
+
+
+def test_section_jacobian_rejects_overflow_to_inf() -> None:
+    fixed = np.array([[1e308, 1e308]])
+    grad = np.array([1.0, 0.0])
+    flow = np.array([1.0, 1e10])
+    forged_finite = np.array([[0.0, 0.0]])
+    with pytest.raises(EventSectionError) as info:
+        section_jacobian(fixed, grad, flow)
+    _require(info.value.code == "not_finite", "code == 'not_finite'")
+    with pytest.raises(EventSectionError) as verify_info:
+        verify_section_jacobian(forged_finite, fixed, grad, flow)
+    _require(verify_info.value.code == "not_finite", "code == 'not_finite'")
 
 
 # --- auto-center verifier -------------------------------------------------------
@@ -148,7 +215,18 @@ def test_auto_center_verifier_rejects_unconverged_and_out_of_bracket() -> None:
     bad_iters = AutoCenterResult(
         optimal_tilt_rad=0.2,
         lateral_dispersion_m=0.0,
-        iterations=True,  # type: ignore[arg-type]
+        iterations=True,
     )
     with pytest.raises(AutoCenterError):
         verify_auto_center_result(bad_iters, model, (-1.0, 1.0))
+
+
+def test_auto_center_verifier_rejects_huge_int_inputs() -> None:
+    model = lambda tilt: 2.0 * tilt - 0.4  # noqa: E731
+    result = solve_auto_center_tilt(model, (-1.0, 1.0))
+    with pytest.raises(AutoCenterError) as info:
+        verify_auto_center_result(result, model, (-1.0, 1.0), rel_tol=10**400)
+    _require(info.value.code == "BAD_REL_TOL", "code == 'BAD_REL_TOL'")
+    with pytest.raises(AutoCenterError) as target_info:
+        verify_auto_center_result(result, model, (-1.0, 1.0), target_lateral_m=10**400)
+    _require(target_info.value.code == "BAD_TARGET", "code == 'BAD_TARGET'")

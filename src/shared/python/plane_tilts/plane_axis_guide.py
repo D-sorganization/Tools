@@ -72,7 +72,12 @@ def _finite_real(value: Any, name: str) -> float:
         raise PlaneAxisError(
             "type", f"{name} must be a real number, got {type(value).__name__}"
         )
-    number = float(value)
+    try:
+        number = float(value)
+    except OverflowError as exc:
+        raise PlaneAxisError(
+            "not_finite", f"{name} must be finite, got {value!r}"
+        ) from exc
     if not math.isfinite(number):
         raise PlaneAxisError("not_finite", f"{name} must be finite, got {value!r}")
     return number
@@ -82,6 +87,10 @@ def _point(value: Any, name: str) -> NDArray[np.float64]:
     """Return a read-only float64 copy of a 3-vector of finite reals."""
     if isinstance(value, (str, bytes)) or not isinstance(value, (Sequence, np.ndarray)):
         raise PlaneAxisError("type", f"{name} must be a sequence of three numbers")
+    if isinstance(value, np.ndarray) and value.ndim != 1:
+        raise PlaneAxisError(
+            "shape", f"{name} must be a 1-D vector of three components"
+        )
     if len(value) != 3:
         raise PlaneAxisError(
             "shape", f"{name} must have three components, got {len(value)}"
@@ -128,6 +137,10 @@ def plane_axis_guide(
     for index, name in enumerate(AXIS_NAMES):
         direction = np.array(rotation[:, index], dtype=np.float64)
         tip = start + length * direction
+        if not np.all(np.isfinite(tip)):
+            raise PlaneAxisError(
+                "not_finite", f"{name}.tip overflowed to a non-finite value"
+            )
         direction.setflags(write=False)
         tip.setflags(write=False)
         axes.append(PlaneAxis(name, direction, tip))
@@ -145,6 +158,8 @@ def _checked_rel_tol(value: Any) -> float:
 def _close(got: Any, want: NDArray[np.float64], name: str, tol: float) -> None:
     """Raise ``mismatch`` unless ``got`` is a finite 3-vector close to ``want``."""
     vec = _point(got, name)
+    if not np.all(np.isfinite(want)):
+        raise PlaneAxisError("not_finite", f"{name} reference is not finite")
     limit = tol * np.maximum(1.0, np.abs(want))
     if np.any(np.abs(vec - want) > limit):
         raise PlaneAxisError("mismatch", f"{name} disagrees with the recomputed frame")

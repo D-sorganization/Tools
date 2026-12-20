@@ -70,7 +70,10 @@ def _real(code: str, name: str, value: object) -> float:
         raise AutoCenterError(
             code, f"{name} must be a real number, got {type(value).__name__}"
         )
-    out = float(np.float64(value))
+    try:
+        out = float(np.float64(value))
+    except OverflowError as exc:
+        raise AutoCenterError(code, f"{name} is not finite") from exc
     if not math.isfinite(out):
         raise AutoCenterError(code, f"{name}={out} is not finite")
     return out + 0.0
