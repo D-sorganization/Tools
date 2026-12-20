@@ -341,9 +341,13 @@ def verify_basin_parity(
         # Speed propagates through sqrt(disc), so it scales by sqrt(disc_scale).
         disc_scale = _disc_scale(inp)
         disc_lim = d_tol * disc_scale
-        speed_lim = s_tol * max(1.0, math.sqrt(disc_scale))
+        # No bare absolute floor: a max(1.0, ...) term would admit forged
+        # candidates orders of magnitude off at tiny SI scales. Speed scales
+        # by sqrt(disc_scale) (its conditioning scale) and times by the
+        # recomputed reference event-time magnitude (0 only when both ref
+        # times are absent, in which case both errors are exactly 0).
+        speed_lim = s_tol * math.sqrt(disc_scale)
         time_scale = max(
-            1.0,
             abs(ref.t_impact_s or 0.0),
             abs(ref.t_capture_s or 0.0),
         )

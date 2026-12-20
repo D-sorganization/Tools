@@ -226,6 +226,39 @@ def test_tiny_scale_forged_zero_speed_rejected_for_impacting_outcome() -> None:
     assert verify_basin_parity([inp], [_candidate(ref)]).passed
 
 
+def test_tiny_scale_forged_speed_and_time_rejected_by_relative_tolerances() -> None:
+    # Tolerances must scale with the recomputed reference/conditioning
+    # magnitude at every scale, never a bare absolute floor of 1.0: at tiny
+    # scale a forged candidate at 2x (or +9e-10 absolute) the reference
+    # speed/time is orders of magnitude outside a relative tolerance.
+    inp = _valid_inp(
+        initial_clearance_m=1e-20,
+        normal_velocity_m_s=0.0,
+        restitution=1.0,
+        t_max_s=10.0,
+        g0_m_s2=1.0,
+    )
+    ref = classify_impact_basin(inp)
+    assert ref.outcome is ImpactOutcome.SINGLE_IMPACT
+    assert ref.impact_speed_m_s is not None and ref.t_impact_s is not None
+    with pytest.raises(ValueError):
+        verify_basin_parity(
+            [inp], [_candidate(ref, impact_speed_m_s=ref.impact_speed_m_s + 9e-10)]
+        )
+    with pytest.raises(ValueError):
+        verify_basin_parity(
+            [inp], [_candidate(ref, impact_speed_m_s=2.0 * ref.impact_speed_m_s)]
+        )
+    with pytest.raises(ValueError):
+        assert ref.t_impact_s is not None
+        verify_basin_parity([inp], [_candidate(ref, t_impact_s=2.0 * ref.t_impact_s)])
+    with pytest.raises(ValueError):
+        assert ref.t_impact_s is not None
+        verify_basin_parity([inp], [_candidate(ref, t_impact_s=ref.t_impact_s + 9e-10)])
+    # A faithful (here exact) candidate still passes at tiny scale.
+    assert verify_basin_parity([inp], [_candidate(ref)]).passed
+
+
 def test_zero_parity_tolerances_rejected() -> None:
     inp = _valid_inp()
     ref = classify_impact_basin(inp)
