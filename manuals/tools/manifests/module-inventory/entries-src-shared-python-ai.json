@@ -1666,6 +1666,137 @@
     },
     {
       "authority_status": "not-applicable",
+      "bytes_lf": 11345,
+      "classification": "non-calculation",
+      "classification_basis": "no-conservative-calculation-signal",
+      "content_sha256_lf": "a36862bc2ba260e7e394bf6ae4a2491c341aa46e66964fb67943c5e608ecee85",
+      "family": "shared-tools-non-calculation",
+      "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-AI-ADAPTERS-FC020-PR-PRECEDENCE-6441-PY-80F130F99610",
+      "language": "python",
+      "maintainer": "Tools module maintainers",
+      "path": "src/shared/python/ai/adapters/fc020_pr_precedence_6441.py",
+      "purpose": "Multi-source CLI/API PR precedence resolver (Tools#6441, FC-020).",
+      "review_status": "inventory-baseline",
+      "risk_tags": [
+        "downstream-consumer-risk",
+        "public-api"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "not-applicable",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "not-applicable",
+        "equation_pathway": "not-applicable",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "mapped",
+        "units": "mapped",
+        "validation": "not-applicable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md",
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "class",
+            "name": "PRBindingResolution",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "PRBindingSource",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "PRPrecedenceContractError",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "MAX_CONTAINER_DEPTH",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "MAX_FIELD_CHARS",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "MAX_PR_NUMBER",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "MAX_TRAILER_ITEMS",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_ALLOWED_CONTROLS",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_BARE_HASH_RE",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_ISSUE_SPAN_RE",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_PR_HASH_RE",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_PULL_SLASH_RE",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_SLUG_PATTERNS",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_TOKEN_RE",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_TRAILER_RE",
+            "signature": null
+          },
+          {
+            "kind": "function",
+            "name": "resolve_pr_binding",
+            "signature": "payload: Mapping[str, object] | None=None, *, cli_pr: object=None, env_pr: object=None, branch_slug: object=None, commit_trailers: object=(), free_text: object=None, allow_higher_tier_override: bool=False"
+          }
+        ],
+        "test_paths": [
+          "tests/unit/ai/adapters/test_fc020_precedence_fuzz_6441.py"
+        ],
+        "unit_mentions": [
+          "s"
+        ],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "not-applicable",
       "bytes_lf": 14732,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
