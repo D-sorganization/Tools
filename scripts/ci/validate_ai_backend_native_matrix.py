@@ -1,5 +1,29 @@
+"""Contract validator for the native ``ai_backend`` 3x4 wheel matrix (#5684).
+
+Library-only module: the qualification job imports
+:func:`validate_native_wheel_matrix` directly, there is no ``__main__`` entry
+point. Producers build receipts with :func:`seal_smoke_receipt`.
+
+The validator recomputes its evidence instead of trusting asserted fields:
+
+* each smoke receipt carries a digest over its canonical payload, so a record
+  edited (or copied and trimmed) after the run fails verification;
+* each receipt names the wheel digest it exercised, so a passing run cannot be
+  replayed onto a rebuilt artifact;
+* the wheel filename, dist-info tag, runner reported OS/architecture and the
+  SHA-256 manifest are cross-checked against each other.
+
+The validator does not open the wheel bytes themselves -- artifact integrity
+stays with the manifest digest and the runner's transport checks -- and it does
+not attest that a runner really exists; it only refuses evidence that is
+internally inconsistent or that does not claim a native operating system.
+"""
+
 from __future__ import annotations
 
+import hashlib
+import hmac
+import json
 import math
 import re
 from collections.abc import Mapping, Sequence
@@ -11,6 +35,9 @@ REQUIRED_OSES: tuple[str, ...] = ("linux", "windows", "macos")
 REQUIRED_PYTHONS: tuple[str, ...] = ("3.10", "3.11", "3.12", "3.13")
 PYTHON_TO_ABI: dict[str, str] = {p: "cp" + p.replace(".", "") for p in REQUIRED_PYTHONS}
 MAX_PARITY_DIFF: float = 1e-5
+# Companion relative bound: an absolute tolerance alone would accept a huge
+# relative error near zero and reject a well-conditioned large magnitude.
+MAX_PARITY_REL_DIFF: float = 1e-9
 MAX_CONTAINER_DEPTH: int = 16
 _RUNNER_OS = {"linux": "Linux", "windows": "Windows", "macos": "Darwin"}
 _RUNNER_ARCH = {"linux": {"x86_64", "aarch64"}, "windows": {"AMD64", "ARM64"}}
@@ -21,7 +48,33 @@ _SHA_RE = re.compile(r"^[0-9a-f]{64}$")
 _WHEEL_RE = re.compile(
     r"^ai_backend-\d+\.\d+\.\d+-(cp31[0-3])-(cp31[0-3])-([a-z0-9_]+)\.whl$"
 )
-_LABEL_RE = re.compile(r"(?i)matlab|^(?:ubuntu|windows|macos)-")
+_LABEL_SHAPE_RE = re.compile(r"^[a-z0-9][a-z0-9._-]{2,63}$")
+_LABEL_SPLIT_RE = re.compile(r"[._-]+")
+_MIN_LABEL_TOKENS: int = 3
+# Pool tokens that can never attest a native build: the Linux-only fleet and
+# MATLAB runners and hosted/virtual images (#5684 forbids repurposing them).
+_NON_NATIVE_LABEL_TOKENS = frozenset(
+    {
+        "matlab",
+        "ubuntu",
+        "debian",
+        "hosted",
+        "github",
+        "actions",
+        "docker",
+        "container",
+        "self",
+        "generic",
+        "shared",
+        "latest",
+    }
+)
+_OS_LABEL_TOKENS: dict[str, frozenset[str]] = {
+    "linux": frozenset({"linux"}),
+    "windows": frozenset({"windows", "win", "mswin"}),
+    "macos": frozenset({"macos", "darwin", "mac", "osx"}),
+}
+_ALL_OS_TOKENS: frozenset[str] = frozenset().union(*_OS_LABEL_TOKENS.values())
 _LINUX_RE = re.compile(r"^manylinux_(?:2_\d+|2014)_(x86_64|aarch64)$")
 _MACOS_RE = re.compile(r"^macosx_(?:1[1-9]|[2-9]\d)_\d+_(arm64|x86_64)$")
 _I, _M, _S = (
@@ -35,7 +88,38 @@ _H, _C, _D, _R = (
     "DUPLICATE_MATRIX_CELL",
     "INVALID_SMOKE_RECEIPT",
 )
+_E = "REUSED_WHEEL_DIGEST"
 _W = "MISSING_PLATFORM_WHEEL"
+_ENTER, _EXIT = 0, 1
+
+CELL_FIELDS: frozenset[str] = frozenset(
+    {
+        "target_os",
+        "python_version",
+        "wheel_filename",
+        "dist_info_tag",
+        "sha256",
+        "runner_os",
+        "runner_arch",
+        "runner_label",
+        "smoke_receipt",
+    }
+)
+RECEIPT_FIELDS: frozenset[str] = frozenset(
+    {
+        "wheel_sha256",
+        "receipt_os",
+        "receipt_arch",
+        "receipt_abi",
+        "binary_format",
+        "isolated_site_packages",
+        "native_extension_loaded",
+        "fallback_used",
+        "parity_max_abs_diff",
+        "parity_max_rel_diff",
+    }
+)
+RECEIPT_DIGEST_FIELD: str = "receipt_digest"
 
 
 class WheelMatrixContractError(ValueError):
@@ -64,15 +148,32 @@ class MatrixQualificationSummary:
     complete_3x4: bool
 
 
+@dataclass(frozen=True, slots=True)
+class _ReceiptExpectations:
+    wheel_sha256: str
+    runner_os: str
+    runner_arch: str
+    abi_tag: str
+    binary_format: str
+
+
 def _fail(code: str, detail: str) -> NoReturn:
     raise WheelMatrixContractError(code, detail)
 
 
 def _check_containers(root: object) -> None:
-    stack: list[tuple[object, int]] = [(root, 0)]
-    seen: set[int] = set()
+    """Reject cycles and over-deep nesting while allowing shared references.
+
+    Only the active DFS path is tracked, so two cells may legitimately reuse the
+    same nested object without being reported as a cycle.
+    """
+    stack: list[tuple[int, object, int]] = [(_ENTER, root, 0)]
+    active: set[int] = set()
     while stack:
-        node, depth = stack.pop()
+        kind, node, depth = stack.pop()
+        if kind == _EXIT:
+            active.discard(id(node))
+            continue
         if depth > MAX_CONTAINER_DEPTH:
             _fail(_I, "container nesting exceeds maximum depth")
         if isinstance(node, Mapping):
@@ -81,10 +182,11 @@ def _check_containers(root: object) -> None:
             children = list(node)
         else:
             continue
-        if id(node) in seen:
+        if id(node) in active:
             _fail(_I, "cyclic container reference")
-        seen.add(id(node))
-        stack.extend((child, depth + 1) for child in children)
+        active.add(id(node))
+        stack.append((_EXIT, node, depth))
+        stack.extend((_ENTER, child, depth + 1) for child in children)
 
 
 def _clean(value: object, field: str, code: str = _I) -> str:
@@ -104,6 +206,57 @@ def _sha(text: str, field: str) -> str:
     if _SHA_RE.match(text) is None:
         _fail(_H, f"{field} must be 64 lowercase hex characters")
     return text
+
+
+def _canonical_token(value: object) -> str:
+    """Encode one receipt value with its type so aliases cannot collide."""
+    if value is None:
+        return "n"
+    if value is True:
+        return "b:1"
+    if value is False:
+        return "b:0"
+    if type(value) is int:
+        return f"i:{value}"
+    if type(value) is float:
+        return f"f:{value!r}"
+    if type(value) is str:
+        return f"s:{json.dumps(value, ensure_ascii=True)}"
+    _fail(_R, "receipt field has an unsupported value type")
+
+
+def canonical_receipt_payload(receipt: Mapping[str, object]) -> bytes:
+    """Return the deterministic payload that a receipt digest seals."""
+    if not isinstance(receipt, Mapping):
+        _fail(_R, "smoke_receipt must be a mapping")
+    names = [_clean(name, "receipt field name", _R) for name in receipt]
+    parts = [
+        f"{name}={_canonical_token(receipt[name])}"
+        for name in sorted(names)
+        if name != RECEIPT_DIGEST_FIELD
+    ]
+    return "&".join(parts).encode("ascii")
+
+
+def compute_smoke_receipt_digest(receipt: Mapping[str, object]) -> str:
+    """Return the SHA-256 hex digest sealing ``receipt``'s canonical payload."""
+    return hashlib.sha256(canonical_receipt_payload(receipt)).hexdigest()
+
+
+def seal_smoke_receipt(receipt: Mapping[str, object]) -> dict[str, object]:
+    """Return ``receipt`` without its old seal, plus a recomputed digest.
+
+    Producers call this once, after the smoke run has recorded every field, so
+    that the validator can recompute the digest and detect later edits.
+    """
+    payload = canonical_receipt_payload(receipt)
+    sealed: dict[str, object] = {}
+    for key, value in receipt.items():
+        name = _clean(key, "receipt field name", _R)
+        if name != RECEIPT_DIGEST_FIELD:
+            sealed[name] = value
+    sealed[RECEIPT_DIGEST_FIELD] = hashlib.sha256(payload).hexdigest()
+    return sealed
 
 
 def parse_sha256_manifest(manifest_text: str) -> dict[str, str]:
@@ -147,33 +300,87 @@ def _platform(target_os: str, plat: str, runner_arch: str) -> None:
     _fail(_M, f"unsupported platform tag {plat}")
 
 
-# Smoke receipts recompute parity here; forged records cannot pass by assertion alone.
-def _smoke(obj: object, target_os: str, runner_os: str, arch: str, abi: str) -> None:
+def _runner_label(target_os: str, label: str) -> None:
+    """Require a native runner label to name the pool, the target OS and a host.
+
+    A pool label that does not declare an operating system (``d-sorg-fleet``) or
+    that declares a different one cannot qualify a native Windows or macOS cell,
+    because #5684 shows those pools resolve to Linux runners only.
+    """
+    lowered = label.lower()
+    if _LABEL_SHAPE_RE.match(lowered) is None:
+        _fail(_S, "runner_label must be a lowercase slug of 3-64 characters")
+    tokens = [token for token in _LABEL_SPLIT_RE.split(lowered) if token]
+    if len(tokens) < _MIN_LABEL_TOKENS:
+        _fail(_S, "runner_label must name a pool, an operating system and a host")
+    if any(token in _NON_NATIVE_LABEL_TOKENS for token in tokens):
+        _fail(_S, "runner_label names a hosted, virtual or Linux-only pool")
+    home = _OS_LABEL_TOKENS[target_os]
+    if any(token in _ALL_OS_TOKENS - home for token in tokens):
+        _fail(_S, "runner_label names a foreign operating system")
+    positions = [pos for pos, token in enumerate(tokens) if token in home]
+    if not positions or positions[0] == 0:
+        _fail(_S, "runner_label is not bound to the target operating system")
+
+
+def _parity(receipt: Mapping[str, object], name: str) -> float:
+    value = receipt.get(name)
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        _fail(_R, f"{name} must be a finite number")
+    number = float(value)
+    if not math.isfinite(number) or number < 0.0:
+        _fail(_R, f"{name} must be a finite non-negative number")
+    return number
+
+
+def _smoke(obj: object, expected: _ReceiptExpectations) -> None:
+    """Verify a sealed smoke receipt against the evidence the cell claims."""
     if not isinstance(obj, Mapping):
         _fail(_R, "smoke_receipt must be a mapping")
     receipt: Mapping[str, object] = obj
+    names = {_clean(name, "receipt field name", _R) for name in receipt}
+    unknown = sorted(names - RECEIPT_FIELDS - {RECEIPT_DIGEST_FIELD})
+    if unknown:
+        _fail(_R, f"unknown smoke_receipt field(s) {unknown}")
+    missing = sorted(RECEIPT_FIELDS - names)
+    if missing:
+        _fail(_R, f"missing smoke_receipt field(s) {missing}")
+    # Recompute the seal before trusting any asserted field: a record edited
+    # after the run cannot pass by assertion alone.
+    recomputed = compute_smoke_receipt_digest(receipt)
+    supplied = _clean(receipt.get(RECEIPT_DIGEST_FIELD), RECEIPT_DIGEST_FIELD, _R)
+    if not hmac.compare_digest(recomputed, supplied):
+        _fail(_R, "smoke_receipt digest does not match its canonical payload")
+    if _clean(receipt.get("wheel_sha256"), "wheel_sha256", _R) != expected.wheel_sha256:
+        _fail(_R, "smoke_receipt is not bound to the declared wheel digest")
     pairs: tuple[tuple[str, str], ...] = (
-        ("receipt_os", runner_os),
-        ("receipt_abi", abi),
+        ("receipt_os", expected.runner_os),
+        ("receipt_arch", expected.runner_arch),
+        ("receipt_abi", expected.abi_tag),
+        ("binary_format", expected.binary_format),
     )
-    pairs += (("receipt_arch", arch), ("binary_format", _BINARY[target_os]))
-    for name, expected in pairs:
-        if _clean(receipt.get(name), name, _R) != expected:
+    for name, expected_value in pairs:
+        if _clean(receipt.get(name), name, _R) != expected_value:
             _fail(_R, f"{name} does not match expected value")
-    flags: tuple[tuple[str, bool], ...] = (("isolated_site_packages", True),)
-    flags += (("native_extension_loaded", True), ("fallback_used", False))
+    flags: tuple[tuple[str, bool], ...] = (
+        ("isolated_site_packages", True),
+        ("native_extension_loaded", True),
+        ("fallback_used", False),
+    )
     for fname, fexp in flags:
-        fvalue = receipt.get(fname)
-        if type(fvalue) is not bool or fvalue is not fexp:
+        if receipt.get(fname) is not fexp:
             _fail(_R, f"{fname} must be {fexp}")
-    parity = receipt.get("parity_max_abs_diff")
-    if isinstance(parity, bool) or not isinstance(parity, (int, float)):
-        _fail(_R, "parity_max_abs_diff must be a finite number")
-    if not math.isfinite(float(parity)) or not 0.0 <= float(parity) <= MAX_PARITY_DIFF:
-        _fail(_R, "parity_max_abs_diff out of allowed range")
+    abs_diff = _parity(receipt, "parity_max_abs_diff")
+    rel_diff = _parity(receipt, "parity_max_rel_diff")
+    if abs_diff > MAX_PARITY_DIFF and rel_diff > MAX_PARITY_REL_DIFF:
+        _fail(_R, "parity exceeds both tolerance bounds")
 
 
 def _cell(cell: Mapping[str, object]) -> QualifiedWheelCell:
+    names = {_clean(name, "cell field name") for name in cell}
+    unknown = sorted(names - CELL_FIELDS)
+    if unknown:
+        _fail(_I, f"unknown cell field(s) {unknown}")
     target_os, py_ver = _cf(cell, "target_os"), _cf(cell, "python_version")
     filename, dist_tag = _cf(cell, "wheel_filename"), _cf(cell, "dist_info_tag")
     digest = _sha(_cf(cell, "sha256"), "sha256")
@@ -181,8 +388,7 @@ def _cell(cell: Mapping[str, object]) -> QualifiedWheelCell:
     label = _cf(cell, "runner_label")
     if target_os not in REQUIRED_OSES or py_ver not in PYTHON_TO_ABI:
         _fail(_M, "unsupported target_os or python_version")
-    if _LABEL_RE.search(label):
-        _fail(_S, "forbidden runner_label")
+    _runner_label(target_os, label)
     match = _WHEEL_RE.match(filename)
     dirty = Path(filename).name != filename or "/" in filename or "\\" in filename
     if dirty or match is None:
@@ -195,7 +401,14 @@ def _cell(cell: Mapping[str, object]) -> QualifiedWheelCell:
     if dist_tag != f"{interp_tag}-{abi_tag}-{plat_tag}":
         _fail(_S, "dist_info_tag does not match wheel_filename tags")
     _platform(target_os, plat_tag, runner_arch)
-    _smoke(cell.get("smoke_receipt"), target_os, runner_os, runner_arch, abi_tag)
+    expectations = _ReceiptExpectations(
+        wheel_sha256=digest,
+        runner_os=runner_os,
+        runner_arch=runner_arch,
+        abi_tag=abi_tag,
+        binary_format=_BINARY[target_os],
+    )
+    _smoke(cell.get("smoke_receipt"), expectations)
     return QualifiedWheelCell(
         target_os, py_ver, abi_tag, plat_tag, filename, digest, runner_os, runner_arch
     )
@@ -204,7 +417,13 @@ def _cell(cell: Mapping[str, object]) -> QualifiedWheelCell:
 def validate_native_wheel_matrix(
     cells: Sequence[Mapping[str, object]], sha256_manifest: Mapping[str, str]
 ) -> MatrixQualificationSummary:
-    """Validate the complete native 3x4 wheel matrix against a SHA-256 manifest."""
+    """Validate the complete native 3x4 wheel matrix against a SHA-256 manifest.
+
+    Every cell must carry a sealed smoke receipt bound to that cell's wheel
+    digest, all twelve digests must be distinct, and the manifest must contain
+    exactly the twelve wheel filenames with matching digests. Raises
+    :class:`WheelMatrixContractError` with the offending code otherwise.
+    """
     cells_obj: object = cells
     if isinstance(cells_obj, (str, bytes)) or not isinstance(cells_obj, Sequence):
         _fail(_I, "cells must be a sequence of mappings")
@@ -236,4 +455,6 @@ def validate_native_wheel_matrix(
     for qcell in qualified:
         if digests[qcell.wheel_filename] != qcell.sha256:
             _fail(_C, f"manifest digest mismatch for {qcell.wheel_filename}")
+    if len({q.sha256 for q in qualified}) != len(qualified):
+        _fail(_E, "each wheel in the matrix must carry a distinct sha256 digest")
     return MatrixQualificationSummary(tuple(qualified), len(digests), True)

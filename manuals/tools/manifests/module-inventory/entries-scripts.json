@@ -5701,16 +5701,16 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 9864,
+      "bytes_lf": 18218,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "fed7b977c11b62d3b4cd63abfbe191a63f7c44d65689f3c17814df9ac8f30e0f",
+      "content_sha256_lf": "ec426b6d41fdb45fc92855c69724ea37227fc00c28e1b95ed8ef2a417d1780b4",
       "family": "repository-tooling-calculation",
       "id": "TOOLS-MODULE-SCRIPTS-CI-VALIDATE-AI-BACKEND-NATIVE-MATRIX-PY-6D9D21F76C3F",
       "language": "python",
       "maintainer": "Repository tooling maintainers",
       "path": "scripts/ci/validate_ai_backend_native_matrix.py",
-      "purpose": null,
+      "purpose": "Contract validator for the native ``ai_backend`` 3x4 wheel matrix (#5684).",
       "review_status": "review-required",
       "risk_tags": [
         "public-api",
@@ -5728,7 +5728,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "unavailable",
+        "units": "mapped",
         "validation": "unavailable"
       },
       "traceability": {
@@ -5758,6 +5758,11 @@
           },
           {
             "kind": "constant",
+            "name": "CELL_FIELDS",
+            "signature": null
+          },
+          {
+            "kind": "constant",
             "name": "MAX_CONTAINER_DEPTH",
             "signature": null
           },
@@ -5768,7 +5773,22 @@
           },
           {
             "kind": "constant",
+            "name": "MAX_PARITY_REL_DIFF",
+            "signature": null
+          },
+          {
+            "kind": "constant",
             "name": "PYTHON_TO_ABI",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "RECEIPT_DIGEST_FIELD",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "RECEIPT_FIELDS",
             "signature": null
           },
           {
@@ -5783,12 +5803,27 @@
           },
           {
             "kind": "constant",
+            "name": "_ALL_OS_TOKENS",
+            "signature": null
+          },
+          {
+            "kind": "constant",
             "name": "_BINARY",
             "signature": null
           },
           {
             "kind": "constant",
-            "name": "_LABEL_RE",
+            "name": "_E",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_LABEL_SHAPE_RE",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_LABEL_SPLIT_RE",
             "signature": null
           },
           {
@@ -5799,6 +5834,21 @@
           {
             "kind": "constant",
             "name": "_MACOS_RE",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_MIN_LABEL_TOKENS",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_NON_NATIVE_LABEL_TOKENS",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_OS_LABEL_TOKENS",
             "signature": null
           },
           {
@@ -5833,8 +5883,23 @@
           },
           {
             "kind": "function",
+            "name": "canonical_receipt_payload",
+            "signature": "receipt: Mapping[str, object]"
+          },
+          {
+            "kind": "function",
+            "name": "compute_smoke_receipt_digest",
+            "signature": "receipt: Mapping[str, object]"
+          },
+          {
+            "kind": "function",
             "name": "parse_sha256_manifest",
             "signature": "manifest_text: str"
+          },
+          {
+            "kind": "function",
+            "name": "seal_smoke_receipt",
+            "signature": "receipt: Mapping[str, object]"
           },
           {
             "kind": "function",
@@ -5845,7 +5910,9 @@
         "test_paths": [
           "tests/unit/rust/test_ai_backend_native_matrix_5684.py"
         ],
-        "unit_mentions": [],
+        "unit_mentions": [
+          "s"
+        ],
         "validation_paths": []
       }
     },
