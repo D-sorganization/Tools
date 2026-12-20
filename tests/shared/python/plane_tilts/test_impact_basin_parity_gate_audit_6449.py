@@ -10,6 +10,7 @@ from shared.python.plane_tilts.impact_basin_parity_gate import (
     BasinCellInput,
     BasinCellResult,
     BasinParityReport,
+    ImpactBasinGateError,
     ImpactOutcome,
     _validate_result_postconditions,
     classify_impact_basin,
@@ -321,12 +322,24 @@ def test_forged_zero_t_impact_rejected_in_scale_separated_chattering() -> None:
 
 
 def test_forged_capture_before_impact_rejected() -> None:
-    inp = _valid_inp(restitution=0.0)
+    # With e=0, t_capture == t_impact. A 1-ULP deficit lies well inside the
+    # default relative time tolerance, so only the exact cand_tcap < cand_t1
+    # ordering guard rejects it with INVALID_CANDIDATE.
+    inp = _valid_inp(
+        initial_clearance_m=1.0,
+        normal_velocity_m_s=0.0,
+        restitution=0.0,
+        t_max_s=10.0,
+    )
     ref = classify_impact_basin(inp)
     assert ref.outcome is ImpactOutcome.CHATTERING_CAPTURE
     assert ref.t_impact_s is not None and ref.t_capture_s is not None
-    with pytest.raises(ValueError):
-        verify_basin_parity([inp], [_candidate(ref, t_capture_s=ref.t_impact_s * 0.5)])
+    assert ref.t_capture_s == ref.t_impact_s
+    forged_tcap = math.nextafter(ref.t_impact_s, 0.0)
+    with pytest.raises(ImpactBasinGateError, match="precedes") as exc_info:
+        verify_basin_parity([inp], [_candidate(ref, t_capture_s=forged_tcap)])
+    assert exc_info.value.code == "INVALID_CANDIDATE"
+    assert verify_basin_parity([inp], [_candidate(ref)]).passed
 
 
 @pytest.mark.parametrize("bad_t1", [True, float("nan"), float("inf"), "0.1", -1.0])
