@@ -33,6 +33,7 @@ __all__ = [
     "PlaneAxisGuide",
     "plane_axis_guide",
     "plane_rotation",
+    "verify_plane_axis_guide",
 ]
 
 #: names of the frame columns, in column order (app frame x, y, z)
@@ -131,3 +132,55 @@ def plane_axis_guide(
         tip.setflags(write=False)
         axes.append(PlaneAxis(name, direction, tip))
     return PlaneAxisGuide(start, length, (axes[0], axes[1], axes[2]))
+
+
+def _checked_rel_tol(value: Any) -> float:
+    """Return a relative tolerance in ``(0, 1]``; reject bool/non-finite/other."""
+    tol = _finite_real(value, "rel_tol")
+    if not 0.0 < tol <= 1.0:
+        raise PlaneAxisError("range", f"rel_tol must be in (0, 1], got {value!r}")
+    return tol
+
+
+def _close(got: Any, want: NDArray[np.float64], name: str, tol: float) -> None:
+    """Raise ``mismatch`` unless ``got`` is a finite 3-vector close to ``want``."""
+    vec = _point(got, name)
+    limit = tol * np.maximum(1.0, np.abs(want))
+    if np.any(np.abs(vec - want) > limit):
+        raise PlaneAxisError("mismatch", f"{name} disagrees with the recomputed frame")
+
+
+def verify_plane_axis_guide(
+    candidate: PlaneAxisGuide,
+    yaw_deg: float,
+    side_tilt_deg: float,
+    forward_tilt_deg: float,
+    origin: Sequence[float] | NDArray[np.float64],
+    length_m: float,
+    *,
+    rel_tol: float = 1e-9,
+) -> None:
+    """Fail closed unless ``candidate`` matches the recomputed frame.
+
+    Raises:
+        PlaneAxisError: ``type``/``range``/``not_finite`` on bad inputs, or
+            ``mismatch`` when any axis, tip, origin or length was forged.
+    """
+    tol = _checked_rel_tol(rel_tol)
+    if not isinstance(candidate, PlaneAxisGuide):
+        raise PlaneAxisError("type", "candidate must be a PlaneAxisGuide")
+    want = plane_axis_guide(yaw_deg, side_tilt_deg, forward_tilt_deg, origin, length_m)
+    cand_length = _finite_real(candidate.length_m, "candidate.length_m")
+    if cand_length <= 0.0 or abs(cand_length - want.length_m) > tol * max(
+        1.0, abs(want.length_m)
+    ):
+        raise PlaneAxisError("mismatch", "length_m disagrees with the recomputed frame")
+    _close(candidate.origin, want.origin, "candidate.origin", tol)
+    axes = candidate.axes
+    if not isinstance(axes, tuple) or len(axes) != 3:
+        raise PlaneAxisError("shape", "candidate.axes must hold three axes")
+    for got, ref in zip(axes, want.axes, strict=True):
+        if not isinstance(got, PlaneAxis) or got.name != ref.name:
+            raise PlaneAxisError("mismatch", f"axis name/order forged at {ref.name!r}")
+        _close(got.direction, ref.direction, f"{ref.name}.direction", tol)
+        _close(got.tip, ref.tip, f"{ref.name}.tip", tol)

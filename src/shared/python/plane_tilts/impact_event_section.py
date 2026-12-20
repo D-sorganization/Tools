@@ -33,6 +33,7 @@ __all__ = [
     "section_jacobian",
     "transversality",
     "transversality_reliability",
+    "verify_section_jacobian",
 ]
 
 #: below this transversality the event-time shift is not linear (matches the web lab)
@@ -180,3 +181,41 @@ def section_jacobian(fixed_time: Any, grad_g: Any, flow: Any) -> NDArray[np.floa
         )
     projection = event_projection(gradient, direction)
     return np.asarray(fixed @ projection, dtype=np.float64)
+
+
+def _checked_rel_tol(value: Any) -> float:
+    """Return a relative tolerance in ``(0, 1]``; reject bool/non-finite/other."""
+    if isinstance(value, bool) or type(value) is np.bool_:
+        raise EventSectionError("type", "rel_tol must be a real number")
+    if not isinstance(value, (int, float)) and not isinstance(
+        value, (np.integer, np.floating)
+    ):
+        raise EventSectionError("type", "rel_tol must be a real number")
+    tol = float(value)
+    if not math.isfinite(tol) or not 0.0 < tol <= 1.0:
+        raise EventSectionError("range", "rel_tol must be finite and in (0, 1]")
+    return tol
+
+
+def verify_section_jacobian(
+    candidate: Any, fixed_time: Any, grad_g: Any, flow: Any, *, rel_tol: float = 1e-9
+) -> None:
+    """Fail closed unless ``candidate`` matches the recomputed ``J_fixed Pi``.
+
+    All-NaN outcome rows must stay all-NaN; finite rows are compared with a
+    relative tolerance scaled by ``max(1, |expected|)`` per entry.
+
+    Raises:
+        EventSectionError: ``type``/``shape``/``range``/``not_finite`` on bad
+            inputs, or ``mismatch`` when a forged entry or NaN pattern differs.
+    """
+    tol = _checked_rel_tol(rel_tol)
+    want = section_jacobian(fixed_time, grad_g, flow)
+    got = _real_array(candidate, "candidate", allow_nan=True)
+    if got.shape != want.shape:
+        raise EventSectionError("shape", "candidate shape differs from recomputed J")
+    if not np.array_equal(np.isnan(got), np.isnan(want)):
+        raise EventSectionError("mismatch", "candidate NaN pattern was forged")
+    limit = tol * np.maximum(1.0, np.abs(want))
+    if np.any(np.abs(got - want) > limit):
+        raise EventSectionError("mismatch", "candidate disagrees with recomputed J")
