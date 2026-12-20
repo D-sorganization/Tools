@@ -8797,10 +8797,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 4977,
+      "bytes_lf": 5424,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "ed9bd96708d99a10e41fe15a9d4cc8ed675a329866246a4c9c8ea7c282d3aca1",
+      "content_sha256_lf": "811bb77b696050d7b654c1a14f5e478608952110b9778ea4bfba18fdcf013449",
       "family": "repository-tooling-non-calculation",
       "id": "TOOLS-MODULE-SCRIPTS-PR-CLOSES-LINK-PY-3C394421841D",
       "language": "python",
@@ -8857,6 +8857,11 @@
           {
             "kind": "constant",
             "name": "_GATED",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_MAX_ISSUE_NUMBER",
             "signature": null
           },
           {

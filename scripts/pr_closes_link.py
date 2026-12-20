@@ -16,10 +16,11 @@ from dataclasses import dataclass
 
 _PREFIX = re.compile(r"^\s*([A-Za-z]+)(?:\([^)]*\))?!?\s*:")
 _CLOSING = re.compile(
-    r"\b(?:close[sd]?|fix(?:es|ed)?|resolve[sd]?)\s+"
+    r"\b(?:close[sd]?|fix(?:es|ed)?|resolve[sd]?)\s+(?:issue\s+)?"
     r"(?:[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)?#([1-9]\d*)\b",
     re.IGNORECASE,
 )
+_MAX_ISSUE_NUMBER = 2_147_483_647  # GitHub issue/PR numbers fit signed int32.
 _REFS = re.compile(
     r"\brefs?\s+(?:[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)?#([1-9]\d*)\b",
     re.IGNORECASE,
@@ -75,6 +76,15 @@ def _norm_labels(value: object) -> tuple[str, ...]:
     return labels
 
 
+def _has_bounded_ref(pattern: re.Pattern[str], text: str) -> bool:
+    """True if any match captures an in-range issue number (no huge-int parse)."""
+    for match in pattern.finditer(text):
+        digits = match.group(1)
+        if len(digits) <= 10 and int(digits) <= _MAX_ISSUE_NUMBER:
+            return True
+    return False
+
+
 def _prefix(title: str) -> str:
     match = _PREFIX.match(title)
     return match.group(1).lower() if match else ""
@@ -110,11 +120,11 @@ def evaluate_closes_link(
     prefix = _prefix(title)
     if prefix in _EXEMPT or prefix not in _GATED:
         return ClosesLinkVerdict(True, "Title prefix is exempt or not gated.")
-    if _CLOSING.search(text):
+    if _has_bounded_ref(_CLOSING, text):
         return ClosesLinkVerdict(True, "Body has a closing issue reference.")
     if _WAIVER_LABEL in {label.strip().lower() for label in label_tuple}:
         return ClosesLinkVerdict(True, "closes-waiver label present.")
-    if _REFS.search(text):
+    if _has_bounded_ref(_REFS, text):
         return ClosesLinkVerdict(
             False, "Refs-only needs the closes-waiver label for feat/fix PRs."
         )
