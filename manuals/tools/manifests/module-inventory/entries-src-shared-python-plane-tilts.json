@@ -246,10 +246,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 13660,
+      "bytes_lf": 14597,
       "classification": "calculation",
       "classification_basis": "path-marker:impact",
-      "content_sha256_lf": "582f0e871f432dc361d0b516b7d7599995ca2f52b6dcf1dccda955cfe5eb29b1",
+      "content_sha256_lf": "c8e2d95d73035e6adb34e7d1fcddd081ac5c393a150919f169abccfb2ae10094",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-PLANE-TILTS-IMPACT-BASIN-PARITY-GATE-PY-84DBD2CCDBD0",
       "language": "python",

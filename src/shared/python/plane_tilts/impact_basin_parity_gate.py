@@ -308,6 +308,23 @@ def verify_basin_parity(
                 f"cell {idx}: discriminant and impact speed must be >= 0, "
                 f"got disc={cand_disc}, speed={cand_speed}",
             )
+        # Structural postconditions are exact, not tolerance-scaled: a
+        # non-impacting outcome has exactly zero impact speed, and an
+        # impacting outcome has positive discriminant and impact speed.
+        # Scaled tolerances must never admit a forged zero/nonzero speed.
+        if ref.outcome in (ImpactOutcome.FREE_FLIGHT, ImpactOutcome.GRAZING_TANGENCY):
+            if cand_speed != 0.0:
+                raise ImpactBasinGateError(
+                    "INVALID_CANDIDATE",
+                    f"cell {idx}: {ref.outcome.value} impact speed must be 0, "
+                    f"got {cand_speed}",
+                )
+        elif cand_disc <= 0.0 or cand_speed <= 0.0:
+            raise ImpactBasinGateError(
+                "INVALID_CANDIDATE",
+                f"cell {idx}: {ref.outcome.value} requires positive discriminant "
+                f"and impact speed, got disc={cand_disc}, speed={cand_speed}",
+            )
         disc_err = abs(cand_disc - ref.discriminant)
         speed_err = abs(cand_speed - ref.impact_speed_m_s)
         t1_err = _optional_time_err(

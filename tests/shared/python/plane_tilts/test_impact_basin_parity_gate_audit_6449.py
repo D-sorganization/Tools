@@ -176,6 +176,56 @@ def test_capture_time_overflow_fails_closed() -> None:
         )
 
 
+def _candidate(ref: BasinCellResult, **overrides: object) -> dict[str, object]:
+    cand: dict[str, object] = {
+        "outcome": ref.outcome.value,
+        "discriminant": ref.discriminant,
+        "t_impact_s": ref.t_impact_s,
+        "t_capture_s": ref.t_capture_s,
+        "impact_speed_m_s": ref.impact_speed_m_s,
+    }
+    cand.update(overrides)
+    return cand
+
+
+def test_free_flight_forged_nonzero_speed_rejected_despite_scaled_tolerance() -> None:
+    # Structural postcondition: free_flight impact speed is exactly zero.
+    # The scaled speed tolerance (1e-9 * sqrt(disc_scale) = 0.1 here) must
+    # not let a forged nonzero speed pass parity.
+    inp = _valid_inp(
+        initial_clearance_m=1e12,
+        normal_velocity_m_s=1e8,
+        restitution=0.5,
+        t_max_s=1e-9,
+        g0_m_s2=10.0,
+    )
+    ref = classify_impact_basin(inp)
+    assert ref.outcome is ImpactOutcome.FREE_FLIGHT
+    with pytest.raises(ValueError):
+        verify_basin_parity([inp], [_candidate(ref, impact_speed_m_s=1e-3)])
+    assert verify_basin_parity([inp], [_candidate(ref)]).passed
+
+
+def test_tiny_scale_forged_zero_speed_rejected_for_impacting_outcome() -> None:
+    # Structural postcondition: single_impact impact speed is > 0. At tiny
+    # scale the absolute speed-tolerance floor would otherwise accept 0.
+    inp = _valid_inp(
+        initial_clearance_m=1e-20,
+        normal_velocity_m_s=0.0,
+        restitution=1.0,
+        t_max_s=10.0,
+        g0_m_s2=1.0,
+    )
+    ref = classify_impact_basin(inp)
+    assert ref.outcome is ImpactOutcome.SINGLE_IMPACT
+    assert 0.0 < ref.impact_speed_m_s < 1e-9
+    with pytest.raises(ValueError):
+        verify_basin_parity([inp], [_candidate(ref, impact_speed_m_s=0.0)])
+    with pytest.raises(ValueError):
+        verify_basin_parity([inp], [_candidate(ref, discriminant=0.0)])
+    assert verify_basin_parity([inp], [_candidate(ref)]).passed
+
+
 def test_zero_parity_tolerances_rejected() -> None:
     inp = _valid_inp()
     ref = classify_impact_basin(inp)
