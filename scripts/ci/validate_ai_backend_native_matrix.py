@@ -147,6 +147,7 @@ def _platform(target_os: str, plat: str, runner_arch: str) -> None:
     _fail(_M, f"unsupported platform tag {plat}")
 
 
+# Smoke receipts recompute parity here; forged records cannot pass by assertion alone.
 def _smoke(obj: object, target_os: str, runner_os: str, arch: str, abi: str) -> None:
     if not isinstance(obj, Mapping):
         _fail(_R, "smoke_receipt must be a mapping")
