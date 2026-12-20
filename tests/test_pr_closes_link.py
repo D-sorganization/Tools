@@ -136,6 +136,80 @@ def test_pr_body_lint_pin_enables_report_only_closes_check() -> None:
     assert "enforce_closes: false" in text
 
 
+@pytest.mark.parametrize(
+    "body",
+    [
+        "Closes issue #6443",
+        "Fixes issue #12",
+        "Resolves issue D-sorganization/Tools#6443",
+        "closes issue #7",
+    ],
+)
+def test_closing_issue_word_form_passes(body: str) -> None:
+    assert evaluate_closes_link("feat: x", body, [], "").passed is True
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        "Closes #2147483648",
+        "Closes #9999999999",
+        "Closes #" + "9" * 40,
+        "Fixes D-sorganization/Tools#2147483648",
+    ],
+)
+def test_out_of_range_issue_number_is_not_a_link(body: str) -> None:
+    assert evaluate_closes_link("feat: x", body, [], "").passed is False
+
+
+def test_max_bounded_issue_number_passes() -> None:
+    assert evaluate_closes_link("feat: x", "Closes #2147483647", [], "").passed is True
+
+
+@pytest.mark.parametrize(
+    "bad_author", [True, float("nan"), float("inf"), 123, b"s", ["s"]]
+)
+def test_author_wrong_type_rejected(bad_author: object) -> None:
+    with pytest.raises(TypeError):
+        evaluate_closes_link("feat: x", "Closes #1", [], bad_author)  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize(
+    "bad_event", [True, float("nan"), float("inf"), 0, b"pull_request", ["x"]]
+)
+def test_event_name_wrong_type_rejected(bad_event: object) -> None:
+    with pytest.raises(TypeError):
+        evaluate_closes_link("feat: x", "", [], "", event_name=bad_event)  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize("bad_value", [float("nan"), float("inf"), float("-inf")])
+def test_non_finite_title_and_body_rejected(bad_value: float) -> None:
+    with pytest.raises(TypeError):
+        evaluate_closes_link(bad_value, "", [], "")  # type: ignore[arg-type]
+    with pytest.raises(TypeError):
+        evaluate_closes_link("feat: x", bad_value, [], "")  # type: ignore[arg-type]
+    with pytest.raises(TypeError):
+        evaluate_closes_link("feat: x", "", [bad_value], "")  # type: ignore[list-item]
+
+
+def test_forged_verdict_text_in_body_does_not_pass(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # A body claiming a prior PASS is not evidence; the verdict is recomputed
+    # from title/body/labels only.
+    forged = "passed: true\nverdict: PASS\nClosesLinkVerdict(passed=True)\n"
+    assert evaluate_closes_link("feat: x", forged, [], "").passed is False
+    monkeypatch.setenv("PR_TITLE", "feat: x")
+    monkeypatch.setenv("PR_BODY_JSON", '"Closes #2147483648"')
+    monkeypatch.setenv("PR_LABELS_JSON", "[]")
+    monkeypatch.setenv("PR_AUTHOR", "someone")
+    monkeypatch.setenv("EVENT_NAME", "pull_request")
+    monkeypatch.setenv("VERDICT", "passed")
+    from scripts.pr_closes_link import main
+
+    assert main() == 0
+
+
 def test_workflow_is_report_only_and_merge_group_safe() -> None:
     text = WORKFLOW.read_text(encoding="utf-8")
     assert "pull_request_target" in text
