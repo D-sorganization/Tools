@@ -145,9 +145,10 @@ def classify_impact_basin(inp: BasinCellInput) -> BasinCellResult:
         inp.normal_velocity_m_s * inp.normal_velocity_m_s
         + 2.0 * g_perp * inp.initial_clearance_m
     )
-    if not math.isfinite(disc):
+    if not math.isfinite(disc) or disc <= 0.0:
         raise ImpactBasinGateError(
-            "POSTCONDITION_VIOLATION", "non-finite discriminant (overflow)"
+            "POSTCONDITION_VIOLATION",
+            "degenerate discriminant (underflow/overflow)",
         )
     v_imp = _canon_zero(math.sqrt(disc))
     if not math.isfinite(v_imp):

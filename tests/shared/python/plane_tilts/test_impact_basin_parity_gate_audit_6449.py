@@ -275,3 +275,27 @@ def test_zero_parity_tolerances_rejected() -> None:
         verify_basin_parity([inp], [cand], time_tol=0.0)
     with pytest.raises(ValueError):
         verify_basin_parity([inp], [cand], speed_tol=0.0)
+
+
+def test_discriminant_underflow_to_zero_fails_closed() -> None:
+    # h>0, v>=0, g_perp>0 imply disc=v^2+2*g_perp*h>0 mathematically; at
+    # extreme subnormal scale both terms underflow to 0.0 in float64, so the
+    # classifier must fail closed instead of silently reporting grazing.
+    with pytest.raises(ValueError):
+        classify_impact_basin(
+            _valid_inp(
+                initial_clearance_m=1e-200,
+                normal_velocity_m_s=1e-200,
+                g0_m_s2=1e-200,
+                t_max_s=10.0,
+            )
+        )
+    with pytest.raises(ValueError):
+        classify_impact_basin(
+            _valid_inp(
+                initial_clearance_m=1e-200,
+                normal_velocity_m_s=0.0,
+                g0_m_s2=1e-200,
+                t_max_s=10.0,
+            )
+        )
