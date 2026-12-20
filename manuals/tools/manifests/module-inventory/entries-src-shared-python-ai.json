@@ -1811,10 +1811,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 32968,
+      "bytes_lf": 33003,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "1bcfd32946b65595a7546cf72b35e147772b35d4c65bf05b790bfd3504fcdd33",
+      "content_sha256_lf": "9ad5b635b1657a1413e9d55a5dbb958c696c64ba99fffe577b7b9598d74c607e",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-AI-ADAPTERS-GITHUB-CLI-PROVIDER-PY-037FDEDC5B48",
       "language": "python",

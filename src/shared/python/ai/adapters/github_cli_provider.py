@@ -132,7 +132,8 @@ _ISSUE_KEYWORD_NUMBER = re.compile(
     r"\bissue(?:\s+#?|\s*#)(\d+)(?!\.\d)\b", re.IGNORECASE
 )
 _SESSION_COUNT_NUMBER = re.compile(
-    r"(?<![\d.])(\d+)(?!\.\d)\s+sessions?\b", re.IGNORECASE
+    r"(?<![\w.,+\-\u2212])([0-9]+)(?![.,]?[0-9])\s+sessions?\b",
+    re.IGNORECASE | re.ASCII,
 )
 # GitHub account names are <=39 chars of alphanumerics and single hyphens;
 # repository names are <=100 chars of alphanumerics, hyphens, dots, underscores.
