@@ -26,8 +26,10 @@ jobs:
       run:
         working-directory: src/rate_of_closure/web
     # Self-hosted runners share one ~/.npm across every job on the host, so
-    # setup-node's `cache: npm` saved all of it (2.4 GB) and the restore
-    # timed the job out. A workspace-local cache holds only this lockfile.
+    # keep a workspace-local npm cache dir for `npm ci` reuse. Do not use
+    # setup-node's `cache: npm`: its post-run save uploads at ~0.1 MB/s on
+    # this runner and consumed the rest of the 20-min timeout after every
+    # test had already passed (run 50570158270, PR 6457).
     env:
       NPM_CONFIG_CACHE: ${{ github.workspace }}/.npm-cache
     steps:
@@ -35,8 +37,6 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: "22"
-          cache: npm
-          cache-dependency-path: src/rate_of_closure/web/package-lock.json
       - name: Install web dependencies
         run: npm ci
       - name: Build production web application
