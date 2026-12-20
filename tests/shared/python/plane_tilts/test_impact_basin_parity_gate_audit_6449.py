@@ -299,3 +299,39 @@ def test_discriminant_underflow_to_zero_fails_closed() -> None:
                 t_max_s=10.0,
             )
         )
+
+
+def test_forged_zero_t_impact_rejected_in_scale_separated_chattering() -> None:
+    # t_capture >> t_impact (restitution near 1): a shared max-time scale
+    # would admit t_impact_s=0.0 forged at 100% relative error.
+    inp = _valid_inp(
+        normal_velocity_m_s=1.0,
+        restitution=1.0 - 1e-9,
+        t_max_s=1e18,
+    )
+    ref = classify_impact_basin(inp)
+    assert ref.outcome is ImpactOutcome.CHATTERING_CAPTURE
+    assert ref.t_impact_s is not None and ref.t_capture_s is not None
+    assert ref.t_capture_s > 1e9 * ref.t_impact_s
+    assert verify_basin_parity([inp], [_candidate(ref)]).passed
+    with pytest.raises(ValueError):
+        verify_basin_parity([inp], [_candidate(ref, t_impact_s=0.0)])
+    with pytest.raises(ValueError):
+        verify_basin_parity([inp], [_candidate(ref, t_impact_s=ref.t_impact_s * 0.5)])
+
+
+def test_forged_capture_before_impact_rejected() -> None:
+    inp = _valid_inp(restitution=0.0)
+    ref = classify_impact_basin(inp)
+    assert ref.outcome is ImpactOutcome.CHATTERING_CAPTURE
+    assert ref.t_impact_s is not None and ref.t_capture_s is not None
+    with pytest.raises(ValueError):
+        verify_basin_parity([inp], [_candidate(ref, t_capture_s=ref.t_impact_s * 0.5)])
+
+
+@pytest.mark.parametrize("bad_t1", [True, float("nan"), float("inf"), "0.1", -1.0])
+def test_forged_invalid_t_impact_rejected(bad_t1: object) -> None:
+    inp = _valid_inp()
+    ref = classify_impact_basin(inp)
+    with pytest.raises((ValueError, TypeError)):
+        verify_basin_parity([inp], [_candidate(ref, t_impact_s=bad_t1)])

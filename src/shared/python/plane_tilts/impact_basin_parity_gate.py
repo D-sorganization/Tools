@@ -225,9 +225,11 @@ def _parse_outcome(raw: object) -> ImpactOutcome:
     )
 
 
-def _optional_time_err(name: str, cand_val: object, ref_val: float | None) -> float:
+def _optional_time_err(
+    name: str, cand_val: object, ref_val: float | None
+) -> tuple[float, float | None]:
     if cand_val is None and ref_val is None:
-        return 0.0
+        return 0.0, None
     if cand_val is None or ref_val is None:
         raise ImpactBasinGateError(
             "PARITY_TOLERANCE_EXCEEDED",
@@ -238,7 +240,7 @@ def _optional_time_err(name: str, cand_val: object, ref_val: float | None) -> fl
         raise ImpactBasinGateError(
             "INVALID_CANDIDATE", f"{name} must be >= 0, got {cand_time}"
         )
-    return abs(cand_time - ref_val)
+    return abs(cand_time - ref_val), cand_time
 
 
 def _require_sequence(name: str, val: object, code: str) -> Sequence[object]:
@@ -328,12 +330,29 @@ def verify_basin_parity(
             )
         disc_err = abs(cand_disc - ref.discriminant)
         speed_err = abs(cand_speed - ref.impact_speed_m_s)
-        t1_err = _optional_time_err(
+        t1_err, cand_t1 = _optional_time_err(
             "t_impact_s", cand.get("t_impact_s"), ref.t_impact_s
         )
-        tcap_err = _optional_time_err(
+        tcap_err, cand_tcap = _optional_time_err(
             "t_capture_s", cand.get("t_capture_s"), ref.t_capture_s
         )
+        # Structural time postconditions are exact: impacting outcomes
+        # require t_impact > 0 and capture cannot precede impact.
+        if ref.outcome in (
+            ImpactOutcome.SINGLE_IMPACT,
+            ImpactOutcome.CHATTERING_CAPTURE,
+        ) and (cand_t1 is None or cand_t1 <= 0.0):
+            raise ImpactBasinGateError(
+                "INVALID_CANDIDATE",
+                f"cell {idx}: {ref.outcome.value} t_impact_s must be > 0, "
+                f"got {cand_t1}",
+            )
+        if cand_t1 is not None and cand_tcap is not None and cand_tcap < cand_t1:
+            raise ImpactBasinGateError(
+                "INVALID_CANDIDATE",
+                f"cell {idx}: t_capture_s ({cand_tcap}) precedes "
+                f"t_impact_s ({cand_t1})",
+            )
         time_err = max(t1_err, tcap_err)
 
         # Tolerances scale with the conditioning scale recomputed from the
@@ -344,17 +363,16 @@ def verify_basin_parity(
         disc_lim = d_tol * disc_scale
         # No bare absolute floor: a max(1.0, ...) term would admit forged
         # candidates orders of magnitude off at tiny SI scales. Speed scales
-        # by sqrt(disc_scale) (its conditioning scale) and times by the
-        # recomputed reference event-time magnitude (0 only when both ref
-        # times are absent, in which case both errors are exactly 0).
+        # by sqrt(disc_scale) (its conditioning scale) and each time by its
+        # own recomputed reference magnitude (never a shared max, which
+        # would admit a forged t_impact when t_capture >> t_impact).
         speed_lim = s_tol * math.sqrt(disc_scale)
-        time_scale = max(
-            abs(ref.t_impact_s or 0.0),
-            abs(ref.t_capture_s or 0.0),
-        )
+        t1_lim = t_tol * abs(ref.t_impact_s or 0.0)
+        tcap_lim = t_tol * abs(ref.t_capture_s or 0.0)
         if (
             disc_err > disc_lim
-            or time_err > t_tol * time_scale
+            or t1_err > t1_lim
+            or tcap_err > tcap_lim
             or speed_err > speed_lim
         ):
             raise ImpactBasinGateError(
