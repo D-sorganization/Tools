@@ -1,12 +1,15 @@
 from __future__ import annotations
 
-from time import process_time
+from time import thread_time
 from types import SimpleNamespace
+from typing import Any
 
 import pytest
+from mpl_toolkits.mplot3d.art3d import Poly3DCollection
 from PyQt6.QtCore import Qt
 from PyQt6.QtTest import QTest
 
+import rate_of_closure.club as club_module
 from rate_of_closure.club import (
     CLUB_LIBRARY,
     head_cog,
@@ -14,11 +17,44 @@ from rate_of_closure.club import (
     parametric_head_mesh,
 )
 from rate_of_closure.club_camera import DEFAULT_CLUB_CAMERA, ClubCameraAction
+from rate_of_closure.mesh import MAX_RENDER_MESH_TRIANGLES, HeadMesh
 from rate_of_closure.model import ImpactScenario
 from rate_of_closure.ui.pyqt6.club_view import Club3DView
+from rate_of_closure.ui.pyqt6.club_view_lifecycle import TIMER_INTERVAL_MS
+
+_EXPECTED_PLAYBACK_CADENCE_MS = 200
+_DRAW_THREAD_CPU_BUDGET_S = 5.0
 
 
-def test_keyboard_camera_status_focus_and_reset_button(qtbot) -> None:  # type: ignore[no-untyped-def]
+def _worst_library_mesh() -> tuple[str, HeadMesh]:
+    """Return the library clubhead with the largest bounded triangle count."""
+    worst_name = ""
+    worst_mesh: HeadMesh | None = None
+    for name, spec in CLUB_LIBRARY.items():
+        mesh = parametric_head_mesh(spec)
+        assert 0 < mesh.triangles.shape[0] <= MAX_RENDER_MESH_TRIANGLES
+        if (
+            worst_mesh is None
+            or mesh.triangles.shape[0] > worst_mesh.triangles.shape[0]
+        ):
+            worst_name, worst_mesh = name, mesh
+    assert worst_mesh is not None
+    return worst_name, worst_mesh
+
+
+def _assert_single_pass_mesh_scene(view: Club3DView, expected_triangles: int) -> None:
+    """Assert exactly one Poly3DCollection matching the mesh triangle count."""
+    poly_collections = [
+        collection
+        for collection in view._axes.collections
+        if isinstance(collection, Poly3DCollection)
+    ]
+    assert len(poly_collections) == 1
+    assert len(poly_collections[0].get_paths()) == expected_triangles
+    assert len(poly_collections[0].get_facecolors()) == expected_triangles
+
+
+def test_keyboard_camera_status_focus_and_reset_button(qtbot: Any) -> None:
     view = Club3DView()
     qtbot.addWidget(view)
     view.show()
@@ -39,9 +75,9 @@ def test_keyboard_camera_status_focus_and_reset_button(qtbot) -> None:  # type: 
 
 
 def test_generated_adoption_is_atomic_across_partial_draw_failure(
-    qtbot,
-    monkeypatch,
-) -> None:  # type: ignore[no-untyped-def]
+    qtbot: Any,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     from rate_of_closure.ui.pyqt6 import club_view_render
 
     view = Club3DView()
@@ -71,50 +107,87 @@ def test_generated_adoption_is_atomic_across_partial_draw_failure(
     assert not view.has_mesh()
 
 
-def test_worst_library_mesh_uses_bounded_playback_cadence(qtbot) -> None:  # type: ignore[no-untyped-def]
+def _instrument_redraw_boundaries(
+    view: Club3DView,
+    monkeypatch: pytest.MonkeyPatch,
+) -> dict[str, int]:
+    """Count mesh/canvas draws and forbid re-tessellation during redraws."""
+    from rate_of_closure.ui.pyqt6 import club_view_render
+
+    counts = {"mesh_draws": 0, "canvas_draws": 0}
+    original_draw_mesh = club_view_render.draw_club_mesh
+    original_canvas_draw = view._canvas.draw
+
+    def counted_draw_mesh(*args: Any, **kwargs: Any) -> None:
+        counts["mesh_draws"] += 1
+        original_draw_mesh(*args, **kwargs)
+
+    def counted_canvas_draw(*args: Any, **kwargs: Any) -> None:
+        counts["canvas_draws"] += 1
+        original_canvas_draw(*args, **kwargs)
+
+    def forbid_retessellation(*_args: Any, **_kwargs: Any) -> HeadMesh:
+        raise AssertionError("playback redraw must not re-tessellate clubhead mesh")
+
+    monkeypatch.setattr(club_view_render, "draw_club_mesh", counted_draw_mesh)
+    monkeypatch.setattr(view._canvas, "draw", counted_canvas_draw)
+    monkeypatch.setattr(club_module, "parametric_head_mesh", forbid_retessellation)
+    return counts
+
+
+def test_worst_library_mesh_uses_bounded_playback_cadence(
+    qtbot: Any,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     view = Club3DView()
     qtbot.addWidget(view)
     view.resize(900, 650)
     view.set_scenario(ImpactScenario(clubhead_speed_mph=100.0))
-    spec = CLUB_LIBRARY["Mallet Putter"]
+    worst_name, worst_mesh = _worst_library_mesh()
+    assert worst_name == "Mallet Putter"
+    spec = CLUB_LIBRARY[worst_name]
     view.set_head_mesh(
-        parametric_head_mesh(spec),
+        worst_mesh,
         hosel_point=hosel_point(spec),
         cog_point=head_cog(spec).cog,
         label=spec.name,
     )
-    # This is a CPU-work budget, not a hosted-runner scheduling benchmark.
-    # Wall time makes an otherwise deterministic render fail when sibling
-    # xdist workers temporarily deschedule this process, so it measures
-    # process CPU instead.
-    #
-    # CPU time alone is still not contention-proof: the same instruction
-    # stream costs more CPU when sibling workers evict its cache lines and
-    # saturate memory bandwidth. Measured on an idle box this draw takes
-    # 0.125-0.219 s, so the previous 0.5 s ceiling left only ~2.3x headroom
-    # and tripped under 14-way xdist across several PRs. What the budget
-    # exists to catch is an unbounded or super-linear redraw (re-tessellating
-    # per frame, or going quadratic in triangles), which costs an order of
-    # magnitude - so a ceiling with real headroom catches the regression
-    # just as well while no longer reporting scheduling pressure as one.
-    started = process_time()
+    counts = _instrument_redraw_boundaries(view, monkeypatch)
+
+    # Measure calling-thread CPU time rather than process_time(), which sums
+    # CPU across all threads in the worker process (Qt/Agg/watchdog) and can
+    # exceed wall time under parallel xdist + coverage runs. Structural
+    # assertions catch re-tessellation, duplicate draws, and artist leaks
+    # deterministically; the thread-CPU ceiling guards against gross stalls
+    # while keeping headroom for coverage and cache contention in CI.
+    started = thread_time()
     view._draw()
-    elapsed = process_time() - started
-    assert view._timer.interval() == 200
-    assert elapsed < 2.0
+    elapsed = thread_time() - started
+
+    assert TIMER_INTERVAL_MS == _EXPECTED_PLAYBACK_CADENCE_MS
+    assert view._timer.interval() == _EXPECTED_PLAYBACK_CADENCE_MS
+    assert counts == {"mesh_draws": 1, "canvas_draws": 1}
+    _assert_single_pass_mesh_scene(view, worst_mesh.triangles.shape[0])
+    assert elapsed < _DRAW_THREAD_CPU_BUDGET_S
+
+    view._advance()
+    assert counts == {"mesh_draws": 2, "canvas_draws": 2}
+    _assert_single_pass_mesh_scene(view, worst_mesh.triangles.shape[0])
 
 
-def test_playback_cycle_duration_is_independent_of_render_cadence(qtbot) -> None:  # type: ignore[no-untyped-def]
+def test_playback_cycle_duration_is_independent_of_render_cadence(qtbot: Any) -> None:
     view = Club3DView()
     qtbot.addWidget(view)
     view.set_scenario(ImpactScenario(clubhead_speed_mph=100.0))
-    view._draw = lambda: None  # type: ignore[method-assign]
+    view._draw = lambda: None
     for _ in range(10):
         view._advance()
     assert view._phase == pytest.approx((10 * 200 / 1920) % 1.0)
 
 
-def test_native_orbit_pauses_playback_and_redraws_the_canonical_release(qtbot) -> None:  # type: ignore[no-untyped-def]
+def test_native_orbit_pauses_playback_and_redraws_the_canonical_release(
+    qtbot: Any,
+) -> None:
     view = Club3DView()
     qtbot.addWidget(view)
     view.set_scenario(ImpactScenario(clubhead_speed_mph=100.0))
@@ -130,9 +203,9 @@ def test_native_orbit_pauses_playback_and_redraws_the_canonical_release(qtbot) -
 
 
 def test_scenario_ui_failure_restores_model_and_prior_image(
-    qtbot,
-    monkeypatch,
-) -> None:  # type: ignore[no-untyped-def]
+    qtbot: Any,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     from rate_of_closure.ui.pyqt6 import club_view_render
 
     view = Club3DView()
@@ -159,9 +232,9 @@ def test_scenario_ui_failure_restores_model_and_prior_image(
 
 
 def test_camera_rollback_failure_preserves_original_and_reports_stale_image(
-    qtbot,
-    monkeypatch,
-) -> None:  # type: ignore[no-untyped-def]
+    qtbot: Any,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     view = Club3DView()
     qtbot.addWidget(view)
     view.set_scenario(ImpactScenario(clubhead_speed_mph=100.0))
@@ -182,9 +255,9 @@ def test_camera_rollback_failure_preserves_original_and_reports_stale_image(
 
 
 def test_scenario_is_solved_once_and_presentation_redraws_reuse_result(
-    qtbot,
-    monkeypatch,
-) -> None:  # type: ignore[no-untyped-def]
+    qtbot: Any,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     from rate_of_closure.ui.pyqt6 import club_view
 
     view = Club3DView()
@@ -207,7 +280,7 @@ def test_scenario_is_solved_once_and_presentation_redraws_reuse_result(
     assert calls == 2
 
 
-def test_successful_scenario_recovers_a_prior_render_alert(qtbot) -> None:  # type: ignore[no-untyped-def]
+def test_successful_scenario_recovers_a_prior_render_alert(qtbot: Any) -> None:
     view = Club3DView()
     qtbot.addWidget(view)
     view._set_error("Clubhead render failed: planted", "render")
@@ -216,7 +289,9 @@ def test_successful_scenario_recovers_a_prior_render_alert(qtbot) -> None:  # ty
     assert view._error_kind is None
 
 
-def test_procedural_reference_marker_does_not_claim_a_mass_centroid(qtbot) -> None:  # type: ignore[no-untyped-def]
+def test_procedural_reference_marker_does_not_claim_a_mass_centroid(
+    qtbot: Any,
+) -> None:
     view = Club3DView()
     qtbot.addWidget(view)
     view.set_scenario(ImpactScenario(clubhead_speed_mph=100.0))

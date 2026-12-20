@@ -117,7 +117,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-root.json"
     },
     {
-      "content_sha256_lf": "e8992a5a3b0cff9713486e21dcb365f6e456f77513b742005c94573436f166c4",
+      "content_sha256_lf": "38c5d88ce219df3db1ba0c61b9b416d6a5e1e1030f7001d7f9233e29c2d27b06",
       "entry_count": 8,
       "package": "rust_core/ai_backend",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-ai-backend.json"
@@ -135,7 +135,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-file-watcher.json"
     },
     {
-      "content_sha256_lf": "eaf63429258729fd36d3fc8e3bd90027bd0a9c2215ab9ee8d43aaad735f082c0",
+      "content_sha256_lf": "fc8a4ff01f6722d40491b55ca89a91564da7a48b5f6ffbab13ff1ddda83f0909",
       "entry_count": 9,
       "package": "rust_core/math-primitives",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-math-primitives.json"
@@ -147,7 +147,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-swing-core.json"
     },
     {
-      "content_sha256_lf": "f19dd9028982774e5484a974f99c7b9bbaed8af71404197cb6554a13983aab87",
+      "content_sha256_lf": "5eed7a04e062b6e8f3b7febc87e2b472d4c9698ab1182f0b6de1da6fe99f4330",
       "entry_count": 38,
       "package": "rust_core/tools-core",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-tools-core.json"
@@ -447,7 +447,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-python.json"
     },
     {
-      "content_sha256_lf": "6a60128a623c426c0281f6a0f8d66f674dfb5c6da0672f57698787938b3ddb51",
+      "content_sha256_lf": "056b8d95da1ea169af69664025174c89e63de90d948708c33fed9356fe4faa6d",
       "entry_count": 60,
       "package": "src/rate_of_closure",
       "path": "manuals/tools/manifests/module-inventory/entries-src-rate-of-closure.json"
@@ -489,7 +489,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-rate-of-closure-simulation.json"
     },
     {
-      "content_sha256_lf": "1c1ed239b1508c4edc927d1dbb655a09c73b19afa6bda07b86a5193583ce96fd",
+      "content_sha256_lf": "aa44ed920c9f18fefd6f0c2088c04a99b6f9d8dc3d96bd6a1988c44e0b7cda78",
       "entry_count": 190,
       "package": "src/rate_of_closure/ui",
       "path": "manuals/tools/manifests/module-inventory/entries-src-rate-of-closure-ui.json"
@@ -699,7 +699,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-logging-pkg.json"
     },
     {
-      "content_sha256_lf": "e4090bf518fea47adbe1e0462abc5d549d61bb457c66aef5f12f4fc05fd1c170",
+      "content_sha256_lf": "4511b76d1f8328265c511edd9be659cf458da7e6a0079948d85773e1f9a019fb",
       "entry_count": 62,
       "package": "src/shared/python/model_generation",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-model-generation.json"
