@@ -838,6 +838,126 @@
         ],
         "validation_paths": []
       }
+    },
+    {
+      "authority_status": "provisional",
+      "bytes_lf": 11096,
+      "classification": "calculation",
+      "classification_basis": "path-marker:impact",
+      "content_sha256_lf": "5457e51c4f03d89e56511b736ac15676a6116139637b6324bfdf9fc8ef91adaf",
+      "family": "pendulum-calculation",
+      "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-PLANE-TILTS-TILT-DOUBLE-PENDULUM-IMPACT-KERNEL-PY-4D2A9106752B",
+      "language": "python",
+      "maintainer": "Pendulum maintainers",
+      "path": "src/shared/python/plane_tilts/tilt_double_pendulum_impact_kernel.py",
+      "purpose": "Tilt-coupled double-pendulum kernel and impact-map parity (#6383).",
+      "review_status": "review-required",
+      "risk_tags": [
+        "downstream-consumer-risk",
+        "public-api",
+        "scientific-review-required",
+        "source-provenance-unmapped",
+        "unit-contract-review"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "unmapped-pending-TOOLS-D7",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "unavailable",
+        "equation_pathway": "unmapped-pending-TOOLS-D4",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "mapped",
+        "units": "mapped",
+        "validation": "unavailable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md",
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "class",
+            "name": "EnergyDiagnostic",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "ImpactParityResult",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "KernelDomainError",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "KernelStructureError",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "KernelTypeError",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "PlaneTiltKernelError",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "TiltPendulumParams",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_FLAT_KEYS",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_REQUIRED",
+            "signature": null
+          },
+          {
+            "kind": "function",
+            "name": "apply_impact_map",
+            "signature": "params: TiltPendulumParams, state: StateVec4, restitution: float, *, mode: ImpactMode='internal_latch'"
+          },
+          {
+            "kind": "function",
+            "name": "evaluate_energy",
+            "signature": "params: TiltPendulumParams, state: StateVec4"
+          },
+          {
+            "kind": "function",
+            "name": "evaluate_rhs",
+            "signature": "params: TiltPendulumParams, state: StateVec4"
+          },
+          {
+            "kind": "function",
+            "name": "step_kernel",
+            "signature": "params: TiltPendulumParams, state: StateVec4, dt_s: float, *, method: StepperKind='rk4'"
+          }
+        ],
+        "test_paths": [
+          "tests/shared/python/plane_tilts/test_tilt_double_pendulum_impact_kernel_6383.py"
+        ],
+        "unit_mentions": [
+          "g",
+          "s"
+        ],
+        "validation_paths": []
+      }
     }
   ],
   "package": "src/shared/python/plane_tilts",
