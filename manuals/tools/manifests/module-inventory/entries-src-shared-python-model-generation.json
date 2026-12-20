@@ -2533,10 +2533,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 25141,
+      "bytes_lf": 35257,
       "classification": "calculation",
       "classification_basis": "path-marker:physics",
-      "content_sha256_lf": "4b6506adc28968ec7d0699fa059c2f392a90de121804f7dd20669fb02ccd45c5",
+      "content_sha256_lf": "3c4f9b20d3a999b5c626e8f07c50cc0a4516bef0ffde512bb92b7e5ea3afb0af",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-MODEL-GENERATION-CORE-PHYSICS-VALIDATION-PY-F37EEE99B218",
       "language": "python",
@@ -2603,14 +2603,17 @@
         ],
         "test_paths": [
           "src/shared/python/model_generation/tests/test_physics_validation.py",
+          "src/shared/python/model_generation/tests/test_physics_validation_input_contract.py",
           "tests/shared/python/model_generation/test_inertia_principal_triangle.py"
         ],
         "unit_mentions": [
+          "g",
           "m/s",
           "s"
         ],
         "validation_paths": [
-          "src/shared/python/model_generation/tests/test_physics_validation.py"
+          "src/shared/python/model_generation/tests/test_physics_validation.py",
+          "src/shared/python/model_generation/tests/test_physics_validation_input_contract.py"
         ]
       }
     },
