@@ -6,12 +6,7 @@
   "tolerance": {
     "absolute": 1e-09
   },
-  "contract_metadata": {
-    "reference_point_label": "from the COM",
-    "taxonomy": {"ISA": {"domain": "velocity", "theorem": "Mozzi"}, "FHA": {"domain": "displacement", "theorem": "Chasles"}},
-    "units": {"pitch": "m/rad", "lead": "m/turn"},
-    "reciprocity": {"in_scope_v1": false, "deferred_to": "AffineDrift"}
-  },
+  "contract_metadata": {"reference_point_label": "from the COM", "taxonomy": {"ISA": {"domain": "velocity", "theorem": "Mozzi"}, "FHA": {"domain": "displacement", "theorem": "Chasles"}}, "units": {"pitch": "m/rad", "lead": "m/turn"}, "reciprocity": {"in_scope_v1": false, "deferred_to": "AffineDrift"}},
   "thresholds": {"length_scale_m": 1.0, "eps_omega_abs": 1e-09, "eps_v_abs": 1e-09, "eps_rel": 1e-09},
   "presets": {
     "football": {"omega_rad_s": [0.0, 0.0, 1.0], "v_cm_m_s": [0.0443, 0.0, 0.3153983103020038]},

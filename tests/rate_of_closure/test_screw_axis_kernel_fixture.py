@@ -13,6 +13,7 @@ import json
 import math
 from dataclasses import asdict
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 import pytest
@@ -55,11 +56,11 @@ def test_kernel_fixture_matches_python_reference() -> None:
         np.testing.assert_allclose(actual, expected[key], rtol=0, atol=atol)
 
 
-def _load_strict_fixture() -> dict[str, object]:
+def _load_strict_fixture() -> dict[str, Any]:
     raw = FIXTURE_PATH.read_text(encoding="utf-8")
     def bad(tok: str) -> None:
         raise ScrewKernelContractError("NON_FINITE_JSON", tok)
-    payload = json.loads(raw, parse_constant=bad)
+    payload: dict[str, Any] = json.loads(raw, parse_constant=bad)
     validate_fixture_payload(payload)
     return payload
 
@@ -132,11 +133,8 @@ def test_three_state_scale_aware_degeneracy_never_emits_inf_or_nan() -> None:
     assert rest.kind == "at-rest"
     assert rest.pitch_m_per_rad is None and rest.lead_m_per_turn is None
     assert rest.axis_hat == (0.0, 0.0, 0.0)
-    for state_obj in (trans, rest):
-        encoded = json.dumps(asdict(state_obj), allow_nan=False)
-        assert (
-            "-0.0" not in encoded and "Infinity" not in encoded and "NaN" not in encoded
-        )
+    enc = [json.dumps(asdict(o), allow_nan=False) for o in (trans, rest)]
+    assert all("-0.0" not in e and "Infinity" not in e and "NaN" not in e for e in enc)
 
 
 @pytest.mark.parametrize(
@@ -152,7 +150,7 @@ def test_rejects_bool_nan_inf_overflow_and_bad_arity(
     bad_omega: object, bad_v: object
 ) -> None:
     with pytest.raises(ScrewKernelContractError):
-        analyze_com_twist_checked(bad_omega, bad_v)  # type: ignore[arg-type]
+        analyze_com_twist_checked(bad_omega, bad_v)
 
 
 def test_cyclic_and_overdeep_fixture_guards_and_zero_ast_asserts() -> None:

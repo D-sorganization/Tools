@@ -6,14 +6,11 @@ import math
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-RECONSTRUCTION_TOLERANCE_MPS = 1e-9
 REFERENCE_LABEL = "from the COM"
 Vec3 = tuple[float, float, float]
 
 
 class ScrewKernelContractError(ValueError):
-    """Contract violation with a stable machine code."""
-
     def __init__(self, code: str, message: str) -> None:
         super().__init__(f"{code}: {message}")
         self.code = code
@@ -46,8 +43,6 @@ def _require_vec3(name: str, v: object) -> Vec3:
 
 @dataclass(frozen=True)
 class ThresholdConfig:
-    """Scale-aware degeneracy thresholds."""
-
     length_scale_m: float = 1.0
     eps_omega_abs: float = 1e-9
     eps_v_abs: float = 1e-9
@@ -69,8 +64,6 @@ class ThresholdConfig:
 
 @dataclass(frozen=True)
 class ComTwistResult:
-    """3-state COM twist decomposition."""
-
     kind: str
     axis_hat: Vec3
     pitch_m_per_rad: float | None
@@ -118,7 +111,6 @@ def _result(kind: str, axis: Vec3, h: float | None, off: Vec3, d: float,
 def analyze_com_twist_checked(
     omega_rad_s: object, v_cm_m_s: object, thresholds: ThresholdConfig | None = None
 ) -> ComTwistResult:
-    """Decompose a COM twist into screw / pure-translation / at-rest."""
     cfg = thresholds if thresholds is not None else ThresholdConfig()
     if not isinstance(cfg, ThresholdConfig):
         raise ScrewKernelContractError("BAD_THRESHOLD", "bad thresholds type")
@@ -147,7 +139,6 @@ def analyze_com_twist_checked(
 
 
 def validate_fixture_payload(obj: object, max_depth: int = 16) -> None:
-    """Iteratively reject cyclic or over-deep payloads."""
     if isinstance(max_depth, bool) or not isinstance(max_depth, int) or max_depth < 0:
         raise ScrewKernelContractError("BAD_THRESHOLD", "bad max_depth")
     ancestors: set[int] = set()
