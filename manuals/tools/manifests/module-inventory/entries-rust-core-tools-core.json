@@ -2718,6 +2718,7 @@
           "tests/rate_of_closure/test_screw_analysis.py",
           "tests/rate_of_closure/test_screw_analysis_contracts_6391.py",
           "tests/rate_of_closure/test_screw_analysis_verifier_6391.py",
+          "tests/rate_of_closure/test_screw_axis_kernel_fixture.py",
           "tests/rate_of_closure/test_simulation.py",
           "tests/rate_of_closure/test_units.py",
           "tests/rate_of_closure/test_variation_plot_definition_domain.py",

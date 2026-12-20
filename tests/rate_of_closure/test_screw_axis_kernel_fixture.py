@@ -58,8 +58,10 @@ def test_kernel_fixture_matches_python_reference() -> None:
 
 def _load_strict_fixture() -> dict[str, Any]:
     raw = FIXTURE_PATH.read_text(encoding="utf-8")
+
     def bad(tok: str) -> None:
         raise ScrewKernelContractError("NON_FINITE_JSON", tok)
+
     payload: dict[str, Any] = json.loads(raw, parse_constant=bad)
     validate_fixture_payload(payload)
     return payload
@@ -139,12 +141,15 @@ def test_three_state_scale_aware_degeneracy_never_emits_inf_or_nan() -> None:
 
 @pytest.mark.parametrize(
     ("bad_omega", "bad_v"),
-    [((True, 0.0, 1.0), (1.0, 0.0, 0.0)), ((0.0, 0.0, 1.0), (False, 1.0, 0.0)),
-     ((float("nan"), 0.0, 1.0), (1.0, 0.0, 0.0)),
-     ((0.0, float("inf"), 1.0), (1.0, 0.0, 0.0)),
-     ((0.0, 0.0, -float("inf")), (1.0, 0.0, 0.0)),
-     ((10**400, 0.0, 1.0), (1.0, 0.0, 0.0)),
-     ((1.0, 2.0), (1.0, 0.0, 0.0))],
+    [
+        ((True, 0.0, 1.0), (1.0, 0.0, 0.0)),
+        ((0.0, 0.0, 1.0), (False, 1.0, 0.0)),
+        ((float("nan"), 0.0, 1.0), (1.0, 0.0, 0.0)),
+        ((0.0, float("inf"), 1.0), (1.0, 0.0, 0.0)),
+        ((0.0, 0.0, -float("inf")), (1.0, 0.0, 0.0)),
+        ((10**400, 0.0, 1.0), (1.0, 0.0, 0.0)),
+        ((1.0, 2.0), (1.0, 0.0, 0.0)),
+    ],
 )
 def test_rejects_bool_nan_inf_overflow_and_bad_arity(
     bad_omega: object, bad_v: object

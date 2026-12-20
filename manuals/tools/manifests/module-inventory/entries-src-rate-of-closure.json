@@ -3897,6 +3897,89 @@
       }
     },
     {
+      "authority_status": "provisional",
+      "bytes_lf": 6404,
+      "classification": "calculation",
+      "classification_basis": "scientific-library-import",
+      "content_sha256_lf": "dd678ac8a537f64bdaa88b6f4f6f475fe7f73eb770f147774f40d1ebe327322e",
+      "family": "rate-of-closure-calculation",
+      "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-SCREW-AXIS-KERNEL-REF-PY-149FF4FFDAA9",
+      "language": "python",
+      "maintainer": "Rate of Closure maintainers",
+      "path": "src/rate_of_closure/screw_axis_kernel_ref.py",
+      "purpose": "Pure-math screw-axis reference kernel (#6393); -O-safe, mirrors the TS kernel.",
+      "review_status": "review-required",
+      "risk_tags": [
+        "public-api",
+        "scientific-review-required",
+        "source-provenance-unmapped",
+        "unit-contract-review"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "unmapped-pending-TOOLS-D7",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "unavailable",
+        "equation_pathway": "unmapped-pending-TOOLS-D4",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "mapped",
+        "units": "mapped",
+        "validation": "unavailable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md",
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "class",
+            "name": "ComTwistResult",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "ScrewKernelContractError",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "ThresholdConfig",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "REFERENCE_LABEL",
+            "signature": null
+          },
+          {
+            "kind": "function",
+            "name": "analyze_com_twist_checked",
+            "signature": "omega_rad_s: object, v_cm_m_s: object, thresholds: ThresholdConfig | None=None"
+          },
+          {
+            "kind": "function",
+            "name": "validate_fixture_payload",
+            "signature": "obj: object, max_depth: int=16"
+          }
+        ],
+        "test_paths": [
+          "tests/rate_of_closure/test_screw_axis_kernel_fixture.py"
+        ],
+        "unit_mentions": [
+          "rad"
+        ],
+        "validation_paths": []
+      }
+    },
+    {
       "authority_status": "not-applicable",
       "bytes_lf": 17660,
       "classification": "non-calculation",

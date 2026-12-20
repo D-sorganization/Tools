@@ -85,8 +85,11 @@ class ComTwistResult:
 
 
 def _cross(a: Vec3, b: Vec3) -> Vec3:
-    return (_canon(a[1] * b[2] - a[2] * b[1]), _canon(a[2] * b[0] - a[0] * b[2]),
-            _canon(a[0] * b[1] - a[1] * b[0]))
+    return (
+        _canon(a[1] * b[2] - a[2] * b[1]),
+        _canon(a[2] * b[0] - a[0] * b[2]),
+        _canon(a[0] * b[1] - a[1] * b[0]),
+    )
 
 
 def _dot(a: Vec3, b: Vec3) -> float:
@@ -101,11 +104,34 @@ def _cv(a: Sequence[float]) -> Vec3:
     return (_canon(a[0]), _canon(a[1]), _canon(a[2]))
 
 
-def _result(kind: str, axis: Vec3, h: float | None, off: Vec3, d: float,
-            vpar: Vec3, vperp: Vec3, curve: str) -> ComTwistResult:
+def _result(
+    kind: str,
+    axis: Vec3,
+    h: float | None,
+    off: Vec3,
+    d: float,
+    vpar: Vec3,
+    vperp: Vec3,
+    curve: str,
+) -> ComTwistResult:
     lead = None if h is None else _canon(2 * math.pi * h)
-    return ComTwistResult(kind, axis, h, lead, "m/rad", "m/turn", REFERENCE_LABEL,
-        off, d, vpar, vperp, "planar", "cylindrical", d, curve)
+    return ComTwistResult(
+        kind,
+        axis,
+        h,
+        lead,
+        "m/rad",
+        "m/turn",
+        REFERENCE_LABEL,
+        off,
+        d,
+        vpar,
+        vperp,
+        "planar",
+        "cylindrical",
+        d,
+        curve,
+    )
 
 
 def analyze_com_twist_checked(
@@ -129,12 +155,21 @@ def analyze_com_twist_checked(
         v_perp = _cv([v_cm[i] - v_par[i] for i in range(3)])
         d = _canon(_norm(r_perp))
         curve = "3d-trochoid" if d > 0 and _norm(v_perp) > eps_v else "helix"
-        return _result("screw", _cv([c / w_norm for c in omega]), _canon(h), r_perp, d,
-                       v_par, v_perp, curve)
+        return _result(
+            "screw",
+            _cv([c / w_norm for c in omega]),
+            _canon(h),
+            r_perp,
+            d,
+            v_par,
+            v_perp,
+            curve,
+        )
     if v_norm > eps_v:
         axis = _cv([c / v_norm for c in v_cm])
-        return _result("pure-translation", axis, None, zero, 0.0, zero,
-                       _cv(v_cm), "straight-line")
+        return _result(
+            "pure-translation", axis, None, zero, 0.0, zero, _cv(v_cm), "straight-line"
+        )
     return _result("at-rest", zero, None, zero, 0.0, zero, zero, "point")
 
 

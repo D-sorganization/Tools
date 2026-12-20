@@ -21398,10 +21398,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 5318,
+      "bytes_lf": 7069,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "e4e2df6b821c9c00d44c08945ffd77bbef47ed1d32a2cd82abf0afb34863e66a",
+      "content_sha256_lf": "b06ed3bed808d86229f4171f4394a61c1555ae7bc0c2883829ad901b1c3b8256",
       "family": "rate-of-closure-non-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-SCREWAXISKERNEL-TEST-TS-CB9BF75D3AB1",
       "language": "typescript",
@@ -21443,10 +21443,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 9456,
+      "bytes_lf": 13943,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "6ba610d4a83e713ee34ed986631f6a3de5fe36a90fa37d0913f69688acd145c8",
+      "content_sha256_lf": "043564bc99491ff746687bfc11bf7212effcc42e8aad419c43d94f75c2d71e52",
       "family": "rate-of-closure-non-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-SCREWAXISKERNEL-TS-BD1209F1C17D",
       "language": "typescript",
@@ -21483,6 +21483,16 @@
         "public_surfaces": [
           {
             "kind": "export",
+            "name": "ComTwistKindTs",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "ComTwistResultTs",
+            "signature": null
+          },
+          {
+            "kind": "export",
             "name": "JointMotionSeriesTs",
             "signature": null
           },
@@ -21498,7 +21508,22 @@
           },
           {
             "kind": "export",
+            "name": "ScrewThresholdConfigTs",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "analyzeComTwistChecked",
+            "signature": null
+          },
+          {
+            "kind": "export",
             "name": "analyzeTwistChecked",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "assertAcyclicPayload",
             "signature": null
           },
           {
@@ -21530,6 +21555,7 @@
         "test_paths": [],
         "unit_mentions": [
           "m/s",
+          "rad",
           "rad/s"
         ],
         "validation_paths": []
