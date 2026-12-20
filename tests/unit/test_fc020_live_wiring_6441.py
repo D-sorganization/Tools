@@ -14,6 +14,7 @@ WIRED_FUNCS = {
     "_validate_pr_command_text",
     "resolve_pr_number",
     "resolve_issue_number",
+    "resolve_session_count",
     "detect_gh_intent",
 }
 
@@ -193,6 +194,67 @@ def test_detect_gh_intent_rejects_wrong_type_message(bad_message: object) -> Non
     with pytest.raises(gh_provider.PRReferenceContractError) as exc_info:
         gh_provider.detect_gh_intent(bad_message)  # type: ignore[arg-type]
     assert exc_info.value.code == "INVALID_INPUT_TYPE"
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("2 sessions", 2),
+        ("branch feat-v20, 2 sessions", 2),
+        ("v20.1 rollout: 2 sessions counted", 2),
+        ("1 session", 1),
+        ("20 sessions", 20),
+        ("2 sessions and 2 sessions", 2),
+        ("002 sessions", 2),
+        ("branch-session-99, 3 sessions", 3),
+    ],
+)
+def test_session_count_uses_sessions_keyword_not_earlier_numbers(
+    text: str, expected: int
+) -> None:
+    assert gh_provider.resolve_session_count(text) == expected
+
+
+@pytest.mark.parametrize(
+    ("bad_text", "expected_code"),
+    [
+        ("branch feat-v20", "NO_SESSION_REFERENCE"),
+        ("gathered 2", "NO_SESSION_REFERENCE"),
+        ("2.5 sessions", "NO_SESSION_REFERENCE"),
+        ("", "NO_SESSION_REFERENCE"),
+        ("   ", "NO_SESSION_REFERENCE"),
+        ("0 sessions", "OUT_OF_RANGE_SESSION_COUNT"),
+        (
+            f"{gh_provider.MAX_SESSION_COUNT + 1} sessions",
+            "OUT_OF_RANGE_SESSION_COUNT",
+        ),
+        ("2 sessions and 3 sessions", "AMBIGUOUS_SESSION_REFERENCE"),
+        ("x" * (gh_provider.MAX_PR_COMMAND_LENGTH + 1), "INVALID_INPUT_LENGTH"),
+        (True, "INVALID_INPUT_TYPE"),
+        (False, "INVALID_INPUT_TYPE"),
+        (None, "INVALID_INPUT_TYPE"),
+        (float("nan"), "INVALID_INPUT_TYPE"),
+        (float("inf"), "INVALID_INPUT_TYPE"),
+        (float("-inf"), "INVALID_INPUT_TYPE"),
+        (123, "INVALID_INPUT_TYPE"),
+        (["2 sessions"], "INVALID_INPUT_TYPE"),
+        ({"sessions": 2}, "INVALID_INPUT_TYPE"),
+    ],
+)
+def test_session_count_rejects_invalid_inputs(
+    bad_text: object, expected_code: str
+) -> None:
+    with pytest.raises(gh_provider.PRReferenceContractError) as exc_info:
+        gh_provider.resolve_session_count(bad_text)  # type: ignore[arg-type]
+    assert exc_info.value.code == expected_code
+
+
+def test_session_count_recomputed_not_forged_from_earlier_number() -> None:
+    # Verifier recomputes from the raw text: a forged earlier number (20 in
+    # the branch token) must never beat the sessions-keyword-bound count (2).
+    text = "branch feat-v20, 2 sessions"
+    assert gh_provider.resolve_session_count(text) == 2
+    assert gh_provider.resolve_session_count(text) != 20
 
 
 def test_ac05_wired_functions_have_zero_bare_asserts() -> None:

@@ -1811,10 +1811,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 31989,
+      "bytes_lf": 32968,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "80e70de126c4d162369ad0091521b8922831d55fb2cb332534c3216b4764c173",
+      "content_sha256_lf": "1bcfd32946b65595a7546cf72b35e147772b35d4c65bf05b790bfd3504fcdd33",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-AI-ADAPTERS-GITHUB-CLI-PROVIDER-PY-037FDEDC5B48",
       "language": "python",
@@ -1899,6 +1899,11 @@
           },
           {
             "kind": "constant",
+            "name": "MAX_SESSION_COUNT",
+            "signature": null
+          },
+          {
+            "kind": "constant",
             "name": "REPOSITORY_FLAG",
             "signature": null
           },
@@ -1934,6 +1939,11 @@
           },
           {
             "kind": "constant",
+            "name": "_SESSION_COUNT_NUMBER",
+            "signature": null
+          },
+          {
+            "kind": "constant",
             "name": "_TITLE_QUOTED",
             "signature": null
           },
@@ -1961,6 +1971,11 @@
             "kind": "function",
             "name": "resolve_pr_number",
             "signature": "command_text: str"
+          },
+          {
+            "kind": "function",
+            "name": "resolve_session_count",
+            "signature": "command_text: str"
           }
         ],
         "test_paths": [
@@ -1968,6 +1983,7 @@
         ],
         "unit_mentions": [
           "N",
+          "g",
           "s"
         ],
         "validation_paths": []

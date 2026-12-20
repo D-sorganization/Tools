@@ -111,6 +111,7 @@ class GhIntent:
 MAX_PR_COMMAND_LENGTH = 8192
 MAX_PR_NUMBER = 2_147_483_647
 MAX_ISSUE_NUMBER = MAX_PR_NUMBER
+MAX_SESSION_COUNT = MAX_PR_NUMBER
 
 
 class PRReferenceContractError(ValueError):
@@ -129,6 +130,9 @@ _PR_KEYWORD_NUMBER = re.compile(
 _HASH_REF_NUMBER = re.compile(r"(?:^|[\s:(,])#(\d+)(?!\.\d)\b")
 _ISSUE_KEYWORD_NUMBER = re.compile(
     r"\bissue(?:\s+#?|\s*#)(\d+)(?!\.\d)\b", re.IGNORECASE
+)
+_SESSION_COUNT_NUMBER = re.compile(
+    r"(?<![\d.])(\d+)(?!\.\d)\s+sessions?\b", re.IGNORECASE
 )
 # GitHub account names are <=39 chars of alphanumerics and single hyphens;
 # repository names are <=100 chars of alphanumerics, hyphens, dots, underscores.
@@ -211,6 +215,7 @@ def _resolve_bounded_number(
     no_reference_code: str,
     out_of_range_code: str,
     ambiguous_code: str,
+    allow_hash_fallback: bool = True,
 ) -> int:
     """Resolve the number bound to *keyword_pattern*, else a bare ``#ref``.
 
@@ -220,7 +225,7 @@ def _resolve_bounded_number(
     _validate_pr_command_text(command_text, no_reference_code=no_reference_code)
 
     raw_matches = keyword_pattern.findall(command_text)
-    if not raw_matches:
+    if not raw_matches and allow_hash_fallback:
         raw_matches = _HASH_REF_NUMBER.findall(command_text)
 
     if not raw_matches:
@@ -292,6 +297,26 @@ def resolve_issue_number(command_text: str) -> int:
         no_reference_code="NO_ISSUE_REFERENCE",
         out_of_range_code="OUT_OF_RANGE_ISSUE_NUMBER",
         ambiguous_code="AMBIGUOUS_ISSUE_REFERENCE",
+    )
+
+
+def resolve_session_count(command_text: str) -> int:
+    """Extract the count bound to the ``session(s)`` keyword.
+
+    Same bounded contract as :func:`resolve_pr_number` with
+    ``[1, MAX_SESSION_COUNT]``, but with no ``#ref`` fallback: an earlier
+    unrelated number (e.g. ``20`` in ``branch feat-v20``) and a bare ``#ref``
+    never count as a session count, so ``2 sessions`` is never read as 20.
+    """
+    return _resolve_bounded_number(
+        command_text,
+        keyword_pattern=_SESSION_COUNT_NUMBER,
+        label="session count",
+        maximum=MAX_SESSION_COUNT,
+        no_reference_code="NO_SESSION_REFERENCE",
+        out_of_range_code="OUT_OF_RANGE_SESSION_COUNT",
+        ambiguous_code="AMBIGUOUS_SESSION_REFERENCE",
+        allow_hash_fallback=False,
     )
 
 
