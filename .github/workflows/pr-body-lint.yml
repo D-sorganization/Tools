@@ -21,8 +21,11 @@ concurrency:
 
 jobs:
   lint:
-    uses: D-sorganization/Repository_Management/.github/workflows/reusable-pr-body-lint.yml@3b5e9f54febbd730bc2a650dc9193d26922ff49f
+    uses: D-sorganization/Repository_Management/.github/workflows/reusable-pr-body-lint.yml@da0a8ad9350a6fc988f7278e6165433bcfed62e2
     with:
+      # Report-only rollout (Tools #6443): warn, never block, until baseline
+      # is measured. Flipping to required is a separate owner-gated step.
+      enforce_closes: false
       pr_number: ${{ github.event.pull_request.number }}
       repo_owner: ${{ github.event.repository.owner.login }}
       repo_name: ${{ github.event.repository.name }}

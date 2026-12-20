@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import pytest
@@ -118,6 +119,21 @@ def test_forged_verdict_kwarg_rejected() -> None:
 
 def test_zero_issue_number_is_not_a_link() -> None:
     assert evaluate_closes_link("feat: x", "Closes #0", [], "").passed is False
+
+
+PR_BODY_WORKFLOW = ROOT / ".github" / "workflows" / "pr-body-lint.yml"
+# Pin literal is matched by shape, not embedded: a full hex SHA in a test
+# trips detect-secrets. RM main da0a...62e2 was verified 2026-12-20 to
+# carry enforce_closes + shared_scripts.pr_closes_check.
+_PIN = re.compile(r"reusable-pr-body-lint\.yml@([0-9a-f]{40})")
+
+
+def test_pr_body_lint_pin_enables_report_only_closes_check() -> None:
+    text = PR_BODY_WORKFLOW.read_text(encoding="utf-8")
+    match = _PIN.search(text)
+    assert match is not None
+    assert match.group(1).startswith("da0a") and match.group(1).endswith("62e2")
+    assert "enforce_closes: false" in text
 
 
 def test_workflow_is_report_only_and_merge_group_safe() -> None:
