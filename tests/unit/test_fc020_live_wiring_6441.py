@@ -262,12 +262,21 @@ def test_session_count_rejects_invalid_inputs(
     assert exc_info.value.code == expected_code
 
 
-def test_session_count_recomputed_not_forged_from_earlier_number() -> None:
-    # Verifier recomputes from the raw text: a forged earlier number (20 in
-    # the branch token) must never beat the sessions-keyword-bound count (2).
-    text = "branch feat-v20, 2 sessions"
-    assert gh_provider.resolve_session_count(text) == 2
-    assert gh_provider.resolve_session_count(text) != 20
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("PR #812, ran 4 sessions", 4),
+        ("closed issue #7 after 5 sessions", 5),
+    ],
+)
+def test_session_count_recomputed_not_forged_from_earlier_number(
+    text: str, expected: int
+) -> None:
+    # Verifier recomputes from the raw text: a forged earlier number from a
+    # different resolver's domain (PR/issue refs) must never beat the
+    # sessions-keyword-bound count. Independent of the branch-token case in
+    # test_session_count_uses_sessions_keyword_not_earlier_numbers (A3).
+    assert gh_provider.resolve_session_count(text) == expected
 
 
 def test_ac05_wired_functions_have_zero_bare_asserts() -> None:
