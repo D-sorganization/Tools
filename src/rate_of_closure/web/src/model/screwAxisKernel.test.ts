@@ -4,7 +4,9 @@ import goldenFixture from "./__fixtures__/screw_axis_golden_v1.json";
 import kernelFixture from "./__fixtures__/screw_axis_kernel_v1.json";
 import { jointMotionAt, type Twist6, type Vec3 } from "./screwAnalysis";
 import {
+  analyzeComTwistChecked,
   analyzeTwistChecked,
+  assertAcyclicPayload,
   gradient,
   jointMotionSeries,
   projectMotionChecked,
@@ -106,6 +108,99 @@ describe("screw axis kernel contracts (fixes 3-7)", () => {
     for (const bad of [-1, 6, 2.5, Number.NaN]) {
       expect(() => requireSampleIndex(bad, 6)).toThrow(/integer/);
     }
+  });
+});
+
+describe("COM twist 3-state contract (#6393 slice)", () => {
+  it("football/frisbee presets, pitch vs lead, axodes", () => {
+    const fx = kernelFixture as unknown as {
+      presets: Record<string, { omega_rad_s: Vec3; v_cm_m_s: Vec3 }>;
+    };
+    const fb = analyzeComTwistChecked(fx.presets.football.omega_rad_s, fx.presets.football.v_cm_m_s);
+    expect(fb.kind).toBe("screw"); expect(fb.pitchMPerRad).toBeCloseTo(0.3154, 3);
+    expect(fb.leadMPerTurn).toBeCloseTo(1.9815, 3); expect(fb.offsetDM * 100).toBeCloseTo(4.43, 1);
+    expect(fb.movingAxode).toBe("cylindrical"); expect(fb.bodyPointCurve).toBe("3d-trochoid");
+    const fr = analyzeComTwistChecked(fx.presets.frisbee.omega_rad_s, fx.presets.frisbee.v_cm_m_s);
+    expect(fr.pitchMPerRad).toBeCloseTo(0.0177, 3); expect(fr.offsetDM * 100).toBeCloseTo(20.18, 1);
+  });
+
+  it("scale-aware pure-translation/at-rest emit no pitch", () => {
+    const cfg = { lengthScaleM: 0.25, epsOmegaAbs: 1e-9, epsVAbs: 1e-9, epsRel: 1e-7 };
+    const trans = analyzeComTwistChecked([0, 0, 5e-6], [25, 0, 0], cfg);
+    expect(trans.kind).toBe("pure-translation");
+    expect(trans.pitchMPerRad).toBeNull();
+    expect(analyzeComTwistChecked([0, 0, 1e-12], [0, -1e-12, 0], cfg).kind).toBe("at-rest");
+  });
+
+  it("rejects boolean/cyclic/non-finite runtime inputs", () => {
+    expect(() => analyzeComTwistChecked([true as unknown as number, 0, 1], [1, 0, 0])).toThrow(RangeError);
+    expect(() => analyzeTwistChecked([true as unknown as number, 0, 0, 0, 0, 0], [0, 0, 0])).toThrow(RangeError);
+    const cyclic: Record<string, unknown> = {};
+    cyclic.self = cyclic;
+    expect(() => assertAcyclicPayload(cyclic)).toThrow(/CYCLIC_PAYLOAD/);
+  });
+});
+
+describe("review 03:51Z overflow/wrong-type hardening (#6393)", () => {
+  it("fails closed on computed-output overflow (lead)", () => {
+    const cfg = { lengthScaleM: 1, epsOmegaAbs: 1e-155, epsVAbs: 1e-9, epsRel: 0 };
+    expect(() => analyzeComTwistChecked([1e-154, 0, 0], [5e153, 0, 0], cfg)).toThrow(RangeError);
+  });
+
+  it("fails closed on derived-threshold overflow", () => {
+    expect(() => analyzeComTwistChecked([1, 0, 0], [1e150, 0, 0],
+      { lengthScaleM: 1e-200, epsOmegaAbs: 1e-9, epsVAbs: 1e-9, epsRel: 0.5 })).toThrow(RangeError);
+    expect(() => analyzeComTwistChecked([1e150, 0, 0], [10, 0, 0],
+      { lengthScaleM: 1e200, epsOmegaAbs: 1e160, epsVAbs: 1e-9, epsRel: 0.5 })).toThrow(RangeError);
+  });
+
+  it("never emits Inf/NaN for large magnitudes", () => {
+    try {
+      const res = analyzeComTwistChecked([1e-100, 0, 0], [0, 1e100, 0],
+        { lengthScaleM: 1, epsOmegaAbs: 1e-101, epsVAbs: 1e-9, epsRel: 0 });
+      expect(Number.isFinite(res.offsetDM)).toBe(true);
+      expect(res.offsetFromComM.every((c) => Number.isFinite(c))).toBe(true);
+    } catch (e) {
+      expect(e).toBeInstanceOf(RangeError);
+    }
+  });
+
+  it("rejects NaN/Infinity/sparse/null/string/bad-arity vectors with RangeError", () => {
+    const sparse = new Array(3) as unknown as Vec3;
+    sparse[0] = 1; sparse[2] = 3;
+    const bads: unknown[] = [
+      [Number.NaN, 0, 1], [Number.POSITIVE_INFINITY, 0, 1], [0, 0, Number.NEGATIVE_INFINITY],
+      sparse, null, undefined, "123", ["1", 0, 1], [1, 2], [true, 0, 1],
+    ];
+    for (const bad of bads) {
+      expect(() => analyzeComTwistChecked(bad as Vec3, [1, 0, 0])).toThrow(RangeError);
+      expect(() => analyzeComTwistChecked([1, 0, 0], bad as Vec3)).toThrow(RangeError);
+      expect(() => analyzeTwistChecked([0, 0, 1, 0, 0, 0], bad as Vec3)).toThrow(RangeError);
+    }
+    expect(() => analyzeTwistChecked("123456" as unknown as Twist6, [0, 0, 0])).toThrow(RangeError);
+    expect(() => analyzeTwistChecked(null as unknown as Twist6, [0, 0, 0])).toThrow(RangeError);
+    const sparseTwist = new Array(6) as unknown as Twist6;
+    sparseTwist[0] = 1;
+    expect(() => analyzeTwistChecked(sparseTwist, [0, 0, 0])).toThrow(RangeError);
+  });
+
+  it("rejects null/wrong-type thresholds with RangeError", () => {
+    for (const bad of [null, "x", 123, [1, 2]]) {
+      expect(() => analyzeComTwistChecked([1, 0, 0], [0, 1, 0],
+        bad as unknown as Parameters<typeof analyzeComTwistChecked>[2])).toThrow(RangeError);
+    }
+    expect(() => analyzeComTwistChecked([1, 0, 0], [0, 1, 0],
+      { lengthScaleM: Number.NaN, epsOmegaAbs: 1e-9, epsVAbs: 1e-9, epsRel: 0 })).toThrow(RangeError);
+  });
+
+  it("assertAcyclicPayload validates maxDepth and depth", () => {
+    for (const bad of [Number.NaN, -1, 1.5, true, "16", Number.POSITIVE_INFINITY]) {
+      expect(() => assertAcyclicPayload({}, bad as unknown as number)).toThrow(RangeError);
+    }
+    let deep: unknown = 1;
+    for (let i = 0; i < 20; i += 1) deep = [deep];
+    expect(() => assertAcyclicPayload(deep, 16)).toThrow(/MAX_DEPTH_EXCEEDED/);
+    expect(() => assertAcyclicPayload(deep, 25)).not.toThrow();
   });
 });
 
