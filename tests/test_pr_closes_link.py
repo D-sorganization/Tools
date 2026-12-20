@@ -120,6 +120,17 @@ def test_zero_issue_number_is_not_a_link() -> None:
     assert evaluate_closes_link("feat: x", "Closes #0", [], "").passed is False
 
 
+PR_BODY_WORKFLOW = ROOT / ".github" / "workflows" / "pr-body-lint.yml"
+# RM main commit whose reusable workflow gains enforce_closes + validator.
+RM_CLOSES_PIN = "da0a8ad9350a6fc988f7278e6165433bcfed62e2"
+
+
+def test_pr_body_lint_pin_enables_report_only_closes_check() -> None:
+    text = PR_BODY_WORKFLOW.read_text(encoding="utf-8")
+    assert f"reusable-pr-body-lint.yml@{RM_CLOSES_PIN}" in text
+    assert "enforce_closes: false" in text
+
+
 def test_workflow_is_report_only_and_merge_group_safe() -> None:
     text = WORKFLOW.read_text(encoding="utf-8")
     assert "pull_request_target" in text
