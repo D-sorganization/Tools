@@ -147,7 +147,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-swing-core.json"
     },
     {
-      "content_sha256_lf": "3ce12724cf2c65d067e4962c0a25d88aac0141c9d9d1e716c2f20ad9c16a570e",
+      "content_sha256_lf": "ac67126e934587f7fc64d88ea10aa42b42eedc62e60a08fdf9ade6527a44b5ee",
       "entry_count": 38,
       "package": "rust_core/tools-core",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-tools-core.json"
@@ -711,7 +711,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-notes.json"
     },
     {
-      "content_sha256_lf": "a7c1cf53f2414c3e4105d798c813c1b13e7ecd7c2e0b8cb32026bbf2c05bd3ac",
+      "content_sha256_lf": "badaadbd4318857b37168799cc9faeb6bacdb8778ed6981ec6302b0c8aff4d94",
       "entry_count": 9,
       "package": "src/shared/python/plane_tilts",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-plane-tilts.json"

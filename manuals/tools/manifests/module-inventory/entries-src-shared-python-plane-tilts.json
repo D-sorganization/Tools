@@ -49,10 +49,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 7722,
+      "bytes_lf": 10322,
       "classification": "calculation",
       "classification_basis": "path-marker:solver",
-      "content_sha256_lf": "1ca4a69d8f7a6f9ff770497a99fce677fce6607536ba7d370bec94c01408205f",
+      "content_sha256_lf": "08bdafa34c3103cf3f1943cc504b1960edefd93655727a9e5e4048843fb6966f",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-PLANE-TILTS-AUTO-CENTER-SOLVER-PY-8BDB8AF1DCAE",
       "language": "python",
@@ -125,10 +125,16 @@
             "kind": "function",
             "name": "solve_auto_center_tilt",
             "signature": "landing_lateral_m: Callable[[float], float], tilt_bracket_rad: tuple[float, float], *, target_lateral_m: float=0.0, max_iterations: int=DEFAULT_MAX_ITERATIONS, residual_tol_m: float=DEFAULT_RESIDUAL_TOL_M"
+          },
+          {
+            "kind": "function",
+            "name": "verify_auto_center_result",
+            "signature": "candidate: AutoCenterResult, landing_lateral_m: Callable[[float], float], tilt_bracket_rad: tuple[float, float], *, target_lateral_m: float=0.0, residual_tol_m: float=DEFAULT_RESIDUAL_TOL_M, rel_tol: float=1e-09"
           }
         ],
         "test_paths": [
-          "tests/shared/python/plane_tilts/test_auto_center_solver_6383.py"
+          "tests/shared/python/plane_tilts/test_auto_center_solver_6383.py",
+          "tests/shared/python/plane_tilts/test_record_verifiers_6383.py"
         ],
         "unit_mentions": [],
         "validation_paths": []
@@ -442,10 +448,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 7546,
+      "bytes_lf": 9846,
       "classification": "calculation",
       "classification_basis": "path-marker:impact",
-      "content_sha256_lf": "2862f4b5dbc37b715237fe7d02ef7ba693e6b2da21f20be502aabf75eba4646b",
+      "content_sha256_lf": "51003969aa9d30a0b085be08b21482e7f7d9e2635fc1a68cb607b7f746155244",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-PLANE-TILTS-IMPACT-EVENT-SECTION-PY-C7D64298B327",
       "language": "python",
@@ -523,10 +529,16 @@
             "kind": "function",
             "name": "transversality_reliability",
             "signature": "value: Any"
+          },
+          {
+            "kind": "function",
+            "name": "verify_section_jacobian",
+            "signature": "candidate: Any, fixed_time: Any, grad_g: Any, flow: Any, *, rel_tol: float=1e-09"
           }
         ],
         "test_paths": [
-          "tests/shared/python/plane_tilts/test_impact_event_section_6383.py"
+          "tests/shared/python/plane_tilts/test_impact_event_section_6383.py",
+          "tests/shared/python/plane_tilts/test_record_verifiers_6383.py"
         ],
         "unit_mentions": [
           "J",
@@ -645,10 +657,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 4934,
+      "bytes_lf": 7833,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "64d988bad9ce49ed2604a2f83c17db234e6793e158e1192c3cc1df6723bf6c8c",
+      "content_sha256_lf": "76d4c8be24ee3277f00c12fc724b37cc420c29eb6e71d89697f55f1af97177d9",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-PLANE-TILTS-PLANE-AXIS-GUIDE-PY-D7E41970FB57",
       "language": "python",
@@ -716,10 +728,16 @@
             "kind": "function",
             "name": "plane_rotation",
             "signature": "yaw_deg: float, side_tilt_deg: float, forward_tilt_deg: float"
+          },
+          {
+            "kind": "function",
+            "name": "verify_plane_axis_guide",
+            "signature": "candidate: PlaneAxisGuide, yaw_deg: float, side_tilt_deg: float, forward_tilt_deg: float, origin: Sequence[float] | NDArray[np.float64], length_m: float, *, rel_tol: float=1e-09"
           }
         ],
         "test_paths": [
-          "tests/shared/python/plane_tilts/test_plane_axis_guide_6383.py"
+          "tests/shared/python/plane_tilts/test_plane_axis_guide_6383.py",
+          "tests/shared/python/plane_tilts/test_record_verifiers_6383.py"
         ],
         "unit_mentions": [
           "s"

@@ -33,6 +33,7 @@ __all__ = [
     "PlaneAxisGuide",
     "plane_axis_guide",
     "plane_rotation",
+    "verify_plane_axis_guide",
 ]
 
 #: names of the frame columns, in column order (app frame x, y, z)
@@ -71,7 +72,12 @@ def _finite_real(value: Any, name: str) -> float:
         raise PlaneAxisError(
             "type", f"{name} must be a real number, got {type(value).__name__}"
         )
-    number = float(value)
+    try:
+        number = float(value)
+    except OverflowError as exc:
+        raise PlaneAxisError(
+            "not_finite", f"{name} must be finite, got {value!r}"
+        ) from exc
     if not math.isfinite(number):
         raise PlaneAxisError("not_finite", f"{name} must be finite, got {value!r}")
     return number
@@ -81,6 +87,10 @@ def _point(value: Any, name: str) -> NDArray[np.float64]:
     """Return a read-only float64 copy of a 3-vector of finite reals."""
     if isinstance(value, (str, bytes)) or not isinstance(value, (Sequence, np.ndarray)):
         raise PlaneAxisError("type", f"{name} must be a sequence of three numbers")
+    if isinstance(value, np.ndarray) and value.ndim != 1:
+        raise PlaneAxisError(
+            "shape", f"{name} must be a 1-D vector of three components"
+        )
     if len(value) != 3:
         raise PlaneAxisError(
             "shape", f"{name} must have three components, got {len(value)}"
@@ -127,7 +137,65 @@ def plane_axis_guide(
     for index, name in enumerate(AXIS_NAMES):
         direction = np.array(rotation[:, index], dtype=np.float64)
         tip = start + length * direction
+        if not np.all(np.isfinite(tip)):
+            raise PlaneAxisError(
+                "not_finite", f"{name}.tip overflowed to a non-finite value"
+            )
         direction.setflags(write=False)
         tip.setflags(write=False)
         axes.append(PlaneAxis(name, direction, tip))
     return PlaneAxisGuide(start, length, (axes[0], axes[1], axes[2]))
+
+
+def _checked_rel_tol(value: Any) -> float:
+    """Return a relative tolerance in ``(0, 1]``; reject bool/non-finite/other."""
+    tol = _finite_real(value, "rel_tol")
+    if not 0.0 < tol <= 1.0:
+        raise PlaneAxisError("range", f"rel_tol must be in (0, 1], got {value!r}")
+    return tol
+
+
+def _close(got: Any, want: NDArray[np.float64], name: str, tol: float) -> None:
+    """Raise ``mismatch`` unless ``got`` is a finite 3-vector close to ``want``."""
+    vec = _point(got, name)
+    if not np.all(np.isfinite(want)):
+        raise PlaneAxisError("not_finite", f"{name} reference is not finite")
+    limit = tol * np.maximum(1.0, np.abs(want))
+    if np.any(np.abs(vec - want) > limit):
+        raise PlaneAxisError("mismatch", f"{name} disagrees with the recomputed frame")
+
+
+def verify_plane_axis_guide(
+    candidate: PlaneAxisGuide,
+    yaw_deg: float,
+    side_tilt_deg: float,
+    forward_tilt_deg: float,
+    origin: Sequence[float] | NDArray[np.float64],
+    length_m: float,
+    *,
+    rel_tol: float = 1e-9,
+) -> None:
+    """Fail closed unless ``candidate`` matches the recomputed frame.
+
+    Raises:
+        PlaneAxisError: ``type``/``range``/``not_finite`` on bad inputs, or
+            ``mismatch`` when any axis, tip, origin or length was forged.
+    """
+    tol = _checked_rel_tol(rel_tol)
+    if not isinstance(candidate, PlaneAxisGuide):
+        raise PlaneAxisError("type", "candidate must be a PlaneAxisGuide")
+    want = plane_axis_guide(yaw_deg, side_tilt_deg, forward_tilt_deg, origin, length_m)
+    cand_length = _finite_real(candidate.length_m, "candidate.length_m")
+    if cand_length <= 0.0 or abs(cand_length - want.length_m) > tol * max(
+        1.0, abs(want.length_m)
+    ):
+        raise PlaneAxisError("mismatch", "length_m disagrees with the recomputed frame")
+    _close(candidate.origin, want.origin, "candidate.origin", tol)
+    axes = candidate.axes
+    if not isinstance(axes, tuple) or len(axes) != 3:
+        raise PlaneAxisError("shape", "candidate.axes must hold three axes")
+    for got, ref in zip(axes, want.axes, strict=True):
+        if not isinstance(got, PlaneAxis) or got.name != ref.name:
+            raise PlaneAxisError("mismatch", f"axis name/order forged at {ref.name!r}")
+        _close(got.direction, ref.direction, f"{ref.name}.direction", tol)
+        _close(got.tip, ref.tip, f"{ref.name}.tip", tol)

@@ -27,6 +27,7 @@ __all__ = [
     "AutoCenterError",
     "AutoCenterResult",
     "solve_auto_center_tilt",
+    "verify_auto_center_result",
 ]
 
 MAX_TILT_RAD = math.pi / 2.0
@@ -69,7 +70,10 @@ def _real(code: str, name: str, value: object) -> float:
         raise AutoCenterError(
             code, f"{name} must be a real number, got {type(value).__name__}"
         )
-    out = float(np.float64(value))
+    try:
+        out = float(np.float64(value))
+    except OverflowError as exc:
+        raise AutoCenterError(code, f"{name} is not finite") from exc
     if not math.isfinite(out):
         raise AutoCenterError(code, f"{name}={out} is not finite")
     return out + 0.0
@@ -207,3 +211,57 @@ def solve_auto_center_tilt(
     raise AutoCenterError(
         "AUTO_CENTER_NOT_CONVERGED", f"residual above {tol} m after {budget} iterations"
     )
+
+
+def verify_auto_center_result(
+    candidate: AutoCenterResult,
+    landing_lateral_m: Callable[[float], float],
+    tilt_bracket_rad: tuple[float, float],
+    *,
+    target_lateral_m: float = 0.0,
+    residual_tol_m: float = DEFAULT_RESIDUAL_TOL_M,
+    rel_tol: float = 1e-9,
+) -> None:
+    """Fail closed unless ``candidate`` is a converged solve for the model.
+
+    Re-evaluates ``landing_lateral_m`` at the claimed tilt: the tilt must lie
+    in the bracket, the residual must meet ``residual_tol_m``, and the claimed
+    dispersion must match the recomputed landing offset relatively.
+
+    Raises:
+        AutoCenterError: ``BAD_RESULT``/``RESULT_MISMATCH``/
+            ``AUTO_CENTER_NOT_CONVERGED`` or a checked-argument code.
+    """
+    if not isinstance(candidate, AutoCenterResult):
+        raise AutoCenterError("BAD_RESULT", "candidate must be an AutoCenterResult")
+    if not callable(landing_lateral_m):
+        raise AutoCenterError("BAD_LANDING_FN", "landing_lateral_m must be callable")
+    low_tilt, high_tilt = _checked_bracket(tilt_bracket_rad)
+    target = _real("BAD_TARGET", "target_lateral_m", target_lateral_m)
+    tol = _checked_tolerance(residual_tol_m)
+    rel = _real("BAD_REL_TOL", "rel_tol", rel_tol)
+    if not 0.0 < rel <= 1.0:
+        raise AutoCenterError("BAD_REL_TOL", f"rel_tol={rel} outside (0, 1]")
+    if isinstance(candidate.iterations, (bool, np.bool_)) or not isinstance(
+        candidate.iterations, (int, np.integer)
+    ):
+        raise AutoCenterError("BAD_RESULT", "iterations must be an integer")
+    if int(candidate.iterations) < 0:
+        raise AutoCenterError("BAD_RESULT", "iterations must be non-negative")
+    tilt = _real("BAD_RESULT", "candidate.optimal_tilt_rad", candidate.optimal_tilt_rad)
+    if not low_tilt <= tilt <= high_tilt:
+        raise AutoCenterError("RESULT_MISMATCH", "tilt lies outside the bracket")
+    landing = _real(
+        "BAD_LANDING_VALUE", "landing_lateral_m(tilt)", landing_lateral_m(tilt)
+    )
+    if abs(landing - target) > tol:
+        raise AutoCenterError(
+            "AUTO_CENTER_NOT_CONVERGED", "claimed tilt residual exceeds tolerance"
+        )
+    claimed = _real(
+        "BAD_RESULT", "candidate.lateral_dispersion_m", candidate.lateral_dispersion_m
+    )
+    if abs(claimed - landing) > rel * max(1.0, abs(landing)):
+        raise AutoCenterError(
+            "RESULT_MISMATCH", "claimed dispersion disagrees with recomputed landing"
+        )
