@@ -4,25 +4,27 @@ Library-only module: the qualification job imports
 :func:`validate_native_wheel_matrix` directly, there is no ``__main__`` entry
 point. Producers build receipts with :func:`seal_smoke_receipt`.
 
-The validator recomputes its evidence instead of trusting asserted fields:
+Smoke receipts carry an *unkeyed* SHA-256 integrity checksum over their
+canonical payload. What it detects is an edit made without resealing: a field
+changed by hand, a field stripped, or a record copied from another cell. That is
+the whole guarantee. There is no key, signer or runner-held secret, so the
+checksum provides no authenticity -- anyone who can import this module can
+rewrite a receipt and reseal it, and such a record is accepted. Authenticity has
+to come from outside this module: a signed attestation, or a verifier that holds
+a key the producer does not.
 
-* each smoke receipt carries a digest over its canonical payload, so a record
-  edited (or copied and trimmed) after the run fails verification;
-* each receipt names the wheel digest it exercised, so a passing run cannot be
-  replayed onto a rebuilt artifact;
-* the wheel filename, dist-info tag, runner reported OS/architecture and the
-  SHA-256 manifest are cross-checked against each other.
-
-The validator does not open the wheel bytes themselves -- artifact integrity
-stays with the manifest digest and the runner's transport checks -- and it does
-not attest that a runner really exists; it only refuses evidence that is
-internally inconsistent or that does not claim a native operating system.
+The validator cross-checks evidence that must agree with itself: the wheel
+filename, the dist-info tag, the runner reported OS/architecture, the wheel
+digest named by each receipt and the SHA-256 manifest. It does not open the
+wheel bytes themselves -- artifact integrity stays with the manifest digest and
+the runner's transport checks -- and it does not attest that a runner really
+exists; it only refuses evidence that is internally inconsistent or that does
+not claim a native operating system.
 """
 
 from __future__ import annotations
 
 import hashlib
-import hmac
 import json
 import math
 import re
@@ -35,8 +37,9 @@ REQUIRED_OSES: tuple[str, ...] = ("linux", "windows", "macos")
 REQUIRED_PYTHONS: tuple[str, ...] = ("3.10", "3.11", "3.12", "3.13")
 PYTHON_TO_ABI: dict[str, str] = {p: "cp" + p.replace(".", "") for p in REQUIRED_PYTHONS}
 MAX_PARITY_DIFF: float = 1e-5
-# Companion relative bound: an absolute tolerance alone would accept a huge
-# relative error near zero and reject a well-conditioned large magnitude.
+# Mandatory in addition to the absolute bound: it catches a large relative error
+# while the absolute value still looks small. Neither bound is optional, so a
+# self-reported relative difference can never waive the absolute one.
 MAX_PARITY_REL_DIFF: float = 1e-9
 MAX_CONTAINER_DEPTH: int = 16
 _RUNNER_OS = {"linux": "Linux", "windows": "Windows", "macos": "Darwin"}
@@ -239,15 +242,20 @@ def canonical_receipt_payload(receipt: Mapping[str, object]) -> bytes:
 
 
 def compute_smoke_receipt_digest(receipt: Mapping[str, object]) -> str:
-    """Return the SHA-256 hex digest sealing ``receipt``'s canonical payload."""
+    """Return the unkeyed SHA-256 integrity checksum of ``receipt``'s payload.
+
+    This is a checksum, not a MAC: it proves the payload was not edited after
+    the digest was computed, and confers no authenticity (module docstring).
+    """
     return hashlib.sha256(canonical_receipt_payload(receipt)).hexdigest()
 
 
 def seal_smoke_receipt(receipt: Mapping[str, object]) -> dict[str, object]:
-    """Return ``receipt`` without its old seal, plus a recomputed digest.
+    """Return ``receipt`` without its old checksum, plus a recomputed one.
 
     Producers call this once, after the smoke run has recorded every field, so
-    that the validator can recompute the digest and detect later edits.
+    that an edit made afterwards without resealing is detected. Anyone able to
+    call this function can also forge the checksum; see the module docstring.
     """
     payload = canonical_receipt_payload(receipt)
     sealed: dict[str, object] = {}
@@ -345,12 +353,13 @@ def _smoke(obj: object, expected: _ReceiptExpectations) -> None:
     missing = sorted(RECEIPT_FIELDS - names)
     if missing:
         _fail(_R, f"missing smoke_receipt field(s) {missing}")
-    # Recompute the seal before trusting any asserted field: a record edited
-    # after the run cannot pass by assertion alone.
+    # Recompute the integrity checksum before trusting any asserted field, so an
+    # edit that skipped resealing is caught. Plain comparison is enough here:
+    # the checksum is public, and a producer that reseals passes by design.
     recomputed = compute_smoke_receipt_digest(receipt)
     supplied = _clean(receipt.get(RECEIPT_DIGEST_FIELD), RECEIPT_DIGEST_FIELD, _R)
-    if not hmac.compare_digest(recomputed, supplied):
-        _fail(_R, "smoke_receipt digest does not match its canonical payload")
+    if recomputed != supplied:
+        _fail(_R, "smoke_receipt checksum does not match its canonical payload")
     if _clean(receipt.get("wheel_sha256"), "wheel_sha256", _R) != expected.wheel_sha256:
         _fail(_R, "smoke_receipt is not bound to the declared wheel digest")
     pairs: tuple[tuple[str, str], ...] = (
@@ -372,8 +381,12 @@ def _smoke(obj: object, expected: _ReceiptExpectations) -> None:
             _fail(_R, f"{fname} must be {fexp}")
     abs_diff = _parity(receipt, "parity_max_abs_diff")
     rel_diff = _parity(receipt, "parity_max_rel_diff")
-    if abs_diff > MAX_PARITY_DIFF and rel_diff > MAX_PARITY_REL_DIFF:
-        _fail(_R, "parity exceeds both tolerance bounds")
+    # Both bounds are mandatory: a self-reported relative difference must never
+    # waive the absolute tolerance (a resealing producer controls both anyway).
+    if abs_diff > MAX_PARITY_DIFF:
+        _fail(_R, "parity absolute difference exceeds its mandatory bound")
+    if rel_diff > MAX_PARITY_REL_DIFF:
+        _fail(_R, "parity relative difference exceeds its bound")
 
 
 def _cell(cell: Mapping[str, object]) -> QualifiedWheelCell:

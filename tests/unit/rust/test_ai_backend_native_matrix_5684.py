@@ -8,9 +8,11 @@ from typing import Any
 
 import pytest
 
+from scripts.ci import validate_ai_backend_native_matrix as validator_module
 from scripts.ci.validate_ai_backend_native_matrix import (
     CELL_FIELDS,
     MAX_PARITY_DIFF,
+    MAX_PARITY_REL_DIFF,
     RECEIPT_DIGEST_FIELD,
     RECEIPT_FIELDS,
     WheelMatrixContractError,
@@ -80,7 +82,11 @@ def _make_cell(os_key: str, py_ver: str, idx: int, **over: object) -> dict[str, 
 
 
 def _reseal(cell: dict[str, Any]) -> dict[str, Any]:
-    """Re-sign the receipt after the caller edited its evidence fields."""
+    """Recompute the integrity checksum after the caller edited its evidence.
+
+    The checksum is unkeyed, so this succeeds for anyone: it is an integrity
+    checksum, not an authenticity proof (see the module docstring).
+    """
     cell["smoke_receipt"] = seal_smoke_receipt(cell["smoke_receipt"])
     return cell
 
@@ -276,10 +282,35 @@ def test_smoke_receipt_must_be_a_mapping() -> None:
     assert _code(cells, manifest) == "INVALID_SMOKE_RECEIPT"
 
 
-def test_forged_receipt_edited_after_sealing_rejected() -> None:
+def test_receipt_edited_without_reseal_rejected() -> None:
     cells, manifest = _full_matrix()
     cells[2]["smoke_receipt"]["parity_max_abs_diff"] = 0.0
     assert _code(cells, manifest) == "INVALID_SMOKE_RECEIPT"
+
+
+def test_resealed_receipt_is_accepted_as_the_documented_limit() -> None:
+    """The checksum is unkeyed: a producer that reseals passes by design.
+
+    This pins the honest contract from the module docstring. The seal proves a
+    record was not edited *after* it was sealed; it is not authenticity, so
+    claiming it rejects a resealed forgery would be a false claim.
+    """
+    cells, manifest = _full_matrix()
+    cells[2]["smoke_receipt"]["parity_max_abs_diff"] = 0.0
+    _reseal(cells[2])
+    assert validate_native_wheel_matrix(cells, manifest).complete_3x4 is True
+
+
+def test_module_docstring_makes_no_authenticity_claim() -> None:
+    doc = (validator_module.__doc__ or "").lower()
+    assert "integrity checksum" in doc
+    assert "no authenticity" in doc
+    for overclaim in (
+        "recomputes its evidence",
+        "cannot be replayed",
+        "fails verification",
+    ):
+        assert overclaim not in doc
 
 
 def test_receipt_without_a_seal_rejected() -> None:
@@ -291,7 +322,7 @@ def test_receipt_without_a_seal_rejected() -> None:
     assert _code(cells, manifest) == "INVALID_SMOKE_RECEIPT"
 
 
-def test_receipt_replay_onto_a_rebuilt_wheel_rejected() -> None:
+def test_receipt_replayed_onto_rebuilt_wheel_without_reseal_rejected() -> None:
     cells, manifest = _full_matrix()
     rebuilt = "e" * 64
     cells[0]["sha256"] = rebuilt
@@ -401,14 +432,16 @@ def test_smoke_receipt_semantics_rejected(index: int, field: str, value: Any) ->
     ("abs_diff", "rel_diff", "accepted"),
     [
         (1.5e-6, 2.0e-13, True),
-        (4.0e-6, 2.0e-13, True),
-        (4.0e-5, 2.0e-13, True),
-        (1.5e-6, 4.0e-6, True),
-        (4.0e-5, 4.0e-6, False),
-        (MAX_PARITY_DIFF, 1.0, True),
+        (MAX_PARITY_DIFF, 0.0, True),
+        (MAX_PARITY_DIFF, MAX_PARITY_REL_DIFF, True),
+        (0.0, MAX_PARITY_REL_DIFF + 1.0, False),
+        (1.5e-6, 4.0e-6, False),
+        (4.0e-5, 0.0, False),
+        (4.0e-5, 2.0e-13, False),
+        (1.0e6, 0.0, False),
     ],
 )
-def test_parity_tolerance_is_a_relative_or_absolute_criterion(
+def test_parity_requires_both_absolute_and_relative_bounds(
     abs_diff: float, rel_diff: float, accepted: bool
 ) -> None:
     cells, manifest = _full_matrix()
