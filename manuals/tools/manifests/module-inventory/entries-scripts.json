@@ -5701,6 +5701,156 @@
     },
     {
       "authority_status": "provisional",
+      "bytes_lf": 9864,
+      "classification": "calculation",
+      "classification_basis": "scientific-library-import",
+      "content_sha256_lf": "fed7b977c11b62d3b4cd63abfbe191a63f7c44d65689f3c17814df9ac8f30e0f",
+      "family": "repository-tooling-calculation",
+      "id": "TOOLS-MODULE-SCRIPTS-CI-VALIDATE-AI-BACKEND-NATIVE-MATRIX-PY-6D9D21F76C3F",
+      "language": "python",
+      "maintainer": "Repository tooling maintainers",
+      "path": "scripts/ci/validate_ai_backend_native_matrix.py",
+      "purpose": null,
+      "review_status": "review-required",
+      "risk_tags": [
+        "public-api",
+        "scientific-review-required",
+        "source-provenance-unmapped",
+        "unit-contract-review"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "unmapped-pending-TOOLS-D7",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "unavailable",
+        "equation_pathway": "unmapped-pending-TOOLS-D4",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "mapped",
+        "units": "unavailable",
+        "validation": "unavailable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "class",
+            "name": "MatrixQualificationSummary",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "QualifiedWheelCell",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "WheelMatrixContractError",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "MAX_CONTAINER_DEPTH",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "MAX_PARITY_DIFF",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "PYTHON_TO_ABI",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "REQUIRED_OSES",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "REQUIRED_PYTHONS",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_BINARY",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_LABEL_RE",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_LINUX_RE",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_MACOS_RE",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_RUNNER_ARCH",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_RUNNER_OS",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_SHA_RE",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_W",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_WHEEL_RE",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_WIN_PLATS",
+            "signature": null
+          },
+          {
+            "kind": "function",
+            "name": "parse_sha256_manifest",
+            "signature": "manifest_text: str"
+          },
+          {
+            "kind": "function",
+            "name": "validate_native_wheel_matrix",
+            "signature": "cells: Sequence[Mapping[str, object]], sha256_manifest: Mapping[str, str]"
+          }
+        ],
+        "test_paths": [
+          "tests/unit/rust/test_ai_backend_native_matrix_5684.py"
+        ],
+        "unit_mentions": [],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "provisional",
       "bytes_lf": 17215,
       "classification": "calculation",
       "classification_basis": "path-marker:physics",

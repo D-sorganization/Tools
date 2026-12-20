@@ -159,8 +159,8 @@
       "path": "manuals/tools/manifests/module-inventory/entries-schemas.json"
     },
     {
-      "content_sha256_lf": "10f306f3f34a38716baba2b7ab25271c8d467e02d4fe6435bdc8369049729042",
-      "entry_count": 142,
+      "content_sha256_lf": "ba1fae377527ad8ae0f5bccb56d45bcf109cf2cda2e3b66b0102e9e627ff0689",
+      "entry_count": 143,
       "package": "scripts",
       "path": "manuals/tools/manifests/module-inventory/entries-scripts.json"
     },
