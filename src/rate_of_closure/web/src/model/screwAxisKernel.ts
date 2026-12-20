@@ -63,8 +63,11 @@ const combine = (terms: ReadonlyArray<readonly [number, Vec3]>): Vec3 => {
   return out;
 };
 
+const isFiniteNumber = (v: unknown): boolean =>
+  typeof v === "number" && Number.isFinite(v);
+
 const isFiniteVec3 = (point: readonly number[]): boolean =>
-  point.length === 3 && point.every((v) => Number.isFinite(v));
+  point.length === 3 && point.every(isFiniteNumber);
 
 function requireFiniteVectors(vectors: readonly (readonly number[])[], name: string): void {
   if (!vectors.every(isFiniteVec3)) throw new RangeError(`${name} must be finite three-vectors`);
@@ -72,7 +75,7 @@ function requireFiniteVectors(vectors: readonly (readonly number[])[], name: str
 
 function validateTimes(times: readonly number[]): void {
   if (times.length < 3) throw new RangeError("times must contain >= 3 samples");
-  if (times.some((t) => !Number.isFinite(t))) throw new RangeError("times must be finite");
+  if (times.some((t) => !isFiniteNumber(t))) throw new RangeError("times must be finite");
   for (let i = 1; i < times.length; i += 1) {
     if (!(times[i] > times[i - 1])) throw new RangeError("times must be strictly increasing");
   }
@@ -176,7 +179,7 @@ export function jointMotionSeries(
 
 /** Validate a sample index against a series length. */
 export function requireSampleIndex(index: number, length: number): number {
-  if (!Number.isInteger(index) || index < 0 || index >= length) {
+  if (!isFiniteNumber(index) || !Number.isInteger(index) || index < 0 || index >= length) {
     throw new RangeError(`sample index must be an integer in [0, ${length - 1}]`);
   }
   return index;
@@ -206,6 +209,9 @@ function requireFiniteMotion(motion: ScrewMotionTs): void {
 
 /** `analyzeTwist` plus the Python reconstruction postcondition, failing closed on NaN. */
 export function analyzeTwistChecked(twist: Twist6, referencePointM: Vec3): ScrewMotionTs {
+  if (twist.length !== 6 || !(twist as readonly unknown[]).every(isFiniteNumber) || !isFiniteVec3(referencePointM)) {
+    throw new RangeError("twist and reference point must be finite number vectors");
+  }
   const motion = analyzeTwist(twist, referencePointM);
   requireFiniteMotion(motion);
   if (!(motion.reconstructionResidualMps <= RECONSTRUCTION_TOLERANCE_MPS)) {
@@ -231,6 +237,61 @@ export interface ScrewAxisLabReadout {
   motion: ScrewMotionTs;
   projections: Record<string, MotionProjectionTs>;
   glyph: ScrewGlyphTs | null;
+}
+
+export interface ScrewThresholdConfigTs { lengthScaleM: number; epsOmegaAbs: number; epsVAbs: number; epsRel: number; }
+export type ComTwistKindTs = "screw" | "pure-translation" | "at-rest";
+export interface ComTwistResultTs {
+  kind: ComTwistKindTs; axisHat: Vec3; pitchMPerRad: number | null; leadMPerTurn: number | null;
+  pitchUnit: "m/rad"; leadUnit: "m/turn"; referenceLabel: "from the COM"; offsetFromComM: Vec3;
+  offsetDM: number; vParallelMps: Vec3; axisTranslationVPerpMps: Vec3; fixedAxode: "planar";
+  movingAxode: "cylindrical"; movingAxodeRadiusM: number; bodyPointCurve: string;
+}
+
+const canon = (x: number): number => (x === 0 ? 0 : x);
+const canonVec = (v: readonly number[]): Vec3 => [canon(v[0]), canon(v[1]), canon(v[2])];
+
+/** Iterative cycle/depth guard for fixture payloads (cf. Python reference). */
+export function assertAcyclicPayload(payload: unknown, maxDepth = 16): void {
+  const ancestors = new Set<object>();
+  const stack: Array<[unknown, number, boolean]> = [[payload, 0, false]];
+  while (stack.length > 0) {
+    const [node, depth, exiting] = stack.pop() as [unknown, number, boolean];
+    if (exiting) { ancestors.delete(node as object); continue; }
+    if (depth > maxDepth) throw new RangeError("MAX_DEPTH_EXCEEDED: fixture payload too deep");
+    if (node === null || typeof node !== "object") continue;
+    if (ancestors.has(node)) throw new RangeError("CYCLIC_PAYLOAD: cyclic fixture payload");
+    ancestors.add(node); stack.push([node, depth, true]);
+    const children: unknown[] = Array.isArray(node) ? node : Object.values(node as Record<string, unknown>);
+    for (let i = children.length - 1; i >= 0; i -= 1) stack.push([children[i], depth + 1, false]);
+  }
+}
+
+/** Scale-aware 3-state COM twist decomposition (pitch m/rad vs lead m/turn). */
+export function analyzeComTwistChecked(omegaRadS: Vec3, vCmMps: Vec3, thresholds: ScrewThresholdConfigTs = { lengthScaleM: 1, epsOmegaAbs: 1e-9, epsVAbs: 1e-9, epsRel: 1e-9 }): ComTwistResultTs {
+  if (!isFiniteVec3(omegaRadS) || !isFiniteVec3(vCmMps)) throw new RangeError("COM twist vectors must be finite numbers");
+  const { lengthScaleM, epsOmegaAbs, epsVAbs, epsRel } = thresholds;
+  if (![lengthScaleM, epsOmegaAbs, epsVAbs, epsRel].every(isFiniteNumber) || !(lengthScaleM > 0) || !(epsOmegaAbs > 0) || !(epsVAbs > 0) || epsRel < 0 || epsRel >= 1) {
+    throw new RangeError("invalid screw threshold config");
+  }
+  const wNorm = norm(omegaRadS); const vNorm = norm(vCmMps);
+  if (!Number.isFinite(wNorm) || !Number.isFinite(vNorm)) throw new RangeError("twist magnitude overflows float64");
+  const epsOmega = Math.max(epsOmegaAbs, (epsRel * vNorm) / lengthScaleM);
+  const epsV = Math.max(epsVAbs, epsRel * lengthScaleM * wNorm);
+  const zero: Vec3 = [0, 0, 0];
+  const base = { pitchUnit: "m/rad" as const, leadUnit: "m/turn" as const, referenceLabel: "from the COM" as const, fixedAxode: "planar" as const, movingAxode: "cylindrical" as const };
+  if (wNorm > epsOmega) {
+    const h = dot(omegaRadS, vCmMps) / (wNorm * wNorm);
+    const rPerp = canonVec(cross(omegaRadS, vCmMps).map((c) => c / (wNorm * wNorm)));
+    const vPar = canonVec([h * omegaRadS[0], h * omegaRadS[1], h * omegaRadS[2]]);
+    const vPerp = canonVec(sub(vCmMps, vPar));
+    const d = canon(norm(rPerp));
+    return { ...base, kind: "screw", axisHat: canonVec(omegaRadS.map((c) => c / wNorm)), pitchMPerRad: canon(h), leadMPerTurn: canon(2 * Math.PI * h), offsetFromComM: rPerp, offsetDM: d, vParallelMps: vPar, axisTranslationVPerpMps: vPerp, movingAxodeRadiusM: d, bodyPointCurve: d > 0 && norm(vPerp) > epsV ? "3d-trochoid" : "helix" };
+  }
+  if (vNorm > epsV) {
+    return { ...base, kind: "pure-translation", axisHat: canonVec(vCmMps.map((c) => c / vNorm)), pitchMPerRad: null, leadMPerTurn: null, offsetFromComM: zero, offsetDM: 0, vParallelMps: zero, axisTranslationVPerpMps: canonVec(vCmMps), movingAxodeRadiusM: 0, bodyPointCurve: "straight-line" };
+  }
+  return { ...base, kind: "at-rest", axisHat: zero, pitchMPerRad: null, leadMPerTurn: null, offsetFromComM: zero, offsetDM: 0, vParallelMps: zero, axisTranslationVPerpMps: zero, movingAxodeRadiusM: 0, bodyPointCurve: "point" };
 }
 
 /** Everything the v1 lab panel shows for one twist at one reference point. */
