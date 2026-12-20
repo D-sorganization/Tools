@@ -1811,10 +1811,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 30142,
+      "bytes_lf": 31989,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "c200fb4b426db6a18cfebb3777287e8ac0c43386a9196c06b6c6aca030a8db53",
+      "content_sha256_lf": "80e70de126c4d162369ad0091521b8922831d55fb2cb332534c3216b4764c173",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-AI-ADAPTERS-GITHUB-CLI-PROVIDER-PY-037FDEDC5B48",
       "language": "python",
@@ -1884,6 +1884,11 @@
           },
           {
             "kind": "constant",
+            "name": "MAX_ISSUE_NUMBER",
+            "signature": null
+          },
+          {
+            "kind": "constant",
             "name": "MAX_PR_COMMAND_LENGTH",
             "signature": null
           },
@@ -1946,6 +1951,11 @@
             "kind": "function",
             "name": "detect_gh_intent",
             "signature": "message: str, repository: str | None=None"
+          },
+          {
+            "kind": "function",
+            "name": "resolve_issue_number",
+            "signature": "command_text: str"
           },
           {
             "kind": "function",

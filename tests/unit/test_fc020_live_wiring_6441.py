@@ -13,6 +13,7 @@ WIRED_FILES = (Path("src/shared/python/ai/adapters/github_cli_provider.py"),)
 WIRED_FUNCS = {
     "_validate_pr_command_text",
     "resolve_pr_number",
+    "resolve_issue_number",
     "detect_gh_intent",
 }
 
@@ -108,6 +109,90 @@ def test_detect_gh_intent_stays_typed_on_oversized_digit_token() -> None:
     assert intent is not None
     assert intent.args[:2] == ["pr", "merge"]
     assert "9" * 5000 not in intent.args
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("branch feat-v2, close issue #500", 500),
+        ("refs #123 branch feat-v2, close issue #500", 500),
+        ("branch feat-v2 #500, view issue #600", 600),
+        ("close issue 7", 7),
+        ("view issue #007", 7),
+        ("close issue #500 and issue #500", 500),
+        ("branch pr2, close issue #42", 42),
+    ],
+)
+def test_issue_number_uses_issue_keyword_not_earlier_refs(
+    text: str, expected: int
+) -> None:
+    assert gh_provider.resolve_issue_number(text) == expected
+
+
+@pytest.mark.parametrize(
+    ("bad_text", "expected_code"),
+    [
+        ("branch feat-v2", "NO_ISSUE_REFERENCE"),
+        ("close issue #500.5", "NO_ISSUE_REFERENCE"),
+        ("", "NO_ISSUE_REFERENCE"),
+        ("close issue #0", "OUT_OF_RANGE_ISSUE_NUMBER"),
+        (
+            f"close issue #{gh_provider.MAX_PR_NUMBER + 1}",
+            "OUT_OF_RANGE_ISSUE_NUMBER",
+        ),
+        ("close issue #" + "9" * 5000, "OUT_OF_RANGE_ISSUE_NUMBER"),
+        ("close issue #500 and issue #501", "AMBIGUOUS_ISSUE_REFERENCE"),
+        ("x" * (gh_provider.MAX_PR_COMMAND_LENGTH + 1), "INVALID_INPUT_LENGTH"),
+        (True, "INVALID_INPUT_TYPE"),
+        (float("nan"), "INVALID_INPUT_TYPE"),
+        (float("inf"), "INVALID_INPUT_TYPE"),
+        (123, "INVALID_INPUT_TYPE"),
+        (["issue #500"], "INVALID_INPUT_TYPE"),
+    ],
+)
+def test_issue_number_rejects_invalid_inputs(
+    bad_text: object, expected_code: str
+) -> None:
+    with pytest.raises(gh_provider.PRReferenceContractError) as exc_info:
+        gh_provider.resolve_issue_number(bad_text)  # type: ignore[arg-type]
+    assert exc_info.value.code == expected_code
+
+
+@pytest.mark.parametrize(
+    ("message", "expected_args"),
+    [
+        (
+            "refs #123 branch feat-v2, close issue #500",
+            ["issue", "close", "500"],
+        ),
+        (
+            "branch feat-v2 #500, view issue #600",
+            ["issue", "view", "600"],
+        ),
+    ],
+)
+def test_detect_gh_intent_issue_number_recomputed_not_forged(
+    message: str, expected_args: list[str]
+) -> None:
+    intent = gh_provider.detect_gh_intent(message)
+    assert intent is not None
+    assert intent.args[:3] == expected_args
+    # Verifier recomputes the verdict from the raw message; a forged
+    # earlier #ref must never surface in the built command.
+    assert intent.args[2] == str(gh_provider.resolve_issue_number(message))
+
+
+def test_detect_gh_intent_drops_out_of_range_issue_number() -> None:
+    intent = gh_provider.detect_gh_intent("view issue #0")
+    assert intent is not None
+    assert intent.args == ["issue", "view"]
+
+
+@pytest.mark.parametrize("bad_message", [True, float("nan"), float("inf"), 123])
+def test_detect_gh_intent_rejects_wrong_type_message(bad_message: object) -> None:
+    with pytest.raises(gh_provider.PRReferenceContractError) as exc_info:
+        gh_provider.detect_gh_intent(bad_message)  # type: ignore[arg-type]
+    assert exc_info.value.code == "INVALID_INPUT_TYPE"
 
 
 def test_ac05_wired_functions_have_zero_bare_asserts() -> None:

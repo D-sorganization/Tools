@@ -110,6 +110,7 @@ class GhIntent:
 
 MAX_PR_COMMAND_LENGTH = 8192
 MAX_PR_NUMBER = 2_147_483_647
+MAX_ISSUE_NUMBER = MAX_PR_NUMBER
 
 
 class PRReferenceContractError(ValueError):
@@ -127,7 +128,7 @@ _PR_KEYWORD_NUMBER = re.compile(
 )
 _HASH_REF_NUMBER = re.compile(r"(?:^|[\s:(,])#(\d+)(?!\.\d)\b")
 _ISSUE_KEYWORD_NUMBER = re.compile(
-    r"(?:\bissue\s+#?(\d+)(?!\.\d)\b|(?:^|[\s:(,])#(\d+)(?!\.\d)\b)", re.IGNORECASE
+    r"\bissue(?:\s+#?|\s*#)(\d+)(?!\.\d)\b", re.IGNORECASE
 )
 # GitHub account names are <=39 chars of alphanumerics and single hyphens;
 # repository names are <=100 chars of alphanumerics, hyphens, dots, underscores.
@@ -156,7 +157,9 @@ def _continues_path(text: str, match: re.Match[str]) -> bool:
     return before == "/" or after == "/"
 
 
-def _validate_pr_command_text(command_text: str) -> None:
+def _validate_pr_command_text(
+    command_text: str, *, no_reference_code: str = "NO_PR_REFERENCE"
+) -> None:
     """Enforce input type, length, and non-empty preconditions for PR parsing."""
     if not isinstance(command_text, str):
         raise PRReferenceContractError(
@@ -170,31 +173,87 @@ def _validate_pr_command_text(command_text: str) -> None:
         )
     if not command_text.strip():
         raise PRReferenceContractError(
-            "NO_PR_REFERENCE", "command_text is empty or whitespace"
+            no_reference_code, "command_text is empty or whitespace"
         )
 
 
-def _parse_pr_token(token: str) -> int:
+def _parse_bounded_token(
+    token: str, *, label: str, maximum: int, out_of_range_code: str
+) -> int:
     """Convert a digit *token* to ``int`` without leaking ``ValueError``.
 
-    Tokens longer (after leading zeros) than ``MAX_PR_NUMBER`` has digits
-    are out of range by construction, so reject them before ``int()``;
-    Python's 4300-digit string-conversion limit would otherwise raise a
-    raw ``ValueError`` for tokens well within ``MAX_PR_COMMAND_LENGTH``.
+    Tokens longer (after leading zeros) than *maximum* has digits are out
+    of range by construction, so reject them before ``int()``; Python's
+    4300-digit string-conversion limit would otherwise raise a raw
+    ``ValueError`` for tokens well within ``MAX_PR_COMMAND_LENGTH``.
     """
     significant = token.lstrip("0")
-    if len(significant) > len(str(MAX_PR_NUMBER)):
+    if len(significant) > len(str(maximum)):
         raise PRReferenceContractError(
-            "OUT_OF_RANGE_PR_NUMBER",
-            f"PR number out of valid range [1, {MAX_PR_NUMBER}]",
+            out_of_range_code,
+            f"{label} number out of valid range [1, {maximum}]",
         )
     try:
         return int(significant or "0")
     except ValueError as exc:
         raise PRReferenceContractError(
-            "OUT_OF_RANGE_PR_NUMBER",
-            f"PR number out of valid range [1, {MAX_PR_NUMBER}]",
+            out_of_range_code,
+            f"{label} number out of valid range [1, {maximum}]",
         ) from exc
+
+
+def _resolve_bounded_number(
+    command_text: str,
+    *,
+    keyword_pattern: re.Pattern[str],
+    label: str,
+    maximum: int,
+    no_reference_code: str,
+    out_of_range_code: str,
+    ambiguous_code: str,
+) -> int:
+    """Resolve the number bound to *keyword_pattern*, else a bare ``#ref``.
+
+    Keyword-bound matches win over every other number in the text (branch
+    digits, earlier unrelated ``#refs``) — the FC-020 wrong-number class.
+    """
+    _validate_pr_command_text(command_text, no_reference_code=no_reference_code)
+
+    raw_matches = keyword_pattern.findall(command_text)
+    if not raw_matches:
+        raw_matches = _HASH_REF_NUMBER.findall(command_text)
+
+    if not raw_matches:
+        raise PRReferenceContractError(
+            no_reference_code,
+            f"No unambiguous {label} reference found in command_text",
+        )
+
+    candidates: list[int] = []
+    for token in raw_matches:
+        value = _parse_bounded_token(
+            token, label=label, maximum=maximum, out_of_range_code=out_of_range_code
+        )
+        if value < 1 or value > maximum:
+            raise PRReferenceContractError(
+                out_of_range_code,
+                f"{label} number {value} out of valid range [1, {maximum}]",
+            )
+        if value not in candidates:
+            candidates.append(value)
+
+    if len(candidates) > 1:
+        raise PRReferenceContractError(
+            ambiguous_code,
+            f"Multiple distinct {label} numbers found: {candidates}",
+        )
+
+    result = candidates[0]
+    if isinstance(result, bool) or not isinstance(result, int) or result < 1:
+        raise PRReferenceContractError(
+            "POSTCONDITION_FAILED", f"Resolved {label} number must be a positive int"
+        )
+    return result
 
 
 def resolve_pr_number(command_text: str) -> int:
@@ -207,41 +266,33 @@ def resolve_pr_number(command_text: str) -> int:
     Postconditions:
         - Returns a positive ``int`` in ``[1, MAX_PR_NUMBER]``.
     """
-    _validate_pr_command_text(command_text)
+    return _resolve_bounded_number(
+        command_text,
+        keyword_pattern=_PR_KEYWORD_NUMBER,
+        label="PR",
+        maximum=MAX_PR_NUMBER,
+        no_reference_code="NO_PR_REFERENCE",
+        out_of_range_code="OUT_OF_RANGE_PR_NUMBER",
+        ambiguous_code="AMBIGUOUS_PR_REFERENCE",
+    )
 
-    raw_matches = _PR_KEYWORD_NUMBER.findall(command_text)
-    if not raw_matches:
-        raw_matches = _HASH_REF_NUMBER.findall(command_text)
 
-    if not raw_matches:
-        raise PRReferenceContractError(
-            "NO_PR_REFERENCE",
-            "No unambiguous PR reference found in command_text",
-        )
+def resolve_issue_number(command_text: str) -> int:
+    """Extract an issue number bound to the ``issue`` keyword.
 
-    candidates: list[int] = []
-    for token in raw_matches:
-        value = _parse_pr_token(token)
-        if value < 1 or value > MAX_PR_NUMBER:
-            raise PRReferenceContractError(
-                "OUT_OF_RANGE_PR_NUMBER",
-                f"PR number {value} out of valid range [1, {MAX_PR_NUMBER}]",
-            )
-        if value not in candidates:
-            candidates.append(value)
-
-    if len(candidates) > 1:
-        raise PRReferenceContractError(
-            "AMBIGUOUS_PR_REFERENCE",
-            f"Multiple distinct PR numbers found: {candidates}",
-        )
-
-    result = candidates[0]
-    if isinstance(result, bool) or not isinstance(result, int) or result < 1:
-        raise PRReferenceContractError(
-            "POSTCONDITION_FAILED", "Resolved PR number must be a positive int"
-        )
-    return result
+    Same contract as :func:`resolve_pr_number` with ``[1, MAX_ISSUE_NUMBER]``:
+    an earlier unrelated ``#ref`` or branch digit never beats the
+    issue-keyword-bound number.
+    """
+    return _resolve_bounded_number(
+        command_text,
+        keyword_pattern=_ISSUE_KEYWORD_NUMBER,
+        label="issue",
+        maximum=MAX_ISSUE_NUMBER,
+        no_reference_code="NO_ISSUE_REFERENCE",
+        out_of_range_code="OUT_OF_RANGE_ISSUE_NUMBER",
+        ambiguous_code="AMBIGUOUS_ISSUE_REFERENCE",
+    )
 
 
 def _resolve_optional_pr_number(message: str) -> str | None:
@@ -253,10 +304,11 @@ def _resolve_optional_pr_number(message: str) -> str | None:
 
 
 def _extract_number(message: str) -> str | None:
-    match = _ISSUE_KEYWORD_NUMBER.search(message)
-    if not match:
+    """Return the issue-keyword-bound number, or ``None`` if absent/invalid."""
+    try:
+        return str(resolve_issue_number(message))
+    except PRReferenceContractError:
         return None
-    return match.group(1) or match.group(2)
 
 
 def _extract_title(message: str) -> str | None:
@@ -314,7 +366,12 @@ def detect_gh_intent(message: str, repository: str | None = None) -> GhIntent | 
         A :class:`GhIntent` describing the ``gh`` subcommand args, or
         ``None`` if no rule matched.
     """
-    if not message or not message.strip():
+    if not isinstance(message, str):
+        raise PRReferenceContractError(
+            "INVALID_INPUT_TYPE",
+            f"Expected str for message, got {type(message).__name__}",
+        )
+    if not message.strip():
         return None
 
     text = message.strip().lower()
