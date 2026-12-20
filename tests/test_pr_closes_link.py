@@ -210,6 +210,44 @@ def test_forged_verdict_text_in_body_does_not_pass(
     assert main() == 0
 
 
+@pytest.mark.parametrize(
+    "body",
+    [
+        "Closes: #6443",
+        "Fixes: #12",
+        "Resolves: D-sorganization/Tools#6443",
+        "closes:#7",
+        "Closes: issue #9",
+    ],
+)
+def test_closing_colon_form_passes(body: str) -> None:
+    assert evaluate_closes_link("feat: x", body, [], "").passed is True
+
+
+@pytest.mark.parametrize(
+    "body",
+    ["Closes: #2147483648", "Fixes:#9999999999"],
+)
+def test_closing_colon_out_of_range_is_not_a_link(body: str) -> None:
+    assert evaluate_closes_link("feat: x", body, [], "").passed is False
+
+
+@pytest.mark.parametrize("event", ["Merge_Group", "MERGE_GROUP", " merge_group "])
+def test_merge_group_event_is_case_and_space_insensitive(event: str) -> None:
+    result = evaluate_closes_link("feat: x", "", [], "", event_name=event)
+    assert result.passed is True
+
+
+@pytest.mark.parametrize(
+    "body",
+    ["Refs issue #6443", "Refs: #6443", "Ref #12"],
+)
+def test_refs_issue_word_and_colon_forms_classified(body: str) -> None:
+    result = evaluate_closes_link("feat: x", body, [], "")
+    assert result.passed is False
+    assert "closes-waiver" in result.reason
+
+
 def test_workflow_is_report_only_and_merge_group_safe() -> None:
     text = WORKFLOW.read_text(encoding="utf-8")
     assert "pull_request_target" in text

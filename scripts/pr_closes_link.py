@@ -15,14 +15,16 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 _PREFIX = re.compile(r"^\s*([A-Za-z]+)(?:\([^)]*\))?!?\s*:")
+_SEP = r"(?:\s*:\s*|\s+)"
 _CLOSING = re.compile(
-    r"\b(?:close[sd]?|fix(?:es|ed)?|resolve[sd]?)\s+(?:issue\s+)?"
+    r"\b(?:close[sd]?|fix(?:es|ed)?|resolve[sd]?)" + _SEP + r"(?:issue\s+)?"
     r"(?:[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)?#([1-9]\d*)\b",
     re.IGNORECASE,
 )
 _MAX_ISSUE_NUMBER = 2_147_483_647  # GitHub issue/PR numbers fit signed int32.
 _REFS = re.compile(
-    r"\brefs?\s+(?:[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)?#([1-9]\d*)\b",
+    r"\brefs?" + _SEP + r"(?:issue\s+)?"
+    r"(?:[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)?#([1-9]\d*)\b",
     re.IGNORECASE,
 )
 _GATED = frozenset({"feat", "fix"})
@@ -113,7 +115,7 @@ def evaluate_closes_link(
     author_text = "" if author is None else _require_str("author", author)
     event = _require_str("event_name", event_name)
 
-    if event == "merge_group":
+    if event.strip().lower() == "merge_group":
         return ClosesLinkVerdict(True, "merge_group runs are a no-op.")
     if author_text.strip().lower() in _BOT_AUTHORS:
         return ClosesLinkVerdict(True, "Bot PRs are exempt.")
