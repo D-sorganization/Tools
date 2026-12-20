@@ -427,6 +427,7 @@
           "tests/shared/python/model_generation/test_repository.py",
           "tests/shared/python/model_generation/test_rest_api_routes.py",
           "tests/shared/python/notes/test_integration.py",
+          "tests/shared/python/plane_tilts/test_tilt_double_pendulum_impact_kernel_6383.py",
           "tests/shared/python/plot_engine/test_matplotlib_renderer.py",
           "tests/shared/python/plot_engine/test_protocols.py",
           "tests/shared/python/plot_engine/test_pyqt6_widget.py",
