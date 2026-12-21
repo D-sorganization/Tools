@@ -3899,16 +3899,16 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 7003,
+      "bytes_lf": 10553,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "2d5ca7f8b3ef1892668cdc15077705e414e23d764e9bda443605c8a51456a963",
+      "content_sha256_lf": "8948ef345906cf3279410ac048849434052895683791dfe7bb00ae9f754ee228",
       "family": "rate-of-closure-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-SCREW-AXIS-KERNEL-REF-PY-149FF4FFDAA9",
       "language": "python",
       "maintainer": "Rate of Closure maintainers",
       "path": "src/rate_of_closure/screw_axis_kernel_ref.py",
-      "purpose": "Pure-math screw-axis reference kernel (#6393); -O-safe, mirrors the TS kernel.",
+      "purpose": "Pure-math screw-axis reference kernel (#6393); -O-safe.",
       "review_status": "review-required",
       "risk_tags": [
         "public-api",
@@ -3942,6 +3942,11 @@
         "public_surfaces": [
           {
             "kind": "class",
+            "name": "BodyPointPath",
+            "signature": null
+          },
+          {
+            "kind": "class",
             "name": "ComTwistResult",
             "signature": null
           },
@@ -3957,8 +3962,48 @@
           },
           {
             "kind": "constant",
+            "name": "CURVE_CURTATE",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "CURVE_CYCLOID",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "CURVE_HELIX",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "CURVE_POINT",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "CURVE_PROLATE",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "CURVE_STRAIGHT_LINE",
+            "signature": null
+          },
+          {
+            "kind": "constant",
             "name": "REFERENCE_LABEL",
             "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "TRACER_RADIUS_FACTORS",
+            "signature": null
+          },
+          {
+            "kind": "function",
+            "name": "analyze_body_point_path",
+            "signature": "twist: ComTwistResult, tracer_radius_m: object, thresholds: ThresholdConfig | None=None"
           },
           {
             "kind": "function",

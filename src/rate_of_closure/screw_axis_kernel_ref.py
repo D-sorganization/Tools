@@ -1,4 +1,11 @@
-"""Pure-math screw-axis reference kernel (#6393); -O-safe, mirrors the TS kernel."""
+"""Pure-math screw-axis reference kernel (#6393); -O-safe.
+
+``analyze_com_twist_checked`` and its helpers mirror the TypeScript kernel
+``src/rate_of_closure/web/src/model/screwAxisKernel.ts``. The tracer
+classification ``analyze_body_point_path`` is the Python reference for the
+curtate/cycloid/prolate branch of the v1 Lab; its web mirror ships with the Lab
+UI step, which is deferred because it needs visual acceptance.
+"""
 
 from __future__ import annotations
 
@@ -86,6 +93,88 @@ class ComTwistResult:
     isa_basis: tuple[str, str] = ("velocity", "Mozzi")
     fha_basis: tuple[str, str] = ("displacement", "Chasles")
     reciprocity_in_scope: bool = False
+
+
+# Tracer radii the v1 Lab exposes, as multiples of the moving-axode radius.
+# Owner-approved on 2026-12-20; they span the curtate, cycloid and prolate
+# branches of the trochoid family traced by an off-axis body point.
+TRACER_RADIUS_FACTORS: tuple[float, float, float] = (0.5, 1.0, 1.5)
+
+CURVE_POINT = "point"
+CURVE_STRAIGHT_LINE = "straight-line"
+CURVE_HELIX = "helix"
+CURVE_CURTATE = "curtate"
+CURVE_CYCLOID = "cycloid"
+CURVE_PROLATE = "prolate"
+
+
+@dataclass(frozen=True)
+class BodyPointPath:
+    """Curve traced by a material point held at a fixed perpendicular radius.
+
+    ``radial_ratio`` is ``radius / moving_axode_radius`` and is ``None`` when
+    the axis does not translate, because the trochoid family only exists once
+    the moving axode rolls.
+    """
+
+    curve: str
+    perpendicular_radius_m: float
+    moving_axode_radius_m: float
+    radial_ratio: float | None
+    axial_rise_per_rad_m: float | None
+    reference_label: str = REFERENCE_LABEL
+
+
+def _classify_trochoid(ratio: float, eps_rel: float) -> str:
+    if abs(ratio - 1.0) <= eps_rel:
+        return CURVE_CYCLOID
+    return CURVE_CURTATE if ratio < 1.0 else CURVE_PROLATE
+
+
+def analyze_body_point_path(
+    twist: ComTwistResult,
+    tracer_radius_m: object,
+    thresholds: ThresholdConfig | None = None,
+) -> BodyPointPath:
+    """Classify the path of a body point held ``tracer_radius_m`` from the axis.
+
+    Preconditions: ``twist`` comes from :func:`analyze_com_twist_checked` and
+    ``tracer_radius_m`` is finite and non-negative. Postconditions: ``curve``
+    is one of ``point``, ``straight-line``, ``helix``, ``curtate``, ``cycloid``
+    or ``prolate``, and every returned number is finite.
+    """
+    cfg = thresholds if thresholds is not None else ThresholdConfig()
+    if not isinstance(cfg, ThresholdConfig):
+        raise ScrewKernelContractError("BAD_THRESHOLD", "bad thresholds type")
+    if not isinstance(twist, ComTwistResult):
+        raise ScrewKernelContractError(
+            "BAD_TWIST_STATE", "twist must be a twist result"
+        )
+    radius = _require_f64("tracer_radius_m", tracer_radius_m)
+    if radius < 0:
+        raise ScrewKernelContractError("BAD_TRACER_RADIUS", "radius must be >= 0")
+    if twist.kind == "at-rest":
+        return BodyPointPath(CURVE_POINT, radius, 0.0, None, None)
+    if twist.kind == "pure-translation":
+        return BodyPointPath(CURVE_STRAIGHT_LINE, radius, 0.0, None, None)
+    if twist.kind != "screw":
+        raise ScrewKernelContractError(
+            "BAD_TWIST_STATE", f"unknown kind {twist.kind!r}"
+        )
+    d = twist.offset_d_m
+    pitch = twist.pitch_m_per_rad
+    if d == 0.0:
+        # Fixed axis: the point circles at its own radius and climbs the pitch.
+        curve = CURVE_STRAIGHT_LINE if radius == 0.0 else CURVE_HELIX
+        return BodyPointPath(curve, radius, d, None, pitch)
+    if radius <= cfg.eps_rel * d:
+        # A point on the translating axis rides the axis along a straight line.
+        return BodyPointPath(CURVE_STRAIGHT_LINE, radius, d, 0.0, pitch)
+    ratio = radius / d
+    _require_finite_outputs([ratio, radius, d])
+    return BodyPointPath(
+        _classify_trochoid(ratio, cfg.eps_rel), radius, d, ratio, pitch
+    )
 
 
 def _cross(a: Vec3, b: Vec3) -> Vec3:

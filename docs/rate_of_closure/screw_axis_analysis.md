@@ -212,6 +212,19 @@ it at every sample, endpoints included, and
 the Python output. The legacy `jointMotionAt` is unchanged and still feeds the
 swing overlay; moving that overlay onto the kernel is a separate change.
 
+The seven accuracy corrections are pinned one test per correction by
+`tests/rate_of_closure/test_screw_axis_accuracy_contract_6393.py`, each with
+its own tolerance and a comment naming the error it absorbs. The same module
+pins the trace of an off-axis body point:
+`rate_of_closure.screw_axis_kernel_ref.analyze_body_point_path` classifies the
+path as `curtate`, `cycloid` or `prolate` by comparing the tracer radius with
+the moving-axode radius `d`, using the owner-approved tracer radii `0.5d`,
+`d` and `1.5d`. A point on a non-translating axis traces a `helix`, and a point
+on the translating axis traces a `straight-line`. That classification is
+Python-only for now: its web mirror and the interactive moving-axis explainer
+belong to the v1 lab UI step, which needs visual acceptance at 1280 px and
+390x844 and is deferred from this kernel change.
+
 The v1 lab, `ScrewAxisLabPanel`, sits under the Plane Tilts card in the
 simulation view whenever the screw axis is shown. It takes an angular
 velocity, a reference velocity and a reference point. It reports:
