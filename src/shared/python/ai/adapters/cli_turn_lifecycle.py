@@ -317,6 +317,7 @@ def run_adapter_cli_turn(
     provider: str = adapter.PROVIDER_NAME
     timeout: float = adapter.timeout
     idle_timeout: float | None = getattr(adapter, "idle_timeout", None)
+    wait_clock = getattr(adapter, "wait_clock", None)
     token = cancel_token or CliCancelToken()
     adapter._active_cancel_token = token
 
@@ -346,6 +347,8 @@ def run_adapter_cli_turn(
             }
             if is_real:
                 kwargs.update(idle_timeout=idle_timeout, cancel_token=token)
+                if wait_clock is not None:
+                    kwargs["wait_clock"] = wait_clock
             result = runner_fn(binary, argv, **kwargs)
         except AIConnectionError as exc:
             _record(LifecycleStatus.FAILED, "connection_error", str(exc))

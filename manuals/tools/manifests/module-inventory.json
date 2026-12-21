@@ -273,7 +273,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-file-watcher.json"
     },
     {
-      "content_sha256_lf": "94aa9912b28e65dd91b029c5ee5331c5da5659d8b5f553280ef8af50b7fce5d8",
+      "content_sha256_lf": "1834f66c090825e1269bc11cc74add0f4c0ef7c5bc55b4bbfbd4c5d77ab70217",
       "entry_count": 18,
       "package": "src/financial_calculator",
       "path": "manuals/tools/manifests/module-inventory/entries-src-financial-calculator.json"
@@ -303,7 +303,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-folder-tool-pro.json"
     },
     {
-      "content_sha256_lf": "e8d0893fdd5769bb2e7d60ae1f7cb758bb404cff84c2af80bce9b740039fffb5",
+      "content_sha256_lf": "910a6499bae81cbc951fd36b8af28e27d6110378cb7b9e2ea07d1f0ab5e6ab50",
       "entry_count": 17,
       "package": "src/function_generator",
       "path": "manuals/tools/manifests/module-inventory/entries-src-function-generator.json"
@@ -399,7 +399,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-p1am-control-system.json"
     },
     {
-      "content_sha256_lf": "d0a7f88b095582d3272eadf2fad79812df5efc9a39aca9f2087bfb3cec2112ff",
+      "content_sha256_lf": "bcac355344a5db0020b8ff2be219453858f903647c3cd8200b745ad3557da550",
       "entry_count": 171,
       "package": "src/pendulum_simulator",
       "path": "manuals/tools/manifests/module-inventory/entries-src-pendulum-simulator.json"
@@ -417,7 +417,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-plant-simulator.json"
     },
     {
-      "content_sha256_lf": "e578dccd02a84feaad9ad5884f3ae8455171fc46a9b4385075a413777fac4d03",
+      "content_sha256_lf": "cff19a2ecc2b65044c302207054beb71b4990872c57adefdb275abd9c0984ab9",
       "entry_count": 18,
       "package": "src/pressure_drop_calculator",
       "path": "manuals/tools/manifests/module-inventory/entries-src-pressure-drop-calculator.json"
@@ -591,7 +591,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-rotation-transforms.json"
     },
     {
-      "content_sha256_lf": "20519eac37ee80ef9d594a64beb49d9268d6fbce3a903cf901101ebf355abbc2",
+      "content_sha256_lf": "f5cd0e1f63d1e251bd9e720b2fc89f1c3ce0b3f95c806c5c3e100cc0d1163e06",
       "entry_count": 26,
       "package": "src/rrt_path_planner",
       "path": "manuals/tools/manifests/module-inventory/entries-src-rrt-path-planner.json"
@@ -603,14 +603,14 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared.json"
     },
     {
-      "content_sha256_lf": "6f612fe0092739a8e0da2a4d9e6e9e63944451443a838cd4dbaab490932ef569",
+      "content_sha256_lf": "ef357ef626a93d6b466ee8d430b41de4a1147b888763f9c31aea2000338a1138",
       "entry_count": 11,
       "package": "src/shared/python",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python.json"
     },
     {
-      "content_sha256_lf": "174a8417e7d847a6de7dbd7343d612925b4c85bb93ad290667517583584619ff",
-      "entry_count": 132,
+      "content_sha256_lf": "f5351a087202eaa8bfa76c9dab08e704c74344721a94a91c4efb560eeb71180e",
+      "entry_count": 134,
       "package": "src/shared/python/ai",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-ai.json"
     },
@@ -771,7 +771,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-sidekick.json"
     },
     {
-      "content_sha256_lf": "6f0715926494ddb506f8d7d627555a3fb0bada0d752c431ecc16109c4202d336",
+      "content_sha256_lf": "4f2c66efd0108bcae18831a79ab2cfd5481b08bc46b45c846320d06c17875d88",
       "entry_count": 15,
       "package": "src/shared/python/sidekick/agent",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-sidekick-agent.json"

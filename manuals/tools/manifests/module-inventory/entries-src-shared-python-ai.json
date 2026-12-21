@@ -677,10 +677,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 14352,
+      "bytes_lf": 14865,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "24b7aa64df0d453c5f599d41655f57ef018749a207e6335995f594b31a387256",
+      "content_sha256_lf": "6c3b60ee836dacba5263a974767580e077555de10863c552f3f25aa533c8ec24",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-AI-ADAPTERS-CLAUDE-CODE-ADAPTER-PY-7E66ECB121E5",
       "language": "python",
@@ -872,6 +872,75 @@
     },
     {
       "authority_status": "not-applicable",
+      "bytes_lf": 2712,
+      "classification": "non-calculation",
+      "classification_basis": "no-conservative-calculation-signal",
+      "content_sha256_lf": "1d52dc7850e6108f480afdab8c4213c6e3a4f426b77d7750fbf85fa51e0e508f",
+      "family": "shared-tools-non-calculation",
+      "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-AI-ADAPTERS-CLI-PROMPT-DELIVERY-PY-850DC37B3440",
+      "language": "python",
+      "maintainer": "Tools module maintainers",
+      "path": "src/shared/python/ai/adapters/cli_prompt_delivery.py",
+      "purpose": "Prompt delivery preparation for subscription CLI adapters (Tools #5727 wave 1.2).",
+      "review_status": "inventory-baseline",
+      "risk_tags": [
+        "downstream-consumer-risk",
+        "public-api"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "not-applicable",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "not-applicable",
+        "equation_pathway": "not-applicable",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "mapped",
+        "units": "not-applicable",
+        "validation": "not-applicable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md",
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "class",
+            "name": "PromptDelivery",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_WINDOWS_ARGV_PROMPT_LIMIT",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_WIN_CMD_UNSAFE_CHARS",
+            "signature": null
+          },
+          {
+            "kind": "function",
+            "name": "prepare_argv_and_prompt",
+            "signature": "argv: list[str], *, prompt: str | None, prompt_delivery: PromptDelivery"
+          }
+        ],
+        "test_paths": [
+          "tests/unit/rust/test_ai_backend_workspace.py"
+        ],
+        "unit_mentions": [],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "not-applicable",
       "bytes_lf": 10560,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
@@ -1049,34 +1118,37 @@
       }
     },
     {
-      "authority_status": "not-applicable",
-      "bytes_lf": 16140,
-      "classification": "non-calculation",
-      "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "7becbbb95367ce641c8aa138c4d0f1adf4807d65212a753bb8b0518278ea72a9",
-      "family": "shared-tools-non-calculation",
+      "authority_status": "provisional",
+      "bytes_lf": 15134,
+      "classification": "calculation",
+      "classification_basis": "scientific-library-import",
+      "content_sha256_lf": "daa1ebae67568788f7af57308dbcb29fe2d446a8ed5243762430e9f4f92f6194",
+      "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-AI-ADAPTERS-CLI-SUBPROCESS-RUNNER-PY-73F30E6F7DA8",
       "language": "python",
       "maintainer": "Tools module maintainers",
       "path": "src/shared/python/ai/adapters/cli_subprocess_runner.py",
       "purpose": "Shared ``Popen`` runner for subscription CLI adapters (Tools #5727 wave 1.2).",
-      "review_status": "inventory-baseline",
+      "review_status": "review-required",
       "risk_tags": [
         "downstream-consumer-risk",
-        "public-api"
+        "public-api",
+        "scientific-review-required",
+        "source-provenance-unmapped",
+        "unit-contract-review"
       ],
       "states": {
         "adrs": "mapped",
-        "artifacts": "not-applicable",
+        "artifacts": "unmapped-pending-TOOLS-D7",
         "chapters": "unmapped-pending-TOOLS-D4",
-        "citations": "not-applicable",
-        "equation_pathway": "not-applicable",
+        "citations": "unavailable",
+        "equation_pathway": "unmapped-pending-TOOLS-D4",
         "public_surfaces": "mapped",
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
         "units": "mapped",
-        "validation": "not-applicable"
+        "validation": "unavailable"
       },
       "traceability": {
         "adr_paths": [
@@ -1100,11 +1172,6 @@
             "signature": null
           },
           {
-            "kind": "class",
-            "name": "PromptDelivery",
-            "signature": null
-          },
-          {
             "kind": "constant",
             "name": "DEFAULT_OUTPUT_BYTE_CAP",
             "signature": null
@@ -1115,16 +1182,6 @@
             "signature": null
           },
           {
-            "kind": "constant",
-            "name": "_WINDOWS_ARGV_PROMPT_LIMIT",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_WIN_CMD_UNSAFE_CHARS",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "ensure_executable",
             "signature": "binary_path: str"
@@ -1132,12 +1189,12 @@
           {
             "kind": "function",
             "name": "invoke_cli_subprocess_for_adapter",
-            "signature": "binary: str, argv: Sequence[str], *, provider: str, prompt: str | None=None, prompt_delivery: PromptDelivery=PromptDelivery.STDIN, timeout: float, idle_timeout: float | None=None, cancel_token: CliCancelToken | None=None"
+            "signature": "binary: str, argv: Sequence[str], *, provider: str, prompt: str | None=None, prompt_delivery: PromptDelivery=PromptDelivery.STDIN, timeout: float, idle_timeout: float | None=None, cancel_token: CliCancelToken | None=None, wait_clock: TestOnlyWaitClock | None=None"
           },
           {
             "kind": "function",
             "name": "run_cli_subprocess",
-            "signature": "argv: Sequence[str], *, prompt: str | None=None, prompt_delivery: PromptDelivery=PromptDelivery.STDIN, timeout: float, idle_timeout: float | None=None, cancel_token: CliCancelToken | None=None, env: Mapping[str, str] | None=None, output_byte_cap: int=DEFAULT_OUTPUT_BYTE_CAP, grace_kill_seconds: float=DEFAULT_GRACE_KILL_SECONDS, encoding: str='utf-8'"
+            "signature": "argv: Sequence[str], *, prompt: str | None=None, prompt_delivery: PromptDelivery=PromptDelivery.STDIN, timeout: float, idle_timeout: float | None=None, cancel_token: CliCancelToken | None=None, env: Mapping[str, str] | None=None, output_byte_cap: int=DEFAULT_OUTPUT_BYTE_CAP, grace_kill_seconds: float=DEFAULT_GRACE_KILL_SECONDS, encoding: str='utf-8', wait_clock: TestOnlyWaitClock | None=None"
           },
           {
             "kind": "function",
@@ -1157,8 +1214,10 @@
           "tests/unit/ai/adapters/test_cli_subprocess_runner_oracles.py",
           "tests/unit/ai/adapters/test_cli_subprocess_timeout_process_group_6023.py",
           "tests/unit/ai/adapters/test_cli_turn_lifecycle_oracles.py",
+          "tests/unit/ai/adapters/test_cli_wait_clock.py",
           "tests/unit/ai/adapters/test_codex_cli_adapter.py",
-          "tests/unit/ai/adapters/test_gemini_cli_adapter.py"
+          "tests/unit/ai/adapters/test_gemini_cli_adapter.py",
+          "tests/unit/rust/test_ai_backend_workspace.py"
         ],
         "unit_mentions": [
           "s"
@@ -1324,10 +1383,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 13395,
+      "bytes_lf": 13546,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "d947e2333da92e4ffc0d4036f29fbe04df81ea237282de61cbef80beb3f663e1",
+      "content_sha256_lf": "e4606da56a83cf556d8b7fe8d333c9c6ad4b84711fb6570e8df2ba5a600ace30",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-AI-ADAPTERS-CLI-TURN-LIFECYCLE-PY-1E0901A36778",
       "language": "python",
@@ -1431,11 +1490,86 @@
         ],
         "test_paths": [
           "tests/unit/ai/adapters/test_cli_adapters_tool_bridge.py",
-          "tests/unit/ai/adapters/test_cli_turn_lifecycle_oracles.py"
+          "tests/unit/ai/adapters/test_cli_turn_lifecycle_oracles.py",
+          "tests/unit/ai/adapters/test_cli_wait_clock.py"
         ],
         "unit_mentions": [
           "s"
         ],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "not-applicable",
+      "bytes_lf": 4457,
+      "classification": "non-calculation",
+      "classification_basis": "no-conservative-calculation-signal",
+      "content_sha256_lf": "d7408ee2b8ea035226ba6e1f9faefae2085ddbde20fdf3d276abaa262b5965fa",
+      "family": "shared-tools-non-calculation",
+      "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-AI-ADAPTERS-CLI-WAIT-CLOCK-PY-A41460779A97",
+      "language": "python",
+      "maintainer": "Tools module maintainers",
+      "path": "src/shared/python/ai/adapters/cli_wait_clock.py",
+      "purpose": "Wait-loop clock seam and slicing policy for the CLI subprocess runner (#3271).",
+      "review_status": "inventory-baseline",
+      "risk_tags": [
+        "downstream-consumer-risk",
+        "public-api"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "not-applicable",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "not-applicable",
+        "equation_pathway": "not-applicable",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "mapped",
+        "units": "not-applicable",
+        "validation": "not-applicable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md",
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "class",
+            "name": "TestOnlyWaitClock",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "DEFAULT_WAIT_CLOCK",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "MIN_WAIT_SLICE_SECONDS",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "WAIT_SLICE_SECONDS",
+            "signature": null
+          },
+          {
+            "kind": "function",
+            "name": "wait_on_process",
+            "signature": "proc: subprocess.Popen[bytes], seconds: float"
+          }
+        ],
+        "test_paths": [
+          "tests/unit/ai/adapters/test_cli_wait_clock.py"
+        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -2433,7 +2567,8 @@
           "tests/shared/python/ai/test_rust_adapter_extended.py",
           "tests/shared/python/ai/test_rust_adapter_fallback.py",
           "tests/shared/python/ai/test_rust_adapter_wheel_smoke.py",
-          "tests/unit/chat/test_adapter_capabilities.py"
+          "tests/unit/chat/test_adapter_capabilities.py",
+          "tests/unit/rust/test_ai_backend_workspace.py"
         ],
         "unit_mentions": [
           "g",

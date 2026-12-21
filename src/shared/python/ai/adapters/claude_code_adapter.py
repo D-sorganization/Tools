@@ -40,6 +40,7 @@ from typing import Any
 from shared.python.ai.adapters.base import BaseAgentAdapter, ToolDeclaration
 from shared.python.ai.adapters.cli_subprocess_runner import (  # noqa: F401
     PromptDelivery,
+    WaitSliceClock,
     invoke_cli_subprocess_for_adapter,
     scrub_cli_subprocess_env,
     terminate_cli_process_group,
@@ -54,6 +55,7 @@ from shared.python.ai.adapters.cli_turn_lifecycle import (
     CliCancelToken,
     run_adapter_cli_turn,
 )
+from shared.python.ai.adapters.cli_wait_clock import TestOnlyWaitClock
 from shared.python.ai.exceptions import (
     AIConnectionError,
     AITimeoutError,
@@ -152,6 +154,7 @@ class ClaudeCodeAdapter(BaseAgentAdapter):
         model: str | None = None,
         timeout: float | None = None,
         idle_timeout: float | None = None,
+        wait_clock: TestOnlyWaitClock | None = None,
     ) -> None:
         """Initialize the adapter.
 
@@ -165,6 +168,11 @@ class ClaudeCodeAdapter(BaseAgentAdapter):
             timeout: Subprocess timeout per call. Defaults to
                 ``DEFAULT_CLAUDE_CODE_TIMEOUT``.
             idle_timeout: Optional silence timeout between stdout/stderr reads.
+            wait_clock: Test-only clock/sleep seam for the subprocess wait loop
+                (``TestOnlyWaitClock``); not a supported runtime control.
+                Production leaves it ``None`` (real monotonic clock and wait);
+                only tests inject a fake clock to make idle timeout
+                deterministic.
         """
         self.binary = _resolve_binary(binary)
         self.model = model
@@ -172,6 +180,7 @@ class ClaudeCodeAdapter(BaseAgentAdapter):
             float(timeout) if timeout is not None else DEFAULT_CLAUDE_CODE_TIMEOUT
         )
         self.idle_timeout = float(idle_timeout) if idle_timeout is not None else None
+        self.wait_clock = wait_clock
         self._active_cancel_token: CliCancelToken | None = None
         self.last_turn_lifecycle: LifecycleSnapshot | None = None
         self._capabilities = ProviderCapabilities(
