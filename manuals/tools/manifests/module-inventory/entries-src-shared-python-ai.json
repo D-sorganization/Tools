@@ -1942,10 +1942,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 42631,
+      "bytes_lf": 53845,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "720cf0196314c50db5ea3d11231a39a2792508f55f7e43eac33b53169f6b30ec",
+      "content_sha256_lf": "f424ba3e6bb30df514f657e386c0205136a2514217d981ceb876bb57009f0c1b",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-AI-ADAPTERS-GITHUB-CLI-PROVIDER-PY-037FDEDC5B48",
       "language": "python",
@@ -1985,7 +1985,17 @@
         "public_surfaces": [
           {
             "kind": "class",
+            "name": "GhApproval",
+            "signature": null
+          },
+          {
+            "kind": "class",
             "name": "GhIntent",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "GhMutationContract",
             "signature": null
           },
           {
@@ -2050,12 +2060,22 @@
           },
           {
             "kind": "constant",
+            "name": "TITLE_FLAG",
+            "signature": null
+          },
+          {
+            "kind": "constant",
             "name": "_AMBIGUOUS_CODES",
             "signature": null
           },
           {
             "kind": "constant",
             "name": "_AMBIGUOUS_REPOSITORY_CODE",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_AUTHOR_FLAGS",
             "signature": null
           },
           {
@@ -2090,7 +2110,22 @@
           },
           {
             "kind": "constant",
+            "name": "_ISSUE_LIST_OP",
+            "signature": null
+          },
+          {
+            "kind": "constant",
             "name": "_ISSUE_TARGET",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_ISSUE_VIEW_OP",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_ME_FLAGS",
             "signature": null
           },
           {
@@ -2100,7 +2135,17 @@
           },
           {
             "kind": "constant",
-            "name": "_MUTATION_OPERATIONS",
+            "name": "_MUTATION_PARTICLES",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_MUTATION_VERBS",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_OWN_FILTER",
             "signature": null
           },
           {
@@ -2115,6 +2160,11 @@
           },
           {
             "kind": "constant",
+            "name": "_PR_LIST_OP",
+            "signature": null
+          },
+          {
+            "kind": "constant",
             "name": "_PR_MERGE_OP",
             "signature": null
           },
@@ -2125,7 +2175,17 @@
           },
           {
             "kind": "constant",
+            "name": "_PR_VIEW_OP",
+            "signature": null
+          },
+          {
+            "kind": "constant",
             "name": "_REJECTED_WRITE_EXIT_CODE",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_REPO_LIST_OP",
             "signature": null
           },
           {
@@ -2135,7 +2195,22 @@
           },
           {
             "kind": "constant",
+            "name": "_REPO_VIEW_OP",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_RUN_LIST_OP",
+            "signature": null
+          },
+          {
+            "kind": "constant",
             "name": "_SESSION_COUNT_NUMBER",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_STALE_APPROVAL_EXIT_CODE",
             "signature": null
           },
           {
@@ -2146,6 +2221,11 @@
           {
             "kind": "constant",
             "name": "_UNCONFIRMED_EXIT_CODE",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_UNRECOGNISED_SYNTAX_CODE",
             "signature": null
           },
           {
@@ -2167,6 +2247,11 @@
             "kind": "function",
             "name": "detect_gh_intent",
             "signature": "message: str, repository: str | None=None"
+          },
+          {
+            "kind": "function",
+            "name": "parse_gh_mutation",
+            "signature": "message: str, default_repository: str | None=None"
           },
           {
             "kind": "function",

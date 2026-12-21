@@ -26,6 +26,7 @@ import pytest
 # ---------------------------------------------------------------------------
 # Now import the module under test.
 # ---------------------------------------------------------------------------
+from src.shared.python.ai.adapters import github_cli_provider as gh_provider
 from src.shared.python.ai.adapters.github_cli_provider import (  # noqa: E402
     GitHubCliProvider,
     GitHubCliResult,
@@ -621,9 +622,16 @@ class TestWriteRepositoryScope:
         assert GitHubCliProvider(repository="D-sorganization/Tools") is not None
 
     def test_path_fragment_is_not_a_repository(self) -> None:
-        intent = detect_gh_intent("close issue #7 in src/shared/python")
-        assert intent is not None
-        assert intent.repository is None
+        """A path in the mutation window is unreadable syntax, never a scope.
+
+        Tools #6473: the request used to parse with the path silently ignored;
+        one typed contract refuses it instead of guessing at what was meant.
+        """
+        message = "close issue #7 in src/shared/python"
+        outcome = gh_provider.classify_gh_request(message)
+        assert isinstance(outcome, gh_provider.GhWriteRejection)
+        assert outcome.code == gh_provider._UNRECOGNISED_SYNTAX_CODE
+        assert detect_gh_intent(message) is None
 
     def test_path_fragment_inside_title_does_not_shadow_the_repository(self) -> None:
         intent = detect_gh_intent(

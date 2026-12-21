@@ -457,6 +457,7 @@
           "tests/tools/test_mypy_autofix_agent.py",
           "tests/unit/agent_context/test_cli.py",
           "tests/unit/agent_context/test_integrity.py",
+          "tests/unit/ai/adapters/test_github_cli_whole_mutation_contract_6473.py",
           "tests/unit/chat/conftest.py",
           "tests/unit/repo_hygiene/test_agents_md_hygiene_6369.py",
           "tests/unit/sidekick/test_dock_keyboard_shortcuts.py",
@@ -483,6 +484,7 @@
           "tests/shared/python/process_calculators/test_flare_composition_contract_6206.py",
           "tests/shared/python/process_calculators/test_scrubber_caustic_contract_6206.py",
           "tests/shared/python/process_calculators/test_wgs_inlet_contract_6206.py",
+          "tests/unit/ai/adapters/test_github_cli_whole_mutation_contract_6473.py",
           "tests/unit/test_project_metadata_contracts.py",
           "tests/video_analyzer/test_video_analyzer_import_contract.py"
         ]

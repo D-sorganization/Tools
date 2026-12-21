@@ -42,10 +42,17 @@ Design-by-Contract:
           numbered object yields :class:`GhWriteRejection`, never a write:
           multi-target requests are rejected naming every target rather
           than narrowed to the first one (Tools #6470).
-        - The whole request is parsed before any command is built: a request
-          naming more than one mutation, or more than one ``owner/repo``
-          scope, yields :class:`GhWriteRejection` and starts no process, so
-          no operation can run that the request did not name (Tools #6473).
+        - A mutation request is read exactly once, into a
+          :class:`GhMutationContract` covering operation, repository and
+          target. The payload is segregated before any flag is read, the
+          mutation window must be fully consumed, and text the contract
+          cannot read yields a typed :class:`GhWriteRejection` instead of a
+          guess, so no two paths can classify one command differently
+          (Tools #6473).
+        - A confirmation is bound to that whole tuple: a
+          :class:`GhApproval` for one (operation, repository, target) never
+          authorizes another, so editing the target invalidates it
+          (Tools #6473).
 
 FC-020 wiring status (Tools #6470): :func:`resolve_session_count` and the
 ``fc020_pr_precedence_6441`` resolver are library-only for now; no
@@ -87,11 +94,34 @@ logger = get_logger(__name__)
 GH_EXECUTABLE = "gh"
 DEFAULT_TIMEOUT = 120.0  # [s]
 REPOSITORY_FLAG = "--repo"
+TITLE_FLAG = "--title"
+_ME_FLAGS: tuple[str, ...] = ("--me",)
+_AUTHOR_FLAGS: tuple[str, ...] = ("--author", "@me")
 
 
 # ---------------------------------------------------------------------------
 # Intent detection (Phase 1 — regex)
 # ---------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class GhApproval:
+    """The whole tuple a write approval is bound to (Tools #6473).
+
+    An approval is not a bare "yes": it names the operation, the repository
+    and the numbered target that were approved. Re-presenting it against a
+    request that resolved to any other tuple is a refusal, so editing the
+    target of an approved command cannot reuse the approval.
+
+    Attributes:
+        operation: The mutation name, e.g. ``"pr merge"``.
+        repository: The resolved ``owner/repo`` scope, or ``None``.
+        target: The resolved numbered object, or ``None`` for a create.
+    """
+
+    operation: str
+    repository: str | None
+    target: int | None
 
 
 @dataclass(frozen=True)
@@ -107,32 +137,36 @@ class GhIntent:
             process happens to inherit.
         repository: The resolved ``owner/repo`` scope, or ``None`` when the
             message and the provider both failed to name one.
+        approval: For a write, the :class:`GhApproval` tuple the confirmation
+            is bound to; ``None`` for a read.
 
     Invariant:
         ``repository is not None`` implies :data:`REPOSITORY_FLAG` appears in
         :attr:`args` — the two are always built together by
-        :func:`_write_intent`.
+        :func:`_intent_from_contract`.
     """
 
     args: list[str] = field(default_factory=list)
     requires_confirmation: bool = False
     requires_repository: bool = False
     repository: str | None = None
+    approval: GhApproval | None = None
 
 
 @dataclass(frozen=True)
 class GhWriteRejection:
     """A mutation request refused before it ever became a write.
 
-    :func:`classify_gh_request` produces this when a request clearly asks
-    for a numbered mutation but its target set is not exactly one
-    resolvable object: classification must come from a resolved command,
-    and narrowing a multi-object write is how the wrong object gets
-    modified (Tools #6470).
+    :func:`parse_gh_mutation` produces this when a request does not resolve
+    to exactly one operation, one repository scope and one target:
+    classification must come from a resolved command, and narrowing a
+    multi-object write (or guessing at text the contract cannot read) is how
+    the wrong object gets modified (Tools #6470, #6473).
 
     Attributes:
         code: ``"MULTI_TARGET_MUTATION"``, ``"UNRESOLVED_MUTATION_TARGET"``,
-            ``"CONFLICTING_OPERATIONS"`` or ``"AMBIGUOUS_REPOSITORY_SCOPE"``.
+            ``"CONFLICTING_OPERATIONS"``, ``"AMBIGUOUS_REPOSITORY_SCOPE"`` or
+            ``"UNRECOGNISED_MUTATION_SYNTAX"``.
         targets: Every numbered object the request referenced.
         operations: Every distinct mutation the request carried (conflict).
         repositories: Every distinct ``owner/repo`` scope the request named
@@ -151,6 +185,7 @@ _MULTI_TARGET_MUTATION_CODE = "MULTI_TARGET_MUTATION"
 _UNRESOLVED_TARGET_CODE = "UNRESOLVED_MUTATION_TARGET"
 _CONFLICTING_OPERATIONS_CODE = "CONFLICTING_OPERATIONS"
 _AMBIGUOUS_REPOSITORY_CODE = "AMBIGUOUS_REPOSITORY_SCOPE"
+_UNRECOGNISED_SYNTAX_CODE = "UNRECOGNISED_MUTATION_SYNTAX"
 
 
 MAX_PR_COMMAND_LENGTH = 8192
@@ -183,17 +218,25 @@ _SESSION_COUNT_NUMBER = re.compile(
     r"(?<![\w.,+\-\u2212])([0-9]+)(?![.,]?[0-9])\s+sessions?\b",
     re.IGNORECASE | re.ASCII,
 )
-_ISSUE_CREATE_OP = re.compile(r"\bcreate (an? )?issue\b")
-_ISSUE_CLOSE_OP = re.compile(r"\b(close|closing) (an? )?issue\b")
-_PR_MERGE_OP = re.compile(r"\bmerge (a |the )?pr\b|\bmerge pull request\b")
-_PR_CREATE_OP = re.compile(r"\bcreate (a )?pr\b|\bcreate pull request\b")
-
-_MUTATION_OPERATIONS: tuple[tuple[str, re.Pattern[str]], ...] = (
-    ("issue create", _ISSUE_CREATE_OP),
-    ("issue close", _ISSUE_CLOSE_OP),
-    ("pr create", _PR_CREATE_OP),
-    ("pr merge", _PR_MERGE_OP),
+_ISSUE_CREATE_OP = re.compile(r"\bcreate (an? )?issue\b", re.IGNORECASE)
+_ISSUE_CLOSE_OP = re.compile(r"\b(close|closing) (an? )?issue\b", re.IGNORECASE)
+_PR_MERGE_OP = re.compile(
+    r"\bmerge (a |the )?pr\b|\bmerge pull request\b", re.IGNORECASE
 )
+_PR_CREATE_OP = re.compile(r"\bcreate (a )?pr\b|\bcreate pull request\b", re.IGNORECASE)
+_ISSUE_VIEW_OP = re.compile(r"\bview (an? )?issue\b", re.IGNORECASE)
+_ISSUE_LIST_OP = re.compile(r"\b(list|show)( all| my)? issues?\b", re.IGNORECASE)
+_PR_VIEW_OP = re.compile(r"\bview (a |the )?pr\b|\bview pull request\b", re.IGNORECASE)
+_PR_LIST_OP = re.compile(
+    r"\b(list|show)( all| my)? prs?\b|\b(list|show)( all| my)? pull requests?\b",
+    re.IGNORECASE,
+)
+_REPO_VIEW_OP = re.compile(r"\bview (a |the )?repo(sitory)?\b", re.IGNORECASE)
+_REPO_LIST_OP = re.compile(
+    r"\b(list|show)( all| my)? repos?(itories)?\b", re.IGNORECASE
+)
+_RUN_LIST_OP = re.compile(r"\b(list|show)( all)? (workflow )?runs?\b", re.IGNORECASE)
+_OWN_FILTER = re.compile(r"\bmy\b", re.IGNORECASE)
 # GitHub account names are <=39 chars of alphanumerics and single hyphens;
 # repository names are <=100 chars of alphanumerics, hyphens, dots, underscores.
 _GITHUB_REPO_SCOPE = re.compile(
@@ -381,126 +424,78 @@ def resolve_session_count(command_text: str) -> int:
     )
 
 
-def _resolve_optional_pr_number(message: str) -> str | None:
-    """Return the resolved PR number as a string, or ``None`` if absent/ambiguous."""
-    try:
-        return str(resolve_pr_number(message))
-    except PRReferenceContractError:
-        return None
+@dataclass(frozen=True)
+class _CommandText:
+    """A request segregated once into instruction and payload.
 
-
-def _extract_number(message: str) -> str | None:
-    """Return the issue-keyword-bound number, or ``None`` if absent/invalid."""
-    try:
-        return str(resolve_issue_number(message))
-    except PRReferenceContractError:
-        return None
-
-
-def _extract_title(message: str) -> str | None:
-    match = _TITLE_QUOTED.search(message)
-    return match.group(1) if match else None
-
-
-def _extract_repo(message: str) -> str | None:
-    """Return the repository scope that *message* targets, or ``None``.
-
-    Quoted spans are stripped first: text inside quotes is the title or body
-    the user wants recorded, never the repository to write to.
+    Every flag (verb, repository, numbered target) is read from
+    :attr:`instruction`, never from the whole request: quoted text is payload
+    the user wants recorded, and reading it a second time for flags is what
+    let one command mean two things (Tools #6473).
     """
-    unquoted = _TITLE_QUOTED.sub(" ", message)
-    for match in _REPO_REF.finditer(unquoted):
-        if _continues_path(unquoted, match):
-            continue
-        candidate = match.group(1)
-        if _is_repo_scope(candidate):
-            return candidate
-    return None
+
+    instruction: str
+    payload: str | None
 
 
-def _mutation_operations(message: str) -> tuple[str, ...]:
-    """Return every distinct mutation the whole request asks for, in order.
+def _segregate_request(message: str) -> _CommandText | None:
+    """Validate *message* and split it into instruction and payload once.
 
-    Quoted spans are removed first: ``create issue titled 'close issue #9'``
-    names text to record, never a second command (Tools #6473).
+    Returns:
+        ``None`` when the request carries no text at all.
+
+    Raises:
+        PRReferenceContractError: ``INVALID_INPUT_TYPE`` for a non-string, or
+            ``INVALID_INPUT_LENGTH`` past :data:`MAX_PR_COMMAND_LENGTH`.
     """
-    unquoted = _TITLE_QUOTED.sub(" ", message).lower()
-    found: list[tuple[int, str]] = []
-    for name, pattern in _MUTATION_OPERATIONS:
-        match = pattern.search(unquoted)
-        if match is not None:
-            found.append((match.start(), name))
-    return tuple(name for _, name in sorted(found))
+    if not isinstance(message, str):
+        raise PRReferenceContractError(
+            "INVALID_INPUT_TYPE",
+            f"Expected str for message, got {type(message).__name__}",
+        )
+    if len(message) > MAX_PR_COMMAND_LENGTH:
+        raise PRReferenceContractError(
+            "INVALID_INPUT_LENGTH",
+            f"command_text exceeds {MAX_PR_COMMAND_LENGTH} characters",
+        )
+    if not message.strip():
+        return None
+    quoted = _TITLE_QUOTED.search(message)
+    return _CommandText(
+        instruction=_TITLE_QUOTED.sub(" ", message),
+        payload=quoted.group(1) if quoted else None,
+    )
 
 
-def _repo_scopes(message: str) -> tuple[str, ...]:
-    """Return every distinct ``owner/repo`` scope the request names, in order.
+def _scope_matches(instruction: str) -> tuple[re.Match[str], ...]:
+    """Return every usable ``owner/repo`` match in the instruction."""
+    return tuple(
+        match
+        for match in _REPO_REF.finditer(instruction)
+        if not _continues_path(instruction, match) and _is_repo_scope(match.group(1))
+    )
+
+
+def _repo_scopes(instruction: str) -> tuple[str, ...]:
+    """Return every distinct ``owner/repo`` scope the instruction names, in order.
 
     GitHub scopes are case-insensitive, so a repeat that differs only in case
     is one scope, not an ambiguity (Tools #6473).
     """
-    unquoted = _TITLE_QUOTED.sub(" ", message)
     scopes: list[str] = []
     seen: set[str] = set()
-    for match in _REPO_REF.finditer(unquoted):
-        if _continues_path(unquoted, match):
-            continue
+    for match in _scope_matches(instruction):
         candidate = match.group(1)
-        if not _is_repo_scope(candidate) or candidate.casefold() in seen:
+        if candidate.casefold() in seen:
             continue
         seen.add(candidate.casefold())
         scopes.append(candidate)
     return tuple(scopes)
 
 
-def _whole_mutation_rejection(message: str) -> GhWriteRejection | None:
-    """Refuse a mutation request that is not one operation on one scope.
-
-    The whole request is parsed before any domain-specific dispatch runs, so
-    a command can never mutate in a domain other than the one it named, nor
-    land on whichever repository happened to be mentioned first (Tools
-    #6473). Returns ``None`` for a request that is not a mutation at all.
-    """
-    operations = _mutation_operations(message)
-    if not operations:
-        return None
-    if len(operations) > 1:
-        return GhWriteRejection(
-            code=_CONFLICTING_OPERATIONS_CODE,
-            operations=operations,
-            detail=f"request carries several mutations ({', '.join(operations)})",
-        )
-    scopes = _repo_scopes(message)
-    if len(scopes) > 1:
-        return GhWriteRejection(
-            code=_AMBIGUOUS_REPOSITORY_CODE,
-            repositories=scopes,
-            detail=f"request names several repositories ({', '.join(scopes)})",
-        )
-    return None
-
-
-def _write_intent(
-    args: list[str], message: str, default_repository: str | None
-) -> GhIntent:
-    """Build the intent for a destructive ``gh`` write.
-
-    The repository named in the message wins over *default_repository* so a
-    provider configured for one project can still be pointed elsewhere.
-    """
-    repository = _extract_repo(message) or default_repository
-    command = [*args, REPOSITORY_FLAG, repository] if repository else list(args)
-    return GhIntent(
-        args=command,
-        requires_confirmation=True,
-        requires_repository=True,
-        repository=repository,
-    )
-
-
 @dataclass(frozen=True)
 class _NumberedTargetDomain:
-    """How one numbered-object class (issue or PR) is resolved from a message."""
+    """How one numbered-object class (issue or PR) is resolved from a request."""
 
     label: str
     maximum: int
@@ -527,19 +522,111 @@ _PR_TARGET = _NumberedTargetDomain(
 _AMBIGUOUS_CODES = frozenset({"AMBIGUOUS_PR_REFERENCE", "AMBIGUOUS_ISSUE_REFERENCE"})
 
 
-def _extra_numbered_targets(
-    message: str, domain: _NumberedTargetDomain, number: int
+@dataclass(frozen=True)
+class _MutationVerb:
+    """One mutation verb, the command it names, and its target domain.
+
+    One table serves the whole-request parse and the write builder, so an
+    operation cannot be recognised by one scan and dispatched by another
+    (Tools #6473).
+    """
+
+    name: str
+    pattern: re.Pattern[str]
+    args: tuple[str, ...]
+    domain: _NumberedTargetDomain | None
+    takes_title: bool = False
+
+
+_MUTATION_VERBS: tuple[_MutationVerb, ...] = (
+    _MutationVerb(
+        "issue create", _ISSUE_CREATE_OP, ("issue", "create"), None, takes_title=True
+    ),
+    _MutationVerb("issue close", _ISSUE_CLOSE_OP, ("issue", "close"), _ISSUE_TARGET),
+    _MutationVerb("pr create", _PR_CREATE_OP, ("pr", "create"), None, takes_title=True),
+    _MutationVerb("pr merge", _PR_MERGE_OP, ("pr", "merge"), _PR_TARGET),
+)
+
+# Words that hold a mutation together without carrying a flag of their own.
+# Text that is not a verb, a target, a scope, a mention or one of these is
+# unreadable syntax, never something to guess at (Tools #6473).
+_MUTATION_PARTICLES = frozenset(
+    {
+        "a",
+        "an",
+        "also",
+        "and",
+        "as",
+        "at",
+        "but",
+        "by",
+        "called",
+        "for",
+        "from",
+        "in",
+        "into",
+        "it",
+        "my",
+        "named",
+        "of",
+        "on",
+        "or",
+        "our",
+        "please",
+        "that",
+        "the",
+        "then",
+        "this",
+        "title",
+        "titled",
+        "to",
+        "using",
+        "via",
+        "with",
+    }
+)
+
+
+def _mutation_matches(instruction: str) -> tuple[tuple[_MutationVerb, int, int], ...]:
+    """Return every mutation verb the instruction names, in message order.
+
+    Quoted payload is already segregated, so ``create issue titled 'close
+    issue #9'`` yields one operation, not two (Tools #6473).
+    """
+    found: list[tuple[int, tuple[_MutationVerb, int, int]]] = []
+    for verb in _MUTATION_VERBS:
+        match = verb.pattern.search(instruction)
+        if match is not None:
+            found.append((match.start(), (verb, match.start(), match.end())))
+    return tuple(entry for _, entry in sorted(found))
+
+
+class _MutationTargetError(Exception):
+    """Raised internally when a mutation target is not exactly one object.
+
+    Attributes:
+        code: The rejection code the caller must surface.
+        detail: Human-readable cause.
+        targets: Every numbered object the request referenced.
+    """
+
+    def __init__(self, code: str, detail: str, targets: tuple[int, ...] = ()) -> None:
+        super().__init__(detail)
+        self.code = code
+        self.detail = detail
+        self.targets = targets
+
+
+def _trailing_targets(
+    text: str, domain: _NumberedTargetDomain, start: int, number: int
 ) -> tuple[int, ...]:
-    """Return numbered objects referenced after the keyword-bound match.
+    """Return numbered objects referenced after the resolved target.
 
     A trailing ``#N`` is a second target; an earlier ``#ref`` is a FC-020
     mention, never a target (Tools #6470).
     """
-    match = domain.keyword_pattern.search(message)
-    if match is None:
-        return ()
     extras: list[int] = []
-    for ref in _HASH_REF_NUMBER.finditer(message, match.end()):
+    for ref in _HASH_REF_NUMBER.finditer(text, start):
         value = _parse_bounded_token(
             ref.group(1),
             label=domain.label,
@@ -551,33 +638,269 @@ def _extra_numbered_targets(
     return tuple(extras)
 
 
-def _resolved_write_intent(
-    domain: _NumberedTargetDomain,
-    args: list[str],
-    message: str,
-    default_repository: str | None,
-) -> GhIntent | GhWriteRejection:
-    """Build a numbered write only from a fully resolved single target.
+def _resolve_contract_target(
+    text: str, domain: _NumberedTargetDomain
+) -> tuple[int, re.Match[str], tuple[int, ...]]:
+    """Resolve the mutation number, the match that bound it, and extra targets.
 
-    The rejection outcome carries every target the request referenced.
+    The value comes from the same keyword-bound resolver as the rest of the
+    contract and the match is located with the same precedence (keyword-bound
+    first, bare ``#ref`` second), so the number and its span cannot disagree
+    about what the request targeted. A numbered object named after that match
+    is a second target; an earlier ``#ref`` is a FC-020 mention, never a
+    target (Tools #6470, #6473).
     """
     try:
-        number = domain.resolve(message)
-        extras = _extra_numbered_targets(message, domain, number)
+        number = domain.resolve(text)
     except PRReferenceContractError as exc:
-        code = (
+        raise _MutationTargetError(
             _MULTI_TARGET_MUTATION_CODE
             if exc.code in _AMBIGUOUS_CODES
-            else _UNRESOLVED_TARGET_CODE
-        )
-        return GhWriteRejection(code=code, targets=exc.candidates, detail=str(exc))
-    if extras:
+            else _UNRESOLVED_TARGET_CODE,
+            str(exc),
+            exc.candidates,
+        ) from exc
+    try:
+        match = domain.keyword_pattern.search(text) or _HASH_REF_NUMBER.search(text)
+        if match is None:
+            raise _MutationTargetError(
+                _UNRESOLVED_TARGET_CODE,
+                f"no {domain.label} reference could be located in the request",
+            )
+        return number, match, _trailing_targets(text, domain, match.end(), number)
+    except PRReferenceContractError as exc:
+        raise _MutationTargetError(
+            _UNRESOLVED_TARGET_CODE, str(exc), exc.candidates
+        ) from exc
+
+
+def _blank(window: list[str], start: int, end: int) -> None:
+    """Blank ``window[start:end]`` in place, keeping every other offset fixed."""
+    for index in range(max(start, 0), min(end, len(window))):
+        window[index] = " "
+
+
+def _window_residue(
+    window: list[str], target_span: re.Match[str] | None, verb_end: int
+) -> tuple[str, ...]:
+    """Return text in the mutation window that the contract did not consume.
+
+    The window after the verb must be accounted for entirely by the target,
+    the repository scopes, numbered mentions and structural particles. What
+    is left over is syntax this contract does not define, and a destructive
+    ``gh`` write must not be built on top of a guess (Tools #6473).
+    """
+    if target_span is not None:
+        _blank(window, target_span.start() - verb_end, target_span.end() - verb_end)
+    consumed = (
+        [ref.span() for ref in _HASH_REF_NUMBER.finditer("".join(window))],
+        [match.span() for match in _scope_matches("".join(window))],
+    )
+    for spans in consumed:
+        for start, end in spans:
+            _blank(window, start, end)
+    return tuple(
+        token
+        for token in re.split(r"[^A-Za-z0-9_./+-]+", "".join(window))
+        if token and token.casefold() not in _MUTATION_PARTICLES
+    )
+
+
+@dataclass(frozen=True)
+class GhMutationContract:
+    """The one typed reading of a mutation request.
+
+    A request is either fully described by these fields or refused; there is
+    no second path that may read the same text differently (Tools #6473).
+
+    Attributes:
+        operation: Registry name of the single mutation, e.g. ``"pr merge"``.
+        repository: The resolved ``owner/repo`` scope, or ``None``.
+        target: The resolved numbered object, or ``None`` for a create.
+        title: The segregated quoted payload, or ``None``.
+        approval: The tuple a confirmation for this contract must match.
+    """
+
+    operation: str
+    repository: str | None
+    target: int | None
+    title: str | None
+    approval: GhApproval
+
+
+def _mutation_rejection(
+    matches: tuple[tuple[_MutationVerb, int, int], ...], scopes: tuple[str, ...]
+) -> GhWriteRejection | None:
+    """Refuse a request that is not one operation on one repository scope."""
+    if len(matches) > 1:
+        operations = tuple(verb.name for verb, _, _ in matches)
         return GhWriteRejection(
-            code=_MULTI_TARGET_MUTATION_CODE,
-            targets=(number, *extras),
-            detail=f"request targets several numbered {domain.label} objects",
+            code=_CONFLICTING_OPERATIONS_CODE,
+            operations=operations,
+            detail=f"request carries several mutations ({', '.join(operations)})",
         )
-    return _write_intent([*args, str(number)], message, default_repository)
+    if len(scopes) > 1:
+        return GhWriteRejection(
+            code=_AMBIGUOUS_REPOSITORY_CODE,
+            repositories=scopes,
+            detail=f"request names several repositories ({', '.join(scopes)})",
+        )
+    return None
+
+
+def _contract_or_refusal(
+    request: _CommandText,
+    verb: _MutationVerb,
+    verb_end: int,
+    repository: str | None,
+) -> GhMutationContract | GhWriteRejection:
+    """Resolve target and residue into the contract, or refuse it."""
+    target: int | None = None
+    target_span: re.Match[str] | None = None
+    if verb.domain is not None:
+        target, target_span, extras = _resolve_contract_target(
+            request.instruction, verb.domain
+        )
+        if extras:
+            return GhWriteRejection(
+                code=_MULTI_TARGET_MUTATION_CODE,
+                targets=(target, *extras),
+                detail=(
+                    f"request targets several numbered {verb.domain.label} objects"
+                ),
+            )
+    window = list(request.instruction[verb_end:])
+    residue = _window_residue(window, target_span, verb_end)
+    if residue:
+        return GhWriteRejection(
+            code=_UNRECOGNISED_SYNTAX_CODE,
+            detail=(
+                "request carries text the contract cannot read: " + " ".join(residue)
+            ),
+        )
+    return GhMutationContract(
+        operation=verb.name,
+        repository=repository,
+        target=target,
+        title=request.payload,
+        approval=GhApproval(verb.name, repository, target),
+    )
+
+
+def parse_gh_mutation(
+    message: str, default_repository: str | None = None
+) -> GhMutationContract | GhWriteRejection | None:
+    """Read *message* exactly once into the typed mutation contract.
+
+    The payload is segregated before any flag is read, one verb registry
+    supplies operation, arguments and target domain, and the mutation window
+    must be fully consumed. Anything else is a :class:`GhWriteRejection` —
+    never a guess (Tools #6473).
+
+    Args:
+        message: The whole chat request.
+        default_repository: Scope used only when the request names none.
+
+    Returns:
+        The contract, a refusal, or ``None`` when the request names no
+        mutation at all.
+
+    Raises:
+        PRReferenceContractError: ``INVALID_INPUT_TYPE`` or
+            ``INVALID_INPUT_LENGTH`` for a request outside the contract.
+    """
+    request = _segregate_request(message)
+    if request is None:
+        return None
+    matches = _mutation_matches(request.instruction)
+    if not matches:
+        return None
+    scopes = _repo_scopes(request.instruction)
+    rejection = _mutation_rejection(matches, scopes)
+    if rejection is not None:
+        return rejection
+    verb, _, verb_end = matches[0]
+    named_scope = scopes[0] if scopes else None
+    try:
+        return _contract_or_refusal(
+            request, verb, verb_end, named_scope or default_repository
+        )
+    except _MutationTargetError as exc:
+        return GhWriteRejection(code=exc.code, targets=exc.targets, detail=exc.detail)
+
+
+def _verb_for(operation: str) -> _MutationVerb:
+    """Return the registry entry named *operation*."""
+    for verb in _MUTATION_VERBS:
+        if verb.name == operation:
+            return verb
+    raise PRReferenceContractError(
+        "UNKNOWN_MUTATION_OPERATION", f"no verb is named {operation!r}"
+    )
+
+
+def _intent_from_contract(contract: GhMutationContract) -> GhIntent:
+    """Build the write command from the contract alone, never from the text.
+
+    Because the arguments are reassembled from the resolved tuple, the intent
+    a caller confirms and the intent that would run are the same object, and
+    the approval travels with it (Tools #6473).
+    """
+    verb = _verb_for(contract.operation)
+    args = list(verb.args)
+    if contract.target is not None:
+        args.append(str(contract.target))
+    if contract.title and verb.takes_title:
+        args += [TITLE_FLAG, contract.title]
+    command = (
+        [*args, REPOSITORY_FLAG, contract.repository]
+        if contract.repository
+        else list(args)
+    )
+    return GhIntent(
+        args=command,
+        requires_confirmation=True,
+        requires_repository=True,
+        repository=contract.repository,
+        approval=contract.approval,
+    )
+
+
+def _view_number(text: str, domain: _NumberedTargetDomain) -> str | None:
+    """Return the keyword-bound number for a read, or ``None`` if unusable.
+
+    A read needs no target, so an unresolved or ambiguous number is dropped
+    rather than refused (Tools #6470).
+    """
+    try:
+        return str(domain.resolve(text))
+    except PRReferenceContractError:
+        return None
+
+
+def _classify_read_request(request: _CommandText) -> GhIntent | None:
+    """Resolve the non-mutating verbs from the one segregated instruction."""
+    text = request.instruction
+    if _ISSUE_VIEW_OP.search(text):
+        number = _view_number(text, _ISSUE_TARGET)
+        return GhIntent(args=["issue", "view", *([number] if number else [])])
+    if _PR_VIEW_OP.search(text):
+        number = _view_number(text, _PR_TARGET)
+        return GhIntent(args=["pr", "view", *([number] if number else [])])
+    if _ISSUE_LIST_OP.search(text) or text.strip() == "issues":
+        mine = _ME_FLAGS if _OWN_FILTER.search(text) else ()
+        return GhIntent(args=["issue", "list", *mine])
+    if _PR_LIST_OP.search(text):
+        mine = _AUTHOR_FLAGS if _OWN_FILTER.search(text) else ()
+        return GhIntent(args=["pr", "list", *mine])
+    if _REPO_VIEW_OP.search(text):
+        scopes = _repo_scopes(text)
+        return GhIntent(args=["repo", "view", *([scopes[0]] if scopes else [])])
+    if _REPO_LIST_OP.search(text):
+        return GhIntent(args=["repo", "list"])
+    if _RUN_LIST_OP.search(text):
+        return GhIntent(args=["run", "list"])
+    return None
 
 
 def classify_gh_request(
@@ -585,103 +908,25 @@ def classify_gh_request(
 ) -> GhIntent | GhWriteRejection | None:
     """Classify a chat message as an intent, a rejected write, or nothing.
 
+    One request produces one reading: :func:`parse_gh_mutation` owns the
+    mutation contract and the read verbs are matched against the same
+    segregated instruction, so no two paths can disagree about the same
+    command text (Tools #6470, #6473).
+
     Returns a :class:`GhIntent` for a recognized read or fully resolved
     write, a :class:`GhWriteRejection` for a mutation request that is not
     exactly one operation on one repo-bound target, or ``None`` when nothing
-    was recognized (Tools #6470, #6473).
+    was recognized.
     """
-    if not isinstance(message, str):
-        raise PRReferenceContractError(
-            "INVALID_INPUT_TYPE",
-            f"Expected str for message, got {type(message).__name__}",
-        )
-    if not message.strip():
+    request = _segregate_request(message)
+    if request is None:
         return None
-
-    whole = _whole_mutation_rejection(message)
-    if whole is not None:
-        return whole
-
-    text = message.strip().lower()
-    outcome = _classify_issue_request(text, message, repository)
-    if outcome is None:
-        outcome = _classify_pull_request(text, message, repository)
-    if outcome is None:
-        if re.search(r"\bview (a |the )?repo(sitory)?\b", text):
-            repo = _extract_repo(message)
-            args = ["repo", "view"]
-            if repo:
-                args.append(repo)
-            return GhIntent(args=args)
-        if re.search(r"\b(list|show)( all| my)? repos?(itories)?\b", text):
-            return GhIntent(args=["repo", "list"])
-        if re.search(r"\b(list|show)( all)? (workflow )?runs?\b", text):
-            return GhIntent(args=["run", "list"])
-    return outcome
-
-
-def _classify_issue_request(
-    text: str, message: str, repository: str | None
-) -> GhIntent | GhWriteRejection | None:
-    """Resolve the ``issue`` verbs; closes classify from a resolved number."""
-    if _ISSUE_CREATE_OP.search(text):
-        title = _extract_title(message)
-        args = ["issue", "create"]
-        if title:
-            args += ["--title", title]
-        return _write_intent(args, message, repository)
-
-    if _ISSUE_CLOSE_OP.search(text):
-        return _resolved_write_intent(
-            _ISSUE_TARGET, ["issue", "close"], message, repository
-        )
-
-    if re.search(r"\bview (an? )?issue\b", text):
-        number = _extract_number(message)
-        args = ["issue", "view"]
-        if number:
-            args.append(number)
-        return GhIntent(args=args)
-
-    if re.search(r"\b(list|show)( all| my)? issues?\b", text) or text == "issues":
-        args = ["issue", "list"]
-        if re.search(r"\bmy\b", text):
-            args.append("--me")
-        return GhIntent(args=args)
-    return None
-
-
-def _classify_pull_request(
-    text: str, message: str, repository: str | None
-) -> GhIntent | GhWriteRejection | None:
-    """Resolve the ``pr`` verbs; merges classify from a resolved number."""
-    if _PR_MERGE_OP.search(text):
-        return _resolved_write_intent(_PR_TARGET, ["pr", "merge"], message, repository)
-
-    if _PR_CREATE_OP.search(text):
-        title = _extract_title(message)
-        args = ["pr", "create"]
-        if title:
-            args += ["--title", title]
-        return _write_intent(args, message, repository)
-
-    if re.search(r"\bview (a |the )?pr\b", text) or re.search(
-        r"\bview pull request\b", text
-    ):
-        number = _resolve_optional_pr_number(message)
-        args = ["pr", "view"]
-        if number:
-            args.append(number)
-        return GhIntent(args=args)
-
-    if re.search(r"\b(list|show)( all| my)? prs?\b", text) or re.search(
-        r"\b(list|show)( all| my)? pull requests?\b", text
-    ):
-        args = ["pr", "list"]
-        if re.search(r"\bmy\b", text):
-            args += ["--author", "@me"]
-        return GhIntent(args=args)
-    return None
+    contract = parse_gh_mutation(message, repository)
+    if isinstance(contract, GhWriteRejection):
+        return contract
+    if contract is not None:
+        return _intent_from_contract(contract)
+    return _classify_read_request(request)
 
 
 def detect_gh_intent(message: str, repository: str | None = None) -> GhIntent | None:
@@ -689,9 +934,9 @@ def detect_gh_intent(message: str, repository: str | None = None) -> GhIntent | 
 
     Returns ``None`` when no intent can be confidently recognized so the
     caller can surface a help message rather than running a wrong command.
-    A rejected numbered write (unresolved or multi-target) also yields
-    ``None``; :func:`classify_gh_request` tells that apart from a message
-    that was never a write (Tools #6470).
+    A rejected write (unresolved, multi-target, several mutations or
+    unrecognised syntax) also yields ``None``; :func:`classify_gh_request`
+    tells that apart from a message that was never a write (Tools #6470).
     """
     outcome = classify_gh_request(message, repository)
     return outcome if isinstance(outcome, GhIntent) else None
@@ -700,20 +945,50 @@ def detect_gh_intent(message: str, repository: str | None = None) -> GhIntent | 
 _UNCONFIRMED_EXIT_CODE = 3
 _UNSCOPED_REPOSITORY_EXIT_CODE = 4
 _REJECTED_WRITE_EXIT_CODE = 5
+_STALE_APPROVAL_EXIT_CODE = 6
 
 
-def _require_confirmed_flag(confirmed: bool) -> None:
-    """Reject a non-bool confirmation flag at the provider boundary."""
-    if not isinstance(confirmed, bool):
-        raise TypeError("confirmed must be a bool")
+def _require_confirmed_flag(confirmed: bool | GhApproval) -> None:
+    """Reject a confirmation that is neither a bool nor a bound approval."""
+    if not isinstance(confirmed, (bool, GhApproval)):
+        raise TypeError("confirmed must be a bool or a GhApproval")
+
+
+def _format_approval(approval: GhApproval | None) -> str:
+    """Render an approval tuple so a reader can compare it verbatim."""
+    if approval is None:
+        return "no write"
+    target = "-" if approval.target is None else f"#{approval.target}"
+    repository = approval.repository or "no repository"
+    return f"{approval.operation} {target} in {repository}"
 
 
 def _unconfirmed_message(intent: GhIntent) -> str:
-    """Tell the caller which write was refused and how to approve it."""
+    """Tell the caller which exact tuple was refused and how to approve it."""
     command = " ".join(intent.args)
+    bound = (
+        f" for {_format_approval(intent.approval)}"
+        if intent.approval is not None
+        else ""
+    )
     return (
-        f"Confirmation required before `gh {command}` runs. "
-        "Retry with confirmed=True only after approval."
+        f"Confirmation required{bound} before `gh {command}` runs. "
+        "Retry with confirmed=True (or the matching GhApproval) only after "
+        "approval."
+    )
+
+
+def _approval_mismatch_message(intent: GhIntent, approval: GhApproval) -> str:
+    """Report that a presented approval was issued for a different command.
+
+    An approval binds operation, repository and target together: editing the
+    target of an approved write does not inherit its approval (Tools #6473).
+    """
+    return (
+        f"Refusing the gh write: the approval was issued for "
+        f"{_format_approval(approval)} but this request resolves to "
+        f"{_format_approval(intent.approval)}. Approve the changed command "
+        "again."
     )
 
 
@@ -731,15 +1006,21 @@ def _unscoped_message(intent: GhIntent) -> str:
     )
 
 
-def _refusal(intent: GhIntent, confirmed: bool) -> tuple[int, str] | None:
+def _refusal(intent: GhIntent, confirmed: bool | GhApproval) -> tuple[int, str] | None:
     """Return ``(exit_code, reason)`` when *intent* may not reach ``gh``.
 
     Single source of truth for both :meth:`GitHubCliProvider.send` and
     :meth:`GitHubCliProvider.stream`, so the two paths can never diverge on
-    which writes are allowed.
+    which writes are allowed. A :class:`GhApproval` must match the intent's
+    whole tuple; a bare ``True`` approves only the tuple this request just
+    resolved, because nothing is recorded that a later request could reuse.
     """
-    if intent.requires_confirmation and not confirmed:
+    if not intent.requires_confirmation:
+        return None
+    if confirmed is False:
         return _UNCONFIRMED_EXIT_CODE, _unconfirmed_message(intent)
+    if isinstance(confirmed, GhApproval) and confirmed != intent.approval:
+        return _STALE_APPROVAL_EXIT_CODE, _approval_mismatch_message(intent, confirmed)
     if intent.requires_repository and intent.repository is None:
         return _UNSCOPED_REPOSITORY_EXIT_CODE, _unscoped_message(intent)
     return None
@@ -758,6 +1039,13 @@ def _rejection_message(rejection: GhWriteRejection) -> str:
             "Refusing the gh mutation: the request names several repositories "
             f"({', '.join(rejection.repositories)}). Name exactly one "
             "OWNER/NAME scope per write."
+        )
+    if rejection.code == _UNRECOGNISED_SYNTAX_CODE:
+        return (
+            "Refusing the gh mutation: "
+            f"{rejection.detail}. The contract reads an operation, one "
+            "OWNER/NAME repository and one numbered target only; it will not "
+            "guess at the rest."
         )
     if rejection.code == _MULTI_TARGET_MUTATION_CODE:
         targets = ", ".join(f"#{number}" for number in rejection.targets)
@@ -783,6 +1071,9 @@ SUPPORTED_INTENTS_HELP = (
     "Writes must name their repository as OWNER/NAME (for example "
     '"merge PR #42 in D-sorganization/Tools") so they cannot land on an '
     "inherited checkout.\n"
+    "A write carries exactly one operation, one OWNER/NAME repository and one "
+    "numbered target; anything else in the request is refused instead of "
+    "guessed at.\n"
 )
 
 
@@ -910,19 +1201,22 @@ class GitHubCliProvider(BaseAgentAdapter):
         lambda self, message: bool(message and message.strip()),
         "message must not be empty or blank",
     )
-    def send(self, message: str, *, confirmed: bool = False) -> GitHubCliResult:
+    def send(
+        self, message: str, *, confirmed: bool | GhApproval = False
+    ) -> GitHubCliResult:
         """Translate a chat message into a single ``gh`` invocation.
 
-        Precondition: :meth:`is_available` must be ``True``. A write whose
-        intent sets ``requires_confirmation`` runs only when ``confirmed``
-        is ``True``; a write whose intent sets ``requires_repository`` runs
-        only when a repository was resolved. Either refusal starts no
-        process. A rejected write (unresolved or multi-target numbered
-        mutation, Tools #6470) starts no process and names every target.
+        Precondition: :meth:`is_available` must be ``True``. The request is
+        read once by :func:`parse_gh_mutation`, so the intent confirmed here
+        is the intent that would run; a :class:`GhApproval` must name the
+        whole tuple (operation, repository, target), so changing the target
+        invalidates it. Every refusal — rejected write, missing confirmation,
+        missing scope or stale approval — starts no process.
 
         Args:
             message: Natural-language user message.
-            confirmed: Caller has approval for a confirmation-required write.
+            confirmed: ``True`` approves the tuple this request resolved; a
+                :class:`GhApproval` approves only the tuple it names.
 
         Returns:
             :class:`GitHubCliResult` capturing stdout/stderr/exit_code. If
@@ -986,17 +1280,18 @@ class GitHubCliProvider(BaseAgentAdapter):
             args=intent.args,
         )
 
-    def stream(self, message: str, *, confirmed: bool = False) -> Iterator[AgentChunk]:
+    def stream(
+        self, message: str, *, confirmed: bool | GhApproval = False
+    ) -> Iterator[AgentChunk]:
         """Stream ``gh`` stdout lines as :class:`AgentChunk` instances.
 
         Always emits a final chunk with ``is_final=True``. If no intent is
-        recognized the help text is yielded as a single final chunk. A write
-        whose intent sets ``requires_confirmation`` yields that refusal and
-        starts no process unless ``confirmed`` is ``True``; a write whose
-        intent sets ``requires_repository`` yields the missing-repository
-        refusal and starts no process. A rejected write yields exactly the
-        text :meth:`send` reports, so both paths record the same outcome
-        (Tools #6470).
+        recognized the help text is yielded as a single final chunk. The
+        classification and the refusal rules are the ones :meth:`send` uses,
+        so both transports resolve the identical typed intent — or the
+        identical rejection — for the same request, and none of the refusal
+        paths (rejected write, missing confirmation, missing repository,
+        stale approval) starts a process (Tools #6470, #6473).
 
         Args:
             message: Natural-language user message.
