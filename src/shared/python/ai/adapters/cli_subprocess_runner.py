@@ -105,11 +105,13 @@ def run_cli_subprocess(
     """Run ``argv`` with bounded I/O, closed stdin (unless prompting), and tree kill.
 
     ``timeout`` and ``idle_timeout`` are validated before any process is
-    spawned: a non-numeric value (including ``bool``) raises ``TypeError``, and a
-    value that is not a positive finite float -- NaN, infinities, non-positive
-    numbers, or an ``int`` too large to convert to a float such as ``10**400``
-    -- raises ``ValueError``. That typed rejection is the whole accepted range;
-    there is no separate upper bound beyond ``float`` finiteness.
+    spawned: the type gate is ``int`` or ``float`` and not ``bool``, so a
+    numpy or ``Decimal`` scalar is refused with ``TypeError`` even though it
+    would convert cleanly. Within that gate, a value that is not a positive
+    finite float -- NaN, infinities, non-positive numbers, or an ``int`` too
+    large to convert to a float such as ``10**400`` -- raises ``ValueError``.
+    That typed rejection is the whole accepted range; there is no separate
+    upper bound beyond ``float`` finiteness.
 
     ``wait_clock`` is a test-only seam (``TestOnlyWaitClock``), not a supported
     runtime control: production leaves it ``None`` and the runner falls back to
@@ -230,11 +232,13 @@ def run_cli_subprocess(
 def _validate_positive_finite_timeout(name: str, value: float) -> None:
     """Reject non-numeric types and values that are not a positive finite float.
 
-    The accepted range is every ``float`` that ``math.isfinite`` accepts, i.e.
-    anything representable as a finite IEEE-754 double in ``(0, inf)``. An
-    ``int`` too large to convert (e.g. ``10**400``) is outside that range and is
-    refused here with the same ``ValueError`` instead of leaking the
-    ``OverflowError`` that the conversion itself would raise.
+    The type gate is ``int`` or ``float`` and not ``bool``; anything else,
+    including a numpy or ``Decimal`` scalar that would convert cleanly, is
+    refused with ``TypeError``. Within that gate the accepted range is every
+    value representable as a finite IEEE-754 double in ``(0, inf)``. An
+    ``int`` too large to convert (for example ``10**400``) is outside that
+    range and is refused here with the same ``ValueError`` instead of leaking
+    the ``OverflowError`` that the conversion itself would raise.
     """
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise TypeError(f"{name} must be a real number")

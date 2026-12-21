@@ -60,6 +60,8 @@ class TestOnlyWaitClock:
     now: Callable[[], float] = time.monotonic
     wait: Callable[[subprocess.Popen[bytes], float], None] = wait_on_process
 
+    __test__ = False  # not a pytest test class despite the ``Test`` prefix
+
 
 # The real-time instance the runner falls back to; not injectable by design.
 DEFAULT_WAIT_CLOCK = TestOnlyWaitClock()
@@ -89,7 +91,8 @@ def _wait_for_process(
     """Slice-wait on ``proc`` until it exits, raising the first boundary hit.
 
     Priority when boundaries coincide on one iteration (pinned by
-    ``test_deadline_cancellation_and_final_data_coincide_cancellation_wins``):
+    ``test_deadline_cancellation_and_final_data_coincide_cancellation_wins``
+    and ``test_deadline_and_cancel_coincide_while_the_child_stays_alive``):
     cancellation beats a clean exit, a clean exit beats the deadline, and the
     deadline beats the idle stall — so cancellation wins every tie.
     """

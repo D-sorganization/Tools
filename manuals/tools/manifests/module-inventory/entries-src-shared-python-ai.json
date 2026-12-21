@@ -1119,10 +1119,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 14866,
+      "bytes_lf": 15134,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "6763106379673907de1e85505de3740a111a6a0cb0c16648f0e8ed2c9043575c",
+      "content_sha256_lf": "daa1ebae67568788f7af57308dbcb29fe2d446a8ed5243762430e9f4f92f6194",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-AI-ADAPTERS-CLI-SUBPROCESS-RUNNER-PY-73F30E6F7DA8",
       "language": "python",
@@ -1220,7 +1220,6 @@
           "tests/unit/rust/test_ai_backend_workspace.py"
         ],
         "unit_mentions": [
-          "g",
           "s"
         ],
         "validation_paths": []
@@ -1502,10 +1501,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 4306,
+      "bytes_lf": 4457,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "5b7b91555efd54d6a2e25b78a1b6a3430236af857a2bc52061684042512909d8",
+      "content_sha256_lf": "d7408ee2b8ea035226ba6e1f9faefae2085ddbde20fdf3d276abaa262b5965fa",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-AI-ADAPTERS-CLI-WAIT-CLOCK-PY-A41460779A97",
       "language": "python",

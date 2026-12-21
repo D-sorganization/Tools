@@ -213,6 +213,38 @@ def test_deadline_cancellation_and_final_data_coincide_cancellation_wins(
     assert token._pid is None
 
 
+def test_deadline_and_cancel_coincide_while_the_child_stays_alive() -> None:
+    """Boundary: deadline and cancel land on one instant and the child lives.
+
+    ``exit_at=None`` keeps ``poll()`` false, so the loop cannot end on a
+    clean exit: the token is cancelled on the wait that reaches the deadline
+    and the next iteration reaches both boundary checks with ``remaining <=
+    0``. Cancellation must win, which is what pins the in-loop check order --
+    swapping the deadline check ahead of the cancellation check raises
+    ``TimeoutExpired`` here.
+    """
+    clock = FakeClock()
+    proc = _FakeProc(clock)
+    token = CliCancelToken()
+
+    def _cancel_at_the_deadline(now: float) -> None:
+        if now >= _COINCIDENT_DEADLINE:
+            token.cancel()
+
+    proc.on_wait = _cancel_at_the_deadline
+
+    with pytest.raises(CliSubprocessCancelledError) as exc_info:
+        _wait_for_process(
+            proc,
+            _COINCIDENT_DEADLINE,
+            cancel_token=token,
+            clock=clock.as_seam(),
+        )
+    assert type(exc_info.value) is CliSubprocessCancelledError
+    assert clock.now() == pytest.approx(_COINCIDENT_DEADLINE, abs=1e-9)
+    assert proc.poll() is None
+
+
 def test_heartbeats_before_the_deadline_keep_the_turn_alive() -> None:
     clock = FakeClock()
     readers = _BoundedReaders(clock=clock.as_seam())
