@@ -51,5 +51,13 @@ def test_run_step_is_report_only_on_the_trusted_base() -> None:
     assert {"PR_TITLE", "PR_BODY_JSON", "PR_LABELS_JSON", "PR_NUMBER"} <= set(
         run["env"]
     )
+    # The module writes its own summary lines; piping its stdout into the
+    # summary would duplicate every finding as an unrendered ::warning:: line.
+    module_line = next(
+        line
+        for line in run["run"].splitlines()
+        if "python3 -m shared_scripts.pr_closing_ref" in line
+    )
+    assert "|" not in module_line
     assert DOC["jobs"]["lint"]["continue-on-error"] is True
     assert not any("setup-python" in s.get("uses", "") for s in steps)

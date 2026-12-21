@@ -1810,10 +1810,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 4481,
+      "bytes_lf": 4477,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "e5cfb0fd75114da3659666c34dd9f43c2694093d3ecf37b1d0cda2e368e286b3",
+      "content_sha256_lf": "d8d4ae29129d49d57ad4e22fba8d49c49623039ddd9980e25b2378da8d758222",
       "family": "repository-tooling-non-calculation",
       "id": "TOOLS-MODULE-SHARED-SCRIPTS-PR-CLOSING-REF-PY-83ECF7182956",
       "language": "python",

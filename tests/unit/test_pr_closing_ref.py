@@ -115,6 +115,16 @@ def test_validate_flags_bad_references(body: str, expected: str) -> None:
     assert any(expected in finding for finding in findings)
 
 
+def test_multiple_closing_lines_still_report_self_and_foreign_refs() -> None:
+    """The count finding must not short-circuit the per-reference findings."""
+    findings = lint.validate_closing_reference(
+        "Closes other/repo#5\n\nCloses #9", repo="o/r", pr_number=9
+    )
+    assert any("exactly one" in finding for finding in findings)
+    assert any("itself" in finding for finding in findings)
+    assert any("other/repo" in finding for finding in findings)
+
+
 def test_validate_accepts_single_closing_line_and_refs_prose() -> None:
     for body in ("Closes #12", "Refs o/r#12", "Summary only"):
         assert lint.validate_closing_reference(body, repo="o/r", pr_number=9) == []

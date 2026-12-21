@@ -33,6 +33,8 @@ concurrency:
 jobs:
   lint:
     name: PR Body Lint
+    # Fork PRs are skipped: their head code never reaches the fleet runner, and
+    # a fork author could otherwise edit this workflow in their own revision.
     if: >-
       (!github.event.pull_request ||
       github.event.pull_request.head.repo.full_name == github.repository) &&
@@ -59,10 +61,13 @@ jobs:
           # Both modules must exist on the trusted base; until they do, say so
           # visibly and stay report-only rather than failing the check.
           if [ ! -f shared_scripts/pr_closing_ref.py ] || [ ! -f scripts/pr_closes_link.py ]; then
-            echo "::warning::lint modules not on the base branch yet; report-only skip" | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "::warning::lint modules not on the base branch yet; report-only skip"
+            echo "- PR body lint: lint modules not on the base branch yet; report-only skip" >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
-          python3 -m shared_scripts.pr_closing_ref | tee -a "$GITHUB_STEP_SUMMARY"
+          # The module writes its own summary lines; piping stdout into the
+          # summary would duplicate each finding as a raw ::warning:: line.
+          python3 -m shared_scripts.pr_closing_ref
   merge-group-noop:
     name: PR Body Lint (merge_group no-op)
     if: >-

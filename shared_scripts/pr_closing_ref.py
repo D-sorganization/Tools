@@ -65,15 +65,13 @@ def validate_closing_reference(
         findings.append("PR body contains a literal \\n; use real newlines")
     refs = parse_closing_references(body)
     if len(refs) > 1:
-        return [*findings, f"expected exactly one closing line, found {len(refs)}"]
-    if not refs:
-        return findings
-    target_repo, number = refs[0]
-    if number == pr_number:
-        findings.append(f"PR #{pr_number} must not close itself")
-    if target_repo and target_repo != repo:
-        findings.append(f"closing reference targets {target_repo}, expected {repo}")
-    return findings
+        findings.append(f"expected exactly one closing line, found {len(refs)}")
+    for target_repo, number in refs:
+        if number == pr_number:
+            findings.append(f"PR #{pr_number} must not close itself")
+        if target_repo and target_repo != repo:
+            findings.append(f"closing reference targets {target_repo}, expected {repo}")
+    return list(dict.fromkeys(findings))
 
 
 def _metadata(env: Mapping[str, str]) -> tuple[str, int, str, set[str]]:
