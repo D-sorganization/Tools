@@ -2722,6 +2722,7 @@
           "tests/rate_of_closure/test_screw_axis_accuracy_contract_6393.py",
           "tests/rate_of_closure/test_screw_axis_fixed_screw_path_6393.py",
           "tests/rate_of_closure/test_screw_axis_kernel_fixture.py",
+          "tests/rate_of_closure/test_screw_axis_lab_replay_6393.py",
           "tests/rate_of_closure/test_screw_axis_numeric_seams_6393.py",
           "tests/rate_of_closure/test_simulation.py",
           "tests/rate_of_closure/test_units.py",
