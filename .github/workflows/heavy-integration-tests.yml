@@ -25,6 +25,23 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7
 
+      - name: Seed job-local Python tool cache
+        # The AGENT_TOOLSDIRECTORY override on the next step isolates this job
+        # from the shared runner cache, but nothing populated that private
+        # tree: setup-python evaluated 0 versions, reported "Version 3.11 was
+        # not found in the local cache" and killed the merge-queue lane one
+        # second in (Tools #6476). Seed it first with a validated,
+        # content-private copy of the runner's persistent Python tree so
+        # setup-python resolves 3.11.18 locally without a network download.
+        # A real copy is used, not hard links: cp -al would share file content
+        # with the runner cache and defeat the isolation this override exists
+        # for (see .github/scripts/seed-python-toolcache.sh).
+        shell: bash
+        run: |
+          bash .github/scripts/seed-python-toolcache.sh \
+            "${RUNNER_TOOL_CACHE:-${RUNNER_WORKSPACE}/../_tool}" \
+            "${RUNNER_TEMP}/_tool_cache"
+
       - name: Set up Python 3.11
         env:
           AGENT_TOOLSDIRECTORY: ${{ runner.temp }}/_tool_cache

@@ -26,6 +26,10 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 SEED = REPO_ROOT / ".github" / "scripts" / "seed-python-toolcache.sh"
 COLLATE_WORKFLOW = REPO_ROOT / ".github" / "workflows" / "collate-changes.yml"
 STEP_NAME = "Isolate Python tool cache (prevent shared-cache races)"
+HEAVY_WORKFLOW = REPO_ROOT / ".github" / "workflows" / "heavy-integration-tests.yml"
+HEAVY_SEED_STEP = "Seed job-local Python tool cache"
+HEAVY_SETUP_STEP = "Set up Python 3.11"
+HEAVY_TOOL_CACHE = "${{ runner.temp }}/_tool_cache"
 
 FAKE_PYTHON = """#!/usr/bin/env bash
 case "$*" in
@@ -62,6 +66,48 @@ def test_workflow_redirect_is_inside_the_container_guard() -> None:
     )
     assert "2>/dev/null" not in run, (
         "an unmet precondition must stay visible in the log"
+    )
+
+
+def _heavy_step(name: str) -> tuple[int, dict[str, object]]:
+    workflow = yaml.safe_load(HEAVY_WORKFLOW.read_text(encoding="utf-8"))
+    steps = workflow["jobs"]["run-heavy-tests"]["steps"]
+    for index, step in enumerate(steps):
+        if step.get("name") == name:
+            return index, step
+    raise AssertionError(f"missing step {name!r} in heavy-integration-tests.yml")
+
+
+def test_heavy_workflow_seeds_the_cache_before_setup_python() -> None:
+    checkout_index, _ = _heavy_step("Checkout repository")
+    seed_index, _ = _heavy_step(HEAVY_SEED_STEP)
+    setup_index, _ = _heavy_step(HEAVY_SETUP_STEP)
+
+    assert checkout_index < seed_index, "the seed step runs from the checked-out script"
+    assert seed_index < setup_index, (
+        "setup-python must resolve from a populated job-local tree; an "
+        "unseeded AGENT_TOOLSDIRECTORY makes it report 0 cached versions "
+        "and kills the merge-queue lane (Tools #6476)"
+    )
+
+
+def test_heavy_seed_delegates_to_the_shared_script_into_the_override_dir() -> None:
+    _, seed = _heavy_step(HEAVY_SEED_STEP)
+    _, setup = _heavy_step(HEAVY_SETUP_STEP)
+    run = str(seed["run"])
+
+    assert seed.get("shell") == "bash"
+    assert ".github/scripts/seed-python-toolcache.sh" in run
+    assert "cp -al" not in run, "hard links are not isolation"
+    assert "2>/dev/null" not in run, "a failed seed must stay visible"
+    assert setup["name"] == HEAVY_SETUP_STEP
+    env = setup["env"]
+    assert isinstance(env, dict)
+    assert env["AGENT_TOOLSDIRECTORY"] == HEAVY_TOOL_CACHE, (
+        "the isolation override stays in place"
+    )
+    assert '"${RUNNER_TEMP}/_tool_cache"' in run, (
+        "one spelling of the seed destination, matching the step override"
     )
 
 

@@ -111,7 +111,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-matlab.json"
     },
     {
-      "content_sha256_lf": "defcd20baa0df57f2534134a34f6d380ae55d01cd43607ef397125787020d0b5",
+      "content_sha256_lf": "799ea984b4f59e5594cc3eb8db11aea1d0acdddad2c269b2f1c6fd52b3f33e7b",
       "entry_count": 13,
       "package": "root",
       "path": "manuals/tools/manifests/module-inventory/entries-root.json"
@@ -591,7 +591,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-rotation-transforms.json"
     },
     {
-      "content_sha256_lf": "03baa433be4629fa0860d87655cedc59f64c195d8670387c1f77d9a49e0c5e19",
+      "content_sha256_lf": "1bb0171e2c54c31ffe78627b89065ab3e5023762c62761086cf159cd7e788178",
       "entry_count": 26,
       "package": "src/rrt_path_planner",
       "path": "manuals/tools/manifests/module-inventory/entries-src-rrt-path-planner.json"
