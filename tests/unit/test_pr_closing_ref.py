@@ -267,3 +267,52 @@ def test_multiple_closing_lines_still_report_self_and_foreign_refs() -> None:
 def test_validate_accepts_single_closing_line_and_refs_prose() -> None:
     for body in ("Closes #12", "Refs o/r#12", "Summary only"):
         assert lint.validate_closing_reference(body, repo="o/r", pr_number=9) == []
+
+
+@pytest.mark.parametrize(
+    "number",
+    [
+        True,
+        9.0,
+        float("nan"),
+        float("inf"),
+        float("-inf"),
+        "9",
+        None,
+        0,
+        -1,
+        2_147_483_648,
+    ],
+)
+def test_out_of_range_or_non_integer_number_is_a_tool_error(
+    run: RunFn, tmp_path: Path, number: object
+) -> None:
+    event = write_event(tmp_path, _event_payload(number=number, body="Closes #1"))
+    code, out = run(event)
+    assert code == 2
+    assert "PR_BODY_LINT=ERROR reason=metadata_invalid\n" in out
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        "Closes #" + "9" * 5000,
+        "Closes #2147483648",
+        "Closes #0",
+        "Closes other/repo#" + "9" * 5000,
+    ],
+)
+def test_out_of_range_closing_numbers_do_not_crash_or_match(body: str) -> None:
+    """GitHub numbers are bounded int32; oversized digits must not reach int()."""
+    assert lint.parse_closing_references(body) == []
+    assert lint.validate_closing_reference(body, repo="o/r", pr_number=9) == []
+
+
+def test_huge_closing_digits_in_event_are_typed_not_a_traceback(
+    run: RunFn, tmp_path: Path
+) -> None:
+    event = write_event(tmp_path, _event_payload(body="Closes #" + "9" * 5000))
+    code, out = run(event)
+    assert code == 1  # feat title without a bounded Closes ref warns
+    assert "PR_BODY_LINT=WARN codes=closes_link\n" in out
+    assert "Traceback" not in out

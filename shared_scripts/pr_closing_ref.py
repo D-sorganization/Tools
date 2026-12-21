@@ -41,9 +41,14 @@ CONTRACT_VERSION = 2
 STATUS_PREFIX = "PR_BODY_LINT"
 CONTRACT_LINE = f"{STATUS_PREFIX}_CONTRACT={CONTRACT_VERSION}"
 
+MAX_ISSUE_NUMBER = 2_147_483_647  # GitHub issue/PR numbers fit signed int32.
+
+# At most 10 digits ([1-9] first) so int() can never hit the interpreter's
+# digit limit on contributor-supplied bodies; the range check below applies
+# the int32 bound, mirroring scripts.pr_closes_link._has_bounded_ref.
 _CLOSING = re.compile(
     r"^[ \t]*(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)[ \t]+"
-    r"(?:([\w.-]+/[\w.-]+))?#(\d+)[ \t\r]*$",
+    r"(?:([\w.-]+/[\w.-]+))?#([1-9]\d{0,9})[ \t\r]*$",
     re.IGNORECASE | re.MULTILINE,
 )
 _SKIP_LABELS = frozenset({"duplicate", "wontfix", "invalid", "not-planned", "roadmap"})
@@ -233,7 +238,11 @@ def pull_request_from_event(payload: Mapping[str, Any]) -> PullRequest:
             ErrorReason.METADATA_INVALID, "repository.full_name must be owner/name"
         )
     number = pull.get("number")
-    if isinstance(number, bool) or not isinstance(number, int) or number <= 0:
+    if (
+        isinstance(number, bool)
+        or not isinstance(number, int)
+        or not 1 <= number <= MAX_ISSUE_NUMBER
+    ):
         raise EventError(
             ErrorReason.METADATA_INVALID,
             "pull_request.number must be a positive integer",
@@ -249,8 +258,18 @@ def pull_request_from_event(payload: Mapping[str, Any]) -> PullRequest:
 
 
 def parse_closing_references(body: str) -> list[tuple[str | None, int]]:
-    """Return ``(owner/repo or None, issue)`` per closing line (``Closes #N``)."""
-    return [(m.group(1), int(m.group(2))) for m in _CLOSING.finditer(body)]
+    """Return bounded ``(owner/repo or None, issue)`` per closing line.
+
+    Out-of-range numbers are not valid GitHub references and are ignored,
+    matching ``scripts.pr_closes_link``; the regex caps digits at 10 so
+    ``int()`` is always safe on contributor-supplied bodies.
+    """
+    refs: list[tuple[str | None, int]] = []
+    for match in _CLOSING.finditer(body):
+        number = int(match.group(2))
+        if number <= MAX_ISSUE_NUMBER:
+            refs.append((match.group(1), number))
+    return refs
 
 
 def validate_closing_reference(

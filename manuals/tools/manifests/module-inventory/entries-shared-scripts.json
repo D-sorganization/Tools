@@ -1810,10 +1810,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 12890,
+      "bytes_lf": 13612,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "6735c99bfd72a5778e9bc425c7b1e9d10938b9463476dbdae26f7d4c0b809629",
+      "content_sha256_lf": "038589c3c8dd92fb5744ccc3762dfc0ba4b99c0cd579f9320943337f7a02ed06",
       "family": "repository-tooling-non-calculation",
       "id": "TOOLS-MODULE-SHARED-SCRIPTS-PR-CLOSING-REF-PY-83ECF7182956",
       "language": "python",
@@ -1904,6 +1904,11 @@
           },
           {
             "kind": "constant",
+            "name": "MAX_ISSUE_NUMBER",
+            "signature": null
+          },
+          {
+            "kind": "constant",
             "name": "RM_SOURCE_SHA",
             "signature": null
           },
@@ -1974,7 +1979,6 @@
           "tests/unit/test_pr_closing_ref.py"
         ],
         "unit_mentions": [
-          "N",
           "s"
         ],
         "validation_paths": []
