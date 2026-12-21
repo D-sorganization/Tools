@@ -30,7 +30,7 @@ import hmac
 import json
 import math
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import NoReturn
@@ -57,24 +57,57 @@ _WHEEL_RE = re.compile(
 )
 _LABEL_SHAPE_RE = re.compile(r"^[a-z0-9][a-z0-9._-]{2,63}$")
 _LABEL_SPLIT_RE = re.compile(r"[._-]+")
+_HOST_ID_RE = re.compile(r"^[a-z]*\d+$")
+_TRAILING_DIGITS_RE = re.compile(r"\d+$")
+_MANIFEST_LINE_RE = re.compile(r"^([0-9a-f]{64})  (\S+)$")
 _MIN_LABEL_TOKENS: int = 3
-# Pool tokens that can never attest a native build: the Linux-only fleet and
-# MATLAB runners and hosted/virtual images (#5684 forbids repurposing them).
+_CONTAINER_TYPES = (list, tuple, set, frozenset)
+# Pool tokens that can never attest a native build: the Linux-only fleet,
+# MATLAB runners, virtualized/emulated hosts and hosted images (#5684).
 _NON_NATIVE_LABEL_TOKENS = frozenset(
     {
         "matlab",
         "ubuntu",
         "debian",
+        "centos",
+        "fedora",
+        "alpine",
+        "rhel",
+        "rocky",
+        "alma",
+        "suse",
         "hosted",
         "github",
         "actions",
+        "ghactions",
         "docker",
         "container",
+        "podman",
         "self",
+        "selfhosted",
         "generic",
         "shared",
         "latest",
+        "wsl",
+        "qemu",
+        "vm",
+        "kvm",
+        "utm",
+        "wine",
+        "vmware",
+        "vbox",
+        "virtual",
+        "parallels",
+        "lima",
+        "colima",
+        "orbstack",
+        "tart",
+        "cross",
+        "emul",
     }
+)
+_NON_NATIVE_LABEL_SUBSTRINGS: tuple[str, ...] = tuple(
+    sorted(token for token in _NON_NATIVE_LABEL_TOKENS if len(token) >= 3)
 )
 _OS_LABEL_TOKENS: dict[str, frozenset[str]] = {
     "linux": frozenset({"linux"}),
@@ -175,32 +208,51 @@ def _require_key(key: object) -> bytes:
     return key
 
 
-def _check_containers(root: object) -> None:
-    """Reject cycles and over-deep nesting while allowing shared references.
+def _record_height(pending: dict[int, int], parent_id: int | None, height: int) -> None:
+    if parent_id is not None and height > pending.get(parent_id, 0):
+        pending[parent_id] = height
 
-    Only the active DFS path is tracked, so two cells may legitimately reuse the
-    same nested object without being reported as a cycle.
+
+def _check_containers(root: object) -> None:
+    """Reject cycles and over-deep nesting while memoizing shared references.
+
+    Each container is expanded at most once; its subtree height is reused on
+    later DAG edges so depth limits remain exact without exponential blow-up.
     """
-    stack: list[tuple[int, object, int]] = [(_ENTER, root, 0)]
+    stack: list[tuple[int, object, int, int | None]] = [(_ENTER, root, 0, None)]
     active: set[int] = set()
+    heights: dict[int, tuple[object, int]] = {}
+    pending: dict[int, int] = {}
     while stack:
-        kind, node, depth = stack.pop()
+        kind, node, depth, parent_id = stack.pop()
+        node_id = id(node)
         if kind == _EXIT:
-            active.discard(id(node))
+            active.discard(node_id)
+            height = pending.pop(node_id, 0)
+            heights[node_id] = (node, height)
+            _record_height(pending, parent_id, height + 1)
             continue
         if depth > MAX_CONTAINER_DEPTH:
             _fail(_I, "container nesting exceeds maximum depth")
+        if not isinstance(node, (Mapping, *_CONTAINER_TYPES)):
+            _record_height(pending, parent_id, 1)
+            continue
+        if node_id in active:
+            _fail(_I, "cyclic container reference")
+        cached = heights.get(node_id)
+        if cached is not None and cached[0] is node:
+            if depth + cached[1] > MAX_CONTAINER_DEPTH:
+                _fail(_I, "container nesting exceeds maximum depth")
+            _record_height(pending, parent_id, cached[1] + 1)
+            continue
         if isinstance(node, Mapping):
             children: list[object] = [*node.keys(), *node.values()]
-        elif isinstance(node, (list, tuple, set, frozenset)):
-            children = list(node)
         else:
-            continue
-        if id(node) in active:
-            _fail(_I, "cyclic container reference")
-        active.add(id(node))
-        stack.append((_EXIT, node, depth))
-        stack.extend((_ENTER, child, depth + 1) for child in children)
+            children = list(node)
+        active.add(node_id)
+        pending[node_id] = 0
+        stack.append((_EXIT, node, depth, parent_id))
+        stack.extend((_ENTER, child, depth + 1, node_id) for child in children)
 
 
 def _clean(value: object, field: str, code: str = _I) -> str:
@@ -285,20 +337,32 @@ def seal_smoke_receipt(receipt: Mapping[str, object], key: bytes) -> dict[str, o
     return sealed
 
 
+def _is_clean_basename(filename: str) -> bool:
+    return (
+        bool(filename)
+        and filename.isascii()
+        and "\x00" not in filename
+        and filename not in {".", ".."}
+        and not filename.startswith("*")
+        and "/" not in filename
+        and "\\" not in filename
+        and Path(filename).name == filename
+    )
+
+
 def parse_sha256_manifest(manifest_text: str) -> dict[str, str]:
-    """Parse `<sha256>  <basename>` lines into a filename-to-digest mapping."""
+    """Parse exact `<sha256>  <basename>` lines into a filename-to-digest mapping."""
     if type(manifest_text) is not str or not manifest_text.strip():
         _fail(_H, "manifest text must be non-empty")
     result: dict[str, str] = {}
-    for raw in str(manifest_text).replace("\r", "\n").split("\n"):
-        parts = raw.strip().split()
-        if not parts:
+    for raw in manifest_text.replace("\r", "\n").split("\n"):
+        if not raw.strip():
             continue
-        if len(parts) != 2:
+        match = _MANIFEST_LINE_RE.match(raw)
+        if match is None:
             _fail(_H, "manifest line must be '<sha256>  <basename>'")
-        digest, filename = parts
-        dirty = Path(filename).name != filename or "/" in filename or "\\" in filename
-        if _SHA_RE.match(digest) is None or dirty:
+        digest, filename = match.group(1), match.group(2)
+        if not _is_clean_basename(filename):
             _fail(_H, "manifest digest/filename is invalid")
         if filename in result:
             _fail(_C, f"duplicate manifest entry for {filename}")
@@ -326,26 +390,54 @@ def _platform(target_os: str, plat: str, runner_arch: str) -> None:
     _fail(_M, f"unsupported platform tag {plat}")
 
 
-def _runner_label(target_os: str, label: str) -> None:
-    """Require a native runner label to name the pool, the target OS and a host.
+def _normalize_allowlist(
+    allowlist: Mapping[str, Collection[str]],
+) -> dict[str, frozenset[str]]:
+    if not isinstance(allowlist, Mapping):
+        _fail(_S, "allowed_runner_labels must be a mapping of OS to label sets")
+    normalized: dict[str, frozenset[str]] = {}
+    for os_name in REQUIRED_OSES:
+        entries = allowlist.get(os_name)
+        if isinstance(entries, (str, bytes)) or not isinstance(entries, Collection):
+            _fail(_S, f"allowed_runner_labels[{os_name!r}] must be a collection")
+        labels = frozenset(_clean(item, "allowlist label", _S) for item in entries)
+        if not labels:
+            _fail(_S, f"allowed_runner_labels[{os_name!r}] must be non-empty")
+        normalized[os_name] = labels
+    return normalized
 
-    A pool label that does not declare an operating system (``d-sorg-fleet``) or
-    that declares a different one cannot qualify a native Windows or macOS cell,
-    because #5684 shows those pools resolve to Linux runners only.
+
+def _runner_label(
+    target_os: str, label: str, allowed: frozenset[str] | None = None
+) -> None:
+    """Require a native runner label naming pool, OS and host (or allowlist).
+
+    Mixed case is rejected instead of lowered. When ``allowed`` is supplied,
+    exact membership in the fleet-registered allowlist is required; otherwise
+    the hardened pool/OS/host and non-native token checks apply.
     """
-    lowered = label.lower()
-    if _LABEL_SHAPE_RE.match(lowered) is None:
+    if _LABEL_SHAPE_RE.match(label) is None:
         _fail(_S, "runner_label must be a lowercase slug of 3-64 characters")
-    tokens = [token for token in _LABEL_SPLIT_RE.split(lowered) if token]
+    if allowed is not None and label not in allowed:
+        _fail(_S, "runner_label is not in the fleet-registered allowlist")
+    tokens = [token for token in _LABEL_SPLIT_RE.split(label) if token]
     if len(tokens) < _MIN_LABEL_TOKENS:
         _fail(_S, "runner_label must name a pool, an operating system and a host")
-    if any(token in _NON_NATIVE_LABEL_TOKENS for token in tokens):
-        _fail(_S, "runner_label names a hosted, virtual or Linux-only pool")
+    if _HOST_ID_RE.match(tokens[-1]) is None:
+        _fail(_S, "runner_label must end with a host identifier")
+    for token in tokens:
+        stem = _TRAILING_DIGITS_RE.sub("", token)
+        bad_token = (
+            token in _NON_NATIVE_LABEL_TOKENS or stem in _NON_NATIVE_LABEL_TOKENS
+        )
+        bad_sub = any(sub in token for sub in _NON_NATIVE_LABEL_SUBSTRINGS)
+        if bad_token or bad_sub:
+            _fail(_S, "runner_label names a hosted, virtual or Linux-only pool")
     home = _OS_LABEL_TOKENS[target_os]
     if any(token in _ALL_OS_TOKENS - home for token in tokens):
         _fail(_S, "runner_label names a foreign operating system")
     positions = [pos for pos, token in enumerate(tokens) if token in home]
-    if not positions or positions[0] == 0:
+    if not positions or not (0 < positions[0] < len(tokens) - 1):
         _fail(_S, "runner_label is not bound to the target operating system")
 
 
@@ -406,7 +498,11 @@ def _smoke(obj: object, expected: _ReceiptExpectations, key: bytes) -> None:
         _fail(_R, "parity relative difference exceeds its bound")
 
 
-def _cell(cell: Mapping[str, object], key: bytes) -> QualifiedWheelCell:
+def _cell(
+    cell: Mapping[str, object],
+    key: bytes,
+    allowlist: dict[str, frozenset[str]] | None,
+) -> QualifiedWheelCell:
     names = {_clean(name, "cell field name") for name in cell}
     unknown = sorted(names - CELL_FIELDS)
     if unknown:
@@ -418,10 +514,11 @@ def _cell(cell: Mapping[str, object], key: bytes) -> QualifiedWheelCell:
     label = _cf(cell, "runner_label")
     if target_os not in REQUIRED_OSES or py_ver not in PYTHON_TO_ABI:
         _fail(_M, "unsupported target_os or python_version")
-    _runner_label(target_os, label)
+    _runner_label(
+        target_os, label, allowlist[target_os] if allowlist is not None else None
+    )
     match = _WHEEL_RE.match(filename)
-    dirty = Path(filename).name != filename or "/" in filename or "\\" in filename
-    if dirty or match is None:
+    if not _is_clean_basename(filename) or match is None:
         _fail(_M, "wheel_filename must be a clean PEP 425 basename")
     interp_tag, abi_tag, plat_tag = match.group(1), match.group(2), match.group(3)
     if interp_tag != PYTHON_TO_ABI[py_ver] or abi_tag != PYTHON_TO_ABI[py_ver]:
@@ -448,6 +545,7 @@ def validate_native_wheel_matrix(
     cells: Sequence[Mapping[str, object]],
     sha256_manifest: Mapping[str, str],
     receipt_hmac_key: bytes,
+    allowed_runner_labels: Mapping[str, Collection[str]] | None = None,
 ) -> MatrixQualificationSummary:
     """Validate the complete native 3x4 wheel matrix against a SHA-256 manifest.
 
@@ -455,10 +553,16 @@ def validate_native_wheel_matrix(
     the verifier-held ``receipt_hmac_key``, matches and is bound to that
     cell's wheel digest, all twelve digests must be distinct, and the
     manifest must contain exactly the twelve wheel filenames with matching
-    digests. Raises :class:`WheelMatrixContractError` with the offending
-    code otherwise.
+    digests. When ``allowed_runner_labels`` is passed, every label must belong
+    to its OS allowlist. Raises :class:`WheelMatrixContractError` with the
+    offending code otherwise.
     """
     verifier_key = _require_key(receipt_hmac_key)
+    allowlist = (
+        _normalize_allowlist(allowed_runner_labels)
+        if allowed_runner_labels is not None
+        else None
+    )
     cells_obj: object = cells
     if isinstance(cells_obj, (str, bytes)) or not isinstance(cells_obj, Sequence):
         _fail(_I, "cells must be a sequence of mappings")
@@ -476,7 +580,7 @@ def validate_native_wheel_matrix(
         cell_value: object = cell_obj
         if not isinstance(cell_value, Mapping):
             _fail(_I, "each cell must be a mapping")
-        qcell = _cell(cell_value, verifier_key)
+        qcell = _cell(cell_value, verifier_key, allowlist)
         cell_key = (qcell.target_os, qcell.python_version)
         if cell_key in seen:
             _fail(_D, f"duplicate matrix cell {cell_key}")
