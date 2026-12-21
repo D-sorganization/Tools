@@ -129,13 +129,13 @@
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-data-processor-core.json"
     },
     {
-      "content_sha256_lf": "fecf7306987776182c5395949185eb8123969b6964ebe4b9c905c294801b72e4",
+      "content_sha256_lf": "5b39cc1d489c637382e596b616c5f5e5699c350845fd23802ebf857e1c70a686",
       "entry_count": 5,
       "package": "rust_core/file_watcher",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-file-watcher.json"
     },
     {
-      "content_sha256_lf": "fc8a4ff01f6722d40491b55ca89a91564da7a48b5f6ffbab13ff1ddda83f0909",
+      "content_sha256_lf": "77ff6aa81135e61200d058077a2a324fca92d063db45662482e9d8383ab02a4a",
       "entry_count": 9,
       "package": "rust_core/math-primitives",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-math-primitives.json"
@@ -147,7 +147,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-swing-core.json"
     },
     {
-      "content_sha256_lf": "ba7456e6d4b467bf8ee1238867356469d5e0ca605f87beb7b3e888db612fdc9c",
+      "content_sha256_lf": "5a010021cd6c0608bf20903f442e9d9cc97152927bf7f2e623824c219c4c6216",
       "entry_count": 38,
       "package": "rust_core/tools-core",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-tools-core.json"
@@ -159,8 +159,8 @@
       "path": "manuals/tools/manifests/module-inventory/entries-schemas.json"
     },
     {
-      "content_sha256_lf": "10f306f3f34a38716baba2b7ab25271c8d467e02d4fe6435bdc8369049729042",
-      "entry_count": 142,
+      "content_sha256_lf": "87fe44fba7d51f51eb485f1115da2c1e77fe2e7f76a67083b11178c005fac59a",
+      "entry_count": 143,
       "package": "scripts",
       "path": "manuals/tools/manifests/module-inventory/entries-scripts.json"
     },
@@ -447,8 +447,8 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-python.json"
     },
     {
-      "content_sha256_lf": "e96899eb8f7b6c80279548c9c778f8d7dfc3b02e8ce12bb8efb98d6adf7dd7f8",
-      "entry_count": 61,
+      "content_sha256_lf": "6ce690abbb88ac02ddcadaf2de8fd5819ad2477da533cee748f53cc2e9c0fa2c",
+      "entry_count": 63,
       "package": "src/rate_of_closure",
       "path": "manuals/tools/manifests/module-inventory/entries-src-rate-of-closure.json"
     },

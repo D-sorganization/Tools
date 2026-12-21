@@ -1,48 +1,72 @@
-"""Pure-math screw-axis reference kernel (#6393); -O-safe, mirrors the TS kernel."""
+"""Pure-math screw-axis reference kernel (#6393); -O-safe.
+
+``analyze_com_twist_checked`` and its helpers mirror the TypeScript kernel
+``src/rate_of_closure/web/src/model/screwAxisKernel.ts``. The tracer
+classification ``analyze_body_point_path`` is the Python reference for the
+curtate/cycloid/prolate branch of the v1 Lab; its web mirror ships with the Lab
+UI step, which is deferred because it needs visual acceptance.
+
+``fixed_screw_point_path`` states the point path of a fixed screw in closed form,
+so the documentation's claim about that motion is checked by arithmetic and not
+by prose. It lives in ``screw_axis_kernel_fixed_path`` and is re-exported here,
+so callers keep importing it from this module; the twist fields it reads are
+enforced by ``screw_axis_kernel_contract.validated_twist_state``. It and the
+trochoid classification are two different constructions: a fixed screw gives a
+circle or helix about its axis, while the trochoid family needs a translating,
+rolling axis.
+"""
 
 from __future__ import annotations
 
 import math
-from collections.abc import Sequence
 from dataclasses import dataclass
 
-REFERENCE_LABEL = "from the COM"
-Vec3 = tuple[float, float, float]
+from .screw_axis_kernel_contract import (
+    AXIS_UNIT_ATOL,
+    MOTION_AT_REST,
+    MOTION_PURE_ROTATION,
+    MOTION_PURE_TRANSLATION,
+    MOTION_SCREW,
+    REFERENCE_LABEL,
+    ComTwistResult,
+    ScrewKernelContractError,
+    Vec3,
+    _canon,
+    _cross,
+    _cv,
+    _dot,
+    _norm,
+    _require_f64,
+    _require_finite_outputs,
+    _require_vec3,
+    validated_twist_state,
+)
+from .screw_axis_kernel_fixed_path import fixed_screw_point_path
 
-
-class ScrewKernelContractError(ValueError):
-    def __init__(self, code: str, message: str) -> None:
-        super().__init__(f"{code}: {message}")
-        self.code = code
-
-
-def _canon(x: float) -> float:
-    return 0.0 if x == 0.0 else float(x)
-
-
-def _require_f64(name: str, v: object) -> float:
-    if isinstance(v, bool):
-        raise ScrewKernelContractError("BOOL_NOT_ALLOWED", f"{name} must not be bool")
-    if not isinstance(v, (int, float)):
-        raise ScrewKernelContractError("NOT_A_NUMBER", f"{name} must be int/float")
-    try:
-        x = float(v)
-    except OverflowError as exc:
-        raise ScrewKernelContractError("FLOAT_OVERFLOW", f"{name} overflows") from exc
-    if not math.isfinite(x):
-        raise ScrewKernelContractError("NON_FINITE_SCALAR", f"{name} must be finite")
-    return _canon(x)
-
-
-def _require_vec3(name: str, v: object) -> Vec3:
-    if (
-        isinstance(v, (str, bytes, bytearray, memoryview))
-        or not isinstance(v, Sequence)
-        or len(v) != 3
-    ):
-        raise ScrewKernelContractError("BAD_VEC3", f"{name} must be a 3-sequence")
-    vals = [_require_f64(f"{name}[{i}]", c) for i, c in enumerate(v)]
-    return (vals[0], vals[1], vals[2])
+__all__ = [
+    "AXIS_UNIT_ATOL",
+    "BodyPointPath",
+    "CURVE_CURTATE",
+    "CURVE_CYCLOID",
+    "CURVE_HELIX",
+    "CURVE_POINT",
+    "CURVE_PROLATE",
+    "CURVE_STRAIGHT_LINE",
+    "ComTwistResult",
+    "MOTION_AT_REST",
+    "MOTION_PURE_ROTATION",
+    "MOTION_PURE_TRANSLATION",
+    "MOTION_SCREW",
+    "REFERENCE_LABEL",
+    "ScrewKernelContractError",
+    "TRACER_RADIUS_FACTORS",
+    "ThresholdConfig",
+    "Vec3",
+    "analyze_body_point_path",
+    "analyze_com_twist_checked",
+    "fixed_screw_point_path",
+    "validate_fixture_payload",
+]
 
 
 @dataclass(frozen=True)
@@ -66,51 +90,171 @@ class ThresholdConfig:
             object.__setattr__(self, k, val)
 
 
+# Tracer radii the v1 Lab exposes, as multiples of the moving-axode radius.
+# Owner-approved on 2026-12-20; they span the curtate, cycloid and prolate
+# branches of the trochoid illustration, in which the axis of radius ``d`` rolls
+# on a plane while the body spins (see the note below the motion labels).
+TRACER_RADIUS_FACTORS: tuple[float, float, float] = (0.5, 1.0, 1.5)
+
+CURVE_POINT = "point"
+CURVE_STRAIGHT_LINE = "straight-line"
+CURVE_HELIX = "helix"
+CURVE_CURTATE = "curtate"
+CURVE_CYCLOID = "cycloid"
+CURVE_PROLATE = "prolate"
+
+
 @dataclass(frozen=True)
-class ComTwistResult:
-    kind: str
-    axis_hat: Vec3
-    pitch_m_per_rad: float | None
-    lead_m_per_turn: float | None
-    pitch_unit: str
-    lead_unit: str
-    reference_label: str
-    offset_from_com_m: Vec3
-    offset_d_m: float
-    v_parallel_m_s: Vec3
-    axis_translation_v_perp_m_s: Vec3
-    fixed_axode: str
-    moving_axode: str
+class BodyPointPath:
+    """Path a material point is illustrated as tracing under a prescribed motion.
+
+    ``curve`` is a modelled illustration drawn from a named construction, not the
+    instantaneous centre-of-mass twist that :func:`analyze_com_twist_checked`
+    reports, and not a measurement of any observed trajectory. Which construction
+    applies is what ``moving_axode_radius_m`` answers:
+
+    - a fixed axis (``0``) gives the point's own path under a fixed screw: a helix
+      about the screw axis, the closed form :func:`fixed_screw_point_path` returns
+      and the contract test checks. Zero pitch closes it into a circle, which is
+      the limit of the helix, and zero radius with zero pitch leaves the point
+      stationary;
+    - a translating axis (``> 0``) is the separate trochoid illustration, in which
+      the axis rolls without slipping at ``|v_perp| = omega*d`` while the body
+      spins at ``omega``; a point at radius ``r`` then traces curtate, cycloid or
+      prolate.
+
+    ``instantaneous_motion`` carries the twist's own name, so the path (``curve``)
+    and the twist (``instantaneous_motion``) cannot be read as one claim. They
+    diverge at zero radius and zero pitch, where the twist is a pure rotation but
+    the point is stationary.
+
+    ``radial_ratio`` is ``perpendicular_radius_m / moving_axode_radius_m`` and is
+    ``None`` when the axis does not translate, because the trochoid illustration
+    needs a translating axis. It stays the measured ratio inside the band where
+    ``curve`` reads ``straight-line``, so the approximation a reader inherits from
+    that label is visible as a number instead of being hidden in it.
+    ``axial_rise_per_rad_m`` is the screw pitch and is ``None`` for a twist that is
+    not a screw.
+    """
+
+    curve: str
+    perpendicular_radius_m: float
     moving_axode_radius_m: float
-    body_point_curve: str
-    isa_basis: tuple[str, str] = ("velocity", "Mozzi")
-    fha_basis: tuple[str, str] = ("displacement", "Chasles")
-    reciprocity_in_scope: bool = False
+    radial_ratio: float | None
+    axial_rise_per_rad_m: float | None
+    instantaneous_motion: str
+    reference_label: str = REFERENCE_LABEL
 
 
-def _cross(a: Vec3, b: Vec3) -> Vec3:
-    return (
-        _canon(a[1] * b[2] - a[2] * b[1]),
-        _canon(a[2] * b[0] - a[0] * b[2]),
-        _canon(a[0] * b[1] - a[1] * b[0]),
+def _classify_trochoid(ratio: float, eps_rel: float) -> str:
+    if abs(ratio - 1.0) <= eps_rel:
+        return CURVE_CYCLOID
+    return CURVE_CURTATE if ratio < 1.0 else CURVE_PROLATE
+
+
+def _instantaneous_motion(d: float, pitch: float) -> str:
+    """Name the instantaneous twist of an already-validated screw.
+
+    A zero radius with zero pitch is the case where the twist and its
+    trajectory disagree: the body spins about an axis through the point, so
+    the twist is a pure rotation while the point itself is stationary.
+    """
+    if d == 0.0 and pitch == 0.0:
+        return MOTION_PURE_ROTATION
+    return MOTION_SCREW
+
+
+def analyze_body_point_path(
+    twist: ComTwistResult,
+    tracer_radius_m: object,
+    thresholds: ThresholdConfig | None = None,
+) -> BodyPointPath:
+    """Classify the path of a body point held ``tracer_radius_m`` from the axis.
+
+    ``curve`` is a modelled illustration, not a measurement of an observed
+    trajectory and not the instantaneous twist. On a fixed axis it is the point's
+    own path under a fixed screw -- the helix :func:`fixed_screw_point_path`
+    returns in closed form, which closes into a circle at zero pitch. On a
+    translating axis it is the separate trochoid illustration, in which the axis
+    rolls without slipping at ``|v_perp| = omega*d`` while the body spins, giving
+    curtate, cycloid or prolate. ``BodyPointPath.instantaneous_motion`` carries the
+    twist's own name, so the two stay distinct.
+
+    Preconditions: ``twist`` has the shape :func:`analyze_com_twist_checked`
+    emits, as enforced by
+    :func:`rate_of_closure.screw_axis_kernel_contract.validated_twist_state`,
+    which refuses a scalar offset that is not the length of the vector axis origin
+    and a direction that is not unit, and ``tracer_radius_m`` is finite and
+    non-negative. Both are checked before any classification branch is selected, so
+    a bad input is refused with a typed error instead of reaching a return that looks
+    like an ordinary answer.
+
+    Tolerance: on a translating axis a point at ``radius <= eps_rel * d`` is
+    labelled ``straight-line`` while its measured ``radial_ratio`` is kept. The
+    label is the approximation, the ratio is not. Inside that band the true path is
+    still a curtate trochoid, departing from the line by ``2 * radius`` peak to peak
+    and modulating its planar speed by ``omega * radius``, so the claim the label
+    supports is only as strong as the length the reader is comparing against: at the
+    default ``eps_rel = 1e-9`` the departure is under a nanometre per metre of
+    rolling radius, which the simulator's own 1 ms sampled motion cannot resolve, and
+    it stops being a usable statement of position as soon as the reader needs
+    sub-``eps_rel * d`` detail -- a cusp, a contact, or a tracer radius measured on
+    the body. ``eps_rel`` is the same relative threshold the degeneracy decision
+    uses, so widening it widens the band of trochoids called lines.
+
+    Postconditions: ``curve`` is one of ``point``, ``straight-line``, ``helix``,
+    ``curtate``, ``cycloid`` or ``prolate``, ``instantaneous_motion`` names the
+    twist and not the path, ``radial_ratio`` is ``radius / d`` whenever the axis
+    translates, and every returned number is finite.
+    """
+    cfg = thresholds if thresholds is not None else ThresholdConfig()
+    if not isinstance(cfg, ThresholdConfig):
+        raise ScrewKernelContractError("BAD_THRESHOLD", "bad thresholds type")
+    if not isinstance(twist, ComTwistResult):
+        raise ScrewKernelContractError(
+            "BAD_TWIST_STATE", "twist must be a twist result"
+        )
+    radius = _require_f64("tracer_radius_m", tracer_radius_m)
+    if radius < 0:
+        raise ScrewKernelContractError("BAD_TRACER_RADIUS", "radius must be >= 0")
+    state = validated_twist_state(twist)
+    d, pitch = state.offset_d_m, state.pitch_m_per_rad
+    if pitch is None:
+        # validated_twist_state admits a missing pitch for exactly the two kinds
+        # with no axial rise, and their path is fixed by the kind: at rest the
+        # point never moves, a pure translation carries it along a straight line.
+        # For both, the kind doubles as the twist's own name.
+        curve = CURVE_POINT if state.kind == MOTION_AT_REST else CURVE_STRAIGHT_LINE
+        return BodyPointPath(curve, radius, d, None, None, state.kind)
+    motion = _instantaneous_motion(d, pitch)
+    if d == 0.0:
+        # Fixed axis: the point circles at its own radius and climbs the pitch.
+        # At zero radius the point sits on the axis, so it only moves when the
+        # axis climbs; with zero pitch as well it does not move at all, and a
+        # straight line would claim motion that the trajectory does not have.
+        if radius > 0.0:
+            curve = CURVE_HELIX
+        else:
+            curve = (
+                CURVE_POINT if motion == MOTION_PURE_ROTATION else CURVE_STRAIGHT_LINE
+            )
+        return BodyPointPath(curve, radius, d, None, pitch, motion)
+    if radius <= cfg.eps_rel * d:
+        # A point on the translating axis rides the axis along a straight line.
+        # The band that decides this is a resolution threshold, not a geometric
+        # fact: at radius > 0 the point still rides a curtate trochoid whose
+        # departure from that line is 2 * radius peak to peak and whose speed
+        # modulates by omega * radius. The label reports what the model resolves,
+        # so the measured ratio is kept -- flattening it to zero would hand the
+        # caller the threshold as if it were the point's own radius.
+        return BodyPointPath(
+            CURVE_STRAIGHT_LINE, radius, d, _canon(radius / d), pitch, motion
+        )
+    ratio = radius / d
+    _require_finite_outputs([ratio, radius, d])
+    return BodyPointPath(
+        _classify_trochoid(ratio, cfg.eps_rel), radius, d, ratio, pitch, motion
     )
-
-
-def _dot(a: Vec3, b: Vec3) -> float:
-    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
-
-
-def _norm(a: Vec3) -> float:
-    return math.hypot(a[0], a[1], a[2])
-
-
-def _require_finite_outputs(values: Sequence[float]) -> None:
-    if not all(math.isfinite(v) for v in values):
-        raise ScrewKernelContractError("NON_FINITE_SCALAR", "output overflows float64")
-
-
-def _cv(a: Sequence[float]) -> Vec3:
-    return (_canon(a[0]), _canon(a[1]), _canon(a[2]))
 
 
 def _result(
@@ -151,6 +295,26 @@ def _result(
 def analyze_com_twist_checked(
     omega_rad_s: object, v_cm_m_s: object, thresholds: ThresholdConfig | None = None
 ) -> ComTwistResult:
+    """Measure the instantaneous centre-of-mass twist of a rigid body.
+
+    The twist is one sample of the motion at the instant it is measured, not the
+    trajectory a body point sweeps: that trajectory is a modelled constant
+    motion, classified by :func:`analyze_body_point_path`. The axis offset is
+    ``(omega x v_P)/|omega|^2`` taken from the centre of mass, never from a
+    world origin.
+
+    Preconditions: ``omega_rad_s`` and ``v_cm_m_s`` are finite 3-sequences and
+    ``thresholds`` is a :class:`ThresholdConfig`. The rate class is decided with
+    the scale-aware thresholds.
+
+    Postconditions: ``kind`` is ``screw``, ``pure-translation`` or ``at-rest``;
+    every numeric field is finite; ``pitch_m_per_rad`` and ``lead_m_per_turn``
+    are ``None`` unless ``kind`` is ``screw``; ``lead_m_per_turn`` is exactly
+    ``2*pi*pitch_m_per_rad``; ``offset_d_m`` is non-negative and zero unless the
+    kind is ``screw``; ``offset_d_m`` is the length of ``offset_from_com_m`` and
+    ``axis_hat`` is unit length for every kind that carries a direction, which is
+    the shape :func:`validated_twist_state` enforces on the way back in.
+    """
     cfg = thresholds if thresholds is not None else ThresholdConfig()
     if not isinstance(cfg, ThresholdConfig):
         raise ScrewKernelContractError("BAD_THRESHOLD", "bad thresholds type")

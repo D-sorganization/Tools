@@ -212,6 +212,94 @@ it at every sample, endpoints included, and
 the Python output. The legacy `jointMotionAt` is unchanged and still feeds the
 swing overlay; moving that overlay onto the kernel is a separate change.
 
+The seven accuracy corrections are pinned one test per correction by
+`tests/rate_of_closure/test_screw_axis_accuracy_contract_6393.py`, each with
+its own tolerance and a comment naming the error it absorbs. The same module
+pins the trace of an off-axis body point:
+`rate_of_closure.screw_axis_kernel_ref.analyze_body_point_path` classifies the
+path as `curtate`, `cycloid` or `prolate` by comparing the tracer radius with
+the moving-axode radius `d`, using the owner-approved tracer radii `0.5d`, `d`
+and `1.5d`, and names a point on a non-translating axis `helix` and a point at or
+near the translating axis `straight-line` -- "near" being the tolerance band
+`r <= eps_rel * d`, discussed below.
+
+Those names belong to two different constructions, and this section keeps them
+apart because they are not interchangeable.
+
+**A fixed screw.** Hold one twist constant in a specified spatial frame: the
+frame the measurement is referred to, with its origin at the centre of mass and
+the screw axis through `offset_from_com_m` along the unit `axis_hat`. Every
+material point then moves on a circle or a helix about that axis, and at swept
+angle `theta` it sits at
+
+    p(theta) = q + Rot(axis_hat, theta) (p0 - q) + h * theta * axis_hat
+
+so its perpendicular distance to the axis stays fixed and it rises one lead per
+turn. A zero-pitch screw gives a circle, which is the helix's limit -- the same
+curve with no rise, not a trochoid that degenerates into it -- and a screw of
+zero rotation gives a straight line along the axis. No fixed screw traces a
+rolling-axis trochoid, because its axis does not move.
+`rate_of_closure.screw_axis_kernel_ref.fixed_screw_point_path` returns that
+path, and `tests/rate_of_closure/test_screw_axis_fixed_screw_path_6393.py`
+checks it against the closed form above: the sampled positions themselves, the
+invariant perpendicular radius, the one-pitch-per-radian rise, and the helix
+chord law `sqrt((2 r sin(dtheta/2))**2 + (h dtheta)**2)` for every pair of
+samples. That check is arithmetic, not a reading of the classifier's label.
+
+**The trochoid family.** A trochoid needs a second, different construction: the
+axis translates sideways at `v_perp` under an explicit roll-to-translation
+relation -- the no-slip roll of a cylinder of radius `d` on a plane,
+`|v_perp| = omega * d`, one circumference travelled per turn -- while the body
+spins at `omega`. A point at radius `r` from that translating axis then traces a
+curtate (`r < d`), cycloid (`r = d`) or prolate (`r > d`) trochoid, and
+`BodyPointPath.radial_ratio` is that `r/d`. The `d` comes from the measured
+twist; the roll is prescribed on top of it, in the plane perpendicular to the
+axis. A point exactly on the translating axis rides it along a `straight-line`,
+and so does any point inside `eps_rel * d` of it, which is an approximation and
+not a second geometric fact. The producer takes `eps_rel` from
+`ThresholdConfig`, the same relative threshold that decides the degeneracy of the
+twist (`1e-9` by default), so the label claims only that the point's departure
+from the line -- `2 * radius` peak to peak, with `omega * radius` of planar speed
+modulation -- is below what the model resolves. At the default that is under a
+nanometre for each metre of rolling radius, far below the simulator's 1 ms sample
+grid, and it stops being a usable statement of position as soon as the reader
+needs `eps_rel * d` detail: a cusp, a contact, or a tracer radius measured on the
+body. `BodyPointPath.radial_ratio` therefore keeps the measured `r/d` through that
+band instead of reporting the threshold as if it were the radius, so the size of
+the approximation stays visible to whoever reads the label.
+
+Both are modelled illustrations, and neither is a measurement: no observed
+trajectory is compared with either. What `analyze_com_twist_checked` reports is
+the instantaneous centre-of-mass twist, a single sample of a motion that drifts
+continuously, and `BodyPointPath.instantaneous_motion` carries that twist's own
+name so the path and the twist cannot be read as one claim. They diverge at zero
+radius with zero pitch, where the body spins about an axis through the point: the
+twist is `pure-rotation` while `curve` reads `point`, nothing moves, and no
+family that needs the axis to translate or roll describes that motion.
+
+The twist state is validated in full before any kind is branched on: a negative
+or non-finite radius or axis offset, a boolean, a missing, non-finite or boolean
+screw pitch, an offset or pitch that the kind cannot carry, an axis origin with no
+representable length, or an offset that is not perpendicular to the direction it
+is measured against, raises `ScrewKernelContractError` with its own code instead of
+selecting a path. The last two are not the same check seen twice. Every component of
+`offset_from_com_m` can be finite while its length is not -- `hypot` scales its sum,
+but a vector longer than the largest double has no float64 result -- and an
+infinite length makes the comparison's tolerance infinite, so the difference of the
+two offset fields is never greater than it and a disagreement that cannot be
+measured would read as agreement. The length is therefore validated before it is
+compared, and a non-finite one is a typed failure rather than a large value. The
+perpendicularity guard is separate because a magnitude cannot see a direction:
+tilting a unit `axis_hat`, or sliding the origin along the axis, leaves
+`offset_d_m` equal to `|offset_from_com_m|` while the pair now names an axis the
+producer's cross product could not have produced.
+`tests/rate_of_closure/test_screw_axis_numeric_seams_6393.py` pins all four of
+these, with a control that keeps a large-but-representable origin admissible so the
+guard cannot pass by refusing every big number. That
+classification is Python-only for now: its web mirror and the interactive
+moving-axis explainer belong to the v1 lab UI step, which needs visual
+acceptance at 1280 px and 390x844 and is deferred from this kernel change.
+
 The v1 lab, `ScrewAxisLabPanel`, sits under the Plane Tilts card in the
 simulation view whenever the screw axis is shown. It takes an angular
 velocity, a reference velocity and a reference point. It reports:
