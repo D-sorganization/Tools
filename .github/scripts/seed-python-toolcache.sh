@@ -23,9 +23,11 @@
 #     resolved path names. The `<arch>.complete` marker is created after the
 #     move, so a truncated, unreadable or semantically broken source entry can
 #     never resolve as a usable interpreter, and a stale marker is removed.
-#   * fail-closed: a missing source cache, a seed that published nothing, or a
-#     requested Python that was not seeded exits non-zero with a fixed
-#     diagnostic, so setup-python cannot silently fall back to a fresh install.
+#   * fail-closed: a missing source cache, a seed that published nothing, a
+#     requested Python/architecture that was not seeded, or any traversal
+#     error (permission denied, broken entry, unreadable directory) exits
+#     non-zero with a fixed diagnostic, so setup-python cannot silently fall
+#     back to a fresh install or resolve a different interpreter.
 #   * source-immutable: the source entry is digested before the copy and again
 #     after validation; a mismatch aborts instead of publishing a torn entry.
 #   * observable: every outcome is annotated and counted, so a run that seeded
@@ -35,10 +37,15 @@
 # rest of the tool cache would widen the write surface for no benefit.
 #
 # Usage: seed-python-toolcache.sh <source-cache-root> <destination-cache-root> \
-#          [requested-python]
+#          [requested-python] [requested-architecture]
 #
-# `requested-python` is the pin setup-python will install (e.g. 3.12); when it
-# is given, the seed fails unless an entry for it was published.
+# `requested-python` is the pin setup-python will install (e.g. 3.12) and
+# `requested-architecture` the tool-cache architecture name it will resolve
+# (e.g. x64, arm64; a machine or runner name such as x86_64 or X64 is
+# normalized). Version and architecture are matched together: an x64 entry
+# cannot satisfy an arm64 request, nor a 3.13 entry a 3.11 one. When the
+# architecture is omitted the host's is used, so the match is never
+# version-only.
 set -euo pipefail
 
 readonly EXIT_USAGE=2
@@ -46,10 +53,12 @@ readonly EXIT_SOURCE_MISSING=3
 readonly EXIT_SEED_UNUSABLE=4
 readonly EXIT_SEED_UNSAFE=5
 readonly EXIT_SOURCE_MUTATED=6
+readonly EXIT_TRAVERSAL=7
 
 src_root="${1:-${RUNNER_TOOL_CACHE:-}}"
 dst_root="${2:-}"
 requested="${3:-}"
+requested_arch="${4:-}"
 
 if [ -z "$src_root" ] || [ -z "$dst_root" ]; then
   echo "::error::seed-python-toolcache.sh needs a source and a destination cache root"
@@ -64,37 +73,100 @@ if [ ! -d "$src_python" ]; then
   exit "$EXIT_SOURCE_MISSING"
 fi
 
+# Map a machine, runner or tool-cache architecture name onto the directory
+# name setup-python uses in the tool cache.
+normalize_arch() {
+  local arch
+  arch="$(printf '%s' "$1" | tr '[:upper:]' '[:lower:]')"
+  case "$arch" in
+    x86_64 | amd64 | x64) echo x64 ;;
+    aarch64 | arm64) echo arm64 ;;
+    i386 | i486 | i586 | i686 | x86) echo x86 ;;
+    armv7l | arm) echo arm ;;
+    *) echo "$arch" ;;
+  esac
+}
+
+# Version and architecture are matched together, so the architecture is never
+# left out of the comparison: when the caller does not name one, the host's is
+# the only architecture the interpreter could run as.
+if [ -n "$requested_arch" ]; then
+  requested_arch="$(normalize_arch "$requested_arch")"
+else
+  requested_arch="$(normalize_arch "$(uname -m)")"
+fi
+
+work_dir="$(mktemp -d "${TMPDIR:-/tmp}/seed-python-toolcache.XXXXXX")" || {
+  echo "::error::seed-python-toolcache.sh: cannot create a work directory for traversal lists"
+  exit "$EXIT_TRAVERSAL"
+}
+trap 'rm -rf "$work_dir"' EXIT
+
 # Print the physical path of a directory.
 physical_dir() {
   (cd "$1" && pwd -P)
 }
 
-# Content digest of a tree's regular files; sorted paths make it stable.
+# Lists $1 with find (extra arguments are passed through) into the file $2.
+# A traversal error -- permission denied, a broken entry, an unreadable
+# directory -- is fatal: a partial listing must never become a partial seed.
+walk() {
+  local root="$1" list="$2"
+  shift 2
+  if ! find "$root" "$@" -print0 > "$list"; then
+    echo "::error::seed-python-toolcache.sh: could not traverse $root; refusing to continue" >&2
+    return "$EXIT_TRAVERSAL"
+  fi
+}
+
+# Content digest of a tree's regular files; hashed lines are sorted by path so
+# the digest does not depend on directory order.
 tree_digest() {
-  local root="$1"
-  (
-    cd "$root" || exit 1
-    find . -type f -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum | sha256sum
-  ) | cut -d' ' -f1
+  local root="$1" list digest
+  list="$(mktemp "$work_dir/digest.XXXXXX")" || return "$EXIT_TRAVERSAL"
+  if ! walk "$root" "$list" -type f; then
+    rm -f "$list"
+    return "$EXIT_TRAVERSAL"
+  fi
+  if ! digest="$(
+    xargs -0 -r sha256sum < "$list" | LC_ALL=C sort | sha256sum | cut -d' ' -f1
+  )"; then
+    echo "::error::seed-python-toolcache.sh: could not read every file under $root while digesting; refusing to continue" >&2
+    rm -f "$list"
+    return "$EXIT_TRAVERSAL"
+  fi
+  rm -f "$list"
+  printf '%s\n' "$digest"
 }
 
 # Succeeds only when every symlink under $1 resolves inside $1. Prints the
-# offending link on failure.
+# offending link on failure; a traversal error is reported as EXIT_TRAVERSAL.
 check_containment() {
   local root="$1"
-  local root_real link resolved
-
-  root_real="$(physical_dir "$root")" || return 1
+  local root_real link resolved list status=0
+  root_real="$(physical_dir "$root")" || return "$EXIT_TRAVERSAL"
+  list="$(mktemp "$work_dir/links.XXXXXX")" || return "$EXIT_TRAVERSAL"
+  if ! walk "$root" "$list" -type l; then
+    rm -f "$list"
+    return "$EXIT_TRAVERSAL"
+  fi
   while IFS= read -r -d '' link; do
-    resolved="$(realpath -m -- "$link")"
+    if ! resolved="$(realpath -m -- "$link")"; then
+      echo "symlink $link cannot be resolved"
+      status=1
+      break
+    fi
     case "$resolved" in
       "$root_real" | "$root_real"/*) ;;
       *)
         echo "symlink $link resolves outside the cache root (-> $resolved)"
-        return 1
+        status=1
+        break
         ;;
     esac
-  done < <(find "$root" -type l -print0)
+  done < "$list"
+  rm -f "$list"
+  return "$status"
 }
 
 # Re-points absolute console-script shebangs that name the source entry at the
@@ -107,17 +179,32 @@ check_containment() {
 # final path now is correct. PATH-resolved shebangs (``#!/usr/bin/env``) are
 # left alone; setup-python puts the published bin/ first on PATH.
 relocate_shebangs() {
-  local staging="$1" src_arch="$2" dst_arch="$3" script first_line
+  local staging="$1" src_arch="$2" dst_arch="$3" script first_line list status=0
 
   [ -d "$staging/bin" ] || return 0
+  list="$(mktemp "$work_dir/shebangs.XXXXXX")" || return "$EXIT_TRAVERSAL"
+  if ! walk "$staging/bin" "$list" -maxdepth 1 -type f; then
+    rm -f "$list"
+    return "$EXIT_TRAVERSAL"
+  fi
   while IFS= read -r -d '' script; do
-    first_line="$(head -n 1 "$script")"
+    if ! first_line="$(head -n 1 "$script")"; then
+      echo "::error::seed-python-toolcache.sh: cannot read $script" >&2
+      status=$EXIT_TRAVERSAL
+      break
+    fi
     case "$first_line" in
       "#!$src_arch/"*)
-        sed -i "1s|^#!$src_arch/|#!$dst_arch/|" "$script"
+        if ! sed -i "1s|^#!$src_arch/|#!$dst_arch/|" "$script"; then
+          echo "::error::seed-python-toolcache.sh: cannot rewrite the shebang of $script" >&2
+          status=$EXIT_TRAVERSAL
+          break
+        fi
         ;;
     esac
-  done < <(find "$staging/bin" -maxdepth 1 -type f -print0)
+  done < "$list"
+  rm -f "$list"
+  return "$status"
 }
 
 # Succeeds only when the interpreter in $1 reports version $2, carries a
@@ -128,7 +215,7 @@ valid_interpreter() {
   local expected="$2"
   local arch_real py_bin python_version pip_version interp_real exec_real
 
-  arch_real="$(physical_dir "$arch_dir")" || return 1
+  arch_real="$(physical_dir "$arch_dir")" || return "$EXIT_TRAVERSAL"
   py_bin="$arch_dir/bin/python"
   if [ ! -x "$py_bin" ]; then
     py_bin="$arch_dir/bin/python3"
@@ -179,61 +266,111 @@ valid_interpreter() {
 
 seeded=0
 skipped=0
-seeded_versions=()
+seeded_entries=()
 
-mkdir -p "$dst_root"
+if ! mkdir -p "$dst_root"; then
+  echo "::error::seed-python-toolcache.sh: cannot create the destination cache root $dst_root"
+  exit "$EXIT_TRAVERSAL"
+fi
 
-shopt -s nullglob
-for version_dir in "$src_python"/[0-9]*.[0-9]*.[0-9]*; do
-  [ -d "$version_dir" ] || continue
+version_list="$work_dir/versions"
+arch_list="$work_dir/architectures"
+if ! walk "$src_python" "$version_list" -mindepth 1 -maxdepth 1 -type d; then
+  exit "$EXIT_TRAVERSAL"
+fi
+
+while IFS= read -r -d '' version_dir; do
   version="${version_dir##*/}"
+  case "$version" in
+    [0-9]*.[0-9]*.[0-9]*) ;;
+    *) continue ;;
+  esac
 
-  for arch_dir in "$version_dir"/*; do
-    [ -d "$arch_dir" ] || continue
+  if ! walk "$version_dir" "$arch_list" -mindepth 1 -maxdepth 1 -type d; then
+    exit "$EXIT_TRAVERSAL"
+  fi
+
+  while IFS= read -r -d '' arch_dir; do
     arch="${arch_dir##*/}"
     published_dir="$dst_python/$version/$arch"
     published_marker="$dst_python/$version/$arch.complete"
 
-    staging="$(mktemp -d "$dst_root/.seed-$version-$arch-XXXXXX")"
-    source_digest="$(tree_digest "$arch_dir")"
-    if ! cp -a "$arch_dir/." "$staging/"; then
-      rm -rf "$staging" "$published_dir" "$published_marker"
-      echo "::warning::Python $version $arch: copy from $arch_dir failed; entry not published"
-      skipped=$((skipped + 1))
-      continue
+    if ! staging="$(mktemp -d "$dst_root/.seed-$version-$arch-XXXXXX")"; then
+      echo "::error::seed-python-toolcache.sh: cannot create a staging directory under $dst_root"
+      exit "$EXIT_TRAVERSAL"
     fi
 
-    relocate_shebangs "$staging" "$arch_dir" "$published_dir"
+    status=0
+    source_digest="$(tree_digest "$arch_dir")" || status=$?
+    if [ "$status" -ne 0 ]; then
+      rm -rf "$staging"
+      exit "$EXIT_TRAVERSAL"
+    fi
 
-    detail=""
-    if ! detail="$(check_containment "$staging")"; then
+    if ! cp -a "$arch_dir/." "$staging/"; then
+      rm -rf "$staging" "$published_dir" "$published_marker"
+      echo "::error::seed-python-toolcache.sh: Python $version $arch: copy from $arch_dir failed; refusing to continue with a partial seed"
+      exit "$EXIT_TRAVERSAL"
+    fi
+
+    status=0
+    relocate_shebangs "$staging" "$arch_dir" "$published_dir" || status=$?
+    if [ "$status" -ne 0 ]; then
+      rm -rf "$staging" "$published_dir" "$published_marker"
+      exit "$EXIT_TRAVERSAL"
+    fi
+
+    status=0
+    detail="$(check_containment "$staging")" || status=$?
+    if [ "$status" -eq "$EXIT_TRAVERSAL" ]; then
+      rm -rf "$staging" "$published_dir" "$published_marker"
+      exit "$EXIT_TRAVERSAL"
+    fi
+    if [ "$status" -ne 0 ]; then
       rm -rf "$staging" "$published_dir" "$published_marker"
       echo "::error::seed-python-toolcache.sh: Python $version $arch: seed contains a link escaping the cache root (${detail:-unresolved link}); refusing to continue"
       exit "$EXIT_SEED_UNSAFE"
     fi
 
-    detail=""
-    if ! detail="$(valid_interpreter "$staging" "$version")"; then
+    status=0
+    detail="$(valid_interpreter "$staging" "$version")" || status=$?
+    if [ "$status" -eq "$EXIT_TRAVERSAL" ]; then
+      rm -rf "$staging" "$published_dir" "$published_marker"
+      exit "$EXIT_TRAVERSAL"
+    fi
+    if [ "$status" -ne 0 ]; then
       rm -rf "$staging" "$published_dir" "$published_marker"
       echo "::warning::Python $version $arch: ${detail:-semantic check failed}; entry not published"
       skipped=$((skipped + 1))
       continue
     fi
 
-    if [ "$source_digest" != "$(tree_digest "$arch_dir")" ]; then
+    status=0
+    after_digest="$(tree_digest "$arch_dir")" || status=$?
+    if [ "$status" -ne 0 ]; then
+      rm -rf "$staging"
+      exit "$EXIT_TRAVERSAL"
+    fi
+    if [ "$source_digest" != "$after_digest" ]; then
       rm -rf "$staging" "$published_dir" "$published_marker"
       echo "::error::seed-python-toolcache.sh: Python $version $arch: source cache changed while seeding; refusing to continue"
       exit "$EXIT_SOURCE_MUTATED"
     fi
 
-    mkdir -p "$dst_python/$version"
-    rm -rf "$published_dir" "$published_marker"
-    mv "$staging" "$published_dir"
-    touch "$published_marker"
+    if ! {
+      mkdir -p "$dst_python/$version" &&
+        rm -rf "$published_dir" "$published_marker" &&
+        mv "$staging" "$published_dir" &&
+        touch "$published_marker"
+    }; then
+      echo "::error::seed-python-toolcache.sh: cannot publish Python $version $arch under $dst_root"
+      exit "$EXIT_TRAVERSAL"
+    fi
+
     seeded=$((seeded + 1))
-    seeded_versions+=("$version")
-  done
-done
+    seeded_entries+=("$version/$arch")
+  done < "$arch_list"
+done < "$version_list"
 
 echo "seed-python-toolcache.sh: seeded $seeded, skipped $skipped ($src_python -> $dst_python)"
 
@@ -244,13 +381,18 @@ fi
 
 if [ -n "$requested" ]; then
   requested_seeded=false
-  for version in "${seeded_versions[@]}"; do
-    case "$version" in
-      "$requested" | "$requested".*) requested_seeded=true ;;
+  for entry in "${seeded_entries[@]}"; do
+    entry_version="${entry%%/*}"
+    entry_arch="${entry##*/}"
+    case "$entry_version" in
+      "$requested" | "$requested".*) ;;
+      *) continue ;;
     esac
+    [ "$entry_arch" = "$requested_arch" ] || continue
+    requested_seeded=true
   done
   if [ "$requested_seeded" != true ]; then
-    echo "::error::seed-python-toolcache.sh: requested Python $requested was not seeded from $src_python"
+    echo "::error::seed-python-toolcache.sh: requested Python $requested for $requested_arch was not seeded from $src_python"
     exit "$EXIT_SEED_UNUSABLE"
   fi
 fi

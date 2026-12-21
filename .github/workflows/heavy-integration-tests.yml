@@ -20,6 +20,10 @@ jobs:
     timeout-minutes: 90
     env:
       HEAVY_TEST_SLACK_WEBHOOK: ${{ secrets.HEAVY_TEST_SLACK_WEBHOOK }}
+      # One pin for the seed and for setup-python: the seeded tool cache must
+      # hold exactly this interpreter for this runner's architecture, or the
+      # seed fails closed instead of letting setup-python resolve another one.
+      PYTHON_VERSION: "3.11"
 
     steps:
       - name: Checkout repository
@@ -35,19 +39,21 @@ jobs:
         # setup-python resolves 3.11.18 locally without a network download.
         # A real copy is used, not hard links: cp -al would share file content
         # with the runner cache and defeat the isolation this override exists
-        # for (see .github/scripts/seed-python-toolcache.sh).
+        # for (see .github/scripts/seed-python-toolcache.sh). Version and
+        # architecture are both bound: an x64 cache cannot satisfy an arm64
+        # request, nor a 3.13 entry a 3.11 one.
         shell: bash
         run: |
           bash .github/scripts/seed-python-toolcache.sh \
             "${RUNNER_TOOL_CACHE:-${RUNNER_WORKSPACE}/../_tool}" \
-            "${RUNNER_TEMP}/_tool_cache" "3.11"
+            "${RUNNER_TEMP}/_tool_cache" "$PYTHON_VERSION" "${{ runner.arch }}"
 
       - name: Set up Python 3.11
         env:
           AGENT_TOOLSDIRECTORY: ${{ runner.temp }}/_tool_cache
         uses: actions/setup-python@v6
         with:
-          python-version: "3.11"
+          python-version: ${{ env.PYTHON_VERSION }}
           cache: pip
           cache-dependency-path: requirements-heavy.txt
 

@@ -11,8 +11,13 @@ pinned here:
 * an entry is published (and only then gets its ``<arch>.complete`` marker)
   only after the interpreter passes the same semantic check
   ``clean-python-toolcache.sh`` applies;
-* the seed *fails closed* -- a missing or unusable source is an error, not a
-  silent fallback to a fresh install;
+* the seed *fails closed* -- a missing or unusable source, a traversal error
+  (permission denied, broken entry, unreadable directory) or a requested
+  Python/architecture that was not seeded is an error, not a silent fallback
+  to a fresh install;
+* the requested pin is matched on version *and* architecture together -- a
+  3.13 x64 entry cannot satisfy a 3.11 request and an arm64 entry cannot
+  satisfy an x64 request;
 * the canary proves the requested pin, the interpreter at its resolved path,
   and that the shared source is unchanged by the seed.
 """
@@ -138,12 +143,29 @@ def test_heavy_seed_delegates_to_the_shared_script_into_the_override_dir() -> No
     assert '"${RUNNER_TEMP}/_tool_cache"' in run, (
         "one spelling of the seed destination, matching the step override"
     )
+
+
+def test_heavy_seed_binds_version_and_architecture() -> None:
+    job = yaml.safe_load(HEAVY_WORKFLOW.read_text(encoding="utf-8"))["jobs"][
+        "run-heavy-tests"
+    ]
+    _, seed = _heavy_step(HEAVY_SEED_STEP)
+    _, setup = _heavy_step(HEAVY_SETUP_STEP)
+    run = str(seed["run"])
     setup_with = setup["with"]
     assert isinstance(setup_with, dict)
-    pin = str(setup_with["python-version"])
-    assert f'"{pin}"' in run, (
+
+    assert job["env"]["PYTHON_VERSION"] == "3.11", (
+        "one pin, named explicitly, shared by the seed and setup-python"
+    )
+    assert setup_with["python-version"] == "${{ env.PYTHON_VERSION }}"
+    assert '"$PYTHON_VERSION"' in run, (
         "the seed must be told which pin setup-python will request, so a "
         "runner cache without it fails in the seed step, not silently later"
+    )
+    assert '"${{ runner.arch }}"' in run, (
+        "the seed must also be told which architecture setup-python will "
+        "resolve: an x64 entry cannot satisfy an arm64 request"
     )
 
 
@@ -167,11 +189,16 @@ def _write_fake_python(arch_dir: Path, body: str = FAKE_PYTHON) -> Path:
 
 
 def _run_seed(
-    src_root: Path, dst_root: Path, requested: str | None = None
+    src_root: Path,
+    dst_root: Path,
+    requested: str | None = None,
+    requested_arch: str | None = None,
 ) -> subprocess.CompletedProcess[str]:
     command = ["bash", str(SEED), str(src_root), str(dst_root)]
     if requested is not None:
         command.append(requested)
+    if requested_arch is not None:
+        command.append(requested_arch)
     return subprocess.run(command, check=False, capture_output=True, text=True)
 
 
@@ -333,11 +360,42 @@ def test_requested_pin_must_be_seeded(tmp_path: Path) -> None:
         body=FAKE_PYTHON.replace("3.12.11", "3.11.15"),
     )
 
-    wrong = _run_seed(src, tmp_path / "job", requested="3.12")
-    right = _run_seed(src, tmp_path / "job-pinned", requested="3.11")
+    wrong = _run_seed(src, tmp_path / "job", requested="3.12", requested_arch="x64")
+    right = _run_seed(
+        src, tmp_path / "job-pinned", requested="3.11", requested_arch="x64"
+    )
 
     assert wrong.returncode != 0, "the pin setup-python will ask for must be present"
-    assert "requested Python 3.12 was not seeded" in _output(wrong)
+    assert "requested Python 3.12 for x64 was not seeded" in _output(wrong)
+    assert right.returncode == 0, _output(right)
+
+
+@nix_only
+def test_requested_pin_matches_version_and_architecture_together(
+    tmp_path: Path,
+) -> None:
+    src = tmp_path / "shared"
+    _write_fake_python(src / "Python" / "3.12.11" / "x64")
+    _write_fake_python(
+        src / "Python" / "3.13.2" / "arm64",
+        body=FAKE_PYTHON.replace("3.12.11", "3.13.2"),
+    )
+
+    wrong_version = _run_seed(
+        src, tmp_path / "job-version", requested="3.11", requested_arch="x64"
+    )
+    wrong_arch = _run_seed(
+        src, tmp_path / "job-arch", requested="3.12", requested_arch="arm64"
+    )
+    right = _run_seed(src, tmp_path / "job-ok", requested="3.12", requested_arch="x64")
+
+    assert wrong_version.returncode != 0, "a 3.12 x64 cache is not a 3.11 interpreter"
+    assert "requested Python 3.11 for x64 was not seeded" in _output(wrong_version)
+    assert wrong_arch.returncode != 0, (
+        "3.12 is seeded and arm64 is seeded, but not together: the matcher "
+        "must not accept one for the other"
+    )
+    assert "requested Python 3.12 for arm64 was not seeded" in _output(wrong_arch)
     assert right.returncode == 0, _output(right)
 
 
@@ -451,3 +509,68 @@ def test_console_script_shebangs_point_at_the_published_tree(tmp_path: Path) -> 
         (published / "bin" / "envish").read_text(encoding="utf-8").splitlines()[0]
     )
     assert envish_line == "#!/usr/bin/env python3", "PATH-resolved shebangs stay as-is"
+
+
+@nix_only
+def test_traversal_error_fails_closed(tmp_path: Path) -> None:
+    src = tmp_path / "shared"
+    _write_fake_python(src / "Python" / "3.12.11" / "x64")
+    stub_bin = tmp_path / "bin"
+    stub_bin.mkdir()
+    stub = stub_bin / "find"
+    stub.write_text("#!/usr/bin/env bash\nexit 1\n", encoding="utf-8")
+    stub.chmod(0o755)
+    dst = tmp_path / "job"
+    env = dict(os.environ)
+    env["PATH"] = f"{stub_bin}{os.pathsep}{env['PATH']}"
+
+    result = subprocess.run(
+        ["bash", str(SEED), str(src), str(dst)],
+        check=False,
+        capture_output=True,
+        text=True,
+        env=env,
+    )
+
+    assert result.returncode == 7, "a traversal error has its own fixed exit code"
+    assert "could not traverse" in _output(result)
+    assert "no usable Python entry seeded" not in _output(result), (
+        "a failed traversal must end the step, not be read as an empty cache"
+    )
+    assert _markers(dst) == []
+    assert not list(dst.glob(".seed-*")), "the staging tree must be removed"
+
+
+@nix_only
+@pytest.mark.skipif(os.geteuid() == 0, reason="root can read a 000 directory")
+def test_unreadable_source_directory_fails_closed(tmp_path: Path) -> None:
+    src = tmp_path / "shared"
+    _write_fake_python(src / "Python" / "3.12.11" / "x64")
+    blocked = src / "Python" / "3.12.11" / "x64" / "lib"
+    blocked.mkdir()
+    (blocked / "payload.txt").write_text("shared", encoding="utf-8")
+    blocked.chmod(0)
+    try:
+        result = _run_seed(src, tmp_path / "job")
+    finally:
+        blocked.chmod(0o755)
+
+    assert result.returncode != 0, "an unreadable entry must not be skipped silently"
+    assert "could not traverse" in _output(result)
+    assert "copy from" not in _output(result), (
+        "the traversal error must abort before the copy, not surface as a copy failure"
+    )
+    assert _markers(tmp_path / "job") == []
+
+
+@nix_only
+def test_unusable_destination_fails_closed(tmp_path: Path) -> None:
+    src = tmp_path / "shared"
+    _write_fake_python(src / "Python" / "3.12.11" / "x64")
+    dst = tmp_path / "job"
+    dst.write_text("not a directory", encoding="utf-8")
+
+    result = _run_seed(src, dst)
+
+    assert result.returncode != 0
+    assert "cannot create the destination cache root" in _output(result)
