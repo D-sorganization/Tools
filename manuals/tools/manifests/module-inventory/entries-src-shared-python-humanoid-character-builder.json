@@ -709,10 +709,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 14009,
+      "bytes_lf": 15013,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "b858817df9ce0ffaa72260d0e8b4dcae56419df84b392f9f5fd714c89c4d1c68",
+      "content_sha256_lf": "aa807efdc9109aecc975e047b70c8e10941ff0796317d17d5d68aac55d413590",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-HUMANOID-CHARACTER-BUILDER-CORE-MODEL-PY-439400A2300A",
       "language": "python",
