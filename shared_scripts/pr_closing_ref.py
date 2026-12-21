@@ -2,7 +2,7 @@
 """Report-only PR closing-reference lint (RM #2427).
 
 Vendored from ``D-sorganization/Repository_Management`` ``shared_scripts/``
-(source commit ``RM_SOURCE_SHA``). Tools is public and Repository_Management
+(source commit recorded in ``RM_SOURCE_SHA`` below). Tools is public and Repository_Management
 is internal, so GitHub rejects the reusable-workflow call before any job
 starts; the logic lives here instead. Re-sync when upstream rules change.
 
