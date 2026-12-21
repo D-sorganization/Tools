@@ -24,9 +24,13 @@ pinned here:
 
 from __future__ import annotations
 
+import contextlib
 import os
+import shutil
 import stat
 import subprocess
+import tempfile
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
@@ -50,6 +54,17 @@ case "$*" in
   *) exit 1 ;;
 esac
 """
+
+# Stands in for a coreutils binary that dies mid-operation (permission denied,
+# ENOSPC, a device that disappears): the seed must treat it as fatal, never as
+# an entry to be skipped.
+FAILING_COMMAND = "#!/usr/bin/env bash\nexit 1\n"
+
+# Second-filesystem probe: ``TOOLS_SEED_ALT_DEVICE_DIR`` overrides it for hosts
+# where the shared-memory mount is elsewhere. B108 only knows the path shape --
+# this is the POSIX shm mount, and it is never a fixture's secret store.
+ALT_DEVICE_DIR_ENV = "TOOLS_SEED_ALT_DEVICE_DIR"
+ALT_DEVICE_DIR_DEFAULTS = ("/dev/shm",)  # nosec: B108
 
 
 def _collate_job() -> dict[str, Any]:
@@ -171,6 +186,22 @@ def _markers(dst: Path) -> list[Path]:
     return list(python.rglob("*.complete")) if python.exists() else []
 
 
+@contextlib.contextmanager
+def _shadow_command(tmp_path: Path, name: str, body: str) -> Iterator[None]:
+    """Make $name resolve to $body for subprocesses spawned inside the block."""
+    stub_bin = tmp_path / "bin"
+    stub_bin.mkdir(exist_ok=True)
+    stub = stub_bin / name
+    stub.write_text(body, encoding="utf-8")
+    stub.chmod(0o755)
+    previous = os.environ.get("PATH", "")
+    os.environ["PATH"] = f"{stub_bin}{os.pathsep}{previous}"
+    try:
+        yield
+    finally:
+        os.environ["PATH"] = previous
+
+
 nix_only = pytest.mark.skipif(os.name == "nt", reason="Linux tool-cache contract")
 
 
@@ -205,6 +236,60 @@ def test_seeds_a_validated_entry_as_a_content_private_copy(tmp_path: Path) -> No
         "hard links would let a job-local write reach the shared cache"
     )
     assert seeded_payload.stat().st_ino != payload.stat().st_ino
+
+
+def _alternate_device_dir(reference: Path) -> Path:
+    """Return a writable scratch directory that lives on a different device."""
+    configured = os.environ.get(ALT_DEVICE_DIR_ENV)
+    candidates = (configured,) if configured else ALT_DEVICE_DIR_DEFAULTS
+    for candidate in candidates:
+        root = Path(candidate)
+        if not root.is_dir() or not os.access(root, os.W_OK):
+            continue
+        if os.stat(root).st_dev != os.stat(reference).st_dev:
+            return root
+    pytest.skip("no writable scratch directory on a second filesystem")
+
+
+@nix_only
+def test_seed_across_filesystems_is_content_private(tmp_path: Path) -> None:
+    """The canary's real shape: source cache and job tree on different mounts.
+
+    Reported by review 6444486960 as probed but untested. A container job's
+    ``RUNNER_TEMP`` is not on the device that holds the runner cache, and a
+    cross-device seed is where a link-based copy fails outright -- ``cp -al``
+    cannot span devices -- rather than silently sharing content on a host where
+    both trees happen to sit on one filesystem.
+    """
+    other_device = _alternate_device_dir(tmp_path)
+    src = tmp_path / "shared"
+    arch_dir = src / "Python" / "3.12.11" / "x64"
+    _write_fake_python(arch_dir)
+    payload = arch_dir / "lib" / "payload.txt"
+    payload.parent.mkdir()
+    payload.write_text("shared", encoding="utf-8")
+    run_root = Path(
+        tempfile.mkdtemp(prefix="seed-6476-cross-device-", dir=other_device)
+    )
+    dst = run_root / "job"
+
+    try:
+        result = _run_seed(src, dst, requested="3.12", requested_arch="x64")
+
+        assert result.returncode == 0, _output(result)
+        published = dst / "Python" / "3.12.11" / "x64"
+        assert (published / "bin" / "python").is_file()
+        assert (dst / "Python" / "3.12.11" / "x64.complete").is_file()
+        assert "seeded 1" in result.stdout
+
+        seeded_payload = published / "lib" / "payload.txt"
+        assert seeded_payload.read_text(encoding="utf-8") == "shared"
+        seeded_payload.write_text("mutated in the job", encoding="utf-8")
+        assert payload.read_text(encoding="utf-8") == "shared", (
+            "the shared source must stay untouched when the copy is a clone"
+        )
+    finally:
+        shutil.rmtree(run_root, ignore_errors=True)
 
 
 @nix_only
@@ -316,6 +401,34 @@ def test_missing_source_fails_closed(tmp_path: Path) -> None:
     )
     assert "no Python cache at" in _output(result)
     assert not (tmp_path / "job" / "Python").exists()
+
+
+@nix_only
+def test_empty_source_cache_fails_closed_before_the_pin_check(
+    tmp_path: Path,
+) -> None:
+    """A present-but-empty ``Python/`` is a failed seed, not a silent no-op.
+
+    Reported by review 6444486960 as probed but untested. Unlike a missing
+    source, the traversal here succeeds and lists nothing, so only the
+    zero-published guard stands between this shape and a step that reports
+    success and lets setup-python install a fresh interpreter unnoticed.
+    """
+    src = tmp_path / "shared"
+    dst = tmp_path / "job"
+    (src / "Python").mkdir(parents=True)
+
+    result = _run_seed(src, dst, requested="3.12", requested_arch="x64")
+
+    assert result.returncode == 4, _output(result)
+    assert "seeded 0" in result.stdout
+    assert "no usable Python entry seeded" in _output(result)
+    assert "was not seeded from" not in _output(result), (
+        "the empty cache is the failure; the pin message would mask its cause"
+    )
+    assert _markers(dst) == []
+    assert not (dst / "Python").exists()
+    assert not list(dst.glob(".seed-*"))
 
 
 @nix_only
@@ -481,22 +594,10 @@ def test_console_script_shebangs_point_at_the_published_tree(tmp_path: Path) -> 
 def test_traversal_error_fails_closed(tmp_path: Path) -> None:
     src = tmp_path / "shared"
     _write_fake_python(src / "Python" / "3.12.11" / "x64")
-    stub_bin = tmp_path / "bin"
-    stub_bin.mkdir()
-    stub = stub_bin / "find"
-    stub.write_text("#!/usr/bin/env bash\nexit 1\n", encoding="utf-8")
-    stub.chmod(0o755)
     dst = tmp_path / "job"
-    env = dict(os.environ)
-    env["PATH"] = f"{stub_bin}{os.pathsep}{env['PATH']}"
 
-    result = subprocess.run(
-        ["bash", str(SEED), str(src), str(dst)],
-        check=False,
-        capture_output=True,
-        text=True,
-        env=env,
-    )
+    with _shadow_command(tmp_path, "find", FAILING_COMMAND):
+        result = _run_seed(src, dst)
 
     assert result.returncode == 7, "a traversal error has its own fixed exit code"
     assert "could not traverse" in _output(result)
@@ -533,22 +634,10 @@ def test_unreadable_source_directory_fails_closed(tmp_path: Path) -> None:
 def test_publish_mv_failure_removes_the_staging_tree(tmp_path: Path) -> None:
     src = tmp_path / "shared"
     _write_fake_python(src / "Python" / "3.12.11" / "x64")
-    stub_bin = tmp_path / "bin"
-    stub_bin.mkdir()
-    stub = stub_bin / "mv"
-    stub.write_text("#!/usr/bin/env bash\nexit 1\n", encoding="utf-8")
-    stub.chmod(0o755)
     dst = tmp_path / "job"
-    env = dict(os.environ)
-    env["PATH"] = f"{stub_bin}{os.pathsep}{env['PATH']}"
 
-    result = subprocess.run(
-        ["bash", str(SEED), str(src), str(dst)],
-        check=False,
-        capture_output=True,
-        text=True,
-        env=env,
-    )
+    with _shadow_command(tmp_path, "mv", FAILING_COMMAND):
+        result = _run_seed(src, dst)
 
     assert result.returncode == 7, _output(result)
     assert "cannot publish" in _output(result)
@@ -556,6 +645,36 @@ def test_publish_mv_failure_removes_the_staging_tree(tmp_path: Path) -> None:
     assert not list(dst.glob(".seed-*")), (
         "a failed publish must not leave the staging tree behind"
     )
+
+
+@nix_only
+def test_copy_failure_mid_seed_fails_closed_and_leaves_no_residue(
+    tmp_path: Path,
+) -> None:
+    """A copy that dies partway is fatal and leaves neither marker nor staging.
+
+    Reported by review 6444486960 as probed but untested: the seed must not read
+    a torn ``cp`` as an entry to skip and carry on publishing a partial tree.
+    """
+    src = tmp_path / "shared"
+    dst = tmp_path / "job"
+    arch_dir = src / "Python" / "3.12.11" / "x64"
+    _write_fake_python(arch_dir)
+    payload = arch_dir / "lib" / "payload.txt"
+    payload.parent.mkdir()
+    payload.write_text("shared", encoding="utf-8")
+
+    with _shadow_command(tmp_path, "cp", FAILING_COMMAND):
+        result = _run_seed(src, dst)
+
+    assert result.returncode == 7, _output(result)
+    assert "copy from" in _output(result)
+    assert "entry not published" not in _output(result), (
+        "a failed copy must abort the seed, not be counted as a skipped entry"
+    )
+    assert "seeded 1" not in result.stdout
+    assert _markers(dst) == []
+    assert not list(dst.glob(".seed-*")), "the partial staging tree must be removed"
 
 
 @nix_only
