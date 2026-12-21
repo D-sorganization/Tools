@@ -395,6 +395,8 @@ def _normalize_allowlist(
 ) -> dict[str, frozenset[str]]:
     if not isinstance(allowlist, Mapping):
         _fail(_S, "allowed_runner_labels must be a mapping of OS to label sets")
+    if any(key not in REQUIRED_OSES for key in allowlist):
+        _fail(_S, "allowed_runner_labels has unknown OS key(s)")
     normalized: dict[str, frozenset[str]] = {}
     for os_name in REQUIRED_OSES:
         entries = allowlist.get(os_name)
@@ -413,13 +415,16 @@ def _runner_label(
     """Require a native runner label naming pool, OS and host (or allowlist).
 
     Mixed case is rejected instead of lowered. When ``allowed`` is supplied,
-    exact membership in the fleet-registered allowlist is required; otherwise
-    the hardened pool/OS/host and non-native token checks apply.
+    exact membership in the fleet-registered allowlist is required and
+    sufficient (the structural heuristics are skipped); otherwise the
+    hardened pool/OS/host and non-native token checks apply.
     """
     if _LABEL_SHAPE_RE.match(label) is None:
         _fail(_S, "runner_label must be a lowercase slug of 3-64 characters")
-    if allowed is not None and label not in allowed:
-        _fail(_S, "runner_label is not in the fleet-registered allowlist")
+    if allowed is not None:
+        if label not in allowed:
+            _fail(_S, "runner_label is not in the fleet-registered allowlist")
+        return
     tokens = [token for token in _LABEL_SPLIT_RE.split(label) if token]
     if len(tokens) < _MIN_LABEL_TOKENS:
         _fail(_S, "runner_label must name a pool, an operating system and a host")
@@ -437,7 +442,7 @@ def _runner_label(
     if any(token in _ALL_OS_TOKENS - home for token in tokens):
         _fail(_S, "runner_label names a foreign operating system")
     positions = [pos for pos, token in enumerate(tokens) if token in home]
-    if not positions or not (0 < positions[0] < len(tokens) - 1):
+    if not positions or positions[0] == 0:
         _fail(_S, "runner_label is not bound to the target operating system")
 
 

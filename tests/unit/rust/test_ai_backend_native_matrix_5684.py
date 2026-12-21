@@ -602,6 +602,8 @@ def test_bool_empty_wrong_type_and_zero_assert_ast(
         ("macos", "x-darwin-y"),
         ("linux", "fleet-linux-wsl2-01"),
         ("linux", "fleet-centos-linux-01"),
+        ("windows", "fleet-virtualized-win-01"),
+        ("windows", "fleet-dockerized-win-01"),
     ],
 )
 def test_runner_label_evasion_and_case_and_host_rejected(
@@ -628,6 +630,44 @@ def test_runner_label_allowlist_enforced() -> None:
         validate_native_wheel_matrix(
             cells, manifest, TEST_KEY, allowed_runner_labels=allowlist
         )
+    assert exc.value.code == "SPOOFED_RUNNER_OS_OR_TAG"
+
+
+def test_runner_label_allowlist_membership_bypasses_heuristics() -> None:
+    cells, manifest = _full_matrix()
+    allowlist = {
+        "linux": frozenset({"fleet-linux-01"}),
+        "windows": frozenset({"fleet-win-dockerized-01"}),
+        "macos": frozenset({"fleet-mac-native-01"}),
+    }
+    for cell in cells:
+        if cell["target_os"] == "windows":
+            cell["runner_label"] = "fleet-win-dockerized-01"
+    summary = validate_native_wheel_matrix(
+        cells, manifest, TEST_KEY, allowed_runner_labels=allowlist
+    )
+    assert summary.complete_3x4 is True
+
+
+@pytest.mark.parametrize(
+    "allowlist",
+    [
+        ["not-a-mapping"],
+        {"linux": "fleet-linux-01", "windows": {"w"}, "macos": {"m"}},
+        {"linux": set(), "windows": {"w"}, "macos": {"m"}},
+        {"linux": {"fleet-linux-01"}, "windows": {"w"}},
+        {
+            "linux": {"fleet-linux-01"},
+            "windows": {"w"},
+            "macos": {"m"},
+            "darwin": {"d"},
+        },
+        {"linux": {True}, "windows": {"w"}, "macos": {"m"}},
+    ],
+)
+def test_normalize_allowlist_rejects_bad_shapes(allowlist: object) -> None:
+    with pytest.raises(WheelMatrixContractError) as exc:
+        validator_module._normalize_allowlist(allowlist)  # type: ignore[arg-type]
     assert exc.value.code == "SPOOFED_RUNNER_OS_OR_TAG"
 
 
@@ -680,5 +720,5 @@ def test_check_containers_memoizes_wide_dag_and_checks_depth() -> None:
     for _ in range(14):
         deep_chain = {"next": deep_chain}
     with pytest.raises(WheelMatrixContractError) as exc:
-        validator_module._check_containers([deep_shared, deep_chain])
+        validator_module._check_containers([deep_chain, deep_shared])
     assert exc.value.code == "INVALID_FIELD_TYPE"
