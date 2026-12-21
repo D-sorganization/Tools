@@ -212,3 +212,35 @@ def test_replay_refusals_are_typed(mutate: Any, code: str) -> None:
     with pytest.raises(ScrewKernelContractError) as excinfo:
         replay_case(case, cfg)
     assert excinfo.value.code == code
+
+
+@pytest.mark.parametrize("case_id", ["pure-translation", "at-rest"])
+@pytest.mark.parametrize(
+    ("mutate", "code"),
+    [
+        (lambda c: c.update(tracer_radius_m=True), "BOOL_NOT_ALLOWED"),
+        (lambda c: c.update(tracer_radius_m=math.nan), "NON_FINITE_SCALAR"),
+        (lambda c: c.update(tracer_radius_m=-1e-3), "BAD_TRACER_RADIUS"),
+        (lambda c: c["angles_rad"].append(math.nan), "NON_FINITE_SCALAR"),
+        (lambda c: c["angles_rad"].append("0.1"), "NOT_A_NUMBER"),
+    ],
+)
+def test_replay_refusals_hold_on_kinds_that_carry_no_path(
+    case_id: str, mutate: Any, code: str
+) -> None:
+    # On a screw case the kernel already raises for every one of these inputs, so a
+    # refusal test built on one pins nothing about ``replay_case``'s own validation.
+    # A non-screw kind never reaches ``fixed_screw_point_path``: the guards in
+    # ``replay_case`` are the only thing that can refuse it.
+    fixture = _load_fixture()
+    cfg = ThresholdConfig(**fixture["thresholds"])
+    source = next(c for c in fixture["cases"] if c["id"] == case_id)
+    case = json.loads(json.dumps(source))
+    assert case["expected"]["kind"] != "screw"
+    mutate(case)
+    with pytest.raises(ScrewKernelContractError) as excinfo:
+        replay_case(case, cfg)
+    assert excinfo.value.code == code
+    # Control: the unmutated non-screw case still replays with a null path, so the
+    # refusal above is attributable to the mutation and not to the case itself.
+    assert replay_case(json.loads(json.dumps(source)), cfg)["path_positions_m"] is None

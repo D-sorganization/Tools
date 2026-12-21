@@ -12,8 +12,12 @@ import { describe, expect, it } from "vitest";
 
 import replayFixture from "./__fixtures__/screw_axis_replay_v1.json";
 import type { Vec3 } from "./screwAnalysis";
-import type { ScrewThresholdConfigTs } from "./screwAxisKernel";
-import { frozenScrewReplay } from "./screwAxisReplay";
+import {
+  analyzeComTwistChecked,
+  type ComTwistResultTs,
+  type ScrewThresholdConfigTs,
+} from "./screwAxisKernel";
+import { fixedScrewPointPath, frozenScrewReplay } from "./screwAxisReplay";
 
 const ATOL = replayFixture.tolerance.absolute;
 const RAW_THRESHOLDS = replayFixture.thresholds;
@@ -131,5 +135,61 @@ describe("screw axis lab replay (pointwise twist -> frozen path + readout)", () 
     expect(() => replay(-1e-3, base.angles_rad)).toThrow(RangeError);
     expect(() => replay(base.tracer_radius_m, [Number.NaN])).toThrow(RangeError);
     expect(() => replay(base.tracer_radius_m, ["0.1" as unknown as number])).toThrow(RangeError);
+  });
+
+  it("refuses bad inputs on kinds that carry no path", () => {
+    // A non-screw kind never reaches `fixedScrewPointPath`, so only the wiring's
+    // own validation can refuse these: this is the case that pins it.
+    for (const kind of ["pure-translation", "at-rest"]) {
+      const base = cases.find((testCase) => testCase.expected.kind === kind);
+      expect(base, kind).toBeDefined();
+      const noPath = base as ReplayCase;
+      const replay = (radius: unknown, angles: readonly number[]) =>
+        frozenScrewReplay(noPath.omega_rad_s, noPath.v_cm_m_s, radius as number, angles, THRESHOLDS);
+      expect(() => replay(true, noPath.angles_rad), `${kind} bool radius`).toThrow(RangeError);
+      expect(() => replay(Number.NaN, noPath.angles_rad), `${kind} NaN radius`).toThrow(RangeError);
+      expect(() => replay(-1e-3, noPath.angles_rad), `${kind} negative radius`).toThrow(RangeError);
+      expect(
+        () => replay(noPath.tracer_radius_m, [Number.NaN]),
+        `${kind} NaN angle`,
+      ).toThrow(RangeError);
+      expect(
+        () => replay(noPath.tracer_radius_m, ["0.1" as unknown as number]),
+        `${kind} string angle`,
+      ).toThrow(RangeError);
+      // Control: the unmutated case still replays with a null path.
+      expect(replay(noPath.tracer_radius_m, noPath.angles_rad).pathPositionsM, kind).toBeNull();
+    }
+  });
+
+  it("refuses a caller-built twist whose direction is not unit length", () => {
+    // `fixedScrewPointPath` is exported and takes any caller-built twist, so it
+    // must refuse a non-unit axis exactly as `_unit_perpendicular` does instead of
+    // dividing by a zero norm (NaN) or silently renormalising the radius basis
+    // while the rise term keeps the raw axis.
+    const screw = cases.find((testCase) => testCase.expected.kind === "screw");
+    expect(screw).toBeDefined();
+    const twist = analyzeComTwistChecked(
+      (screw as ReplayCase).omega_rad_s,
+      (screw as ReplayCase).v_cm_m_s,
+      THRESHOLDS,
+    );
+    const forged = (axisHat: Vec3): ComTwistResultTs => ({ ...twist, axisHat });
+    const angles = [0, 0.1, Math.PI / 2];
+
+    expect(() => fixedScrewPointPath(forged([0, 0, 0]), 0.1, angles)).toThrow(RangeError);
+    expect(() => fixedScrewPointPath(forged([0, 0, 0]), 0, angles)).toThrow(RangeError);
+    expect(() => fixedScrewPointPath(forged([2, 0, 0]), 0.1, angles)).toThrow(RangeError);
+    expect(() => fixedScrewPointPath(forged([0, 0, 0.999999]), 0.1, angles)).toThrow(RangeError);
+    expect(() =>
+      fixedScrewPointPath(forged([Number.NaN, 0, 0]), 0.1, angles),
+    ).toThrow(RangeError);
+
+    // Control: the same construction on the unit axis is unchanged.
+    const path = fixedScrewPointPath(twist, 0.1, angles);
+    expect(path).toHaveLength(angles.length);
+    for (const point of path) {
+      for (const value of point) expect(Number.isFinite(value)).toBe(true);
+    }
   });
 });
