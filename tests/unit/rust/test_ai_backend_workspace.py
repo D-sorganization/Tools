@@ -9,11 +9,13 @@ Run with:
     pytest tests/unit/rust/test_ai_backend_workspace.py -v
 """
 
+import json
 import os
 import pathlib
 import re
 import shutil
 import subprocess
+import sys
 from typing import Any, cast
 
 import pytest
@@ -386,22 +388,187 @@ def test_adapter_gate_remains_independent_and_manual_feature_build_is_unchanged(
     )
 
 
+# shared.python.compatibility picks its StrEnum branch from sys.version_info at
+# import time, so the checks must run in a fresh interpreter whose first import
+# of it happens under a pinned pre-3.11 version tuple.
+_STR_ENUM_COMPAT_CHILD = """\
+import json
+import sys
+
+sys.path.insert(0, SRC)
+sys.version_info = (3, 10, 0, "final", 0)
+
+import importlib
+
+import shared.python.compatibility as compatibility
+
+backport = getattr(compatibility, "StrEnum", None)
+if backport is None or backport.__module__ != "shared.python.compatibility":
+    raise SystemExit(
+        "shared.python.compatibility did not resolve its Python 3.10 backport"
+    )
+
+loaded = [importlib.import_module(name) for name in CHAIN]
+
+# A shared module binding the stdlib class would ImportError on a real 3.10.
+offenders = sorted(
+    module.__name__
+    for module in list(sys.modules.values())
+    if getattr(module, "__name__", "").startswith("shared.")
+    and getattr(module, "StrEnum", None) is not None
+    and module.__dict__["StrEnum"] is not backport
+)
+if offenders:
+    raise SystemExit("stdlib StrEnum bound by: " + ", ".join(offenders))
+
+enum_bases = {}
+for module_name, enum_name in ENUMS:
+    enum_cls = getattr(importlib.import_module(module_name), enum_name)
+    base = enum_cls.__mro__[1]
+    if base is not backport:
+        raise SystemExit(
+            module_name
+            + "."
+            + enum_name
+            + " subclasses "
+            + base.__module__
+            + "."
+            + base.__qualname__
+            + ", not the compatibility shim"
+        )
+    for member in enum_cls:
+        if not isinstance(member, str) or str(member) != member.value:
+            raise SystemExit(
+                module_name
+                + "."
+                + enum_name
+                + "."
+                + member.name
+                + " is not str-compatible"
+            )
+    enum_bases[module_name + "." + enum_name] = (
+        base.__module__ + "." + base.__qualname__
+    )
+
+facade = []
+for facade_module, member_name, origin_module in FACADE:
+    facade_attr = getattr(importlib.import_module(facade_module), member_name)
+    origin_attr = getattr(importlib.import_module(origin_module), member_name)
+    if facade_attr is not origin_attr:
+        raise SystemExit(
+            facade_module
+            + "."
+            + member_name
+            + " no longer re-exports "
+            + origin_module
+            + "."
+            + member_name
+        )
+    facade.append(facade_module + "." + member_name)
+
+print(
+    json.dumps(
+        {
+            "chain": [module.__name__ for module in loaded],
+            "backport": backport.__module__,
+            "enum_bases": enum_bases,
+            "facade": facade,
+        }
+    )
+)
+"""
+
+_ORACLE5_IMPORT_CHAIN = (
+    "shared.python.ai.adapters",
+    "shared.python.lifecycle",
+    "shared.python.ai.adapters.rust_adapter",
+    "shared.python.ai.adapters.cli_subprocess_runner",
+    "shared.python.ai.adapters.cli_prompt_delivery",
+    "shared.python.sidekick.agent.cli_bridge",
+)
+_ORACLE5_STR_ENUMS = (
+    ("shared.python.ai.adapters.cli_prompt_delivery", "PromptDelivery"),
+    ("shared.python.lifecycle", "LifecycleStatus"),
+    ("shared.python.sidekick.agent.cli_bridge", "CliBridgeLoopStatus"),
+)
+_RUNNER_FACADE_CHAIN = (
+    "shared.python.ai.adapters.cli_subprocess_runner",
+    "shared.python.ai.adapters.cli_prompt_delivery",
+)
+_RUNNER_FACADE_STR_ENUMS = (
+    ("shared.python.ai.adapters.cli_prompt_delivery", "PromptDelivery"),
+)
+# Names the prompt-delivery split (#3271) moved to cli_prompt_delivery while
+# subscription-CLI callers kept importing them from the runner facade.
+_RUNNER_FACADE_REEXPORTS = (
+    (
+        "shared.python.ai.adapters.cli_subprocess_runner",
+        "PromptDelivery",
+        "shared.python.ai.adapters.cli_prompt_delivery",
+    ),
+    (
+        "shared.python.ai.adapters.cli_subprocess_runner",
+        "prepare_argv_and_prompt",
+        "shared.python.ai.adapters.cli_prompt_delivery",
+    ),
+)
+
+
+def _run_str_enum_compat_child(
+    chain: tuple[str, ...],
+    enums: tuple[tuple[str, str], ...],
+    facade_reexports: tuple[tuple[str, str, str], ...],
+) -> dict[str, Any]:
+    """Import *chain* on the pinned pre-3.11 StrEnum branch in a fresh interpreter.
+
+    The child fails unless every enum in *enums* subclasses the compatibility
+    shim with str-compatible members, no loaded ``shared.*`` module binds the
+    stdlib ``enum.StrEnum``, and every ``facade.module.member`` in
+    *facade_reexports* still aliases ``origin.module.member``.
+    """
+    program = "\n".join(
+        (
+            f"CHAIN = {chain!r}",
+            f"ENUMS = {enums!r}",
+            f"FACADE = {facade_reexports!r}",
+            f"SRC = {str(REPO_ROOT / 'src')!r}",
+            _STR_ENUM_COMPAT_CHILD,
+        )
+    )
+    result = subprocess.run(
+        [sys.executable, "-c", program],
+        cwd=REPO_ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=45,
+    )
+    if result.returncode != 0:
+        pytest.fail(
+            "Python 3.10 StrEnum import chain failed:\n" + result.stdout + result.stderr
+        )
+    return cast("dict[str, Any]", json.loads(result.stdout))
+
+
 @pytest.mark.unit
 def test_oracle5_import_chain_avoids_stdlib_strenum() -> None:
     """Oracle 5 loads adapters.__init__ and lifecycle before rust_adapter on 3.10."""
-    chain = (
-        "src/shared/python/ai/adapters/cli_subprocess_runner.py",
-        "src/shared/python/ai/adapters/cli_prompt_delivery.py",
-        "src/shared/python/lifecycle.py",
-        "src/shared/python/sidekick/agent/cli_bridge.py",
+    report = _run_str_enum_compat_child(
+        chain=_ORACLE5_IMPORT_CHAIN,
+        enums=_ORACLE5_STR_ENUMS,
+        facade_reexports=(),
     )
-    for rel in chain:
-        text = (REPO_ROOT / rel).read_text(encoding="utf-8")
-        # Only files that use StrEnum must reach it through the compatibility
-        # shim; the runner split its enum into cli_prompt_delivery (#3271).
-        assert not re.search(r"^from enum import StrEnum\s*$", text, re.MULTILINE)
-        if "StrEnum" in text:
-            assert "shared.python.compatibility import StrEnum" in text
+    assert report["chain"] == list(_ORACLE5_IMPORT_CHAIN)
+    assert report["backport"] == "shared.python.compatibility"
+    assert set(report["enum_bases"]) == {
+        "shared.python.ai.adapters.cli_prompt_delivery.PromptDelivery",
+        "shared.python.lifecycle.LifecycleStatus",
+        "shared.python.sidekick.agent.cli_bridge.CliBridgeLoopStatus",
+    }
+    assert all(
+        base == "shared.python.compatibility.StrEnum"
+        for base in report["enum_bases"].values()
+    )
 
 
 @pytest.mark.unit
@@ -618,16 +785,29 @@ def test_maturin_workflow_references_maturin_action_or_command():
 
 @pytest.mark.unit
 def test_cli_subprocess_runner_strenum_compatible_with_python310() -> None:
-    """Maturin 3.10 smoke imports adapters without stdlib-only StrEnum."""
-    adapters = REPO_ROOT / "src" / "shared" / "python" / "ai" / "adapters"
-    # The runner's chain reaches StrEnum only through cli_prompt_delivery
-    # since the prompt-delivery split (#3271).
-    sources = "\n".join(
-        (adapters / name).read_text(encoding="utf-8")
-        for name in ("cli_subprocess_runner.py", "cli_prompt_delivery.py")
+    """Maturin 3.10 smoke imports adapters.__init__ then the runner facade.
+
+    The split (#3271) moved PromptDelivery/prepare_argv_and_prompt into
+    cli_prompt_delivery, which reaches StrEnum through the compatibility
+    shim; the runner must stay importable on the pre-3.11 branch and keep
+    re-exporting those caller names.
+    """
+    report = _run_str_enum_compat_child(
+        chain=_RUNNER_FACADE_CHAIN,
+        enums=_RUNNER_FACADE_STR_ENUMS,
+        facade_reexports=_RUNNER_FACADE_REEXPORTS,
     )
-    assert "from enum import StrEnum" not in sources
-    assert "shared.python.compatibility import StrEnum" in sources
+    assert report["backport"] == "shared.python.compatibility"
+    assert (
+        report["enum_bases"][
+            "shared.python.ai.adapters.cli_prompt_delivery.PromptDelivery"
+        ]
+        == "shared.python.compatibility.StrEnum"
+    )
+    assert report["facade"] == [
+        "shared.python.ai.adapters.cli_subprocess_runner.PromptDelivery",
+        "shared.python.ai.adapters.cli_subprocess_runner.prepare_argv_and_prompt",
+    ]
 
 
 @pytest.mark.unit
