@@ -90,6 +90,17 @@ describe("ScrewAxisLabPanel", () => {
     expect(readout()).toHaveTextContent("Pitch h: 0.3154 m/rad");
   });
 
+  it("gives every labelled SVG graphic a role that can carry its name", () => {
+    const { container } = render(<ScrewAxisLabPanel />);
+    fireEvent.click(screen.getByRole("checkbox", { name: /frozen-screw helix/ }));
+    const labelled = [...container.querySelectorAll("svg [aria-label]")];
+    expect(labelled.length).toBeGreaterThan(0);
+    for (const node of labelled) {
+      const name = node.getAttribute("aria-label") ?? "unlabelled graphic";
+      expect(node.getAttribute("role"), `${name} needs a role before aria-label is allowed`).not.toBeNull();
+    }
+  });
+
   it("draws the COM-to-axis offset ruler labelled in metres", () => {
     const { container } = render(<ScrewAxisLabPanel />);
     const ruler = container.querySelector(RULER);

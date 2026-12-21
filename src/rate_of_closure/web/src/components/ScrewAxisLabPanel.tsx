@@ -165,15 +165,15 @@ export function ScrewAxisLabPanel() {
         <>
           <svg viewBox="0 0 100 100" role="img" aria-label="Tracer path viewed along the spin axis"
             className="h-48 w-full rounded border border-slate-800 bg-slate-950">
-            <polyline aria-label="Tracer path" fill="none" stroke="#38bdf8" strokeWidth="1.2" points={view.tracer} />
+            <polyline role="img" aria-label="Tracer path" fill="none" stroke="#38bdf8" strokeWidth="1.2" points={view.tracer} />
             {showFrozen && view.com.kind === "screw" && (
-              <polyline aria-label="Frozen-screw helix" fill="none" stroke="#f59e0b" strokeDasharray="3 2"
+              <polyline role="img" aria-label="Frozen-screw helix" fill="none" stroke="#f59e0b" strokeDasharray="3 2"
                 strokeWidth="1" points={view.frozen} />
             )}
-            <circle aria-label="Instantaneous axis" r="1.6" fill="#e879f9" cx={view.axisPoint[0]} cy={view.axisPoint[1]} />
-            <circle aria-label="Centre of mass" r="1.6" fill="#e2e8f0" cx={view.comPoint[0]} cy={view.comPoint[1]} />
+            <circle role="img" aria-label="Instantaneous axis" r="1.6" fill="#e879f9" cx={view.axisPoint[0]} cy={view.axisPoint[1]} />
+            <circle role="img" aria-label="Centre of mass" r="1.6" fill="#e2e8f0" cx={view.comPoint[0]} cy={view.comPoint[1]} />
             {view.com.kind === "screw" && view.com.offsetDM > 0 && (
-              <g aria-label="Offset ruler from the COM to the axis">
+              <g role="group" aria-label="Offset ruler from the COM to the axis">
                 <line x1={view.comPoint[0]} y1={view.comPoint[1]}
                   x2={view.axisPoint[0]} y2={view.axisPoint[1]}
                   stroke="#94a3b8" strokeWidth="0.5" strokeDasharray="1.5 1.5" />
