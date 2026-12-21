@@ -18,7 +18,8 @@
 #     shared cache they were installed into.
 #   * validated before publication: an entry is copied into a staging
 #     directory and only moved into place once its interpreter reports the
-#     version its directory claims, carries a working pip -- the same semantic
+#     version its directory claims, carries a working pip and ensurepip (so
+#     `python -m venv` works) -- the pip half being the same semantic
 #     check clean-python-toolcache.sh applies -- and is the interpreter its
 #     resolved path names. The `<arch>.complete` marker is created after the
 #     move, so a truncated, unreadable or semantically broken source entry can
@@ -214,6 +215,7 @@ valid_interpreter() {
   local arch_dir="$1"
   local expected="$2"
   local arch_real py_bin python_version pip_version interp_real exec_real
+  local ensurepip_status
 
   arch_real="$(physical_dir "$arch_dir")" || return "$EXIT_TRAVERSAL"
   py_bin="$arch_dir/bin/python"
@@ -250,6 +252,17 @@ valid_interpreter() {
   )" || return 1
   if [[ "$pip_version" != pip\ *" from "* ]]; then
     echo "pip is unusable: $pip_version"
+    return 1
+  fi
+
+  # Jobs create venvs from this interpreter. A Debian system Python without
+  # python3-venv imports, runs pip and still fails `python -m venv` with
+  # "ensurepip is not available"; reject it here, where it is diagnosed.
+  if ! ensurepip_status="$(
+    LD_LIBRARY_PATH="$arch_dir/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
+      "$py_bin" -c 'import ensurepip, venv; print(ensurepip.version())' 2>&1
+  )"; then
+    echo "ensurepip is unavailable, venv creation would fail: $ensurepip_status"
     return 1
   fi
 

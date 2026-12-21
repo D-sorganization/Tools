@@ -129,7 +129,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-data-processor-core.json"
     },
     {
-      "content_sha256_lf": "c9197df32d7a785c4cb8f80d264d86e1c007fdc292b06a6100b20ef08e4a97f5",
+      "content_sha256_lf": "dff11e7992f87815239416073ccef9a21d70a07727fec22b5b1104672bef45da",
       "entry_count": 5,
       "package": "rust_core/file_watcher",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-file-watcher.json"

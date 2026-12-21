@@ -1,0 +1,28 @@
+name: "Seed job-local Python tool cache"
+description: >
+  Fills the job-local `$RUNNER_TEMP/_tool_cache` that the next
+  `actions/setup-python` step reads through `AGENT_TOOLSDIRECTORY`, using a
+  validated, content-private copy of the runner's persistent Python tool
+  cache. Without it that private tree is empty, setup-python has no Debian 12
+  build to download, and the job dies with "version 3.11 not found"
+  (Tools #6475). The seed fails the step when the requested Python is not
+  available for this runner's architecture or cannot create a venv, so
+  setup-python never falls back to a different interpreter. Use the same
+  `python-version` as the setup-python step that follows.
+
+inputs:
+  python-version:
+    description: Python pin the following setup-python step installs (e.g. 3.11).
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Seed job-local Python tool cache
+      shell: bash
+      env:
+        SEED_PYTHON_VERSION: ${{ inputs.python-version }}
+      run: |
+        bash "$GITHUB_ACTION_PATH/../../scripts/seed-python-toolcache.sh" \
+          "${RUNNER_TOOL_CACHE:-${RUNNER_WORKSPACE}/../_tool}" \
+          "${RUNNER_TEMP}/_tool_cache" "$SEED_PYTHON_VERSION" "$RUNNER_ARCH"

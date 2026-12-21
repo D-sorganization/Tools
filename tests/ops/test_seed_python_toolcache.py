@@ -41,14 +41,11 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 SEED = REPO_ROOT / ".github" / "scripts" / "seed-python-toolcache.sh"
 COLLATE_WORKFLOW = REPO_ROOT / ".github" / "workflows" / "collate-changes.yml"
 STEP_NAME = "Isolate Python tool cache (prevent shared-cache races)"
-HEAVY_WORKFLOW = REPO_ROOT / ".github" / "workflows" / "heavy-integration-tests.yml"
-HEAVY_SEED_STEP = "Seed job-local Python tool cache"
-HEAVY_SETUP_STEP = "Set up Python 3.11"
-HEAVY_TOOL_CACHE = "${{ runner.temp }}/_tool_cache"
 
 FAKE_PYTHON = """#!/usr/bin/env bash
 case "$*" in
   *sys.executable*) realpath "$0" ;;
+  *ensurepip*) echo 25.0 ;;
   *zlib*) echo 3.12.11 ;;
   *'pip --version'*) echo 'pip 25.0 from /fixture/pip (python 3.12)' ;;
   *) exit 1 ;;
@@ -116,32 +113,6 @@ def test_workflow_redirect_is_inside_the_container_guard() -> None:
     assert "2>/dev/null" not in run, (
         "an unmet precondition must stay visible in the log"
     )
-
-
-def test_seed_is_wired_to_a_single_canary_consumer() -> None:
-    """Only the collate lane seeds in this PR (single-canary gate).
-
-    Wiring a second self-hosted workflow (heavy-integration-tests, on every
-    merge_group) in the same PR as the canary was a CHANGES_REQUESTED scope
-    defect at bf9b3008f: roll out to further consumers in a follow-up once
-    the canary lane is proven, not bundled into its first landing.
-    """
-    heavy_text = HEAVY_WORKFLOW.read_text(encoding="utf-8")
-    assert "seed-python-toolcache.sh" not in heavy_text, (
-        "heavy-integration-tests.yml must not seed in the canary PR"
-    )
-    workflow = yaml.safe_load(heavy_text)
-    heavy_job = workflow["jobs"]["run-heavy-tests"]
-    steps = heavy_job["steps"]
-    assert all(step.get("name") != HEAVY_SEED_STEP for step in steps)
-    setup = next(step for step in steps if step.get("name") == HEAVY_SETUP_STEP)
-    env = setup["env"]
-    assert isinstance(env, dict)
-    assert env["AGENT_TOOLSDIRECTORY"] == HEAVY_TOOL_CACHE, (
-        "the pre-existing isolation override stays untouched in this PR"
-    )
-    # The canary lane is the one consumer that delegates to the script.
-    assert ".github/scripts/seed-python-toolcache.sh" in _isolate_step()["run"]
 
 
 def test_script_copies_content_privately_and_never_links() -> None:
@@ -347,6 +318,31 @@ def test_interpreter_must_be_the_one_at_the_resolved_path(tmp_path: Path) -> Non
 
     assert result.returncode != 0
     assert "/usr/bin/python" in _output(result)
+    assert _markers(dst) == []
+
+
+@nix_only
+def test_interpreter_that_cannot_create_a_venv_is_not_published(
+    tmp_path: Path,
+) -> None:
+    """A Debian system Python without python3-venv must never be seeded.
+
+    ``python -m venv`` on such an interpreter dies with "ensurepip is not
+    available"; publishing it would move that failure from the seed (where it
+    is diagnosed) to every later venv step (where it is not).
+    """
+    src = tmp_path / "shared"
+    dst = tmp_path / "job"
+    body = FAKE_PYTHON.replace(
+        "*ensurepip*) echo 25.0 ;;",
+        "*ensurepip*) echo 'No module named ensurepip' >&2; exit 1 ;;",
+    )
+    _write_fake_python(src / "Python" / "3.12.11" / "x64", body=body)
+
+    result = _run_seed(src, dst)
+
+    assert result.returncode != 0
+    assert "ensurepip" in _output(result)
     assert _markers(dst) == []
 
 
