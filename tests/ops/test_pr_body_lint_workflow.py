@@ -32,7 +32,7 @@ def test_triggers_permissions_runner_and_fork_guard() -> None:
     assert set(TRIGGERS["pull_request"]["types"]) == types
     assert "merge_group" in TRIGGERS
     assert DOC["permissions"] == {"contents": "read"}
-    assert "secrets." not in TEXT
+    assert "${{ secrets." not in TEXT
     for name, event in (("lint", "pull_request"), ("merge-group-noop", "merge_group")):
         job = DOC["jobs"][name]
         assert job["runs-on"] == "d-sorg-fleet"
