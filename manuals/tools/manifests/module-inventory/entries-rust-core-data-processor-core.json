@@ -221,7 +221,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "not-applicable",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -271,9 +271,7 @@
           }
         ],
         "test_paths": [],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },

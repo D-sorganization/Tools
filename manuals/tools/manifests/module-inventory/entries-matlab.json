@@ -85,7 +85,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "unavailable",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "unavailable"
       },
       "traceability": {
@@ -105,9 +105,7 @@
           }
         ],
         "test_paths": [],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -197,7 +195,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "unavailable",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "unavailable"
       },
       "traceability": {
@@ -217,9 +215,7 @@
           }
         ],
         "test_paths": [],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -307,7 +303,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "unavailable",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "unavailable"
       },
       "traceability": {
@@ -327,9 +323,7 @@
           }
         ],
         "test_paths": [],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -363,7 +357,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "unavailable",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "unavailable"
       },
       "traceability": {
@@ -383,9 +377,7 @@
           }
         ],
         "test_paths": [],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -419,7 +411,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "unavailable",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "unavailable"
       },
       "traceability": {
@@ -439,10 +431,7 @@
           }
         ],
         "test_paths": [],
-        "unit_mentions": [
-          "g",
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -1008,7 +997,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "unavailable",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "unavailable"
       },
       "traceability": {
@@ -1033,9 +1022,7 @@
           }
         ],
         "test_paths": [],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -1081,8 +1068,7 @@
         "public_surfaces": [],
         "test_paths": [],
         "unit_mentions": [
-          "rad",
-          "s"
+          "rad"
         ],
         "validation_paths": []
       }
@@ -1651,7 +1637,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "unavailable",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "unavailable"
       },
       "traceability": {
@@ -1846,9 +1832,7 @@
           }
         ],
         "test_paths": [],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -3828,7 +3812,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "unavailable",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "unavailable"
       },
       "traceability": {
@@ -3873,9 +3857,7 @@
           }
         ],
         "test_paths": [],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -4540,7 +4522,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "unavailable",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "unavailable"
       },
       "traceability": {
@@ -4552,9 +4534,7 @@
         "public_routes": [],
         "public_surfaces": [],
         "test_paths": [],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     }

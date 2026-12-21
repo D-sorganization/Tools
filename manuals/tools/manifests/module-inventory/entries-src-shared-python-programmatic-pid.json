@@ -240,7 +240,7 @@
         "publication": "blocked",
         "routes": "mapped",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "mapped"
       },
       "traceability": {
@@ -292,9 +292,7 @@
           "tests/programmatic_pid/test_pid_generation.py",
           "tests/unit/test_project_metadata_contracts.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": [
           "tests/unit/test_project_metadata_contracts.py"
         ]
@@ -327,7 +325,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -360,9 +358,7 @@
         "test_paths": [
           "tests/programmatic_pid/test_controls.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -823,7 +819,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -868,9 +864,7 @@
           "tests/programmatic_pid/test_layout.py",
           "tests/programmatic_pid/test_title_block.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },

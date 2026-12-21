@@ -443,7 +443,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "mapped"
       },
       "traceability": {
@@ -846,9 +846,7 @@
           "tests/vessel_drafter/test_contracts_fallback.py",
           "tests/vessel_drafter/test_contracts_unified.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": [
           "src/p1am_control_system/backend/tests/test_interlock_defaults_contract.py",
           "src/p1am_control_system/backend/tests/test_units_contract.py",
@@ -922,7 +920,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "mapped"
       },
       "traceability": {
@@ -973,9 +971,7 @@
           "tests/rate_of_closure/test_web_companion_runtime.py",
           "tests/shared/python/test_cors.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": [
           "tests/rate_of_closure/test_web_companion_contracts.py"
         ]
@@ -1008,7 +1004,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "mapped"
       },
       "traceability": {
@@ -1041,9 +1037,7 @@
           "tests/unit/lower_body_model/test_public_api_contract.py",
           "tests/unit/test_sidekick_import_deprecation.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": [
           "tests/unit/lower_body_model/test_public_api_contract.py"
         ]
@@ -1147,7 +1141,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -1182,9 +1176,7 @@
           "tests/conftest.py",
           "tests/shared/python/upstream_drift_tools/test_compatibility_shim.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },

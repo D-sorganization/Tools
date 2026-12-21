@@ -192,8 +192,7 @@
           "N",
           "N·m",
           "cm",
-          "mm",
-          "s"
+          "mm"
         ],
         "validation_paths": []
       }
@@ -1984,8 +1983,7 @@
           "tests/shared/python/sidekick/lab/mocap/test_cli_service_contracts.py"
         ],
         "unit_mentions": [
-          "Hz",
-          "s"
+          "Hz"
         ],
         "validation_paths": [
           "tests/shared/python/sidekick/lab/mocap/test_cli_service_contracts.py"
@@ -2182,7 +2180,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "not-applicable",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -2263,9 +2261,7 @@
           }
         ],
         "test_paths": [],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -2296,7 +2292,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -2384,9 +2380,7 @@
         "test_paths": [
           "tests/shared/python/sidekick/lab/mocap/test_experiment_evidence.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -3068,7 +3062,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -3146,9 +3140,7 @@
         "test_paths": [
           "tests/shared/python/sidekick/lab/mocap/test_preview_artifacts.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -3390,7 +3382,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -3449,9 +3441,7 @@
           "tests/shared/python/sidekick/lab/mocap/test_reference_placements.py",
           "tests/shared/python/sidekick/lab/mocap/test_reference_scale.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -3838,8 +3828,7 @@
           "tests/unit/agent_context/test_service.py"
         ],
         "unit_mentions": [
-          "mm",
-          "s"
+          "mm"
         ],
         "validation_paths": [
           "tests/shared/python/sidekick/lab/mocap/test_cli_service_contracts.py"

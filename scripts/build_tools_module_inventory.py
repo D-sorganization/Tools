@@ -93,16 +93,33 @@ def unit_mentions(text: str) -> list[str]:
 
     Preconditions: ``text`` is decoded module text.
     Postconditions: members are whole ``UNIT_PATTERN`` tokens. Matching bare
-    words is deliberate, so prose edits can move governed tokens; the two
-    shapes that never declare a unit are excluded. A token glued to a closing
-    replacement field only renders a value's unit (``f"{timeout}s"``), and a
-    token closing a dotted abbreviation is prose (``e.g.``, ``S.W.``).
+    words is deliberate, so prose edits can move governed tokens; the shapes
+    that never declare a unit are excluded by ``_is_prose_shape``: a token
+    glued to a closing replacement field only renders a value's unit
+    (``f"{timeout}s"``), a token closing a dotted abbreviation is prose
+    (``e.g.``, ``S.W.``), an English possessive is prose (``player's``,
+    ``players'``), a printf or logging conversion is a format token (``%s``,
+    ``%(levelname)s``), and a backslash-escaped token is a regex class or
+    LaTeX command (``\\s``, ``\\bar``). A bare identifier (``s = sin(theta)``)
+    is still recorded: no lexical shape separates it from a sentence-final
+    unit.
     """
     mentions: set[str] = set()
     for match in UNIT_PATTERN.finditer(text):
-        if not (_is_fstring_suffix(text, match) or _is_prose_abbreviation(text, match)):
+        if not _is_prose_shape(text, match):
             mentions.add(match.group())
     return sorted(mentions)
+
+
+def _is_prose_shape(text: str, match: re.Match[str]) -> bool:
+    """True when the matched token is prose or a format token, not a unit."""
+    return (
+        _is_fstring_suffix(text, match)
+        or _is_prose_abbreviation(text, match)
+        or _is_possessive(text, match)
+        or _is_printf_conversion(text, match)
+        or _is_regex_escape(text, match)
+    )
 
 
 def _is_fstring_suffix(text: str, match: re.Match[str]) -> bool:
@@ -112,11 +129,51 @@ def _is_fstring_suffix(text: str, match: re.Match[str]) -> bool:
 
 
 def _is_prose_abbreviation(text: str, match: re.Match[str]) -> bool:
-    """True when the token closes a dotted abbreviation: ``e.g.``, ``i.e.``."""
+    """True when the token closes a dotted abbreviation: ``e.g.``, ``i.e.``.
+
+    The letter before the opening dot is checked in ASCII, the same alphabet
+    as ``UNIT_PATTERN``'s lookbehind, so both agree on what a word character
+    is; a token at offset 1 (``.g.``) has no letter before it and is kept.
+    """
     start, end = match.span()
     if start < 2 or end >= len(text):
         return False
-    return text[start - 1] == "." and text[end] == "." and text[start - 2].isalpha()
+    preceding_letter = text[start - 2]
+    return (
+        text[start - 1] == "."
+        and text[end] == "."
+        and preceding_letter.isascii()
+        and preceding_letter.isalpha()
+    )
+
+
+def _is_possessive(text: str, match: re.Match[str]) -> bool:
+    """True when the token is an English possessive ``s``: ``player's``."""
+    if match.group() != "s":
+        return False
+    start, end = match.span()
+    if start > 0 and text[start - 1] == "'":
+        return True
+    return end < len(text) and text[end] == "'"
+
+
+def _is_printf_conversion(text: str, match: re.Match[str]) -> bool:
+    """True when the token is a printf/logging conversion: ``%s``, ``%(n)s``."""
+    start = match.start()
+    if start == 0:
+        return False
+    if text[start - 1] == "%":
+        return True
+    if text[start - 1] != ")":
+        return False
+    opening = text.rfind("(", 0, start - 1)
+    return opening > 0 and text[opening - 1] == "%"
+
+
+def _is_regex_escape(text: str, match: re.Match[str]) -> bool:
+    """True when the token is a regex escape such as ``\\s``, not a unit."""
+    start = match.start()
+    return start > 0 and text[start - 1] == "\\"
 
 
 def _exemplar_overlays(root: Path) -> dict[str, dict[str, list[str]]]:

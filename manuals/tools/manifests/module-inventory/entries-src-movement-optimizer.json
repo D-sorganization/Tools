@@ -93,8 +93,7 @@
           "tests/test_dry_compliance.py"
         ],
         "unit_mentions": [
-          "bar",
-          "s"
+          "bar"
         ],
         "validation_paths": []
       }
@@ -219,8 +218,7 @@
         ],
         "unit_mentions": [
           "bar",
-          "kg",
-          "s"
+          "kg"
         ],
         "validation_paths": []
       }
@@ -1027,8 +1025,7 @@
         "unit_mentions": [
           "bar",
           "deg",
-          "rad",
-          "s"
+          "rad"
         ],
         "validation_paths": []
       }
@@ -1308,8 +1305,7 @@
         "unit_mentions": [
           "bar",
           "deg",
-          "rad",
-          "s"
+          "rad"
         ],
         "validation_paths": []
       }
@@ -1340,7 +1336,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -1385,9 +1381,7 @@
           "src/movement_optimizer/tests/test_import.py",
           "tests/shared/python/chat/test_export.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -1978,7 +1972,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -2012,9 +2006,7 @@
           "src/movement_optimizer/tests/test_commands.py",
           "src/movement_optimizer/tests/test_undo_redo_menu.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -2297,8 +2289,7 @@
         "unit_mentions": [
           "N",
           "bar",
-          "kg",
-          "s"
+          "kg"
         ],
         "validation_paths": []
       }
@@ -2492,8 +2483,7 @@
           "tests/test_movement_optimizer_provider_manifest.py"
         ],
         "unit_mentions": [
-          "bar",
-          "s"
+          "bar"
         ],
         "validation_paths": []
       }
@@ -2524,7 +2514,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -2548,9 +2538,7 @@
           "src/movement_optimizer/tests/test_motion_analysis_panel.py",
           "src/movement_optimizer/tests/test_motion_analysis_panel_legends.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -2723,8 +2711,7 @@
           "Nm",
           "deg",
           "kg",
-          "rad/s",
-          "s"
+          "rad/s"
         ],
         "validation_paths": []
       }
@@ -2905,8 +2892,7 @@
           "J",
           "N",
           "bar",
-          "cm",
-          "s"
+          "cm"
         ],
         "validation_paths": []
       }
@@ -3458,7 +3444,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -3491,9 +3477,7 @@
         "test_paths": [
           "src/movement_optimizer/tests/test_session_state.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -3637,7 +3621,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "unavailable"
       },
       "traceability": {
@@ -3726,9 +3710,7 @@
           "src/movement_optimizer/tests/test_issue_5515_ud_upstream.py",
           "src/movement_optimizer/tests/test_vector_overlay.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -3937,7 +3919,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -3965,9 +3947,7 @@
         "test_paths": [
           "src/movement_optimizer/tests/test_i18n.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -3997,7 +3977,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -4030,9 +4010,7 @@
         "test_paths": [
           "src/movement_optimizer/tests/test_import.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -4510,7 +4488,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "unavailable"
       },
       "traceability": {
@@ -4538,9 +4516,7 @@
         "test_paths": [
           "src/movement_optimizer/tests/test_bilateral_3d.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -4869,8 +4845,7 @@
           "src/movement_optimizer/tests/test_motion_analysis_panel_legends.py"
         ],
         "unit_mentions": [
-          "N",
-          "s"
+          "N"
         ],
         "validation_paths": []
       }
@@ -5555,8 +5530,7 @@
         ],
         "unit_mentions": [
           "N",
-          "rad",
-          "s"
+          "rad"
         ],
         "validation_paths": []
       }
@@ -5814,8 +5788,7 @@
           "src/movement_optimizer/tests/test_persistence.py"
         ],
         "unit_mentions": [
-          "bar",
-          "s"
+          "bar"
         ],
         "validation_paths": []
       }
@@ -5918,8 +5891,7 @@
         ],
         "unit_mentions": [
           "bar",
-          "ms",
-          "s"
+          "ms"
         ],
         "validation_paths": []
       }
@@ -6200,8 +6172,7 @@
         "test_paths": [],
         "unit_mentions": [
           "N",
-          "rad/s",
-          "s"
+          "rad/s"
         ],
         "validation_paths": []
       }
@@ -6230,7 +6201,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "not-applicable",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -6244,9 +6215,7 @@
         "public_routes": [],
         "public_surfaces": [],
         "test_paths": [],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -6276,7 +6245,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -6309,9 +6278,7 @@
         "test_paths": [
           "src/movement_optimizer/tests/test_tool_pack.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -6523,8 +6490,7 @@
           "src/document_processing/pdf_renamer/tests/test_cache.py"
         ],
         "unit_mentions": [
-          "bar",
-          "s"
+          "bar"
         ],
         "validation_paths": []
       }
@@ -6584,8 +6550,7 @@
           "N",
           "W",
           "kg",
-          "rad",
-          "s"
+          "rad"
         ],
         "validation_paths": []
       }
@@ -6903,7 +6868,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "unavailable",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "unavailable"
       },
       "traceability": {
@@ -6939,9 +6904,7 @@
           }
         ],
         "test_paths": [],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -7323,8 +7286,7 @@
         ],
         "unit_mentions": [
           "bar",
-          "rad",
-          "s"
+          "rad"
         ],
         "validation_paths": []
       }

@@ -201,8 +201,7 @@
           "src/shared/python/swing_sim/putting/tests/test_surface.py"
         ],
         "unit_mentions": [
-          "g",
-          "s"
+          "g"
         ],
         "validation_paths": []
       }

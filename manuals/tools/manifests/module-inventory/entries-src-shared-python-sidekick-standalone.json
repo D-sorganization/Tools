@@ -72,7 +72,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -106,9 +106,7 @@
           "tests/unit/sidekick/test_standalone_canonical_package.py",
           "tests/unit/sidekick/test_standalone_runtime.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -217,7 +215,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "unavailable"
       },
       "traceability": {
@@ -253,9 +251,7 @@
           "tests/unit/sidekick/test_standalone_runner_finite.py",
           "tests/unit/sidekick/test_standalone_runtime.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -286,7 +282,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -331,9 +327,7 @@
           "tests/unit/sidekick/test_standalone_canonical_package.py",
           "tests/unit/sidekick/test_standalone_runtime.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },

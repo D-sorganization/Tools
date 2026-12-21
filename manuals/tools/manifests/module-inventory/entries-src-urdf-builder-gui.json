@@ -27,7 +27,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "not-applicable",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -48,9 +48,7 @@
           }
         ],
         "test_paths": [],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -382,8 +380,7 @@
         ],
         "unit_mentions": [
           "J",
-          "kg",
-          "s"
+          "kg"
         ],
         "validation_paths": []
       }
@@ -527,8 +524,7 @@
           "src/urdf_builder_gui/tests/test_urdf_builder_gui.py"
         ],
         "unit_mentions": [
-          "kg",
-          "s"
+          "kg"
         ],
         "validation_paths": []
       }
@@ -688,8 +684,7 @@
           "tests/ode_solver/test_main_window.py"
         ],
         "unit_mentions": [
-          "kg",
-          "s"
+          "kg"
         ],
         "validation_paths": []
       }
@@ -720,7 +715,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -749,9 +744,7 @@
           "src/shared/python/humanoid_character_builder/tests/test_urdf_generator.py",
           "src/urdf_builder_gui/tests/test_urdf_builder_gui.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     }

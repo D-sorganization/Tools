@@ -25,7 +25,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "not-applicable",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -39,9 +39,7 @@
         "public_routes": [],
         "public_surfaces": [],
         "test_paths": [],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -116,7 +114,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "mapped"
       },
       "traceability": {
@@ -172,9 +170,7 @@
           "src/putting_launch_monitor/tests/test_replay_corpus.py",
           "src/putting_launch_monitor/tests/test_validate.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": [
           "src/putting_launch_monitor/tests/test_validate.py"
         ]
@@ -280,8 +276,7 @@
         "unit_mentions": [
           "W",
           "deg",
-          "mm",
-          "s"
+          "mm"
         ],
         "validation_paths": []
       }
@@ -315,7 +310,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "unavailable"
       },
       "traceability": {
@@ -379,9 +374,7 @@
           "src/putting_launch_monitor/tests/test_gui.py",
           "src/putting_launch_monitor/tests/test_pipeline.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -755,7 +748,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "mapped"
       },
       "traceability": {
@@ -806,9 +799,7 @@
           "src/putting_launch_monitor/tests/test_replay_corpus.py",
           "src/putting_launch_monitor/tests/test_validate.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": [
           "src/putting_launch_monitor/tests/test_validate.py"
         ]
@@ -963,7 +954,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "not-applicable",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -977,9 +968,7 @@
         "public_routes": [],
         "public_surfaces": [],
         "test_paths": [],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -1099,7 +1088,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -1137,9 +1126,7 @@
         "test_paths": [
           "src/putting_launch_monitor/tests/test_gui.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -1169,7 +1156,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -1212,9 +1199,7 @@
         "test_paths": [
           "src/putting_launch_monitor/tests/test_gui.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -1374,8 +1359,7 @@
         ],
         "unit_mentions": [
           "bar",
-          "mm",
-          "s"
+          "mm"
         ],
         "validation_paths": []
       }
@@ -1410,7 +1394,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "unavailable",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "unavailable"
       },
       "traceability": {
@@ -1491,9 +1475,7 @@
           }
         ],
         "test_paths": [],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -1555,8 +1537,7 @@
         ],
         "test_paths": [],
         "unit_mentions": [
-          "deg",
-          "s"
+          "deg"
         ],
         "validation_paths": []
       }
@@ -1687,7 +1668,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -1740,9 +1721,7 @@
         "test_paths": [
           "src/putting_launch_monitor/tests/test_gui.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },

@@ -220,8 +220,7 @@
         ],
         "unit_mentions": [
           "Pa",
-          "bar",
-          "s"
+          "bar"
         ],
         "validation_paths": []
       }
@@ -256,7 +255,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "unavailable"
       },
       "traceability": {
@@ -281,9 +280,7 @@
           "src/shared/python/sidekick/tests/test_analysis_utils.py",
           "tests/shared/python/process_calculators/test_analysis_utils.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -2089,8 +2086,7 @@
         ],
         "test_paths": [],
         "unit_mentions": [
-          "bar",
-          "s"
+          "bar"
         ],
         "validation_paths": []
       }
@@ -2334,8 +2330,7 @@
           "Pa",
           "g",
           "kg",
-          "m/s",
-          "s"
+          "m/s"
         ],
         "validation_paths": []
       }
@@ -2492,8 +2487,7 @@
         ],
         "test_paths": [],
         "unit_mentions": [
-          "Pa",
-          "s"
+          "Pa"
         ],
         "validation_paths": []
       }
@@ -2551,8 +2545,7 @@
         ],
         "test_paths": [],
         "unit_mentions": [
-          "Pa",
-          "s"
+          "Pa"
         ],
         "validation_paths": []
       }
@@ -2779,8 +2772,7 @@
         "test_paths": [],
         "unit_mentions": [
           "Pa",
-          "bar",
-          "s"
+          "bar"
         ],
         "validation_paths": []
       }
@@ -5788,8 +5780,7 @@
           "MPa",
           "Pa",
           "bar",
-          "g",
-          "s"
+          "g"
         ],
         "validation_paths": []
       }
@@ -5856,8 +5847,7 @@
         ],
         "unit_mentions": [
           "J",
-          "W",
-          "s"
+          "W"
         ],
         "validation_paths": []
       }

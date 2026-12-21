@@ -71,7 +71,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "mapped"
       },
       "traceability": {
@@ -93,9 +93,7 @@
           "tests/rate_of_closure/test_screw_analysis_verifier_6391.py",
           "tests/rate_of_closure/test_screw_inputs_split_6391.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": [
           "tests/rate_of_closure/test_screw_analysis_contracts_6391.py"
         ]
@@ -190,7 +188,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "unavailable"
       },
       "traceability": {
@@ -253,9 +251,7 @@
         "test_paths": [
           "tests/rate_of_closure/test_launch_monitor_drift_gate_surface.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -797,7 +793,6 @@
         ],
         "test_paths": [],
         "unit_mentions": [
-          "bar",
           "g",
           "kg",
           "m/s",
@@ -863,7 +858,6 @@
           "cm",
           "g",
           "mm",
-          "s",
           "µs"
         ],
         "validation_paths": []
@@ -895,7 +889,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -928,9 +922,7 @@
         "test_paths": [
           "tests/rate_of_closure/test_derivation_models.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -987,8 +979,7 @@
         "test_paths": [],
         "unit_mentions": [
           "g",
-          "m/s^2",
-          "s"
+          "m/s^2"
         ],
         "validation_paths": []
       }
@@ -1203,7 +1194,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -1242,9 +1233,7 @@
           "tests/rate_of_closure/test_glossary.py",
           "tests/rate_of_closure/test_putting.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -1358,8 +1347,7 @@
           "N·m",
           "W",
           "g",
-          "rpm",
-          "s"
+          "rpm"
         ],
         "validation_paths": []
       }
@@ -1413,8 +1401,7 @@
         "test_paths": [],
         "unit_mentions": [
           "J",
-          "m/s",
-          "s"
+          "m/s"
         ],
         "validation_paths": []
       }
@@ -1496,7 +1483,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -1525,9 +1512,7 @@
           "tests/folder_tool/test_gui_registration.py",
           "tests/rate_of_closure/test_gui_registration.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -1588,8 +1573,7 @@
         "unit_mentions": [
           "N",
           "bar",
-          "m/s",
-          "s"
+          "m/s"
         ],
         "validation_paths": []
       }
@@ -1815,7 +1799,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "unavailable"
       },
       "traceability": {
@@ -1853,9 +1837,7 @@
         "test_paths": [
           "tests/rate_of_closure/test_launch_monitor_analytics_tab.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -1981,7 +1963,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "unavailable"
       },
       "traceability": {
@@ -2016,9 +1998,7 @@
           "tests/rate_of_closure/test_launch_monitor_forbidden_identity.py",
           "tests/rate_of_closure/test_launch_monitor_longitudinal.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -2375,8 +2355,7 @@
           "tests/rate_of_closure/test_launch_monitor_strokes_gained.py"
         ],
         "unit_mentions": [
-          "g",
-          "s"
+          "g"
         ],
         "validation_paths": []
       }
@@ -2629,7 +2608,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -2705,9 +2684,7 @@
           "tests/rate_of_closure/test_launch_monitor_performance.py",
           "tests/rate_of_closure/test_launch_monitor_workspace.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -2931,7 +2908,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "unavailable"
       },
       "traceability": {
@@ -3018,9 +2995,7 @@
           "tests/rate_of_closure/test_gui.py",
           "tests/rate_of_closure/test_mesh.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -3728,8 +3703,7 @@
           "tests/rate_of_closure/test_putting.py"
         ],
         "unit_mentions": [
-          "mm",
-          "s"
+          "mm"
         ],
         "validation_paths": []
       }
@@ -3793,8 +3767,7 @@
         ],
         "unit_mentions": [
           "deg",
-          "kg",
-          "s"
+          "kg"
         ],
         "validation_paths": []
       }
@@ -3924,7 +3897,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "unavailable"
       },
       "traceability": {
@@ -4014,9 +3987,7 @@
           "tests/rate_of_closure/test_screw_axis_lab_replay_6393.py",
           "tests/rate_of_closure/test_screw_axis_numeric_seams_6393.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -4239,8 +4210,7 @@
         ],
         "unit_mentions": [
           "ms",
-          "rad",
-          "s"
+          "rad"
         ],
         "validation_paths": [
           "tests/rate_of_closure/test_screw_axis_accuracy_contract_6393.py"
@@ -4996,7 +4966,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -5049,9 +5019,7 @@
         "test_paths": [
           "tests/rate_of_closure/test_visualization_acceptance_manifest.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -5149,7 +5117,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -5194,9 +5162,7 @@
           "tests/rate_of_closure/test_pyqt_visualization_tab_visibility.py",
           "tests/rate_of_closure/test_visualization_performance_manifest.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -5229,7 +5195,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "unavailable"
       },
       "traceability": {
@@ -5282,9 +5248,7 @@
           "tests/rate_of_closure/test_visualization_performance_manifest.py",
           "tests/rate_of_closure/test_visualization_tab_manifest.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     }

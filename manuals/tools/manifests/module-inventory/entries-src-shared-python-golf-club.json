@@ -1865,8 +1865,7 @@
         ],
         "unit_mentions": [
           "m/s",
-          "rad/s",
-          "s"
+          "rad/s"
         ],
         "validation_paths": []
       }
@@ -2136,7 +2135,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "unavailable"
       },
       "traceability": {
@@ -2153,9 +2152,7 @@
           "tests/shared/python/golf_club/test_shaft_body_assembly.py",
           "tests/shared/python/golf_club/test_shaft_harmonic_response.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -2214,8 +2211,7 @@
         "unit_mentions": [
           "N",
           "N m",
-          "rad",
-          "s"
+          "rad"
         ],
         "validation_paths": []
       }
@@ -2381,8 +2377,7 @@
         "unit_mentions": [
           "N",
           "N m",
-          "rad",
-          "s"
+          "rad"
         ],
         "validation_paths": []
       }
@@ -2488,8 +2483,7 @@
           "tests/shared/python/golf_club/test_shaft_siso_rod.py"
         ],
         "unit_mentions": [
-          "rad/s",
-          "s"
+          "rad/s"
         ],
         "validation_paths": []
       }
@@ -2602,8 +2596,7 @@
           "tests/shared/python/golf_club/test_shaft_siso_rod.py"
         ],
         "unit_mentions": [
-          "N",
-          "s"
+          "N"
         ],
         "validation_paths": []
       }
@@ -2637,7 +2630,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "unavailable"
       },
       "traceability": {
@@ -2655,9 +2648,7 @@
           "tests/shared/python/golf_club/test_shaft_gripped_dynamics.py",
           "tests/shared/python/golf_club/test_shaft_gripped_response.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -2738,7 +2729,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "unavailable"
       },
       "traceability": {
@@ -2755,9 +2746,7 @@
           "tests/shared/python/golf_club/test_shaft_gripped_dynamics.py",
           "tests/shared/python/golf_club/test_shaft_gripped_response.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -2845,7 +2834,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "unavailable"
       },
       "traceability": {
@@ -2869,9 +2858,7 @@
           "tests/shared/python/golf_club/test_shaft_rotating_mesh.py",
           "tests/shared/python/golf_club/test_shaft_siso_rod.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -2904,7 +2891,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "unavailable"
       },
       "traceability": {
@@ -2922,9 +2909,7 @@
           "tests/shared/python/golf_club/test_shaft_galerkin_rod.py",
           "tests/shared/python/golf_club/test_shaft_gripped_response.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -3084,8 +3069,7 @@
         "unit_mentions": [
           "kg",
           "m/s",
-          "rad/s",
-          "s"
+          "rad/s"
         ],
         "validation_paths": []
       }
@@ -3185,8 +3169,7 @@
         ],
         "unit_mentions": [
           "N",
-          "N m",
-          "s"
+          "N m"
         ],
         "validation_paths": []
       }
@@ -3274,7 +3257,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "unavailable",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "unavailable"
       },
       "traceability": {
@@ -3288,9 +3271,7 @@
         "public_routes": [],
         "public_surfaces": [],
         "test_paths": [],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -3524,7 +3505,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "unavailable"
       },
       "traceability": {
@@ -3545,9 +3526,7 @@
           "tests/shared/python/golf_club/test_shaft_trajectory_continuum.py",
           "tests/shared/python/golf_club/test_shaft_trajectory_rotation.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -3609,8 +3588,7 @@
           "W",
           "m/s",
           "rad",
-          "rad/s",
-          "s"
+          "rad/s"
         ],
         "validation_paths": []
       }
@@ -3641,7 +3619,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -3659,9 +3637,7 @@
           "tests/shared/python/golf_club/test_shaft_siso_band.py",
           "tests/shared/python/golf_club/test_shaft_siso_rod.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -3793,7 +3769,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -3810,9 +3786,7 @@
           "tests/shared/python/golf_club/test_shaft_loaded_dynamics.py",
           "tests/shared/python/golf_club/test_shaft_rotating_chain.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -3874,8 +3848,7 @@
           "tests/shared/python/golf_club/test_shaft_section.py"
         ],
         "unit_mentions": [
-          "rad",
-          "s"
+          "rad"
         ],
         "validation_paths": []
       }
@@ -3932,8 +3905,7 @@
           "J",
           "N",
           "N m",
-          "rad",
-          "s"
+          "rad"
         ],
         "validation_paths": []
       }
@@ -4016,7 +3988,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "unavailable"
       },
       "traceability": {
@@ -4032,9 +4004,7 @@
         "test_paths": [
           "tests/shared/python/golf_club/test_shaft_siso_interval.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -4260,7 +4230,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "unavailable",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "unavailable"
       },
       "traceability": {
@@ -4274,9 +4244,7 @@
         "public_routes": [],
         "public_surfaces": [],
         "test_paths": [],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -4699,7 +4667,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "unavailable"
       },
       "traceability": {
@@ -4727,9 +4695,7 @@
         "test_paths": [
           "tests/shared/python/golf_club/test_assembly.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -4894,7 +4860,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -4949,9 +4915,7 @@
           "tests/shared/python/golf_club/test_fitting_engine.py",
           "tests/shared/python/golf_club/test_fitting_fixtures_parity.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -4985,7 +4949,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "unavailable"
       },
       "traceability": {
@@ -5045,9 +5009,7 @@
           "tests/shared/python/golf_club/test_fitting_fixtures_parity.py",
           "tests/shared/python/golf_club/test_putter_fitting.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -5225,7 +5187,6 @@
           "tests/shared/python/golf_club/test_measured_grip_impedance.py"
         ],
         "unit_mentions": [
-          "s",
           "µs"
         ],
         "validation_paths": []
@@ -5412,7 +5373,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "unavailable"
       },
       "traceability": {
@@ -5455,9 +5416,7 @@
         "test_paths": [
           "tests/shared/python/golf_club/test_iron_cad.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -5657,8 +5616,7 @@
           "tests/shared/python/golf_club/test_iron_parameters.py"
         ],
         "unit_mentions": [
-          "mm",
-          "s"
+          "mm"
         ],
         "validation_paths": []
       }
@@ -6017,7 +5975,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "unavailable"
       },
       "traceability": {
@@ -6171,9 +6129,7 @@
           "tests/shared/python/golf_club/test_pre_impact_bundle.py",
           "tests/shared/python/golf_club/test_pre_impact_frames_modal.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -6208,7 +6164,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "unavailable",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "unavailable"
       },
       "traceability": {
@@ -6269,9 +6225,7 @@
           }
         ],
         "test_paths": [],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -6357,8 +6311,7 @@
         ],
         "unit_mentions": [
           "cm",
-          "g",
-          "s"
+          "g"
         ],
         "validation_paths": []
       }
@@ -6590,7 +6543,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "unavailable"
       },
       "traceability": {
@@ -6619,9 +6572,7 @@
           "tests/shared/python/golf_club/test_rotating_body.py",
           "tests/shared/python/golf_club/test_shaft_rotating_transport.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -6652,7 +6603,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -6700,9 +6651,7 @@
         "test_paths": [
           "tests/shared/python/golf_club/test_serialization.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -6832,8 +6781,7 @@
           "tests/shared/python/golf_club/test_shaft_delivery.py"
         ],
         "unit_mentions": [
-          "N",
-          "s"
+          "N"
         ],
         "validation_paths": []
       }
@@ -7462,7 +7410,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -7496,9 +7444,7 @@
           "tests/shared/python/golf_club/test_shaft_delivery.py",
           "tests/shared/python/golf_club/test_shaft_statics.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -7989,7 +7935,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "unavailable"
       },
       "traceability": {
@@ -8049,9 +7995,7 @@
           "tests/shared/python/golf_club/test_shaft_rotating_chain.py",
           "tests/shared/python/golf_club/test_shaft_rotating_transport.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },

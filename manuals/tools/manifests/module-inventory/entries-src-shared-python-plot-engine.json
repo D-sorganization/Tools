@@ -584,7 +584,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "unavailable"
       },
       "traceability": {
@@ -613,9 +613,7 @@
           "src/shared/python/plot_engine/tests/test_trendline.py",
           "tests/shared/python/plot_engine/test_trendline.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     }

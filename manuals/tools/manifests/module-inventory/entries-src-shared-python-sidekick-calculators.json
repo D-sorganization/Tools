@@ -1157,7 +1157,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "unavailable"
       },
       "traceability": {
@@ -1181,9 +1181,7 @@
           "src/shared/python/sidekick/tests/calculators/electrical/test_electrical_model.py",
           "src/shared/python/sidekick/tests/calculators/test_electrical_model.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -1344,8 +1342,7 @@
           "tests/shared/python/sidekick/calculators/electrical/test_glass_interface.py"
         ],
         "unit_mentions": [
-          "J",
-          "s"
+          "J"
         ],
         "validation_paths": []
       }

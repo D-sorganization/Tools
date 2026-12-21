@@ -713,8 +713,7 @@
         "unit_mentions": [
           "g",
           "kg",
-          "m/s",
-          "s"
+          "m/s"
         ],
         "validation_paths": []
       }
@@ -1245,7 +1244,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "unavailable",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "unavailable"
       },
       "traceability": {
@@ -1266,9 +1265,7 @@
           }
         ],
         "test_paths": [],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -1895,8 +1892,7 @@
         "unit_mentions": [
           "J",
           "N",
-          "g",
-          "s"
+          "g"
         ],
         "validation_paths": []
       }
@@ -2994,8 +2990,7 @@
         "test_paths": [],
         "unit_mentions": [
           "bar",
-          "deg",
-          "s"
+          "deg"
         ],
         "validation_paths": []
       }
@@ -4393,8 +4388,7 @@
         ],
         "test_paths": [],
         "unit_mentions": [
-          "m/s",
-          "s"
+          "m/s"
         ],
         "validation_paths": []
       }
@@ -4954,8 +4948,7 @@
         ],
         "unit_mentions": [
           "g",
-          "kg",
-          "s"
+          "kg"
         ],
         "validation_paths": []
       }
@@ -5842,7 +5835,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "unavailable",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "unavailable"
       },
       "traceability": {
@@ -5883,9 +5876,7 @@
           }
         ],
         "test_paths": [],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -6322,8 +6313,7 @@
         "test_paths": [],
         "unit_mentions": [
           "N",
-          "m/s",
-          "s"
+          "m/s"
         ],
         "validation_paths": []
       }
@@ -6357,7 +6347,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "unavailable"
       },
       "traceability": {
@@ -6425,9 +6415,7 @@
         "test_paths": [
           "src/pendulum_simulator/tests/test_constraint_solver.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -6816,8 +6804,7 @@
         ],
         "unit_mentions": [
           "J",
-          "g",
-          "s"
+          "g"
         ],
         "validation_paths": []
       }
@@ -7076,8 +7063,7 @@
         "unit_mentions": [
           "J",
           "deg",
-          "rad",
-          "s"
+          "rad"
         ],
         "validation_paths": []
       }
@@ -7289,7 +7275,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "unavailable"
       },
       "traceability": {
@@ -7312,9 +7298,7 @@
         "test_paths": [
           "src/pendulum_simulator/tests/test_chart_data_dialog.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -7618,8 +7602,7 @@
           "src/pendulum_simulator/tests/test_controls_utils.py"
         ],
         "unit_mentions": [
-          "bar",
-          "s"
+          "bar"
         ],
         "validation_paths": []
       }
@@ -7986,8 +7969,7 @@
           "src/pendulum_simulator/tests/test_diagnostics.py"
         ],
         "unit_mentions": [
-          "bar",
-          "s"
+          "bar"
         ],
         "validation_paths": []
       }
@@ -8124,7 +8106,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "unavailable"
       },
       "traceability": {
@@ -8147,9 +8129,7 @@
         "test_paths": [
           "src/pendulum_simulator/tests/test_equations_popup.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -8373,8 +8353,7 @@
         ],
         "unit_mentions": [
           "bar",
-          "g",
-          "s"
+          "g"
         ],
         "validation_paths": []
       }
@@ -8492,8 +8471,7 @@
           "J",
           "N*m",
           "bar",
-          "g",
-          "s"
+          "g"
         ],
         "validation_paths": []
       }
@@ -8781,7 +8759,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "unavailable",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "unavailable"
       },
       "traceability": {
@@ -8807,9 +8785,7 @@
           }
         ],
         "test_paths": [],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -9009,8 +8985,7 @@
         ],
         "unit_mentions": [
           "bar",
-          "m/s",
-          "s"
+          "m/s"
         ],
         "validation_paths": []
       }
@@ -9174,7 +9149,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "unavailable"
       },
       "traceability": {
@@ -9212,9 +9187,7 @@
         "test_paths": [
           "src/pendulum_simulator/tests/test_side_panel_tabs.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -9381,7 +9354,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "unavailable",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "unavailable"
       },
       "traceability": {
@@ -9395,9 +9368,7 @@
         "public_routes": [],
         "public_surfaces": [],
         "test_paths": [],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -9538,7 +9509,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "unavailable",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "unavailable"
       },
       "traceability": {
@@ -9559,9 +9530,7 @@
           }
         ],
         "test_paths": [],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -9998,7 +9967,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "unavailable",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "unavailable"
       },
       "traceability": {
@@ -10044,9 +10013,7 @@
           }
         ],
         "test_paths": [],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -10786,8 +10753,7 @@
           "src/pendulum_simulator/tests/test_hub_options.py"
         ],
         "unit_mentions": [
-          "kg",
-          "s"
+          "kg"
         ],
         "validation_paths": []
       }
@@ -11034,8 +11000,7 @@
         ],
         "unit_mentions": [
           "N·m",
-          "rad",
-          "s"
+          "rad"
         ],
         "validation_paths": []
       }
@@ -11069,7 +11034,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "unavailable"
       },
       "traceability": {
@@ -11112,9 +11077,7 @@
         "test_paths": [
           "src/pendulum_simulator/tests/test_model_registry.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -11317,8 +11280,7 @@
         ],
         "unit_mentions": [
           "N",
-          "g",
-          "s"
+          "g"
         ],
         "validation_paths": []
       }
@@ -11352,7 +11314,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "unavailable"
       },
       "traceability": {
@@ -11395,9 +11357,7 @@
         "test_paths": [
           "src/pendulum_simulator/tests/test_optimizer_gpu.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -11846,8 +11806,7 @@
           "bar",
           "g",
           "kg",
-          "m/s",
-          "s"
+          "m/s"
         ],
         "validation_paths": []
       }
@@ -11967,8 +11926,7 @@
         "unit_mentions": [
           "J",
           "g",
-          "kg",
-          "s"
+          "kg"
         ],
         "validation_paths": []
       }
@@ -13121,8 +13079,7 @@
           "N*m",
           "kg",
           "m/s",
-          "rad/s",
-          "s"
+          "rad/s"
         ],
         "validation_paths": []
       }
@@ -13314,7 +13271,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "unavailable"
       },
       "traceability": {
@@ -13363,9 +13320,7 @@
           "src/movement_optimizer/tests/test_comparison.py",
           "tests/shared/python/launch_monitor/test_comparison.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -13432,8 +13387,7 @@
         "test_paths": [],
         "unit_mentions": [
           "N",
-          "N·m",
-          "s"
+          "N·m"
         ],
         "validation_paths": []
       }
@@ -13588,8 +13542,7 @@
         "unit_mentions": [
           "J",
           "kg",
-          "m/s",
-          "s"
+          "m/s"
         ],
         "validation_paths": []
       }

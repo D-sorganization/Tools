@@ -185,8 +185,7 @@
           "tests/shared/python/model_generation/inertia/test_calculator.py"
         ],
         "unit_mentions": [
-          "N",
-          "s"
+          "N"
         ],
         "validation_paths": []
       }
@@ -291,8 +290,7 @@
         "public_surfaces": [],
         "test_paths": [],
         "unit_mentions": [
-          "N",
-          "s"
+          "N"
         ],
         "validation_paths": []
       }
@@ -485,8 +483,7 @@
         "public_surfaces": [],
         "test_paths": [],
         "unit_mentions": [
-          "bar",
-          "s"
+          "bar"
         ],
         "validation_paths": []
       }
@@ -573,8 +570,7 @@
           "tests/test_health_checks.py"
         ],
         "unit_mentions": [
-          "N",
-          "s"
+          "N"
         ],
         "validation_paths": [
           "src/web_applications/calculator/tests/test_security_validation.py"
@@ -903,8 +899,7 @@
         "test_paths": [],
         "unit_mentions": [
           "bar",
-          "kg",
-          "s"
+          "kg"
         ],
         "validation_paths": []
       }
@@ -1202,8 +1197,7 @@
         "public_surfaces": [],
         "test_paths": [],
         "unit_mentions": [
-          "g",
-          "s"
+          "g"
         ],
         "validation_paths": []
       }
@@ -1429,7 +1423,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -1487,9 +1481,7 @@
         "test_paths": [
           "src/web_applications/unit_converter/tests/test_web_theme.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -1666,7 +1658,7 @@
         "publication": "blocked",
         "routes": "mapped",
         "tests": "not-applicable",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -1755,9 +1747,7 @@
           }
         ],
         "test_paths": [],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },

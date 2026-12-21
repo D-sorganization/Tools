@@ -90,7 +90,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -199,9 +199,7 @@
           "tests/calc_backend/test_agent_api_output_cap.py",
           "tests/calc_backend/test_epic_6019_registry_acceptance.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -826,8 +824,7 @@
           "tests/calc_backend/test_schema_strictness_6021.py"
         ],
         "unit_mentions": [
-          "g",
-          "s"
+          "g"
         ],
         "validation_paths": []
       }
@@ -1084,8 +1081,7 @@
           "src/shared/python/calc_backend/tests/test_calc_backend.py"
         ],
         "unit_mentions": [
-          "kg",
-          "s"
+          "kg"
         ],
         "validation_paths": []
       }
@@ -2331,7 +2327,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "unavailable"
       },
       "traceability": {
@@ -2407,9 +2403,7 @@
           "tests/calc_backend/test_wgs_unit_invariants_6023.py",
           "tests/calc_backend/thermal_profile_mcp_probe.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -3166,8 +3160,7 @@
           "tests/calc_backend/test_worked_example_self_verification_6023.py"
         ],
         "unit_mentions": [
-          "N",
-          "s"
+          "N"
         ],
         "validation_paths": []
       }
@@ -3199,7 +3192,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "mapped"
       },
       "traceability": {
@@ -3315,9 +3308,7 @@
           "tests/calc_backend/test_water_vapor_pressure_api.py",
           "tests/calc_backend/test_worked_example_self_verification_6023.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": [
           "tests/calc_backend/test_calculator_registry_contract.py"
         ]
@@ -3621,7 +3612,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "unavailable"
       },
       "traceability": {
@@ -3645,9 +3636,7 @@
           "src/shared/python/calc_backend/tests/test_calc_backend_gaps.py",
           "tests/calc_backend/test_baghouse_fill_time_6206.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -3681,7 +3670,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "unavailable"
       },
       "traceability": {
@@ -3704,9 +3693,7 @@
         "test_paths": [
           "tests/shared/python/process_calculators/test_electrode_advancement.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -4154,7 +4141,7 @@
         "publication": "blocked",
         "routes": "mapped",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "unavailable"
       },
       "traceability": {
@@ -4184,9 +4171,7 @@
         "test_paths": [
           "tests/calc_backend/test_pressure_drop_v2_nonfinite_6206.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -4545,8 +4530,7 @@
         ],
         "unit_mentions": [
           "J",
-          "bar",
-          "s"
+          "bar"
         ],
         "validation_paths": []
       }
@@ -4664,8 +4648,7 @@
         "unit_mentions": [
           "Pa",
           "bar",
-          "g",
-          "s"
+          "g"
         ],
         "validation_paths": []
       }
@@ -4917,8 +4900,7 @@
           "tests/shared/python/process_calculators/test_water_vapor_pressure.py"
         ],
         "unit_mentions": [
-          "Pa",
-          "s"
+          "Pa"
         ],
         "validation_paths": []
       }
@@ -5011,7 +4993,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "unavailable",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "unavailable"
       },
       "traceability": {
@@ -5047,9 +5029,7 @@
           }
         ],
         "test_paths": [],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     }

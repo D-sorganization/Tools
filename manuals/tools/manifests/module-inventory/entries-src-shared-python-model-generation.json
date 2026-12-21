@@ -567,7 +567,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -590,9 +590,7 @@
         "test_paths": [
           "src/shared/python/model_generation/tests/test_api_adapters.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -1191,8 +1189,7 @@
         ],
         "test_paths": [],
         "unit_mentions": [
-          "kg",
-          "s"
+          "kg"
         ],
         "validation_paths": []
       }
@@ -1546,7 +1543,7 @@
         "publication": "blocked",
         "routes": "mapped",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -1603,9 +1600,7 @@
           "tests/shared/python/model_generation/test_format_utils.py",
           "tests/shared/python/model_generation/test_gh1694_xml_security.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -1678,8 +1673,7 @@
           "tests/test_review_fixes_2026_03_09.py"
         ],
         "unit_mentions": [
-          "g",
-          "s"
+          "g"
         ],
         "validation_paths": []
       }
@@ -1808,7 +1802,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -1861,9 +1855,7 @@
         "test_paths": [
           "tests/shared/python/model_generation/test_gh1694_xml_security.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -2606,8 +2598,7 @@
           "tests/shared/python/model_generation/test_inertia_principal_triangle.py"
         ],
         "unit_mentions": [
-          "m/s",
-          "s"
+          "m/s"
         ],
         "validation_paths": [
           "src/shared/python/model_generation/tests/test_physics_validation.py",
@@ -2804,8 +2795,7 @@
           "tests/test_validation.py"
         ],
         "unit_mentions": [
-          "kg",
-          "s"
+          "kg"
         ],
         "validation_paths": [
           "src/shared/python/programmatic_pid/tests/test_validation.py",
@@ -2982,7 +2972,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "not-applicable",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -3003,9 +2993,7 @@
           }
         ],
         "test_paths": [],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -4467,7 +4455,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -4502,9 +4490,7 @@
           "src/shared/python/model_generation/tests/test_library.py",
           "tests/unit/test_model_cache_capacity.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -4604,7 +4590,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "not-applicable",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -4652,9 +4638,7 @@
           }
         ],
         "test_paths": [],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -4685,7 +4669,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -4738,9 +4722,7 @@
           "src/shared/python/model_generation/tests/test_library.py",
           "tests/shared/python/model_generation/test_repository.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -4771,7 +4753,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -4840,9 +4822,7 @@
           "src/shared/python/model_generation/tests/test_unified_loader.py",
           "tests/shared/python/model_generation/test_unified_loader_edges.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -4873,7 +4853,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "not-applicable",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -4959,9 +4939,7 @@
           }
         ],
         "test_paths": [],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },

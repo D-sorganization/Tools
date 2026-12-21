@@ -194,7 +194,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "unavailable"
       },
       "traceability": {
@@ -218,9 +218,7 @@
           "src/shared/python/signal_toolkit/tests/test_bilateral_rust_parity.py",
           "tests/benchmarks/test_bilateral_rust_perf.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -676,8 +674,7 @@
           "tests/unit/test_result_default_false_oracles.py"
         ],
         "unit_mentions": [
-          "deg",
-          "s"
+          "deg"
         ],
         "validation_paths": [
           "tests/shared/python/signal_toolkit/test_fitting_consumer_contracts.py"
@@ -803,7 +800,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "unavailable"
       },
       "traceability": {
@@ -866,9 +863,7 @@
           "tests/shared/python/signal_toolkit/test_limits.py",
           "tests/shared/python/signal_toolkit/test_widget_mixins.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -1052,8 +1047,7 @@
           "tests/test_phase2_critical_bugs.py"
         ],
         "unit_mentions": [
-          "g",
-          "s"
+          "g"
         ],
         "validation_paths": []
       }
@@ -1088,7 +1082,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "unavailable"
       },
       "traceability": {
@@ -1158,9 +1152,7 @@
           "src/shared/python/signal_toolkit/tests/test_signal_toolkit_extended.py",
           "tests/shared/python/signal_toolkit/test_series.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -1313,7 +1305,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "unavailable",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "unavailable"
       },
       "traceability": {
@@ -1344,9 +1336,7 @@
           }
         ],
         "test_paths": [],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
