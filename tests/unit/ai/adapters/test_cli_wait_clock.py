@@ -36,6 +36,12 @@ _LONG_DEADLINE = 100.0
 _COINCIDENT_DEADLINE = 10.0
 _FINAL_PAYLOAD = b"partial\nfinal line\n"
 
+# Guarded by ``test_timeout_path_never_reads_wall_clock``: the only ``time``
+# binding the wait path may reach for is the monotonic seam default.
+_TIME_MODULE = "time"
+_STAR_IMPORT = "*"
+_ALLOWED_CLOCK_READS = frozenset({"monotonic"})
+
 
 class FakeClock:
     """Pure fake monotonic clock: waits advance time without sleeping."""
@@ -328,17 +334,76 @@ def test_run_cli_subprocess_rejects_invalid_timeouts(
         )
 
 
+def _bound_time_names(tree: ast.Module) -> tuple[dict[str, str], dict[str, str]]:
+    """Return ``(module_aliases, function_aliases)`` binding the ``time`` module.
+
+    Keys are the names actually visible in the source, values are the clock they
+    resolve to, so an alias cannot hide a wall-clock read from the check.
+    """
+    module_aliases: dict[str, str] = {}
+    function_aliases: dict[str, str] = {}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                if alias.name == _TIME_MODULE:
+                    module_aliases[alias.asname or alias.name] = alias.name
+        elif isinstance(node, ast.ImportFrom) and node.module == _TIME_MODULE:
+            for alias in node.names:
+                if alias.name != _STAR_IMPORT:
+                    function_aliases[alias.asname or alias.name] = alias.name
+    return module_aliases, function_aliases
+
+
+def _clock_reads(sources: str) -> list[tuple[str, bool]]:
+    """Return ``(clock name, read inside a function)`` for every ``time`` read.
+
+    Covers ``time.perf_counter``, an ``import time as clock`` attribute read and
+    a ``from time import time as wall`` alias alike. The from-import is reported
+    on its own, so a forbidden clock cannot be parked unused in the module
+    namespace and picked up later. A read below a function body runs while a
+    child is alive; above it (module or class body) it only binds a default.
+    """
+    tree = ast.parse(sources)
+    module_aliases, function_aliases = _bound_time_names(tree)
+    in_function: set[int] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            in_function.update(id(child) for child in ast.walk(node))
+    reads: list[tuple[str, bool]] = [
+        (clock, False) for clock in function_aliases.values()
+    ]
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name):
+            if node.value.id in module_aliases:
+                reads.append((node.attr, id(node) in in_function))
+        elif isinstance(node, ast.Name) and node.id in function_aliases:
+            reads.append((function_aliases[node.id], id(node) in in_function))
+    return reads
+
+
 def test_timeout_path_never_reads_wall_clock() -> None:
+    """Bind no clock but the monotonic seam default (#6480).
+
+    The original check rejected only a ``time.time`` attribute read, so a
+    ``time.perf_counter`` call, an ``import time as clock`` alias and a
+    ``from time import time`` binding all stayed green. The aliased forms are
+    the costly ones: a real-clock read reached through an alias bypasses the
+    injected fake clock without any runtime test noticing, because no test has
+    to enter the branch that reads it.
+    """
     sources = "\n".join(
         Path(module.__file__).read_text(encoding="utf-8")
         for module in (cli_subprocess_runner, cli_wait_clock)
     )
-    attrs = [
-        node.attr
-        for node in ast.walk(ast.parse(sources))
-        if isinstance(node, ast.Attribute)
-        and isinstance(node.value, ast.Name)
-        and node.value.id == "time"
-    ]
-    assert "time" not in attrs
-    assert "monotonic" in attrs
+    reads = _clock_reads(sources)
+    names = {name for name, _ in reads}
+    forbidden = sorted(names - _ALLOWED_CLOCK_READS)
+    assert not forbidden, (
+        f"non-monotonic clock read in the guarded modules: {forbidden}"
+    )
+    runtime_reads = sorted({name for name, inside in reads if inside})
+    assert not runtime_reads, (
+        "clock read inside a function body instead of the seam default: "
+        f"{runtime_reads}"
+    )
+    assert "monotonic" in names
