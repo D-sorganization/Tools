@@ -55,6 +55,7 @@ from shared.python.ai.adapters.cli_turn_lifecycle import (
     CliCancelToken,
     run_adapter_cli_turn,
 )
+from shared.python.ai.adapters.cli_wait_clock import TestOnlyWaitClock
 from shared.python.ai.exceptions import (
     AIConnectionError,
     AITimeoutError,
@@ -153,7 +154,7 @@ class ClaudeCodeAdapter(BaseAgentAdapter):
         model: str | None = None,
         timeout: float | None = None,
         idle_timeout: float | None = None,
-        wait_clock: WaitSliceClock | None = None,
+        wait_clock: TestOnlyWaitClock | None = None,
     ) -> None:
         """Initialize the adapter.
 
@@ -167,9 +168,11 @@ class ClaudeCodeAdapter(BaseAgentAdapter):
             timeout: Subprocess timeout per call. Defaults to
                 ``DEFAULT_CLAUDE_CODE_TIMEOUT``.
             idle_timeout: Optional silence timeout between stdout/stderr reads.
-            wait_clock: Optional clock/sleep seam for the subprocess wait loop.
+            wait_clock: Test-only clock/sleep seam for the subprocess wait loop
+                (``TestOnlyWaitClock``); not a supported runtime control.
                 Production leaves it ``None`` (real monotonic clock and wait);
-                tests inject a fake clock to make idle timeout deterministic.
+                only tests inject a fake clock to make idle timeout
+                deterministic.
         """
         self.binary = _resolve_binary(binary)
         self.model = model

@@ -677,10 +677,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 14696,
+      "bytes_lf": 14865,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "f7c5e88d7d6564cc2223501033385bc453ffedc9c67778dba77ecdbe5553bf57",
+      "content_sha256_lf": "6c3b60ee836dacba5263a974767580e077555de10863c552f3f25aa533c8ec24",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-AI-ADAPTERS-CLAUDE-CODE-ADAPTER-PY-7E66ECB121E5",
       "language": "python",
@@ -1117,10 +1117,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 15211,
+      "bytes_lf": 13272,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "fc50628877508b83fabebfd36b30cc5b5d71195cbdc69bd7580c18acf4604de7",
+      "content_sha256_lf": "6805b19946f8b2344ae73f517ebb57eb40272b9d4f12f80a0eb18a8892b39c9f",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-AI-ADAPTERS-CLI-SUBPROCESS-RUNNER-PY-73F30E6F7DA8",
       "language": "python",
@@ -1167,33 +1167,13 @@
             "signature": null
           },
           {
-            "kind": "class",
-            "name": "WaitSliceClock",
-            "signature": null
-          },
-          {
             "kind": "constant",
             "name": "DEFAULT_OUTPUT_BYTE_CAP",
             "signature": null
           },
           {
             "kind": "constant",
-            "name": "DEFAULT_WAIT_CLOCK",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_MIN_WAIT_SLICE_SECONDS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
             "name": "_TRUNCATION_MARKER",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_WAIT_SLICE_SECONDS",
             "signature": null
           },
           {
@@ -1204,12 +1184,12 @@
           {
             "kind": "function",
             "name": "invoke_cli_subprocess_for_adapter",
-            "signature": "binary: str, argv: Sequence[str], *, provider: str, prompt: str | None=None, prompt_delivery: PromptDelivery=PromptDelivery.STDIN, timeout: float, idle_timeout: float | None=None, cancel_token: CliCancelToken | None=None, wait_clock: WaitSliceClock | None=None"
+            "signature": "binary: str, argv: Sequence[str], *, provider: str, prompt: str | None=None, prompt_delivery: PromptDelivery=PromptDelivery.STDIN, timeout: float, idle_timeout: float | None=None, cancel_token: CliCancelToken | None=None, wait_clock: TestOnlyWaitClock | None=None"
           },
           {
             "kind": "function",
             "name": "run_cli_subprocess",
-            "signature": "argv: Sequence[str], *, prompt: str | None=None, prompt_delivery: PromptDelivery=PromptDelivery.STDIN, timeout: float, idle_timeout: float | None=None, cancel_token: CliCancelToken | None=None, env: Mapping[str, str] | None=None, output_byte_cap: int=DEFAULT_OUTPUT_BYTE_CAP, grace_kill_seconds: float=DEFAULT_GRACE_KILL_SECONDS, encoding: str='utf-8', wait_clock: WaitSliceClock | None=None"
+            "signature": "argv: Sequence[str], *, prompt: str | None=None, prompt_delivery: PromptDelivery=PromptDelivery.STDIN, timeout: float, idle_timeout: float | None=None, cancel_token: CliCancelToken | None=None, env: Mapping[str, str] | None=None, output_byte_cap: int=DEFAULT_OUTPUT_BYTE_CAP, grace_kill_seconds: float=DEFAULT_GRACE_KILL_SECONDS, encoding: str='utf-8', wait_clock: TestOnlyWaitClock | None=None"
           },
           {
             "kind": "function",
@@ -1504,11 +1484,86 @@
         ],
         "test_paths": [
           "tests/unit/ai/adapters/test_cli_adapters_tool_bridge.py",
-          "tests/unit/ai/adapters/test_cli_turn_lifecycle_oracles.py"
+          "tests/unit/ai/adapters/test_cli_turn_lifecycle_oracles.py",
+          "tests/unit/ai/adapters/test_cli_wait_clock.py"
         ],
         "unit_mentions": [
           "s"
         ],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "not-applicable",
+      "bytes_lf": 4306,
+      "classification": "non-calculation",
+      "classification_basis": "no-conservative-calculation-signal",
+      "content_sha256_lf": "5b7b91555efd54d6a2e25b78a1b6a3430236af857a2bc52061684042512909d8",
+      "family": "shared-tools-non-calculation",
+      "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-AI-ADAPTERS-CLI-WAIT-CLOCK-PY-A41460779A97",
+      "language": "python",
+      "maintainer": "Tools module maintainers",
+      "path": "src/shared/python/ai/adapters/cli_wait_clock.py",
+      "purpose": "Wait-loop clock seam and slicing policy for the CLI subprocess runner (#3271).",
+      "review_status": "inventory-baseline",
+      "risk_tags": [
+        "downstream-consumer-risk",
+        "public-api"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "not-applicable",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "not-applicable",
+        "equation_pathway": "not-applicable",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "mapped",
+        "units": "not-applicable",
+        "validation": "not-applicable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md",
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "class",
+            "name": "TestOnlyWaitClock",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "DEFAULT_WAIT_CLOCK",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "MIN_WAIT_SLICE_SECONDS",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "WAIT_SLICE_SECONDS",
+            "signature": null
+          },
+          {
+            "kind": "function",
+            "name": "wait_on_process",
+            "signature": "proc: subprocess.Popen[bytes], seconds: float"
+          }
+        ],
+        "test_paths": [
+          "tests/unit/ai/adapters/test_cli_wait_clock.py"
+        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },

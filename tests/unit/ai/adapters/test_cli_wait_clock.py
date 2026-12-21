@@ -15,20 +15,26 @@ from pathlib import Path
 
 import pytest
 
-from shared.python.ai.adapters import cli_subprocess_runner
+from shared.python.ai.adapters import cli_subprocess_runner, cli_wait_clock
 from shared.python.ai.adapters.cli_subprocess_runner import (
     CliSubprocessIdleTimeoutError,
-    WaitSliceClock,
     _BoundedReaders,
     _wait_for_process,
     run_cli_subprocess,
 )
+from shared.python.ai.adapters.cli_turn_lifecycle import (
+    CliCancelToken,
+    CliSubprocessCancelledError,
+)
+from shared.python.ai.adapters.cli_wait_clock import TestOnlyWaitClock
 
 pytestmark = pytest.mark.unit
 
 _IDLE_TIMEOUT = 1.0
 _SLICE = 0.05
 _LONG_DEADLINE = 100.0
+_COINCIDENT_DEADLINE = 10.0
+_FINAL_PAYLOAD = b"partial\nfinal line\n"
 
 
 class FakeClock:
@@ -44,8 +50,8 @@ class FakeClock:
         self._now += seconds
         proc.on_wait(self._now)
 
-    def as_seam(self) -> WaitSliceClock:
-        return WaitSliceClock(now=self.now, wait=self.wait)
+    def as_seam(self) -> TestOnlyWaitClock:
+        return TestOnlyWaitClock(now=self.now, wait=self.wait)
 
 
 class _FakeProc:
@@ -144,6 +150,69 @@ def test_idle_timeout_at_deadline_carries_partial_output(monkeypatch) -> None:
     assert clock.now() == pytest.approx(_IDLE_TIMEOUT, abs=1e-9)
 
 
+def test_deadline_cancellation_and_final_data_coincide_cancellation_wins(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Boundary: deadline, cancel, and last data land on one fake instant.
+
+    All three outcomes race at exactly ``_COINCIDENT_DEADLINE``: the token
+    is cancelled, the child emits its final bytes, and the child exits.
+    Cancellation must win over both the deadline and the clean exit; the
+    data that arrived by that instant is preserved; the token's kill
+    callback runs once and only once; the runner takes a single cleanup
+    pass; and the token binding is released (nothing leaks).
+    """
+    clock = FakeClock()
+    proc = _FakeProc(clock, exit_at=_COINCIDENT_DEADLINE)
+    token = CliCancelToken()
+    kill_calls: list[int | None] = []
+    terminate_calls: list[BaseException | None] = []
+
+    def _killer(pid: int | None) -> bool:
+        kill_calls.append(pid)
+        return True
+
+    def _terminate(exc: BaseException | None, **kwargs: object) -> bool:
+        terminate_calls.append(exc)
+        return True
+
+    def _coincident_beat(now: float) -> None:
+        if now >= _COINCIDENT_DEADLINE:
+            token.cancel()
+
+    proc.on_wait = _coincident_beat
+    monkeypatch.setattr(cli_subprocess_runner.subprocess, "Popen", lambda *a, **k: proc)
+    monkeypatch.setattr(
+        cli_subprocess_runner, "attach_kill_on_parent_exit", lambda p: None
+    )
+    monkeypatch.setattr(cli_subprocess_runner, "terminate_cli_process_group", _killer)
+    monkeypatch.setattr(
+        cli_subprocess_runner, "terminate_cli_subprocess_after_error", _terminate
+    )
+    monkeypatch.setattr(
+        cli_subprocess_runner,
+        "_start_bounded_readers",
+        lambda p, cap, c: _BoundedReaders(
+            stdout=_DoneReader(_FINAL_PAYLOAD), stderr=_DoneReader(b""), clock=c
+        ),
+    )
+    with pytest.raises(CliSubprocessCancelledError) as exc_info:
+        run_cli_subprocess(
+            ["fake-cli"],
+            timeout=_COINCIDENT_DEADLINE,
+            cancel_token=token,
+            wait_clock=clock.as_seam(),
+        )
+    assert type(exc_info.value) is CliSubprocessCancelledError
+    assert clock.now() == pytest.approx(_COINCIDENT_DEADLINE, abs=1e-9)
+    assert exc_info.value.partial_output == _FINAL_PAYLOAD.decode()
+    assert kill_calls == [proc.pid]
+    assert len(terminate_calls) == 1
+    assert token.cancel() is False
+    assert kill_calls == [proc.pid]
+    assert token._pid is None
+
+
 def test_heartbeats_before_the_deadline_keep_the_turn_alive() -> None:
     clock = FakeClock()
     readers = _BoundedReaders(clock=clock.as_seam())
@@ -193,10 +262,13 @@ def test_hundred_run_fake_time_loop_stays_green() -> None:
 
 
 def test_timeout_path_never_reads_wall_clock() -> None:
-    source = Path(cli_subprocess_runner.__file__).read_text(encoding="utf-8")
+    sources = "\n".join(
+        Path(module.__file__).read_text(encoding="utf-8")
+        for module in (cli_subprocess_runner, cli_wait_clock)
+    )
     attrs = [
         node.attr
-        for node in ast.walk(ast.parse(source))
+        for node in ast.walk(ast.parse(sources))
         if isinstance(node, ast.Attribute)
         and isinstance(node.value, ast.Name)
         and node.value.id == "time"
