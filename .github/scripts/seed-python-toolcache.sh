@@ -12,6 +12,10 @@
 #     is resolved and any link that leaves the cache root is rejected. A link
 #     back into the shared cache would otherwise re-point the job at exactly
 #     the tree it is supposed to be isolated from.
+#   * self-contained: console scripts copied from the entry have their
+#     absolute-path shebangs re-pointed at the published tree, so ``pip`` and
+#     friends run the job-local interpreter instead of writing through to the
+#     shared cache they were installed into.
 #   * validated before publication: an entry is copied into a staging
 #     directory and only moved into place once its interpreter reports the
 #     version its directory claims, carries a working pip -- the same semantic
@@ -91,6 +95,29 @@ check_containment() {
         ;;
     esac
   done < <(find "$root" -type l -print0)
+}
+
+# Re-points absolute console-script shebangs that name the source entry at the
+# published path. Scripts record an interpreter path at install time, so a
+# copied ``bin/pip`` would otherwise exec the interpreter back in the shared
+# cache: the job installs packages there while it reads its own (stale) tree,
+# which is both a write through the isolation boundary and a false miss on
+# every package the job just "installed" (canary run 50813371189). Staging is
+# moved to the published path before any consumer runs, so rewriting to that
+# final path now is correct. PATH-resolved shebangs (``#!/usr/bin/env``) are
+# left alone; setup-python puts the published bin/ first on PATH.
+relocate_shebangs() {
+  local staging="$1" src_arch="$2" dst_arch="$3" script first_line
+
+  [ -d "$staging/bin" ] || return 0
+  while IFS= read -r -d '' script; do
+    first_line="$(head -n 1 "$script")"
+    case "$first_line" in
+      "#!$src_arch/"*)
+        sed -i "1s|^#!$src_arch/|#!$dst_arch/|" "$script"
+        ;;
+    esac
+  done < <(find "$staging/bin" -maxdepth 1 -type f -print0)
 }
 
 # Succeeds only when the interpreter in $1 reports version $2, carries a
@@ -175,6 +202,8 @@ for version_dir in "$src_python"/[0-9]*.[0-9]*.[0-9]*; do
       skipped=$((skipped + 1))
       continue
     fi
+
+    relocate_shebangs "$staging" "$arch_dir" "$published_dir"
 
     detail=""
     if ! detail="$(check_containment "$staging")"; then

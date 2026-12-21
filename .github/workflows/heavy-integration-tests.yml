@@ -40,7 +40,7 @@ jobs:
         run: |
           bash .github/scripts/seed-python-toolcache.sh \
             "${RUNNER_TOOL_CACHE:-${RUNNER_WORKSPACE}/../_tool}" \
-            "${RUNNER_TEMP}/_tool_cache"
+            "${RUNNER_TEMP}/_tool_cache" "3.11"
 
       - name: Set up Python 3.11
         env:

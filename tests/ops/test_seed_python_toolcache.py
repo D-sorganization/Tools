@@ -138,6 +138,13 @@ def test_heavy_seed_delegates_to_the_shared_script_into_the_override_dir() -> No
     assert '"${RUNNER_TEMP}/_tool_cache"' in run, (
         "one spelling of the seed destination, matching the step override"
     )
+    setup_with = setup["with"]
+    assert isinstance(setup_with, dict)
+    pin = str(setup_with["python-version"])
+    assert f'"{pin}"' in run, (
+        "the seed must be told which pin setup-python will request, so a "
+        "runner cache without it fails in the seed step, not silently later"
+    )
 
 
 def test_script_copies_content_privately_and_never_links() -> None:
@@ -414,3 +421,33 @@ def test_seed_is_idempotent_across_reruns(tmp_path: Path) -> None:
     seeded_payload = dst / "Python" / "3.12.11" / "x64" / "lib" / "payload.txt"
     assert seeded_payload.read_text(encoding="utf-8") == "shared"
     assert len(list(dst.glob("Python/3.12.11/x64/lib/payload.txt"))) == 1
+
+
+@nix_only
+def test_console_script_shebangs_point_at_the_published_tree(tmp_path: Path) -> None:
+    src = tmp_path / "shared"
+    dst = tmp_path / "job"
+    arch_dir = src / "Python" / "3.12.11" / "x64"
+    _write_fake_python(arch_dir)
+    (arch_dir / "bin" / "pip").write_text(
+        f"#!{arch_dir / 'bin' / 'python'}\nprint('fixture pip')\n", encoding="utf-8"
+    )
+    (arch_dir / "bin" / "envish").write_text(
+        "#!/usr/bin/env python3\nprint('resolves via PATH')\n", encoding="utf-8"
+    )
+
+    result = _run_seed(src, dst)
+
+    published = dst / "Python" / "3.12.11" / "x64"
+    assert result.returncode == 0, _output(result)
+    pip_line = (published / "bin" / "pip").read_text(encoding="utf-8").splitlines()[0]
+    assert pip_line == f"#!{published / 'bin' / 'python'}", (
+        "a copied console script whose shebang names the shared source runs the "
+        "shared interpreter: pip installs through to the runner cache while the "
+        "job reads its own empty tree (canary run 50813371189, Tools #6476)"
+    )
+    assert str(src) not in (published / "bin" / "pip").read_text(encoding="utf-8")
+    envish_line = (
+        (published / "bin" / "envish").read_text(encoding="utf-8").splitlines()[0]
+    )
+    assert envish_line == "#!/usr/bin/env python3", "PATH-resolved shebangs stay as-is"
