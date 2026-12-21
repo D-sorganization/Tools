@@ -31,6 +31,11 @@
 #     back to a fresh install or resolve a different interpreter.
 #   * source-immutable: the source entry is digested before the copy and again
 #     after validation; a mismatch aborts instead of publishing a torn entry.
+#   * non-destructive: the destination must be the job's own tree. A level that
+#     is a symlink, is the source cache under another name, or sits inside it is
+#     refused before anything is written. The only trees ever deleted are the
+#     mktemp directories this run created: a copy already in the job tree is
+#     set aside under `.superseded-*`, and a rejected entry only loses its marker.
 #   * observable: every outcome is annotated and counted, so a run that seeded
 #     nothing is distinguishable from one that seeded the whole cache.
 #
@@ -55,9 +60,12 @@ readonly EXIT_SEED_UNUSABLE=4
 readonly EXIT_SEED_UNSAFE=5
 readonly EXIT_SOURCE_MUTATED=6
 readonly EXIT_TRAVERSAL=7
+readonly EXIT_DESTINATION_SHARED=8
 
 src_root="${1:-${RUNNER_TOOL_CACHE:-}}"
 dst_root="${2:-}"
+# A trailing slash would make `[ -L ]` test the link's target, not the link.
+while [[ "$dst_root" == ?*/ ]]; do dst_root="${dst_root%/}"; done
 requested="${3:-}"
 requested_arch="${4:-}"
 
@@ -101,11 +109,59 @@ work_dir="$(mktemp -d "${TMPDIR:-/tmp}/seed-python-toolcache.XXXXXX")" || {
   echo "::error::seed-python-toolcache.sh: cannot create a work directory for traversal lists"
   exit "$EXIT_TRAVERSAL"
 }
-trap 'rm -rf "$work_dir"' EXIT
+# Only trees made by mktemp in this run are ever deleted.
+staging=""
+trap 'rm -rf "$work_dir" ${staging:+"$staging"}' EXIT
 
 # Print the physical path of a directory.
 physical_dir() {
   (cd "$1" && pwd -P)
+}
+
+refuse_shared_destination() {
+  echo "::error::seed-python-toolcache.sh: $1; refusing to touch a cache that may be shared"
+  exit "$EXIT_DESTINATION_SHARED"
+}
+
+# Succeeds when $1 (which need not exist yet) is $2 or sits below it. Compares
+# device and inode (`-ef`), so a symlink or a bind mount of $2 is recognized.
+is_within() {
+  local path
+  path="$(realpath -m -- "$1")" ||
+    refuse_shared_destination "$1 cannot be resolved"
+  while ! [ "$path" -ef "$2" ]; do
+    [ "$path" != / ] || return 1
+    path="$(dirname -- "$path")"
+  done
+}
+
+# Refuses destination level $1 when it is a symlink (its target may be anyone's
+# cache) or the same directory as its source counterpart $2.
+require_private_level() {
+  if [ -L "$1" ]; then
+    refuse_shared_destination "destination $1 is a symlink"
+  fi
+  if [ "$1" -ef "$2" ]; then
+    refuse_shared_destination "destination $1 is the source $2"
+  fi
+}
+
+# Moves the validated staging tree to its published path. A copy already there
+# is set aside, never deleted, and is put back when the move fails.
+publish_entry() {
+  local superseded=""
+  mkdir -p "$dst_python/$version" || return 1
+  if [ -e "$published_dir" ]; then
+    superseded="$(mktemp -d "$dst_root/.superseded-$version-$arch-XXXXXX")" || return 1
+    mv -T "$published_dir" "$superseded" || return 1
+  fi
+  if ! mv -T "$staging" "$published_dir"; then
+    [ -z "$superseded" ] || mv -T "$superseded" "$published_dir" ||
+      echo "::error::seed-python-toolcache.sh: the previous copy remains at $superseded"
+    return 1
+  fi
+  staging=""
+  touch "$published_marker"
 }
 
 # Lists $1 with find (extra arguments are passed through) into the file $2.
@@ -281,6 +337,15 @@ seeded=0
 skipped=0
 seeded_entries=()
 
+require_private_level "$dst_root" "$src_root"
+require_private_level "$dst_python" "$src_python"
+if is_within "$dst_root" "$src_root" || is_within "$dst_root" "$src_python"; then
+  refuse_shared_destination "destination $dst_root is inside the source cache $src_root"
+fi
+if is_within "$src_python" "$dst_python"; then
+  refuse_shared_destination "source $src_python is inside the destination $dst_python"
+fi
+
 if ! mkdir -p "$dst_root"; then
   echo "::error::seed-python-toolcache.sh: cannot create the destination cache root $dst_root"
   exit "$EXIT_TRAVERSAL"
@@ -308,6 +373,14 @@ while IFS= read -r -d '' version_dir; do
     published_dir="$dst_python/$version/$arch"
     published_marker="$dst_python/$version/$arch.complete"
 
+    require_private_level "$dst_python/$version" "$version_dir"
+    require_private_level "$published_dir" "$arch_dir"
+    # From here until publication no outcome may leave a resolvable entry.
+    if ! rm -f "$published_marker"; then
+      echo "::error::seed-python-toolcache.sh: cannot withdraw the stale marker $published_marker"
+      exit "$EXIT_TRAVERSAL"
+    fi
+
     if ! staging="$(mktemp -d "$dst_root/.seed-$version-$arch-XXXXXX")"; then
       echo "::error::seed-python-toolcache.sh: cannot create a staging directory under $dst_root"
       exit "$EXIT_TRAVERSAL"
@@ -316,12 +389,10 @@ while IFS= read -r -d '' version_dir; do
     status=0
     source_digest="$(tree_digest "$arch_dir")" || status=$?
     if [ "$status" -ne 0 ]; then
-      rm -rf "$staging"
       exit "$EXIT_TRAVERSAL"
     fi
 
     if ! cp -a "$arch_dir/." "$staging/"; then
-      rm -rf "$staging" "$published_dir" "$published_marker"
       echo "::error::seed-python-toolcache.sh: Python $version $arch: copy from $arch_dir failed; refusing to continue with a partial seed"
       exit "$EXIT_TRAVERSAL"
     fi
@@ -329,18 +400,15 @@ while IFS= read -r -d '' version_dir; do
     status=0
     relocate_shebangs "$staging" "$arch_dir" "$published_dir" || status=$?
     if [ "$status" -ne 0 ]; then
-      rm -rf "$staging" "$published_dir" "$published_marker"
       exit "$EXIT_TRAVERSAL"
     fi
 
     status=0
     detail="$(check_containment "$staging")" || status=$?
     if [ "$status" -eq "$EXIT_TRAVERSAL" ]; then
-      rm -rf "$staging" "$published_dir" "$published_marker"
       exit "$EXIT_TRAVERSAL"
     fi
     if [ "$status" -ne 0 ]; then
-      rm -rf "$staging" "$published_dir" "$published_marker"
       echo "::error::seed-python-toolcache.sh: Python $version $arch: seed contains a link escaping the cache root (${detail:-unresolved link}); refusing to continue"
       exit "$EXIT_SEED_UNSAFE"
     fi
@@ -348,11 +416,11 @@ while IFS= read -r -d '' version_dir; do
     status=0
     detail="$(valid_interpreter "$staging" "$version")" || status=$?
     if [ "$status" -eq "$EXIT_TRAVERSAL" ]; then
-      rm -rf "$staging" "$published_dir" "$published_marker"
       exit "$EXIT_TRAVERSAL"
     fi
     if [ "$status" -ne 0 ]; then
-      rm -rf "$staging" "$published_dir" "$published_marker"
+      rm -rf "$staging"
+      staging=""
       echo "::warning::Python $version $arch: ${detail:-semantic check failed}; entry not published"
       skipped=$((skipped + 1))
       continue
@@ -361,22 +429,14 @@ while IFS= read -r -d '' version_dir; do
     status=0
     after_digest="$(tree_digest "$arch_dir")" || status=$?
     if [ "$status" -ne 0 ]; then
-      rm -rf "$staging"
       exit "$EXIT_TRAVERSAL"
     fi
     if [ "$source_digest" != "$after_digest" ]; then
-      rm -rf "$staging" "$published_dir" "$published_marker"
       echo "::error::seed-python-toolcache.sh: Python $version $arch: source cache changed while seeding; refusing to continue"
       exit "$EXIT_SOURCE_MUTATED"
     fi
 
-    if ! {
-      mkdir -p "$dst_python/$version" &&
-        rm -rf "$published_dir" "$published_marker" &&
-        mv "$staging" "$published_dir" &&
-        touch "$published_marker"
-    }; then
-      rm -rf "$staging"
+    if ! publish_entry; then
       echo "::error::seed-python-toolcache.sh: cannot publish Python $version $arch under $dst_root"
       exit "$EXIT_TRAVERSAL"
     fi
