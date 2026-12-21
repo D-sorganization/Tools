@@ -626,6 +626,7 @@
           "tests/test_launch_cli_output.py",
           "tests/test_launcher_factory.py",
           "tests/test_movement_optimizer_provider_manifest.py",
+          "tests/unit/ai/adapters/test_github_cli_whole_mutation_contract_6473.py",
           "tests/unit/test_epic_2661_children_verification.py",
           "tests/unit/test_fc020_live_wiring_6441.py",
           "tests/verification/test_verification_lod.py"
@@ -634,7 +635,8 @@
           "s"
         ],
         "validation_paths": [
-          "src/putting_launch_monitor/tests/test_validate.py"
+          "src/putting_launch_monitor/tests/test_validate.py",
+          "tests/unit/ai/adapters/test_github_cli_whole_mutation_contract_6473.py"
         ]
       }
     },
