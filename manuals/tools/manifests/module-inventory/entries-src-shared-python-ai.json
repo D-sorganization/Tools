@@ -896,7 +896,7 @@
         "public_surfaces": "mapped",
         "publication": "blocked",
         "routes": "not-applicable",
-        "tests": "not-applicable",
+        "tests": "mapped",
         "units": "not-applicable",
         "validation": "not-applicable"
       },
@@ -932,7 +932,9 @@
             "signature": "argv: list[str], *, prompt: str | None, prompt_delivery: PromptDelivery"
           }
         ],
-        "test_paths": [],
+        "test_paths": [
+          "tests/unit/rust/test_ai_backend_workspace.py"
+        ],
         "unit_mentions": [],
         "validation_paths": []
       }
@@ -1211,7 +1213,8 @@
           "tests/unit/ai/adapters/test_cli_turn_lifecycle_oracles.py",
           "tests/unit/ai/adapters/test_cli_wait_clock.py",
           "tests/unit/ai/adapters/test_codex_cli_adapter.py",
-          "tests/unit/ai/adapters/test_gemini_cli_adapter.py"
+          "tests/unit/ai/adapters/test_gemini_cli_adapter.py",
+          "tests/unit/rust/test_ai_backend_workspace.py"
         ],
         "unit_mentions": [
           "s"
@@ -2561,7 +2564,8 @@
           "tests/shared/python/ai/test_rust_adapter_extended.py",
           "tests/shared/python/ai/test_rust_adapter_fallback.py",
           "tests/shared/python/ai/test_rust_adapter_wheel_smoke.py",
-          "tests/unit/chat/test_adapter_capabilities.py"
+          "tests/unit/chat/test_adapter_capabilities.py",
+          "tests/unit/rust/test_ai_backend_workspace.py"
         ],
         "unit_mentions": [
           "g",

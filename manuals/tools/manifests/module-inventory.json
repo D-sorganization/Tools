@@ -609,7 +609,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python.json"
     },
     {
-      "content_sha256_lf": "09ac6f5614552f8687987662fc631e593c702902408d96eb697e2dc8640ac055",
+      "content_sha256_lf": "c3fe669717a51c8c132b4e59869955389a28b5f041ae4fb8a9cdefb96731bbb2",
       "entry_count": 134,
       "package": "src/shared/python/ai",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-ai.json"
@@ -771,7 +771,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-sidekick.json"
     },
     {
-      "content_sha256_lf": "6f0715926494ddb506f8d7d627555a3fb0bada0d752c431ecc16109c4202d336",
+      "content_sha256_lf": "4f2c66efd0108bcae18831a79ab2cfd5481b08bc46b45c846320d06c17875d88",
       "entry_count": 15,
       "package": "src/shared/python/sidekick/agent",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-sidekick-agent.json"
