@@ -5701,10 +5701,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 19163,
+      "bytes_lf": 19992,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "44733e436304c27717540247c41e2cf5136078fb59f055d2f64484497a84c996",
+      "content_sha256_lf": "6fd9384275414a63933ab89b8b54f1bde1a8ba4b41ef7d6df990c6db80d87f5e",
       "family": "repository-tooling-calculation",
       "id": "TOOLS-MODULE-SCRIPTS-CI-VALIDATE-AI-BACKEND-NATIVE-MATRIX-PY-6D9D21F76C3F",
       "language": "python",
@@ -5838,6 +5838,11 @@
           },
           {
             "kind": "constant",
+            "name": "_MIN_HMAC_KEY_BYTES",
+            "signature": null
+          },
+          {
+            "kind": "constant",
             "name": "_MIN_LABEL_TOKENS",
             "signature": null
           },
@@ -5889,7 +5894,7 @@
           {
             "kind": "function",
             "name": "compute_smoke_receipt_digest",
-            "signature": "receipt: Mapping[str, object]"
+            "signature": "receipt: Mapping[str, object], key: bytes"
           },
           {
             "kind": "function",
@@ -5899,12 +5904,12 @@
           {
             "kind": "function",
             "name": "seal_smoke_receipt",
-            "signature": "receipt: Mapping[str, object]"
+            "signature": "receipt: Mapping[str, object], key: bytes"
           },
           {
             "kind": "function",
             "name": "validate_native_wheel_matrix",
-            "signature": "cells: Sequence[Mapping[str, object]], sha256_manifest: Mapping[str, str]"
+            "signature": "cells: Sequence[Mapping[str, object]], sha256_manifest: Mapping[str, str], receipt_hmac_key: bytes"
           }
         ],
         "test_paths": [

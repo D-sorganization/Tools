@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import ast
 import copy
+import hashlib
+import hmac
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -41,6 +43,9 @@ FOREIGN_POOL_LABELS = (
     "fleet-docker-01",
 )
 CELL_INDICES = {"linux": 0, "windows": 4, "macos": 8}
+# Verifier-held HMAC key: producers that do not hold it cannot seal a receipt
+# the validator accepts, however they edit the evidence fields.
+TEST_KEY = b"test-verifier-key-forged-record-01"
 NON_MATRIX_CELLS: list[object] = [
     {},
     None,
@@ -75,19 +80,19 @@ def _make_cell(os_key: str, py_ver: str, idx: int, **over: object) -> dict[str, 
         "runner_os": r_os,
         "runner_arch": r_arch,
         "runner_label": label,
-        "smoke_receipt": seal_smoke_receipt(receipt),
+        "smoke_receipt": seal_smoke_receipt(receipt, TEST_KEY),
     }
     cell.update(over)
     return cell
 
 
-def _reseal(cell: dict[str, Any]) -> dict[str, Any]:
-    """Recompute the integrity checksum after the caller edited its evidence.
+def _reseal(cell: dict[str, Any], key: bytes = TEST_KEY) -> dict[str, Any]:
+    """Reseal after the caller edited evidence, reusing the verifier key.
 
-    The checksum is unkeyed, so this succeeds for anyone: it is an integrity
-    checksum, not an authenticity proof (see the module docstring).
+    Semantic tests reseal with the real key so rejection can only come from
+    the semantic check; forged-record tests reseal without it.
     """
-    cell["smoke_receipt"] = seal_smoke_receipt(cell["smoke_receipt"])
+    cell["smoke_receipt"] = seal_smoke_receipt(cell["smoke_receipt"], key)
     return cell
 
 
@@ -100,7 +105,7 @@ def _full_matrix() -> tuple[list[dict[str, Any]], dict[str, str]]:
 
 def _code(cells: object, manifest: object) -> str:
     with pytest.raises(WheelMatrixContractError) as exc:
-        validate_native_wheel_matrix(cells, manifest)  # type: ignore[arg-type]
+        validate_native_wheel_matrix(cells, manifest, TEST_KEY)  # type: ignore[arg-type]
     return str(exc.value.code)
 
 
@@ -127,7 +132,7 @@ def test_complete_3x4_matrix_and_arm64_x86_variants_pass() -> None:
     for index in (4, 8):
         _reseal(cells[index])
     raw = "\n".join(f"{c['sha256']}  {c['wheel_filename']}" for c in cells)
-    summary = validate_native_wheel_matrix(cells, parse_sha256_manifest(raw))
+    summary = validate_native_wheel_matrix(cells, parse_sha256_manifest(raw), TEST_KEY)
     assert summary.complete_3x4 is True
     assert len(summary.qualified_cells) == 12
     assert summary.manifest_digests_verified == 12
@@ -288,27 +293,91 @@ def test_receipt_edited_without_reseal_rejected() -> None:
     assert _code(cells, manifest) == "INVALID_SMOKE_RECEIPT"
 
 
-def test_resealed_receipt_is_accepted_as_the_documented_limit() -> None:
-    """The checksum is unkeyed: a producer that reseals passes by design.
-
-    This pins the honest contract from the module docstring. The seal proves a
-    record was not edited *after* it was sealed; it is not authenticity, so
-    claiming it rejects a resealed forgery would be a false claim.
-    """
+def test_forged_record_resealed_without_the_verifier_key_rejected() -> None:
+    """A resealed forgery that lacks the verifier key must not pass."""
     cells, manifest = _full_matrix()
     cells[2]["smoke_receipt"]["parity_max_abs_diff"] = 0.0
+    receipt = dict(cells[2]["smoke_receipt"])
+    # Unkeyed reseal, as a forger who can import the module would compute it.
+    from scripts.ci.validate_ai_backend_native_matrix import canonical_receipt_payload
+
+    receipt[RECEIPT_DIGEST_FIELD] = hashlib.sha256(
+        canonical_receipt_payload(receipt)
+    ).hexdigest()
+    cells[2]["smoke_receipt"] = receipt
+    assert _code(cells, manifest) == "INVALID_SMOKE_RECEIPT"
+
+
+def test_forged_record_resealed_with_wrong_key_rejected() -> None:
+    cells, manifest = _full_matrix()
+    cells[2]["smoke_receipt"]["parity_max_abs_diff"] = 0.0
+    _reseal(cells[2], b"wrong-forger-key-wrong-forger-key-9")
+    assert _code(cells, manifest) == "INVALID_SMOKE_RECEIPT"
+
+
+def test_forged_record_replayed_onto_rebuilt_wheel_and_resealed_rejected() -> None:
+    cells, manifest = _full_matrix()
+    rebuilt = "e" * 64
+    cells[0]["sha256"] = rebuilt
+    cells[0]["smoke_receipt"]["wheel_sha256"] = rebuilt
+    _reseal(cells[0], b"wrong-forger-key-wrong-forger-key-9")
+    manifest[str(cells[0]["wheel_filename"])] = rebuilt
+    assert _code(cells, manifest) == "INVALID_SMOKE_RECEIPT"
+
+
+def test_resealed_with_verifier_key_still_bounded_by_parity() -> None:
+    """Holding the key reseals honestly; the mandatory parity bounds still apply."""
+    cells, manifest = _full_matrix()
+    cells[2]["smoke_receipt"]["parity_max_abs_diff"] = 1.0
     _reseal(cells[2])
-    assert validate_native_wheel_matrix(cells, manifest).complete_3x4 is True
+    assert _code(cells, manifest) == "INVALID_SMOKE_RECEIPT"
 
 
-def test_module_docstring_makes_no_authenticity_claim() -> None:
+@pytest.mark.parametrize(
+    "bad_key",
+    [
+        None,
+        "",
+        b"",
+        b"short",
+        "a-very-long-string-key-value-012345",
+        123,
+        True,
+        bytearray(b"x" * 32),
+    ],
+)
+def test_invalid_verifier_key_rejected(bad_key: object) -> None:
+    cells, manifest = _full_matrix()
+    with pytest.raises(WheelMatrixContractError) as exc:
+        validate_native_wheel_matrix(cells, manifest, bad_key)  # type: ignore[arg-type]
+    assert exc.value.code == "INVALID_SMOKE_RECEIPT"
+    with pytest.raises(WheelMatrixContractError) as exc2:
+        seal_smoke_receipt(cells[0]["smoke_receipt"], bad_key)  # type: ignore[arg-type]
+    assert exc2.value.code == "INVALID_SMOKE_RECEIPT"
+
+
+def test_hmac_digest_matches_stdlib_hmac() -> None:
+    receipt = _make_cell("linux", "3.10", 1)["smoke_receipt"]
+    from scripts.ci.validate_ai_backend_native_matrix import canonical_receipt_payload
+
+    expected = hmac.new(
+        TEST_KEY, canonical_receipt_payload(receipt), hashlib.sha256
+    ).hexdigest()
+    assert compute_smoke_receipt_digest(receipt, TEST_KEY) == expected
+    assert (
+        compute_smoke_receipt_digest(receipt, TEST_KEY)
+        != hashlib.sha256(canonical_receipt_payload(receipt)).hexdigest()
+    )
+
+
+def test_module_docstring_describes_keyed_hmac_and_its_limit() -> None:
     doc = (validator_module.__doc__ or "").lower()
-    assert "integrity checksum" in doc
-    assert "no authenticity" in doc
+    assert "hmac" in doc
+    assert "verifier" in doc
     for overclaim in (
-        "recomputes its evidence",
+        "unkeyed sha-256 integrity checksum",
+        "provides no authenticity",
         "cannot be replayed",
-        "fails verification",
     ):
         assert overclaim not in doc
 
@@ -338,9 +407,9 @@ def test_receipt_missing_the_digest_seal_rejected() -> None:
 
 def test_receipt_digest_is_key_order_independent_and_payload_bound() -> None:
     receipt = _make_cell("linux", "3.10", 1)["smoke_receipt"]
-    sealed = compute_smoke_receipt_digest(receipt)
+    sealed = compute_smoke_receipt_digest(receipt, TEST_KEY)
     reordered = {k: receipt[k] for k in sorted(receipt, reverse=True)}
-    assert compute_smoke_receipt_digest(reordered) == sealed
+    assert compute_smoke_receipt_digest(reordered, TEST_KEY) == sealed
     for tamper in (
         {"parity_max_abs_diff": 0.0},
         {"parity_max_abs_diff": "0.0"},
@@ -349,13 +418,13 @@ def test_receipt_digest_is_key_order_independent_and_payload_bound() -> None:
     ):
         tampered = dict(reordered)
         tampered.update(tamper)
-        assert compute_smoke_receipt_digest(tampered) != sealed
+        assert compute_smoke_receipt_digest(tampered, TEST_KEY) != sealed
 
 
 @pytest.mark.parametrize("field", sorted(RECEIPT_FIELDS))
 def test_every_receipt_field_is_bound_into_the_digest(field: str) -> None:
     receipt = _make_cell("linux", "3.10", 1)["smoke_receipt"]
-    sealed = compute_smoke_receipt_digest(receipt)
+    sealed = compute_smoke_receipt_digest(receipt, TEST_KEY)
     tampered = dict(receipt)
     value = tampered[field]
     if isinstance(value, bool):
@@ -364,14 +433,16 @@ def test_every_receipt_field_is_bound_into_the_digest(field: str) -> None:
         tampered[field] = value / 2.0
     else:
         tampered[field] = f"{value}-tampered"
-    assert compute_smoke_receipt_digest(tampered) != sealed
+    assert compute_smoke_receipt_digest(tampered, TEST_KEY) != sealed
 
 
 def test_unknown_receipt_field_is_bound_into_the_digest() -> None:
     receipt = _make_cell("linux", "3.10", 1)["smoke_receipt"]
     extra = dict(receipt)
     extra["cached"] = True
-    assert compute_smoke_receipt_digest(extra) != compute_smoke_receipt_digest(receipt)
+    assert compute_smoke_receipt_digest(
+        extra, TEST_KEY
+    ) != compute_smoke_receipt_digest(receipt, TEST_KEY)
 
 
 def test_unknown_cell_and_receipt_fields_rejected() -> None:
@@ -449,7 +520,9 @@ def test_parity_requires_both_absolute_and_relative_bounds(
     cells[3]["smoke_receipt"]["parity_max_rel_diff"] = rel_diff
     _reseal(cells[3])
     if accepted:
-        assert validate_native_wheel_matrix(cells, manifest).complete_3x4 is True
+        assert (
+            validate_native_wheel_matrix(cells, manifest, TEST_KEY).complete_3x4 is True
+        )
     else:
         assert _code(cells, manifest) == "INVALID_SMOKE_RECEIPT"
 

@@ -4,14 +4,15 @@ Library-only module: the qualification job imports
 :func:`validate_native_wheel_matrix` directly, there is no ``__main__`` entry
 point. Producers build receipts with :func:`seal_smoke_receipt`.
 
-Smoke receipts carry an *unkeyed* SHA-256 integrity checksum over their
-canonical payload. What it detects is an edit made without resealing: a field
-changed by hand, a field stripped, or a record copied from another cell. That is
-the whole guarantee. There is no key, signer or runner-held secret, so the
-checksum provides no authenticity -- anyone who can import this module can
-rewrite a receipt and reseal it, and such a record is accepted. Authenticity has
-to come from outside this module: a signed attestation, or a verifier that holds
-a key the producer does not.
+Smoke receipts carry an HMAC-SHA256 digest over their canonical payload,
+keyed by a verifier-held secret (:func:`validate_native_wheel_matrix` takes
+``receipt_hmac_key``; producers need the same key to seal). The validator
+recomputes the HMAC from the receipt it was given and compares it in constant
+time, so a record edited in any field -- including a forged record resealed
+by recomputing a plain unkeyed SHA-256, or replayed onto a rebuilt wheel --
+is rejected unless the editor held the verifier key. The key must stay with
+the verifier/broker: anyone who holds it can seal a receipt the validator
+accepts, so key custody, not this module, bounds that trust.
 
 The validator cross-checks evidence that must agree with itself: the wheel
 filename, the dist-info tag, the runner reported OS/architecture, the wheel
@@ -25,6 +26,7 @@ not claim a native operating system.
 from __future__ import annotations
 
 import hashlib
+import hmac
 import json
 import math
 import re
@@ -42,6 +44,8 @@ MAX_PARITY_DIFF: float = 1e-5
 # self-reported relative difference can never waive the absolute one.
 MAX_PARITY_REL_DIFF: float = 1e-9
 MAX_CONTAINER_DEPTH: int = 16
+# HMAC-SHA256 verifier keys shorter than this are brute-forceable offline.
+_MIN_HMAC_KEY_BYTES: int = 32
 _RUNNER_OS = {"linux": "Linux", "windows": "Windows", "macos": "Darwin"}
 _RUNNER_ARCH = {"linux": {"x86_64", "aarch64"}, "windows": {"AMD64", "ARM64"}}
 _RUNNER_ARCH["macos"] = {"arm64", "x86_64"}
@@ -164,6 +168,13 @@ def _fail(code: str, detail: str) -> NoReturn:
     raise WheelMatrixContractError(code, detail)
 
 
+def _require_key(key: object) -> bytes:
+    """DbC boundary: the verifier key is exact ``bytes`` of at least 32 bytes."""
+    if type(key) is not bytes or len(key) < _MIN_HMAC_KEY_BYTES:
+        _fail(_R, "receipt_hmac_key must be bytes of at least 32 bytes")
+    return key
+
+
 def _check_containers(root: object) -> None:
     """Reject cycles and over-deep nesting while allowing shared references.
 
@@ -241,29 +252,36 @@ def canonical_receipt_payload(receipt: Mapping[str, object]) -> bytes:
     return "&".join(parts).encode("ascii")
 
 
-def compute_smoke_receipt_digest(receipt: Mapping[str, object]) -> str:
-    """Return the unkeyed SHA-256 integrity checksum of ``receipt``'s payload.
+def compute_smoke_receipt_digest(receipt: Mapping[str, object], key: bytes) -> str:
+    """Return the HMAC-SHA256 digest of ``receipt``'s canonical payload.
 
-    This is a checksum, not a MAC: it proves the payload was not edited after
-    the digest was computed, and confers no authenticity (module docstring).
+    Recomputed by the validator from the supplied receipt and compared
+    against the stored digest, so any edited field breaks it unless the
+    editor held ``key``.
     """
-    return hashlib.sha256(canonical_receipt_payload(receipt)).hexdigest()
+    verifier_key = _require_key(key)
+    return hmac.new(
+        verifier_key, canonical_receipt_payload(receipt), hashlib.sha256
+    ).hexdigest()
 
 
-def seal_smoke_receipt(receipt: Mapping[str, object]) -> dict[str, object]:
-    """Return ``receipt`` without its old checksum, plus a recomputed one.
+def seal_smoke_receipt(receipt: Mapping[str, object], key: bytes) -> dict[str, object]:
+    """Return ``receipt`` without its old digest, plus a keyed HMAC digest.
 
-    Producers call this once, after the smoke run has recorded every field, so
-    that an edit made afterwards without resealing is detected. Anyone able to
-    call this function can also forge the checksum; see the module docstring.
+    Producers call this once, after the smoke run has recorded every field,
+    holding the verifier key. Editing any field afterwards without the key
+    is detected by recomputation in :func:`validate_native_wheel_matrix`.
     """
+    verifier_key = _require_key(key)
     payload = canonical_receipt_payload(receipt)
     sealed: dict[str, object] = {}
-    for key, value in receipt.items():
-        name = _clean(key, "receipt field name", _R)
+    for field_name, value in receipt.items():
+        name = _clean(field_name, "receipt field name", _R)
         if name != RECEIPT_DIGEST_FIELD:
             sealed[name] = value
-    sealed[RECEIPT_DIGEST_FIELD] = hashlib.sha256(payload).hexdigest()
+    sealed[RECEIPT_DIGEST_FIELD] = hmac.new(
+        verifier_key, payload, hashlib.sha256
+    ).hexdigest()
     return sealed
 
 
@@ -341,7 +359,7 @@ def _parity(receipt: Mapping[str, object], name: str) -> float:
     return number
 
 
-def _smoke(obj: object, expected: _ReceiptExpectations) -> None:
+def _smoke(obj: object, expected: _ReceiptExpectations, key: bytes) -> None:
     """Verify a sealed smoke receipt against the evidence the cell claims."""
     if not isinstance(obj, Mapping):
         _fail(_R, "smoke_receipt must be a mapping")
@@ -353,13 +371,12 @@ def _smoke(obj: object, expected: _ReceiptExpectations) -> None:
     missing = sorted(RECEIPT_FIELDS - names)
     if missing:
         _fail(_R, f"missing smoke_receipt field(s) {missing}")
-    # Recompute the integrity checksum before trusting any asserted field, so an
-    # edit that skipped resealing is caught. Plain comparison is enough here:
-    # the checksum is public, and a producer that reseals passes by design.
-    recomputed = compute_smoke_receipt_digest(receipt)
+    # Recompute the keyed HMAC before trusting any asserted field, so a forged
+    # or edited record is caught unless its editor held the verifier key.
+    recomputed = compute_smoke_receipt_digest(receipt, key)
     supplied = _clean(receipt.get(RECEIPT_DIGEST_FIELD), RECEIPT_DIGEST_FIELD, _R)
-    if recomputed != supplied:
-        _fail(_R, "smoke_receipt checksum does not match its canonical payload")
+    if not hmac.compare_digest(recomputed, supplied):
+        _fail(_R, "smoke_receipt HMAC does not match its canonical payload")
     if _clean(receipt.get("wheel_sha256"), "wheel_sha256", _R) != expected.wheel_sha256:
         _fail(_R, "smoke_receipt is not bound to the declared wheel digest")
     pairs: tuple[tuple[str, str], ...] = (
@@ -389,7 +406,7 @@ def _smoke(obj: object, expected: _ReceiptExpectations) -> None:
         _fail(_R, "parity relative difference exceeds its bound")
 
 
-def _cell(cell: Mapping[str, object]) -> QualifiedWheelCell:
+def _cell(cell: Mapping[str, object], key: bytes) -> QualifiedWheelCell:
     names = {_clean(name, "cell field name") for name in cell}
     unknown = sorted(names - CELL_FIELDS)
     if unknown:
@@ -421,22 +438,27 @@ def _cell(cell: Mapping[str, object]) -> QualifiedWheelCell:
         abi_tag=abi_tag,
         binary_format=_BINARY[target_os],
     )
-    _smoke(cell.get("smoke_receipt"), expectations)
+    _smoke(cell.get("smoke_receipt"), expectations, key)
     return QualifiedWheelCell(
         target_os, py_ver, abi_tag, plat_tag, filename, digest, runner_os, runner_arch
     )
 
 
 def validate_native_wheel_matrix(
-    cells: Sequence[Mapping[str, object]], sha256_manifest: Mapping[str, str]
+    cells: Sequence[Mapping[str, object]],
+    sha256_manifest: Mapping[str, str],
+    receipt_hmac_key: bytes,
 ) -> MatrixQualificationSummary:
     """Validate the complete native 3x4 wheel matrix against a SHA-256 manifest.
 
-    Every cell must carry a sealed smoke receipt bound to that cell's wheel
-    digest, all twelve digests must be distinct, and the manifest must contain
-    exactly the twelve wheel filenames with matching digests. Raises
-    :class:`WheelMatrixContractError` with the offending code otherwise.
+    Every cell must carry a smoke receipt whose HMAC, recomputed here with
+    the verifier-held ``receipt_hmac_key``, matches and is bound to that
+    cell's wheel digest, all twelve digests must be distinct, and the
+    manifest must contain exactly the twelve wheel filenames with matching
+    digests. Raises :class:`WheelMatrixContractError` with the offending
+    code otherwise.
     """
+    verifier_key = _require_key(receipt_hmac_key)
     cells_obj: object = cells
     if isinstance(cells_obj, (str, bytes)) or not isinstance(cells_obj, Sequence):
         _fail(_I, "cells must be a sequence of mappings")
@@ -454,7 +476,7 @@ def validate_native_wheel_matrix(
         cell_value: object = cell_obj
         if not isinstance(cell_value, Mapping):
             _fail(_I, "each cell must be a mapping")
-        qcell = _cell(cell_value)
+        qcell = _cell(cell_value, verifier_key)
         cell_key = (qcell.target_os, qcell.python_version)
         if cell_key in seen:
             _fail(_D, f"duplicate matrix cell {cell_key}")
