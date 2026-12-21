@@ -1,12 +1,14 @@
 import { describe, expect, it } from "vitest";
 
+import kernelFixture from "./__fixtures__/screw_axis_kernel_v1.json";
 import { analyzeComTwistChecked, analyzeTwistChecked, resolveScrewThresholds } from "./screwAxisKernel";
 import {
   AFFINEDRIFT_SCREW_CAVEATS_URL, FOOTBALL_LEAD_MPER_TURN, FOOTBALL_OFFSET_D_M,
-  SCRIPTED_IDEALISATION_LABEL, TRACER_RADIUS_FACTORS, finiteHelicalAxis, footballTwist,
+  FRISBEE_LEAD_MPER_TURN, SCRIPTED_IDEALISATION_LABEL, SCRIPTED_PRESETS, TRACER_RADIUS_FACTORS,
+  finiteHelicalAxis, footballTwist, frisbeeTwist,
   frozenScrewPath, sceneLengthScaleM, tracerPath,
 } from "./screwAxisExplainer";
-import type { Vec3 } from "./screwAnalysis";
+import type { Twist6, Vec3 } from "./screwAnalysis";
 
 // Closed-form fixtures are exact in real arithmetic; float64 round-off on these
 // magnitudes leaves four decades of margin at 1e-12.
@@ -14,12 +16,19 @@ const EXACT = 1e-12;
 const QUARTER_TURN_RAD = Math.PI / 2;
 const METRE = { lengthScaleM: 1, epsOmegaAbs: 1e-9, epsVAbs: 1e-9, epsRel: 1e-9 };
 
-const football = () => {
-  const twist = footballTwist();
-  const omega: Vec3 = [twist[0], twist[1], twist[2]];
-  const velocity: Vec3 = [twist[3], twist[4], twist[5]];
-  return { twist, com: analyzeComTwistChecked(omega, velocity) };
-};
+// Same tolerance the Python accuracy contract (#6474) uses for the approved
+// record, so neither language can drift from the fixture unreported.
+const PRESET_RECORD_ATOL = 5e-5;
+const presetFixture = (kernelFixture as unknown as {
+  presets: Record<"football" | "frisbee", { omega_rad_s: Vec3; v_cm_m_s: Vec3 }>;
+}).presets;
+
+const stateOf = (twist: Twist6) => ({
+  twist,
+  com: analyzeComTwistChecked([twist[0], twist[1], twist[2]], [twist[3], twist[4], twist[5]]),
+});
+
+const football = () => stateOf(footballTwist());
 
 const distanceToAxis = (point: Vec3, axisPoint: Vec3, axisHat: Vec3): number => {
   const delta = [point[0] - axisPoint[0], point[1] - axisPoint[1], point[2] - axisPoint[2]];
@@ -90,6 +99,29 @@ describe("correction 4: scripted input is labelled scripted", () => {
   it("labels the default twist as a scripted idealisation", () => {
     expect(SCRIPTED_IDEALISATION_LABEL).toMatch(/^Scripted constant-twist idealisation/);
     expect(SCRIPTED_IDEALISATION_LABEL).toMatch(/not a measurement/);
+  });
+
+  it("ships the frisbee throw with its own approved lead, pitch and offset", () => {
+    const { com } = stateOf(frisbeeTwist());
+    expect(FRISBEE_LEAD_MPER_TURN).toBe(0.1109);
+    expect(com.kind).toBe("screw");
+    expect(Math.abs(com.offsetDM - 0.2018)).toBeLessThan(PRESET_RECORD_ATOL);
+    expect(Math.abs((com.pitchMPerRad as number) - 0.0177)).toBeLessThan(PRESET_RECORD_ATOL);
+    expect(Math.abs((com.leadMPerTurn as number) - 0.1109)).toBeLessThan(PRESET_RECORD_ATOL);
+    // A copied football offset would satisfy the record alone, so the two throws
+    // are also required to stay 15 cm apart.
+    expect(Math.abs(com.offsetDM - football().com.offsetDM)).toBeGreaterThan(0.15);
+  });
+
+  it("keeps both web presets on the fixture numbers the Python reference audits", () => {
+    for (const name of ["football", "frisbee"] as const) {
+      const web = stateOf(SCRIPTED_PRESETS[name]);
+      const shared = analyzeComTwistChecked(presetFixture[name].omega_rad_s, presetFixture[name].v_cm_m_s);
+      expect(web.com.kind).toBe("screw");
+      expect(Math.abs(web.com.offsetDM - shared.offsetDM)).toBeLessThan(PRESET_RECORD_ATOL);
+      expect(Math.abs((web.com.leadMPerTurn as number) - (shared.leadMPerTurn as number)))
+        .toBeLessThan(PRESET_RECORD_ATOL);
+    }
   });
 });
 

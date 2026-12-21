@@ -5,6 +5,7 @@ import { ScrewAxisLabPanel } from "./ScrewAxisLabPanel";
 import { FOOTBALL_LEAD_MPER_TURN } from "../model/screwAxisExplainer";
 
 const readout = () => screen.getByRole("list", { name: "Screw axis readout" });
+const RULER = '[aria-label="Offset ruler from the COM to the axis"]';
 
 describe("ScrewAxisLabPanel", () => {
   it("shows the football throw with pitch and lead as separate quantities", () => {
@@ -76,5 +77,39 @@ describe("ScrewAxisLabPanel", () => {
     fireEvent.change(screen.getByLabelText("COM velocity (m/s) x"), { target: { value: "1" } });
     fireEvent.change(screen.getByLabelText("Angular velocity (rad/s) x"), { target: { value: "1e400" } });
     expect(screen.getByRole("alert")).toHaveTextContent(/finite/);
+  });
+
+  it("switches the scripted preset between the football and frisbee throws", () => {
+    render(<ScrewAxisLabPanel />);
+    fireEvent.click(screen.getByRole("button", { name: /frisbee/i }));
+    expect(readout()).toHaveTextContent("Offset from the COM to the axis: 0.2018 m");
+    expect(readout()).toHaveTextContent("Pitch h: 0.0177 m/rad");
+    expect(readout()).toHaveTextContent("Lead 2*pi*h: 0.1109 m/turn");
+    fireEvent.click(screen.getByRole("button", { name: /football/i }));
+    expect(readout()).toHaveTextContent("Offset from the COM to the axis: 0.0443 m");
+    expect(readout()).toHaveTextContent("Pitch h: 0.3154 m/rad");
+  });
+
+  it("draws the COM-to-axis offset ruler labelled in metres", () => {
+    const { container } = render(<ScrewAxisLabPanel />);
+    const ruler = container.querySelector(RULER);
+    expect(ruler).not.toBeNull();
+    expect(ruler?.querySelector("line")).not.toBeNull();
+    expect(ruler?.textContent).toContain("0.0443");
+  });
+
+  it("drops the offset ruler once there is no axis to be offset from", () => {
+    const { container } = render(<ScrewAxisLabPanel />);
+    fireEvent.change(screen.getByLabelText("Angular velocity (rad/s) z"), { target: { value: "0" } });
+    expect(readout()).toHaveTextContent("State: pure translation");
+    expect(container.querySelector(RULER)).toBeNull();
+  });
+
+  it("drops the offset ruler for a screw whose axis runs through the COM", () => {
+    const { container } = render(<ScrewAxisLabPanel />);
+    fireEvent.change(screen.getByLabelText("COM velocity (m/s) x"), { target: { value: "0" } });
+    expect(readout()).toHaveTextContent("State: screw");
+    expect(readout()).toHaveTextContent("Offset from the COM to the axis: 0.0000 m");
+    expect(container.querySelector(RULER)).toBeNull();
   });
 });

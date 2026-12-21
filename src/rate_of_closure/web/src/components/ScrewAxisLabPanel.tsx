@@ -11,6 +11,7 @@ import {
   AFFINEDRIFT_SCREW_CAVEATS_URL,
   FOOTBALL_OFFSET_D_M,
   SCRIPTED_IDEALISATION_LABEL,
+  SCRIPTED_PRESETS,
   TRACER_RADIUS_FACTORS,
   finiteHelicalAxis,
   footballTwist,
@@ -22,6 +23,7 @@ import {
 } from "../model/screwAxisExplainer";
 
 const FIELDS = ["x", "y", "z"] as const;
+const PRESET_NAMES = ["football", "frisbee"] as const;
 const QUARTER_TURN_RAD = Math.PI / 2;
 const STATE_LABEL: Record<ComTwistResultTs["kind"], string> = {
   screw: "screw — the body spins about a finite axis",
@@ -127,11 +129,26 @@ export function ScrewAxisLabPanel() {
     () => explain([...toVec(omega), ...toVec(velocity)] as Twist6, Number(factor), showHelical),
     [omega, velocity, factor, showHelical],
   );
+  const applyPreset = (name: (typeof PRESET_NAMES)[number]): void => {
+    const twist = SCRIPTED_PRESETS[name];
+    setOmega(toText(twist.slice(0, 3)));
+    setVelocity(toText(twist.slice(3)));
+  };
   return (
     <section aria-label="Screw axis lab"
       className="space-y-2 rounded-lg border border-slate-700/80 bg-slate-950/40 p-3 text-xs leading-relaxed text-slate-400">
       <p className="font-semibold text-slate-200">Screw axis lab (x target, y up, z right)</p>
       <p role="note" className="text-amber-300/90">{SCRIPTED_IDEALISATION_LABEL}</p>
+      <div role="group" aria-label="Scripted throw preset" className="flex items-center gap-1">
+        <span className="text-slate-300">Preset</span>
+        {PRESET_NAMES.map((name) => (
+          <button key={name} type="button" onClick={() => applyPreset(name)}
+            title={`Load the scripted ${name} idealisation`}
+            className="rounded border border-slate-700 bg-slate-800 px-2 py-0.5 text-slate-200">
+            {name}
+          </button>
+        ))}
+      </div>
       <VectorInput label="Angular velocity (rad/s)" value={omega} onChange={setOmega} />
       <VectorInput label="COM velocity (m/s)" value={velocity} onChange={setVelocity} />
       <label className="flex items-center gap-1 text-slate-300">
@@ -155,6 +172,18 @@ export function ScrewAxisLabPanel() {
             )}
             <circle aria-label="Instantaneous axis" r="1.6" fill="#e879f9" cx={view.axisPoint[0]} cy={view.axisPoint[1]} />
             <circle aria-label="Centre of mass" r="1.6" fill="#e2e8f0" cx={view.comPoint[0]} cy={view.comPoint[1]} />
+            {view.com.kind === "screw" && view.com.offsetDM > 0 && (
+              <g aria-label="Offset ruler from the COM to the axis">
+                <line x1={view.comPoint[0]} y1={view.comPoint[1]}
+                  x2={view.axisPoint[0]} y2={view.axisPoint[1]}
+                  stroke="#94a3b8" strokeWidth="0.5" strokeDasharray="1.5 1.5" />
+                <text x={(view.comPoint[0] + view.axisPoint[0]) / 2}
+                  y={(view.comPoint[1] + view.axisPoint[1]) / 2 - 2}
+                  fontSize="4" fill="#cbd5e1" textAnchor="middle">
+                  {`d = ${fmt(view.com.offsetDM)} m`}
+                </text>
+              </g>
+            )}
           </svg>
           <label className="flex items-center gap-1 text-amber-300">
             <input type="checkbox" checked={showFrozen} onChange={(event) => setShowFrozen(event.target.checked)}

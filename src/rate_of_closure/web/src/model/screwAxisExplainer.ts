@@ -12,9 +12,11 @@
 import type { Twist6, Vec3 } from "./screwAnalysis";
 import type { ComTwistResultTs } from "./screwAxisKernel";
 
-/** Approved football throw (#6393 owner decision, 2026-12-20). */
+/** Approved scripted throws (#6393 owner decision, 2026-12-20). */
 export const FOOTBALL_LEAD_MPER_TURN = 1.9817;
 export const FOOTBALL_OFFSET_D_M = 0.0443;
+export const FRISBEE_LEAD_MPER_TURN = 0.1109;
+export const FRISBEE_OFFSET_D_M = 0.2018;
 export const TRACER_RADIUS_FACTORS = [0.5, 1, 1.5] as const;
 
 /** Screw caveats live in AffineDrift; linked, never copied, so they cannot drift. */
@@ -34,10 +36,35 @@ const cross = (a: Vec3, b: Vec3): Vec3 => [
 const scale = (a: Vec3, k: number): Vec3 => [a[0] * k, a[1] * k, a[2] * k];
 const norm = (a: Vec3): number => Math.hypot(a[0], a[1], a[2]);
 
+/**
+ * One scripted throw: unit spin about +z, COM offset `d` perpendicular to it,
+ * axial slip derived from the approved lead in m/turn.
+ *
+ * Precondition: `offsetM > 0` and `leadMPerTurn` finite — a zero offset is a
+ * pure axial spin, which the Lab presets are not.
+ */
+function scriptedThrowTwist(offsetM: number, leadMPerTurn: number): Twist6 {
+  if (!(offsetM > 0) || !Number.isFinite(leadMPerTurn)) {
+    throw new RangeError("scripted preset needs a positive offset and a finite lead");
+  }
+  return [0, 0, 1, offsetM, 0, leadMPerTurn / (2 * Math.PI)];
+}
+
 /** Football throw as a scripted twist: spin about +z, COM offset d, approved lead. */
 export function footballTwist(): Twist6 {
-  return [0, 0, 1, FOOTBALL_OFFSET_D_M, 0, FOOTBALL_LEAD_MPER_TURN / (2 * Math.PI)];
+  return scriptedThrowTwist(FOOTBALL_OFFSET_D_M, FOOTBALL_LEAD_MPER_TURN);
 }
+
+/** Frisbee throw as a scripted twist: the same idealisation at a much wider d. */
+export function frisbeeTwist(): Twist6 {
+  return scriptedThrowTwist(FRISBEE_OFFSET_D_M, FRISBEE_LEAD_MPER_TURN);
+}
+
+/** The two approved throws, keyed for the Lab's preset control. */
+export const SCRIPTED_PRESETS: Record<"football" | "frisbee", Twist6> = {
+  football: footballTwist(),
+  frisbee: frisbeeTwist(),
+};
 
 /** Unit vector perpendicular to `axisHat`; a zero axis (at rest) keeps any plane. */
 function perpendicular(axisHat: Vec3): Vec3 {

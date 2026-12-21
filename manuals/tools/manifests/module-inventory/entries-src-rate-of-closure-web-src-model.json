@@ -21398,10 +21398,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 7033,
+      "bytes_lf": 8745,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "690688a54feffe29bbdaaf12263115ccbcead39370b245525418c09ace5376c3",
+      "content_sha256_lf": "2c87502d50909341c15b581f45c5c490328c810c824448d6fe88d9e1baf9159c",
       "family": "rate-of-closure-non-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-SCREWAXISEXPLAINER-TEST-TS-9524517F4815",
       "language": "typescript",
@@ -21435,6 +21435,7 @@
         "public_surfaces": [],
         "test_paths": [],
         "unit_mentions": [
+          "cm",
           "rad"
         ],
         "validation_paths": []
@@ -21442,10 +21443,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 7523,
+      "bytes_lf": 8572,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "b70e756a0c137c39051e98bf0a84f9d473dbfc9c4a3f71343fe6452a1e6c3deb",
+      "content_sha256_lf": "781d62210324b801a2e3eedcaf4df2e105f8dde1c20343b39e74387c95558e99",
       "family": "rate-of-closure-non-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-SCREWAXISEXPLAINER-TS-33C5CFCFA8ED",
       "language": "typescript",
@@ -21499,12 +21500,27 @@
           },
           {
             "kind": "export",
+            "name": "FRISBEE_LEAD_MPER_TURN",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "FRISBEE_OFFSET_D_M",
+            "signature": null
+          },
+          {
+            "kind": "export",
             "name": "FiniteHelicalAxisTs",
             "signature": null
           },
           {
             "kind": "export",
             "name": "SCRIPTED_IDEALISATION_LABEL",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "SCRIPTED_PRESETS",
             "signature": null
           },
           {
@@ -21520,6 +21536,11 @@
           {
             "kind": "export",
             "name": "footballTwist",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "frisbeeTwist",
             "signature": null
           },
           {
