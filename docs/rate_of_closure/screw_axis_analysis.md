@@ -219,8 +219,9 @@ pins the trace of an off-axis body point:
 `rate_of_closure.screw_axis_kernel_ref.analyze_body_point_path` classifies the
 path as `curtate`, `cycloid` or `prolate` by comparing the tracer radius with
 the moving-axode radius `d`, using the owner-approved tracer radii `0.5d`, `d`
-and `1.5d`, and names a point on a non-translating axis `helix` and a point on
-the translating axis `straight-line`.
+and `1.5d`, and names a point on a non-translating axis `helix` and a point at or
+near the translating axis `straight-line` -- "near" being the tolerance band
+`r <= eps_rel * d`, discussed below.
 
 Those names belong to two different constructions, and this section keeps them
 apart because they are not interchangeable.
@@ -253,7 +254,19 @@ spins at `omega`. A point at radius `r` from that translating axis then traces a
 curtate (`r < d`), cycloid (`r = d`) or prolate (`r > d`) trochoid, and
 `BodyPointPath.radial_ratio` is that `r/d`. The `d` comes from the measured
 twist; the roll is prescribed on top of it, in the plane perpendicular to the
-axis. A point on the translating axis itself rides it along a `straight-line`.
+axis. A point exactly on the translating axis rides it along a `straight-line`,
+and so does any point inside `eps_rel * d` of it, which is an approximation and
+not a second geometric fact. The producer takes `eps_rel` from
+`ThresholdConfig`, the same relative threshold that decides the degeneracy of the
+twist (`1e-9` by default), so the label claims only that the point's departure
+from the line -- `2 * radius` peak to peak, with `omega * radius` of planar speed
+modulation -- is below what the model resolves. At the default that is under a
+nanometre for each metre of rolling radius, far below the simulator's 1 ms sample
+grid, and it stops being a usable statement of position as soon as the reader
+needs `eps_rel * d` detail: a cusp, a contact, or a tracer radius measured on the
+body. `BodyPointPath.radial_ratio` therefore keeps the measured `r/d` through that
+band instead of reporting the threshold as if it were the radius, so the size of
+the approximation stays visible to whoever reads the label.
 
 Both are modelled illustrations, and neither is a measurement: no observed
 trajectory is compared with either. What `analyze_com_twist_checked` reports is
@@ -266,8 +279,23 @@ family that needs the axis to translate or roll describes that motion.
 
 The twist state is validated in full before any kind is branched on: a negative
 or non-finite radius or axis offset, a boolean, a missing, non-finite or boolean
-screw pitch, or an offset or pitch that the kind cannot carry, raises
-`ScrewKernelContractError` with its own code instead of selecting a path. That
+screw pitch, an offset or pitch that the kind cannot carry, an axis origin with no
+representable length, or an offset that is not perpendicular to the direction it
+is measured against, raises `ScrewKernelContractError` with its own code instead of
+selecting a path. The last two are not the same check seen twice. Every component of
+`offset_from_com_m` can be finite while its length is not -- `hypot` scales its sum,
+but a vector longer than the largest double has no float64 result -- and an
+infinite length makes the comparison's tolerance infinite, so the difference of the
+two offset fields is never greater than it and a disagreement that cannot be
+measured would read as agreement. The length is therefore validated before it is
+compared, and a non-finite one is a typed failure rather than a large value. The
+perpendicularity guard is separate because a magnitude cannot see a direction:
+tilting a unit `axis_hat`, or sliding the origin along the axis, leaves
+`offset_d_m` equal to `|offset_from_com_m|` while the pair now names an axis the
+producer's cross product could not have produced.
+`tests/rate_of_closure/test_screw_axis_numeric_seams_6393.py` pins all four of
+these, with a control that keeps a large-but-representable origin admissible so the
+guard cannot pass by refusing every big number. That
 classification is Python-only for now: its web mirror and the interactive
 moving-axis explainer belong to the v1 lab UI step, which needs visual
 acceptance at 1280 px and 390x844 and is deferred from this kernel change.

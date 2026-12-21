@@ -130,8 +130,11 @@ class BodyPointPath:
 
     ``radial_ratio`` is ``perpendicular_radius_m / moving_axode_radius_m`` and is
     ``None`` when the axis does not translate, because the trochoid illustration
-    needs a translating axis. ``axial_rise_per_rad_m`` is the screw pitch and is
-    ``None`` for a twist that is not a screw.
+    needs a translating axis. It stays the measured ratio inside the band where
+    ``curve`` reads ``straight-line``, so the approximation a reader inherits from
+    that label is visible as a number instead of being hidden in it.
+    ``axial_rise_per_rad_m`` is the screw pitch and is ``None`` for a twist that is
+    not a screw.
     """
 
     curve: str
@@ -186,9 +189,23 @@ def analyze_body_point_path(
     a bad input is refused with a typed error instead of reaching a return that looks
     like an ordinary answer.
 
+    Tolerance: on a translating axis a point at ``radius <= eps_rel * d`` is
+    labelled ``straight-line`` while its measured ``radial_ratio`` is kept. The
+    label is the approximation, the ratio is not. Inside that band the true path is
+    still a curtate trochoid, departing from the line by ``2 * radius`` peak to peak
+    and modulating its planar speed by ``omega * radius``, so the claim the label
+    supports is only as strong as the length the reader is comparing against: at the
+    default ``eps_rel = 1e-9`` the departure is under a nanometre per metre of
+    rolling radius, which the simulator's own 1 ms sampled motion cannot resolve, and
+    it stops being a usable statement of position as soon as the reader needs
+    sub-``eps_rel * d`` detail -- a cusp, a contact, or a tracer radius measured on
+    the body. ``eps_rel`` is the same relative threshold the degeneracy decision
+    uses, so widening it widens the band of trochoids called lines.
+
     Postconditions: ``curve`` is one of ``point``, ``straight-line``, ``helix``,
     ``curtate``, ``cycloid`` or ``prolate``, ``instantaneous_motion`` names the
-    twist and not the path, and every returned number is finite.
+    twist and not the path, ``radial_ratio`` is ``radius / d`` whenever the axis
+    translates, and every returned number is finite.
     """
     cfg = thresholds if thresholds is not None else ThresholdConfig()
     if not isinstance(cfg, ThresholdConfig):
@@ -224,7 +241,15 @@ def analyze_body_point_path(
         return BodyPointPath(curve, radius, d, None, pitch, motion)
     if radius <= cfg.eps_rel * d:
         # A point on the translating axis rides the axis along a straight line.
-        return BodyPointPath(CURVE_STRAIGHT_LINE, radius, d, 0.0, pitch, motion)
+        # The band that decides this is a resolution threshold, not a geometric
+        # fact: at radius > 0 the point still rides a curtate trochoid whose
+        # departure from that line is 2 * radius peak to peak and whose speed
+        # modulates by omega * radius. The label reports what the model resolves,
+        # so the measured ratio is kept -- flattening it to zero would hand the
+        # caller the threshold as if it were the point's own radius.
+        return BodyPointPath(
+            CURVE_STRAIGHT_LINE, radius, d, _canon(radius / d), pitch, motion
+        )
     ratio = radius / d
     _require_finite_outputs([ratio, radius, d])
     return BodyPointPath(

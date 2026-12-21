@@ -3899,10 +3899,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 10965,
+      "bytes_lf": 13857,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "4593098aa78a07f7eec47c1f697c4e9a708800a078398cf2ed30fa88ad94774a",
+      "content_sha256_lf": "e70a04225b9acf2ff65982cf027f5ff3601c0c9d657ef405153b58d654f5e9af",
       "family": "rate-of-closure-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-SCREW-AXIS-KERNEL-CONTRACT-PY-4A6A32FDA6F5",
       "language": "python",
@@ -4012,7 +4012,8 @@
           }
         ],
         "test_paths": [
-          "tests/rate_of_closure/test_screw_axis_kernel_fixture.py"
+          "tests/rate_of_closure/test_screw_axis_kernel_fixture.py",
+          "tests/rate_of_closure/test_screw_axis_numeric_seams_6393.py"
         ],
         "unit_mentions": [
           "s"
@@ -4078,10 +4079,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 14264,
+      "bytes_lf": 16012,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "06c0f9ec327faa0ab3e80aa6730b24aa680f4c6e2e30e90fcb2cd9278fb4782c",
+      "content_sha256_lf": "10bd3935ed43ca54c039ba8f0754afc8c5730095abe74dcc82b4e5fe0126bad6",
       "family": "rate-of-closure-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-SCREW-AXIS-KERNEL-REF-PY-149FF4FFDAA9",
       "language": "python",
@@ -4233,9 +4234,11 @@
         "test_paths": [
           "tests/rate_of_closure/test_screw_axis_accuracy_contract_6393.py",
           "tests/rate_of_closure/test_screw_axis_fixed_screw_path_6393.py",
-          "tests/rate_of_closure/test_screw_axis_kernel_fixture.py"
+          "tests/rate_of_closure/test_screw_axis_kernel_fixture.py",
+          "tests/rate_of_closure/test_screw_axis_numeric_seams_6393.py"
         ],
         "unit_mentions": [
+          "ms",
           "rad",
           "s"
         ],

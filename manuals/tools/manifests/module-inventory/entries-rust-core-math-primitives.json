@@ -203,6 +203,7 @@
           "tests/rate_of_closure/test_launch_monitor_linked_scatter_layout.py",
           "tests/rate_of_closure/test_manual_delivery_gui.py",
           "tests/rate_of_closure/test_pyqt_visualization_tab_visibility.py",
+          "tests/rate_of_closure/test_screw_axis_numeric_seams_6393.py",
           "tests/rate_of_closure/test_variation_geometry_properties.py",
           "tests/rate_of_closure/test_variation_noise_response.py",
           "tests/rate_of_closure/test_variation_streaming_ensemble_geometry.py",

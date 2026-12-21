@@ -197,13 +197,58 @@ def _require_unit_direction(axis: Vec3, kind: str) -> None:
         )
 
 
-def _require_offset_matches_origin(origin: Vec3, d: float) -> None:
-    origin_length = _norm(origin)
+def _require_offset_length(origin: Vec3) -> float:
+    """Return the axis-origin length, or refuse it when no such number exists.
+
+    Every component is finite by the time this runs, and that does not make the
+    length finite: ``hypot`` scales its argument sum, but a vector whose true
+    length is past the largest double has no float64 result to return. Handing
+    that to a tolerance comparison is not a large disagreement, it is no
+    comparison at all, so the length is validated here, before anything reads it.
+    """
+    length = _norm(origin)
+    if not math.isfinite(length) or length < 0.0:
+        raise ScrewKernelContractError(
+            "NON_FINITE_SCALAR", "twist offset_from_com_m has no finite length"
+        )
+    return length
+
+
+def _require_offset_matches_origin(origin_length: float, d: float) -> None:
     tolerance = AXIS_ORIGIN_ATOL_M + AXIS_ORIGIN_RTOL * max(origin_length, d)
     if abs(origin_length - d) > tolerance:
         raise ScrewKernelContractError(
             "BAD_TWIST_STATE",
             "twist offset_d_m must be the length of offset_from_com_m",
+        )
+
+
+def _require_offset_is_perpendicular(
+    origin: Vec3, origin_length: float, axis: Vec3, kind: str
+) -> None:
+    """Require the axis origin to leave the axis along the reported direction.
+
+    ``offset_from_com_m`` is the perpendicular from the reference point to the
+    axis, and the producer takes it as a cross product with ``axis_hat``, so a
+    twist whose offset carries an axial component describes an axis that is not
+    the one its own length was measured against. That component is invisible to a
+    magnitude check: tilting a unit direction, or sliding the offset along the
+    axis, leaves ``offset_d_m`` equal to ``|offset_from_com_m|`` and makes the
+    pair disagree with the axis they are supposed to define together.
+
+    Only the screw carries this relation. The two kinds with no rotation are
+    required to carry no offset at all, so requiring them to be normal to a
+    direction they may hold at zero length would refuse round-off, not a state the
+    producer cannot emit.
+    """
+    if kind != MOTION_SCREW:
+        return
+    axial_component = abs(_dot(axis, origin))
+    tolerance = AXIS_ORIGIN_ATOL_M + AXIS_ORIGIN_RTOL * origin_length
+    if axial_component > tolerance:
+        raise ScrewKernelContractError(
+            "BAD_TWIST_STATE",
+            "twist offset_from_com_m must be perpendicular to axis_hat",
         )
 
 
@@ -217,11 +262,20 @@ def validated_twist_state(twist: ComTwistResult) -> ValidatedTwistState:
     - ``kind`` is one of the path kinds;
     - the scalar offset ``offset_d_m`` is finite, non-negative, and the length of
       the vector axis origin;
-    - the vector axis origin ``offset_from_com_m`` is a finite 3-sequence, so a
-      drawn path is anchored at a point the twist can name;
+    - the vector axis origin ``offset_from_com_m`` is a finite 3-sequence whose
+      length is itself a float64 number, so a drawn path is anchored at a point the
+      twist can name and the agreement of the two offset fields is a comparison
+      that can actually be made. A length that overflows is reported as a
+      non-finite magnitude, never as a difference small enough to fall inside a
+      tolerance that the same overflow made infinite;
     - the unit direction ``axis_hat`` is unit length within ``AXIS_UNIT_ATOL`` for
       every kind that carries a direction, because the rise per radian equals the
       pitch only for the direction as emitted;
+    - for a screw, ``offset_from_com_m`` is perpendicular to ``axis_hat`` within
+      ``AXIS_ORIGIN_ATOL_M`` plus ``AXIS_ORIGIN_RTOL`` of the offset, because the
+      producer takes the offset as a cross product with that direction, and an
+      offset that leans along the axis measures a distance to a different axis
+      than the one it names;
     - ``pitch_m_per_rad`` is finite for a screw and absent for the two kinds that
       carry no axial rise, which also carry no axis offset because it is undefined
       without a rotation.
@@ -264,7 +318,9 @@ def validated_twist_state(twist: ComTwistResult) -> ValidatedTwistState:
             f"{twist.kind} twist must carry zero offset and no pitch",
         )
     origin = _require_vec3("twist.offset_from_com_m", twist.offset_from_com_m)
-    _require_offset_matches_origin(origin, d)
+    origin_length = _require_offset_length(origin)
+    _require_offset_matches_origin(origin_length, d)
     axis = _require_vec3("twist.axis_hat", twist.axis_hat)
     _require_unit_direction(axis, twist.kind)
+    _require_offset_is_perpendicular(origin, origin_length, axis, twist.kind)
     return ValidatedTwistState(twist.kind, d, pitch, axis, origin)
