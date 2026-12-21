@@ -244,6 +244,7 @@
           "tests/rate_of_closure/test_morris_authority_runtime.py",
           "tests/rate_of_closure/test_screw_analysis_contracts_6391.py",
           "tests/rate_of_closure/test_screw_axis_kernel_fixture.py",
+          "tests/rate_of_closure/test_screw_axis_lab_replay_6393.py",
           "tests/rate_of_closure/test_variation_complete_trial_scaling_evidence.py",
           "tests/rate_of_closure/test_variation_noise_response.py",
           "tests/rate_of_closure/test_visual_first_epic_4433_evidence.py",
