@@ -111,7 +111,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-matlab.json"
     },
     {
-      "content_sha256_lf": "ec209d9929f1331b747428684966f6119a7142dac3b40c7f01f3d119bbaf9bd0",
+      "content_sha256_lf": "defcd20baa0df57f2534134a34f6d380ae55d01cd43607ef397125787020d0b5",
       "entry_count": 13,
       "package": "root",
       "path": "manuals/tools/manifests/module-inventory/entries-root.json"
@@ -129,7 +129,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-data-processor-core.json"
     },
     {
-      "content_sha256_lf": "cf7aaa43bfb2a0f778e676fd08fe57119db72ef593179f7fea319e8052bc54d1",
+      "content_sha256_lf": "d32a29c8ac10edb9f70842a4ccdb388db12961c8b866ba7d551dbdab1541013f",
       "entry_count": 5,
       "package": "rust_core/file_watcher",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-file-watcher.json"
@@ -609,7 +609,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python.json"
     },
     {
-      "content_sha256_lf": "6c89ddf180007b692e71484a26bb61c7534d4256a45134c0d38ecbd08d2bf320",
+      "content_sha256_lf": "174a8417e7d847a6de7dbd7343d612925b4c85bb93ad290667517583584619ff",
       "entry_count": 132,
       "package": "src/shared/python/ai",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-ai.json"
