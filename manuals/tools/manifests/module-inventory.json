@@ -111,7 +111,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-matlab.json"
     },
     {
-      "content_sha256_lf": "ec209d9929f1331b747428684966f6119a7142dac3b40c7f01f3d119bbaf9bd0",
+      "content_sha256_lf": "481f8881cc9e63ec55575edd7635494d1efddea2ab9890ff7b851b7fe468d540",
       "entry_count": 13,
       "package": "root",
       "path": "manuals/tools/manifests/module-inventory/entries-root.json"
@@ -609,7 +609,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python.json"
     },
     {
-      "content_sha256_lf": "6c89ddf180007b692e71484a26bb61c7534d4256a45134c0d38ecbd08d2bf320",
+      "content_sha256_lf": "fc8305570e72c9f9cd51345fcd65a228a83976b307a776e1de6588f386f3aff2",
       "entry_count": 132,
       "package": "src/shared/python/ai",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-ai.json"

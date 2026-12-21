@@ -1666,10 +1666,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 11345,
+      "bytes_lf": 11443,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "a36862bc2ba260e7e394bf6ae4a2491c341aa46e66964fb67943c5e608ecee85",
+      "content_sha256_lf": "309d3bb1746394327ebecfcce2987b1ac304cc7f650f0d1e6b0e1df9abb4d730",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-AI-ADAPTERS-FC020-PR-PRECEDENCE-6441-PY-80F130F99610",
       "language": "python",
@@ -1942,10 +1942,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 33003,
+      "bytes_lf": 38536,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "9ad5b635b1657a1413e9d55a5dbb958c696c64ba99fffe577b7b9598d74c607e",
+      "content_sha256_lf": "ba1383861cc5a6d7f923d1c866728e72f7770c8f49576e26ef9d6eb3c5471b34",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-AI-ADAPTERS-GITHUB-CLI-PROVIDER-PY-037FDEDC5B48",
       "language": "python",
@@ -1986,6 +1986,11 @@
           {
             "kind": "class",
             "name": "GhIntent",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "GhWriteRejection",
             "signature": null
           },
           {
@@ -2045,6 +2050,11 @@
           },
           {
             "kind": "constant",
+            "name": "_AMBIGUOUS_CODES",
+            "signature": null
+          },
+          {
+            "kind": "constant",
             "name": "_GITHUB_REPO_SCOPE",
             "signature": null
           },
@@ -2060,7 +2070,27 @@
           },
           {
             "kind": "constant",
+            "name": "_ISSUE_TARGET",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_MULTI_TARGET_MUTATION_CODE",
+            "signature": null
+          },
+          {
+            "kind": "constant",
             "name": "_PR_KEYWORD_NUMBER",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_PR_TARGET",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_REJECTED_WRITE_EXIT_CODE",
             "signature": null
           },
           {
@@ -2085,8 +2115,18 @@
           },
           {
             "kind": "constant",
+            "name": "_UNRESOLVED_TARGET_CODE",
+            "signature": null
+          },
+          {
+            "kind": "constant",
             "name": "_UNSCOPED_REPOSITORY_EXIT_CODE",
             "signature": null
+          },
+          {
+            "kind": "function",
+            "name": "classify_gh_request",
+            "signature": "message: str, repository: str | None=None"
           },
           {
             "kind": "function",

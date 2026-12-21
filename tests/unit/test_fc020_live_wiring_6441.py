@@ -3,7 +3,12 @@
 from __future__ import annotations
 
 import ast
+import subprocess
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
+from typing import Any
+from unittest.mock import MagicMock, patch
 
 import pytest
 
@@ -16,6 +21,7 @@ WIRED_FUNCS = {
     "resolve_issue_number",
     "resolve_session_count",
     "detect_gh_intent",
+    "classify_gh_request",
 }
 
 
@@ -99,17 +105,28 @@ def test_ac01_detect_gh_intent_does_not_leak_branch_digits_without_pr_ref() -> N
     intent = gh_provider.detect_gh_intent(
         "merge PR on branch feat-v2", repository="D-sorganization/Tools"
     )
-    assert intent is not None
-    assert intent.args[:2] == ["pr", "merge"]
-    assert "2" not in intent.args
+    # Flipped for Tools #6470 (was ``assert intent is not None``): a failed
+    # resolution is a rejection outcome, never a numberless write intent.
+    assert intent is None
+    rejection = gh_provider.classify_gh_request(
+        "merge PR on branch feat-v2", repository="D-sorganization/Tools"
+    )
+    assert isinstance(rejection, gh_provider.GhWriteRejection)
+    assert rejection.code == gh_provider._UNRESOLVED_TARGET_CODE
 
 
 def test_detect_gh_intent_stays_typed_on_oversized_digit_token() -> None:
     message = "merge PR #" + "9" * 5000
     intent = gh_provider.detect_gh_intent(message, repository="D-sorganization/Tools")
-    assert intent is not None
-    assert intent.args[:2] == ["pr", "merge"]
-    assert "9" * 5000 not in intent.args
+    # Flipped for Tools #6470 (was ``assert intent is not None``): an
+    # unbounded digit token fails resolution, so no write may come of it.
+    assert intent is None
+    rejection = gh_provider.classify_gh_request(
+        message, repository="D-sorganization/Tools"
+    )
+    assert isinstance(rejection, gh_provider.GhWriteRejection)
+    assert rejection.code == gh_provider._UNRESOLVED_TARGET_CODE
+    assert "9" * 5000 not in rejection.detail
 
 
 @pytest.mark.parametrize(
@@ -277,6 +294,139 @@ def test_session_count_recomputed_not_forged_from_earlier_number(
     # sessions-keyword-bound count. Independent of the branch-token case in
     # test_session_count_uses_sessions_keyword_not_earlier_numbers (A3).
     assert gh_provider.resolve_session_count(text) == expected
+
+
+@pytest.mark.parametrize(
+    ("message", "expected_targets"),
+    [
+        ("merge PR #500 after PR #12 lands", {500, 12}),
+        ("merge PR #500 and #501", {500, 501}),
+        ("close issue #7 and #9", {7, 9}),
+        ("close issue #500 and issue #501", {500, 501}),
+    ],
+)
+def test_multi_target_mutation_is_rejected_and_never_narrowed(
+    message: str, expected_targets: set[int]
+) -> None:
+    # Narrowing a multi-object write to the first target is how the wrong
+    # object gets modified (Tools #6470), so the request must be rejected.
+    assert gh_provider.detect_gh_intent(message, "D-sorganization/Tools") is None
+    rejection = gh_provider.classify_gh_request(message, "D-sorganization/Tools")
+    assert isinstance(rejection, gh_provider.GhWriteRejection)
+    assert rejection.code == gh_provider._MULTI_TARGET_MUTATION_CODE
+    assert set(rejection.targets) == expected_targets
+
+
+@pytest.mark.parametrize(
+    "message",
+    [
+        "branch feat-v2, merge PR #0",
+        "merge PR #500.5 on feat-v2",
+        "branch feat-v2, close issue #0",
+        "close issue #" + "9" * 5000,
+        "close issue #7 and #" + "9" * 5000,
+    ],
+)
+def test_unresolvable_numbered_mutation_never_builds_a_write(message: str) -> None:
+    assert gh_provider.detect_gh_intent(message, "D-sorganization/Tools") is None
+    rejection = gh_provider.classify_gh_request(message, "D-sorganization/Tools")
+    assert isinstance(rejection, gh_provider.GhWriteRejection)
+    assert rejection.code == gh_provider._UNRESOLVED_TARGET_CODE
+
+
+def test_single_target_numbered_write_still_resolves() -> None:
+    intent = gh_provider.detect_gh_intent(
+        "merge PR #500", repository="D-sorganization/Tools"
+    )
+    assert intent is not None
+    assert intent.args[:3] == ["pr", "merge", "500"]
+    assert intent.requires_confirmation is True
+
+
+@contextmanager
+def _stubbed_launches(provider: Any, launched: list[list[str]]) -> Iterator[None]:
+    """Record every would-be ``gh`` launch; no live repository is touched."""
+
+    def _fake_run(cmd: list[str], *args: object, **kwargs: object) -> MagicMock:
+        launched.append(list(cmd))
+        cp = MagicMock(spec=subprocess.CompletedProcess)
+        cp.stdout = "done"
+        cp.stderr = ""
+        cp.returncode = 0
+        return cp
+
+    def _fake_popen(cmd: list[str], *args: object, **kwargs: object) -> MagicMock:
+        launched.append(list(cmd))
+        proc = MagicMock()
+        proc.stdout = iter([])
+        proc.stderr = iter([])
+        proc.wait.return_value = 0
+        proc.returncode = 0
+        return proc
+
+    with (
+        patch.object(provider, "is_available", return_value=True),
+        patch("subprocess.run", side_effect=_fake_run),
+        patch("subprocess.Popen", side_effect=_fake_popen),
+    ):
+        yield
+
+
+def test_send_records_resolved_single_target_write_intent() -> None:
+    provider = gh_provider.GitHubCliProvider(repository="D-sorganization/Tools")
+    launched: list[list[str]] = []
+    with _stubbed_launches(provider, launched):
+        result = provider.send("merge PR #42", confirmed=True)
+    assert launched == [["gh", "pr", "merge", "42", "--repo", "D-sorganization/Tools"]]
+    assert result.exit_code == 0
+
+
+def test_stream_records_the_same_write_intent_as_send() -> None:
+    provider = gh_provider.GitHubCliProvider(repository="D-sorganization/Tools")
+    sent: list[list[str]] = []
+    with _stubbed_launches(provider, sent):
+        provider.send("close issue #42", confirmed=True)
+    streamed: list[list[str]] = []
+    with _stubbed_launches(provider, streamed):
+        chunks = list(provider.stream("close issue #42", confirmed=True))
+    assert streamed == sent
+    assert chunks[-1].is_final is True
+
+
+def test_send_rejects_multi_target_mutation_naming_every_target() -> None:
+    provider = gh_provider.GitHubCliProvider(repository="D-sorganization/Tools")
+    launched: list[list[str]] = []
+    with _stubbed_launches(provider, launched):
+        result = provider.send("close issue #7 and #9", confirmed=True)
+    assert launched == []
+    assert result.exit_code == gh_provider._REJECTED_WRITE_EXIT_CODE
+    assert "#7" in result.stderr
+    assert "#9" in result.stderr
+
+
+def test_rejected_write_is_distinguishable_from_an_unrecognized_request() -> None:
+    provider = gh_provider.GitHubCliProvider(repository="D-sorganization/Tools")
+    launched: list[list[str]] = []
+    with _stubbed_launches(provider, launched):
+        rejected = provider.send("merge PR #500 after PR #12 lands", confirmed=True)
+        unknown = provider.send("please make me a sandwich")
+    assert launched == []
+    assert rejected.exit_code != unknown.exit_code
+    assert unknown.exit_code == 2
+    assert "#500" in rejected.stderr
+    assert "#12" in rejected.stderr
+
+
+def test_stream_rejection_matches_the_send_rejection_outcome() -> None:
+    provider = gh_provider.GitHubCliProvider(repository="D-sorganization/Tools")
+    launched: list[list[str]] = []
+    with _stubbed_launches(provider, launched):
+        send_result = provider.send("merge PR #500 and #501", confirmed=True)
+        chunks = list(provider.stream("merge PR #500 and #501", confirmed=True))
+    assert launched == []
+    text = "".join(chunk.content for chunk in chunks)
+    assert send_result.stderr in text
+    assert chunks[-1].is_final is True
 
 
 def test_ac05_wired_functions_have_zero_bare_asserts() -> None:

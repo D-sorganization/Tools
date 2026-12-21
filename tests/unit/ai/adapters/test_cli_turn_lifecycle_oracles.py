@@ -165,6 +165,7 @@ def test_oracle_05_parent_exit_kills_child(
             helper.wait(timeout=2.0)
 
 
+@pytest.mark.timing_sensitive
 def test_oracle_08_idle_timeout_preserves_partial_while_heartbeat_passes(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
