@@ -76,6 +76,10 @@ def _rotate(
     )
 
 
+def _norm_tuple(a: tuple[float, ...]) -> float:
+    return math.hypot(*a)
+
+
 def _expected_position(
     twist: ComTwistResult, angle_rad: float, start: tuple[float, ...]
 ) -> tuple[float, float, float]:
@@ -279,6 +283,68 @@ def test_fixed_screw_point_path_refusals_are_typed_and_a_valid_screw_traces() ->
         assert excinfo.value.code == code
     # The guard must not refuse everything: an honest screw still traces.
     assert len(fixed_screw_point_path(screw, TRACER_RADIUS_M, (0.0, math.pi))) == 2
+
+
+def test_the_scalar_offset_and_axis_origin_must_describe_one_axis() -> None:
+    # A caller-constructed ComTwistResult reports the axis position twice: the
+    # vector ``offset_from_com_m`` and the scalar ``offset_d_m`` that is supposed
+    # to be its length. The producer always emits them as one quantity, so a twist
+    # in which they disagree is not a state the kernel can be in. Left unchecked,
+    # the closed form draws the helix about the axis named by whichever field it
+    # happens to read and silently ignores the other, so the pair is refused.
+    screw = dict(_screws())["offset"]
+    assert screw.offset_d_m == pytest.approx(0.2, abs=CLOSED_FORM_ATOL_M)
+    assert _norm_tuple(screw.offset_from_com_m) == pytest.approx(
+        screw.offset_d_m, abs=CLOSED_FORM_ATOL_M
+    )
+    forged_cases: tuple[tuple[ComTwistResult, str], ...] = (
+        # The scalar offset is the one moved: the axis really sits 0.2 m from the
+        # frame origin, and a twist that claims 0.05 m cannot describe it.
+        (replace(screw, offset_d_m=0.05), "offset_d_m"),
+        # The vector origin is the one moved: the same claim seen from the other
+        # field, an axis 0.4 m out under a twist that reports 0.2 m.
+        (replace(screw, offset_from_com_m=(0.0, 0.4, 0.0)), "offset_from_com_m"),
+    )
+    for forged, field in forged_cases:
+        with pytest.raises(kernel.ScrewKernelContractError) as path_excinfo:
+            fixed_screw_point_path(forged, TRACER_RADIUS_M, (0.0, math.pi))
+        assert path_excinfo.value.code == "BAD_TWIST_STATE", field
+        assert field in str(path_excinfo.value), field
+        with pytest.raises(kernel.ScrewKernelContractError) as class_excinfo:
+            analyze_body_point_path(forged, TRACER_RADIUS_M)
+        assert class_excinfo.value.code == "BAD_TWIST_STATE", field
+    # An honest twist is still drawn, and still on its own axis.
+    positions = fixed_screw_point_path(screw, TRACER_RADIUS_M, (0.0, math.pi))
+    assert len(positions) == 2
+    for position in positions:
+        assert _perpendicular_radius(
+            position, screw.axis_hat, screw.offset_from_com_m
+        ) == pytest.approx(TRACER_RADIUS_M, abs=CLOSED_FORM_ATOL_M)
+
+
+def test_a_non_unit_direction_is_refused_not_renormalised() -> None:
+    # ``axis_hat`` is emitted already normalised, which is what makes the rise per
+    # radian equal the pitch and the perpendicular offset equal ``offset_d_m``. A
+    # caller can hand-build any direction; renormalising it would quietly move the
+    # axis the point is supposed to circle, so a direction outside the round-off
+    # band is refused. The classifier read neither the direction nor the origin, so
+    # it used to classify a twist whose axis was nonsense as though it were sound.
+    screw = dict(_screws())["offset"]
+    assert _norm_tuple(screw.axis_hat) == pytest.approx(1.0, abs=CLOSED_FORM_ATOL_M)
+    for axis in ((0.0, 0.0, 2.0), (1.0, 1.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 1.5)):
+        forged = _with_axis(screw, axis)
+        with pytest.raises(kernel.ScrewKernelContractError) as path_excinfo:
+            fixed_screw_point_path(forged, TRACER_RADIUS_M, (0.0, math.pi))
+        assert path_excinfo.value.code == "BAD_TWIST_STATE", axis
+        assert "axis_hat" in str(path_excinfo.value), axis
+        with pytest.raises(kernel.ScrewKernelContractError) as class_excinfo:
+            analyze_body_point_path(forged, TRACER_RADIUS_M)
+        assert class_excinfo.value.code == "BAD_TWIST_STATE", axis
+    # The band is round-off, not a second normalisation: a direction one ulp off
+    # unit length is still the direction the kernel emits.
+    nearly_unit = _with_axis(screw, (0.0, 0.0, 1.0 + 1e-15))
+    assert len(fixed_screw_point_path(nearly_unit, TRACER_RADIUS_M, (0.0,))) == 1
+    assert analyze_body_point_path(screw, TRACER_RADIUS_M).curve == kernel.CURVE_CURTATE
 
 
 def test_public_wording_states_both_constructions_and_names_the_frame() -> None:

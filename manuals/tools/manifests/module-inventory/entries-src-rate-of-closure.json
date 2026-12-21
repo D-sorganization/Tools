@@ -3899,10 +3899,189 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 23563,
+      "bytes_lf": 10965,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "09213b2ff1318e077133ef4123bdb61876adfcc9584d24a284cf25bef8433c08",
+      "content_sha256_lf": "4593098aa78a07f7eec47c1f697c4e9a708800a078398cf2ed30fa88ad94774a",
+      "family": "rate-of-closure-calculation",
+      "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-SCREW-AXIS-KERNEL-CONTRACT-PY-4A6A32FDA6F5",
+      "language": "python",
+      "maintainer": "Rate of Closure maintainers",
+      "path": "src/rate_of_closure/screw_axis_kernel_contract.py",
+      "purpose": "Contract layer of the screw-axis reference kernel (#6393); -O-safe.",
+      "review_status": "review-required",
+      "risk_tags": [
+        "public-api",
+        "scientific-review-required",
+        "source-provenance-unmapped",
+        "unit-contract-review"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "unmapped-pending-TOOLS-D7",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "unavailable",
+        "equation_pathway": "unmapped-pending-TOOLS-D4",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "mapped",
+        "units": "mapped",
+        "validation": "unavailable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md",
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "class",
+            "name": "ComTwistResult",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "ScrewKernelContractError",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "ValidatedTwistState",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "AXIS_ORIGIN_ATOL_M",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "AXIS_ORIGIN_RTOL",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "AXIS_UNIT_ATOL",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "MOTION_AT_REST",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "MOTION_PURE_ROTATION",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "MOTION_PURE_TRANSLATION",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "MOTION_SCREW",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "REFERENCE_LABEL",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_DIRECTED_KINDS",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_PATH_KINDS",
+            "signature": null
+          },
+          {
+            "kind": "function",
+            "name": "validated_twist_state",
+            "signature": "twist: ComTwistResult"
+          }
+        ],
+        "test_paths": [
+          "tests/rate_of_closure/test_screw_axis_kernel_fixture.py"
+        ],
+        "unit_mentions": [
+          "s"
+        ],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "provisional",
+      "bytes_lf": 5315,
+      "classification": "calculation",
+      "classification_basis": "scientific-library-import",
+      "content_sha256_lf": "32f42ff254e6d3f5ae112fe5611e3683c2d7ab987f7702fe2520b650af4e1fcc",
+      "family": "rate-of-closure-calculation",
+      "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-SCREW-AXIS-KERNEL-FIXED-PATH-PY-A002E6DF0FD7",
+      "language": "python",
+      "maintainer": "Rate of Closure maintainers",
+      "path": "src/rate_of_closure/screw_axis_kernel_fixed_path.py",
+      "purpose": "Closed-form point path of one fixed screw (#6393); -O-safe.",
+      "review_status": "review-required",
+      "risk_tags": [
+        "public-api",
+        "scientific-review-required",
+        "source-provenance-unmapped",
+        "unit-contract-review"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "unmapped-pending-TOOLS-D7",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "unavailable",
+        "equation_pathway": "unmapped-pending-TOOLS-D4",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "mapped",
+        "units": "unavailable",
+        "validation": "unavailable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md",
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "function",
+            "name": "fixed_screw_point_path",
+            "signature": "twist: ComTwistResult, tracer_radius_m: object, angles_rad: Sequence[object]"
+          }
+        ],
+        "test_paths": [
+          "tests/rate_of_closure/test_screw_axis_kernel_fixture.py"
+        ],
+        "unit_mentions": [],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "provisional",
+      "bytes_lf": 14264,
+      "classification": "calculation",
+      "classification_basis": "scientific-library-import",
+      "content_sha256_lf": "06c0f9ec327faa0ab3e80aa6730b24aa680f4c6e2e30e90fcb2cd9278fb4782c",
       "family": "rate-of-closure-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-SCREW-AXIS-KERNEL-REF-PY-149FF4FFDAA9",
       "language": "python",
@@ -3947,22 +4126,7 @@
           },
           {
             "kind": "class",
-            "name": "ComTwistResult",
-            "signature": null
-          },
-          {
-            "kind": "class",
-            "name": "ScrewKernelContractError",
-            "signature": null
-          },
-          {
-            "kind": "class",
             "name": "ThresholdConfig",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "AXIS_UNIT_ATOL",
             "signature": null
           },
           {
@@ -3997,37 +4161,7 @@
           },
           {
             "kind": "constant",
-            "name": "MOTION_AT_REST",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "MOTION_PURE_ROTATION",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "MOTION_PURE_TRANSLATION",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "MOTION_SCREW",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "REFERENCE_LABEL",
-            "signature": null
-          },
-          {
-            "kind": "constant",
             "name": "TRACER_RADIUS_FACTORS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_PATH_KINDS",
             "signature": null
           },
           {
@@ -4042,13 +4176,58 @@
           },
           {
             "kind": "function",
-            "name": "fixed_screw_point_path",
-            "signature": "twist: ComTwistResult, tracer_radius_m: object, angles_rad: Sequence[object]"
-          },
-          {
-            "kind": "function",
             "name": "validate_fixture_payload",
             "signature": "obj: object, max_depth: int=16"
+          },
+          {
+            "kind": "re-export",
+            "name": "AXIS_UNIT_ATOL",
+            "signature": null
+          },
+          {
+            "kind": "re-export",
+            "name": "ComTwistResult",
+            "signature": null
+          },
+          {
+            "kind": "re-export",
+            "name": "MOTION_AT_REST",
+            "signature": null
+          },
+          {
+            "kind": "re-export",
+            "name": "MOTION_PURE_ROTATION",
+            "signature": null
+          },
+          {
+            "kind": "re-export",
+            "name": "MOTION_PURE_TRANSLATION",
+            "signature": null
+          },
+          {
+            "kind": "re-export",
+            "name": "MOTION_SCREW",
+            "signature": null
+          },
+          {
+            "kind": "re-export",
+            "name": "REFERENCE_LABEL",
+            "signature": null
+          },
+          {
+            "kind": "re-export",
+            "name": "ScrewKernelContractError",
+            "signature": null
+          },
+          {
+            "kind": "re-export",
+            "name": "Vec3",
+            "signature": null
+          },
+          {
+            "kind": "re-export",
+            "name": "fixed_screw_point_path",
+            "signature": null
           }
         ],
         "test_paths": [
