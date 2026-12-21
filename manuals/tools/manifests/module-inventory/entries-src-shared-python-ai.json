@@ -1942,10 +1942,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 38536,
+      "bytes_lf": 42631,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "ba1383861cc5a6d7f923d1c866728e72f7770c8f49576e26ef9d6eb3c5471b34",
+      "content_sha256_lf": "720cf0196314c50db5ea3d11231a39a2792508f55f7e43eac33b53169f6b30ec",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-AI-ADAPTERS-GITHUB-CLI-PROVIDER-PY-037FDEDC5B48",
       "language": "python",
@@ -2055,12 +2055,32 @@
           },
           {
             "kind": "constant",
+            "name": "_AMBIGUOUS_REPOSITORY_CODE",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_CONFLICTING_OPERATIONS_CODE",
+            "signature": null
+          },
+          {
+            "kind": "constant",
             "name": "_GITHUB_REPO_SCOPE",
             "signature": null
           },
           {
             "kind": "constant",
             "name": "_HASH_REF_NUMBER",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_ISSUE_CLOSE_OP",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_ISSUE_CREATE_OP",
             "signature": null
           },
           {
@@ -2080,7 +2100,22 @@
           },
           {
             "kind": "constant",
+            "name": "_MUTATION_OPERATIONS",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_PR_CREATE_OP",
+            "signature": null
+          },
+          {
+            "kind": "constant",
             "name": "_PR_KEYWORD_NUMBER",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_PR_MERGE_OP",
             "signature": null
           },
           {

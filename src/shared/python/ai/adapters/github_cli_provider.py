@@ -42,6 +42,10 @@ Design-by-Contract:
           numbered object yields :class:`GhWriteRejection`, never a write:
           multi-target requests are rejected naming every target rather
           than narrowed to the first one (Tools #6470).
+        - The whole request is parsed before any command is built: a request
+          naming more than one mutation, or more than one ``owner/repo``
+          scope, yields :class:`GhWriteRejection` and starts no process, so
+          no operation can run that the request did not name (Tools #6473).
 
 FC-020 wiring status (Tools #6470): :func:`resolve_session_count` and the
 ``fc020_pr_precedence_6441`` resolver are library-only for now; no
@@ -127,18 +131,26 @@ class GhWriteRejection:
     modified (Tools #6470).
 
     Attributes:
-        code: ``"MULTI_TARGET_MUTATION"`` or ``"UNRESOLVED_MUTATION_TARGET"``.
+        code: ``"MULTI_TARGET_MUTATION"``, ``"UNRESOLVED_MUTATION_TARGET"``,
+            ``"CONFLICTING_OPERATIONS"`` or ``"AMBIGUOUS_REPOSITORY_SCOPE"``.
         targets: Every numbered object the request referenced.
+        operations: Every distinct mutation the request carried (conflict).
+        repositories: Every distinct ``owner/repo`` scope the request named
+            (ambiguous scope).
         detail: Human-readable cause, safe to show to the chat user.
     """
 
     code: str
     targets: tuple[int, ...] = ()
+    operations: tuple[str, ...] = ()
+    repositories: tuple[str, ...] = ()
     detail: str = ""
 
 
 _MULTI_TARGET_MUTATION_CODE = "MULTI_TARGET_MUTATION"
 _UNRESOLVED_TARGET_CODE = "UNRESOLVED_MUTATION_TARGET"
+_CONFLICTING_OPERATIONS_CODE = "CONFLICTING_OPERATIONS"
+_AMBIGUOUS_REPOSITORY_CODE = "AMBIGUOUS_REPOSITORY_SCOPE"
 
 
 MAX_PR_COMMAND_LENGTH = 8192
@@ -170,6 +182,17 @@ _ISSUE_KEYWORD_NUMBER = re.compile(
 _SESSION_COUNT_NUMBER = re.compile(
     r"(?<![\w.,+\-\u2212])([0-9]+)(?![.,]?[0-9])\s+sessions?\b",
     re.IGNORECASE | re.ASCII,
+)
+_ISSUE_CREATE_OP = re.compile(r"\bcreate (an? )?issue\b")
+_ISSUE_CLOSE_OP = re.compile(r"\b(close|closing) (an? )?issue\b")
+_PR_MERGE_OP = re.compile(r"\bmerge (a |the )?pr\b|\bmerge pull request\b")
+_PR_CREATE_OP = re.compile(r"\bcreate (a )?pr\b|\bcreate pull request\b")
+
+_MUTATION_OPERATIONS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    ("issue create", _ISSUE_CREATE_OP),
+    ("issue close", _ISSUE_CLOSE_OP),
+    ("pr create", _PR_CREATE_OP),
+    ("pr merge", _PR_MERGE_OP),
 )
 # GitHub account names are <=39 chars of alphanumerics and single hyphens;
 # repository names are <=100 chars of alphanumerics, hyphens, dots, underscores.
@@ -395,6 +418,68 @@ def _extract_repo(message: str) -> str | None:
     return None
 
 
+def _mutation_operations(message: str) -> tuple[str, ...]:
+    """Return every distinct mutation the whole request asks for, in order.
+
+    Quoted spans are removed first: ``create issue titled 'close issue #9'``
+    names text to record, never a second command (Tools #6473).
+    """
+    unquoted = _TITLE_QUOTED.sub(" ", message).lower()
+    found: list[tuple[int, str]] = []
+    for name, pattern in _MUTATION_OPERATIONS:
+        match = pattern.search(unquoted)
+        if match is not None:
+            found.append((match.start(), name))
+    return tuple(name for _, name in sorted(found))
+
+
+def _repo_scopes(message: str) -> tuple[str, ...]:
+    """Return every distinct ``owner/repo`` scope the request names, in order.
+
+    GitHub scopes are case-insensitive, so a repeat that differs only in case
+    is one scope, not an ambiguity (Tools #6473).
+    """
+    unquoted = _TITLE_QUOTED.sub(" ", message)
+    scopes: list[str] = []
+    seen: set[str] = set()
+    for match in _REPO_REF.finditer(unquoted):
+        if _continues_path(unquoted, match):
+            continue
+        candidate = match.group(1)
+        if not _is_repo_scope(candidate) or candidate.casefold() in seen:
+            continue
+        seen.add(candidate.casefold())
+        scopes.append(candidate)
+    return tuple(scopes)
+
+
+def _whole_mutation_rejection(message: str) -> GhWriteRejection | None:
+    """Refuse a mutation request that is not one operation on one scope.
+
+    The whole request is parsed before any domain-specific dispatch runs, so
+    a command can never mutate in a domain other than the one it named, nor
+    land on whichever repository happened to be mentioned first (Tools
+    #6473). Returns ``None`` for a request that is not a mutation at all.
+    """
+    operations = _mutation_operations(message)
+    if not operations:
+        return None
+    if len(operations) > 1:
+        return GhWriteRejection(
+            code=_CONFLICTING_OPERATIONS_CODE,
+            operations=operations,
+            detail=f"request carries several mutations ({', '.join(operations)})",
+        )
+    scopes = _repo_scopes(message)
+    if len(scopes) > 1:
+        return GhWriteRejection(
+            code=_AMBIGUOUS_REPOSITORY_CODE,
+            repositories=scopes,
+            detail=f"request names several repositories ({', '.join(scopes)})",
+        )
+    return None
+
+
 def _write_intent(
     args: list[str], message: str, default_repository: str | None
 ) -> GhIntent:
@@ -501,9 +586,9 @@ def classify_gh_request(
     """Classify a chat message as an intent, a rejected write, or nothing.
 
     Returns a :class:`GhIntent` for a recognized read or fully resolved
-    write, a :class:`GhWriteRejection` for a numbered mutation whose target
-    set is not exactly one resolvable object, or ``None`` when nothing was
-    recognized (Tools #6470).
+    write, a :class:`GhWriteRejection` for a mutation request that is not
+    exactly one operation on one repo-bound target, or ``None`` when nothing
+    was recognized (Tools #6470, #6473).
     """
     if not isinstance(message, str):
         raise PRReferenceContractError(
@@ -512,6 +597,10 @@ def classify_gh_request(
         )
     if not message.strip():
         return None
+
+    whole = _whole_mutation_rejection(message)
+    if whole is not None:
+        return whole
 
     text = message.strip().lower()
     outcome = _classify_issue_request(text, message, repository)
@@ -535,14 +624,14 @@ def _classify_issue_request(
     text: str, message: str, repository: str | None
 ) -> GhIntent | GhWriteRejection | None:
     """Resolve the ``issue`` verbs; closes classify from a resolved number."""
-    if re.search(r"\bcreate (an? )?issue\b", text):
+    if _ISSUE_CREATE_OP.search(text):
         title = _extract_title(message)
         args = ["issue", "create"]
         if title:
             args += ["--title", title]
         return _write_intent(args, message, repository)
 
-    if re.search(r"\b(close|closing) (an? )?issue\b", text):
+    if _ISSUE_CLOSE_OP.search(text):
         return _resolved_write_intent(
             _ISSUE_TARGET, ["issue", "close"], message, repository
         )
@@ -566,14 +655,10 @@ def _classify_pull_request(
     text: str, message: str, repository: str | None
 ) -> GhIntent | GhWriteRejection | None:
     """Resolve the ``pr`` verbs; merges classify from a resolved number."""
-    if re.search(r"\bmerge (a |the )?pr\b", text) or re.search(
-        r"\bmerge pull request\b", text
-    ):
+    if _PR_MERGE_OP.search(text):
         return _resolved_write_intent(_PR_TARGET, ["pr", "merge"], message, repository)
 
-    if re.search(r"\bcreate (a )?pr\b", text) or re.search(
-        r"\bcreate pull request\b", text
-    ):
+    if _PR_CREATE_OP.search(text):
         title = _extract_title(message)
         args = ["pr", "create"]
         if title:
@@ -661,7 +746,19 @@ def _refusal(intent: GhIntent, confirmed: bool) -> tuple[int, str] | None:
 
 
 def _rejection_message(rejection: GhWriteRejection) -> str:
-    """Report a rejected write, naming every numbered target the request saw."""
+    """Report a rejected write, naming every target the request saw."""
+    if rejection.code == _CONFLICTING_OPERATIONS_CODE:
+        return (
+            "Refusing the gh mutation: the request names more than one "
+            f"mutation ({', '.join(rejection.operations)}). Send exactly one "
+            "operation per request so nothing runs that was not asked for."
+        )
+    if rejection.code == _AMBIGUOUS_REPOSITORY_CODE:
+        return (
+            "Refusing the gh mutation: the request names several repositories "
+            f"({', '.join(rejection.repositories)}). Name exactly one "
+            "OWNER/NAME scope per write."
+        )
     if rejection.code == _MULTI_TARGET_MUTATION_CODE:
         targets = ", ".join(f"#{number}" for number in rejection.targets)
         return (
