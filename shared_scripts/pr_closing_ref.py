@@ -93,6 +93,7 @@ class ErrorReason(StrEnum):
 
     EVENT_MISSING = "event_missing"
     EVENT_UNREADABLE = "event_unreadable"
+    EVENT_ENCODING = "event_encoding"
     EVENT_INVALID = "event_invalid"
     METADATA_INVALID = "metadata_invalid"
 
@@ -159,6 +160,10 @@ def read_event_payload(path: str | None) -> dict[str, Any]:
         raise EventError(ErrorReason.EVENT_MISSING, "GITHUB_EVENT_PATH is not set")
     try:
         raw = Path(path).read_text(encoding="utf-8")
+    except UnicodeDecodeError as exc:
+        raise EventError(
+            ErrorReason.EVENT_ENCODING, "event file is not valid UTF-8"
+        ) from exc
     except OSError as exc:
         detail = exc.strerror or exc.__class__.__name__
         raise EventError(
@@ -168,7 +173,7 @@ def read_event_payload(path: str | None) -> dict[str, Any]:
         payload = json.loads(raw)
     except json.JSONDecodeError as exc:
         raise EventError(
-            ErrorReason.EVENT_INVALID, f"event file is not valid JSON: {exc.msg}"
+            ErrorReason.EVENT_INVALID, "event file is not valid JSON"
         ) from exc
     if not isinstance(payload, dict):
         raise EventError(
@@ -300,17 +305,42 @@ def validate_closing_reference(
             findings.append(
                 Finding(
                     FindingCode.SELF_REFERENCE,
-                    f"PR #{pr_number} must not close itself",
+                    "a PR body must not close its own pull request",
                 )
             )
         if target_repo and target_repo != repo:
             findings.append(
                 Finding(
                     FindingCode.FOREIGN_REPO,
-                    f"closing reference targets {target_repo}, expected {repo}",
+                    "a closing reference targets another repository",
                 )
             )
     return list(dict.fromkeys(findings))
+
+
+# Annotation and job-summary text must be bounded and stable: contributor
+# bytes never reach those channels. The parser's verdict reason is mapped to a
+# fixed code through an allowlist, and an unknown reason collapses to "other".
+_CLOSES_LINK_CODES: Mapping[str, str] = {
+    "Refs-only needs the closes-waiver label for feat/fix PRs.": "refs_only",
+    "feat/fix PR body needs Closes #N or the closes-waiver label.": "missing_closes",
+}
+_CLOSES_LINK_MESSAGES: Mapping[str, str] = {
+    "refs_only": (
+        "closes-link check failed: Refs-only closing reference for a feat/fix "
+        "PR needs the closes-waiver label"
+    ),
+    "missing_closes": (
+        "closes-link check failed: a feat/fix PR body needs Closes #N or the "
+        "closes-waiver label"
+    ),
+    "other": "closes-link check failed: the body does not satisfy the closes-link rule",
+}
+
+
+def _closes_link_message(reason: str) -> str:
+    """Return the fixed sentence for the parser's verdict reason."""
+    return _CLOSES_LINK_MESSAGES[_CLOSES_LINK_CODES.get(reason, "other")]
 
 
 def _skip(reason: SkipReason, message: str) -> LintReport:
@@ -336,14 +366,14 @@ def lint_payload(payload: Mapping[str, Any]) -> LintReport:
         verdict = evaluate_closes_link(
             pull.title, pull.body, list(pull.labels), pull.author
         )
-    except (TypeError, ValueError) as exc:
+    except (TypeError, ValueError):
         return _error(
-            ErrorReason.METADATA_INVALID, f"closes-link parser rejected metadata: {exc}"
+            ErrorReason.METADATA_INVALID, "closes-link parser rejected metadata"
         )
     findings: list[Finding] = []
     if not verdict.passed:
         findings.append(
-            Finding(FindingCode.CLOSES_LINK, f"closes-link check: {verdict.reason}")
+            Finding(FindingCode.CLOSES_LINK, _closes_link_message(verdict.reason))
         )
     findings.extend(
         validate_closing_reference(

@@ -173,6 +173,63 @@ def test_malformed_event_file_is_a_tool_error(
     assert "PR_BODY_LINT=ERROR reason=event_invalid\n" in out
 
 
+def test_non_utf8_event_file_is_a_typed_encoding_error(
+    run: RunFn, tmp_path: Path
+) -> None:
+    """A non-UTF8 payload is its own failure code, never a traceback."""
+    path = tmp_path / "event.json"
+    path.write_bytes(b'{"pull_request": {"title": "\xff\xfe"}}')
+    code, out = run(path)
+    assert code == 2
+    assert "PR_BODY_LINT=ERROR reason=event_encoding\n" in out
+    assert "Traceback" not in out
+
+
+def test_foreign_repo_annotation_never_echoes_the_contributor_repo(
+    run: RunFn, tmp_path: Path
+) -> None:
+    marker = "TARGET-REPO-7"
+    summary = tmp_path / "summary.md"
+    event = write_event(tmp_path, _event_payload(body=f"Closes {marker}/r#5"))
+    code, out = run(event, GITHUB_STEP_SUMMARY=str(summary))
+    assert code == 1
+    assert "PR_BODY_LINT=WARN codes=foreign_repo\n" in out
+    assert marker not in out
+    assert marker not in summary.read_text(encoding="utf-8")
+
+
+def test_parser_rejection_annotation_is_a_fixed_message(
+    run: RunFn, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The metadata_invalid annotation is a bounded sentence, not exception text."""
+    marker = "LEAKED-EXCEPTION-TEXT"
+
+    def boom(*_args: object, **_kwargs: object) -> object:
+        raise ValueError(f"{marker}: title must not be blank")
+
+    monkeypatch.setattr(lint, "evaluate_closes_link", boom)
+    event = write_event(tmp_path, _event_payload(body="Closes #1"))
+    code, out = run(event)
+    assert code == 2
+    assert "PR_BODY_LINT=ERROR reason=metadata_invalid\n" in out
+    assert "::error::closes-link parser rejected metadata" in out
+    assert marker not in out
+
+
+def test_closes_link_annotation_uses_a_fixed_message(
+    run: RunFn, tmp_path: Path
+) -> None:
+    event = write_event(tmp_path, _event_payload(title="feat: x", body="Refs #12"))
+    code, out = run(event)
+    assert code == 1
+    assert "PR_BODY_LINT=WARN codes=closes_link\n" in out
+    warnings = [line for line in out.splitlines() if line.startswith("::warning::")]
+    assert warnings == [
+        "::warning::closes-link check failed: Refs-only closing reference for a "
+        "feat/fix PR needs the closes-waiver label"
+    ]
+
+
 def test_contract_version_flag_prints_the_fixed_line(run: RunFn) -> None:
     assert run(None, "--contract-version") == (0, "PR_BODY_LINT_CONTRACT=2\n")
 

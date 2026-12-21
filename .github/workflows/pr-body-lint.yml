@@ -59,15 +59,34 @@ jobs:
           # it. Existence is not capability: probe the module itself and
           # compare the exact fixed line.
           expected="PR_BODY_LINT_CONTRACT=2"
+          # Probe output is base-branch code output, so it is never echoed:
+          # every outcome below is a fixed status line and fixed notice.
+          if ! python3 -c "import importlib.util, sys; sys.exit(0 if importlib.util.find_spec('shared_scripts.pr_closing_ref') else 1)" >/dev/null 2>&1; then
+            # The base predates the module: an unsupported prerequisite, not
+            # a tooling failure.
+            echo "PR_BODY_LINT=SKIP reason=base_contract_absent"
+            echo "::notice::the trusted base does not ship the pr-body-lint module; report-only skip"
+            exit 0
+          fi
+          status=0
           contract=""
-          if ! contract="$(python3 -m shared_scripts.pr_closing_ref --contract-version 2>/dev/null)"; then
-            contract="unavailable"
+          if contract="$(python3 -m shared_scripts.pr_closing_ref --contract-version 2>/dev/null)"; then
+            status=0
+          else
+            status=$?
+          fi
+          if [ "$status" -ne 0 ]; then
+            # An importable module that cannot report its own contract is a
+            # tooling failure and must not read as an unsupported base.
+            echo "PR_BODY_LINT=ERROR reason=base_contract_probe"
+            echo "::error::the trusted base pr-body-lint contract probe failed; see the run log"
+            exit 2
           fi
           if [ "$contract" != "$expected" ]; then
-            # Typed skip with a reason, never a silent pass: the base cannot
-            # honour this workflow's contract (missing, older or broken).
-            echo "PR_BODY_LINT=SKIP reason=base_contract"
-            echo "::notice::trusted base pr-body-lint contract is '$contract', expected '$expected'; report-only skip"
+            # The base can run the probe but reports another contract: it is
+            # older or different, and must not read as a silent pass.
+            echo "PR_BODY_LINT=SKIP reason=base_contract_version"
+            echo "::notice::the trusted base pr-body-lint contract is older or different than 2; report-only skip"
             exit 0
           fi
           # Exit codes are the contract: 0 = OK or typed skip, 1 = policy

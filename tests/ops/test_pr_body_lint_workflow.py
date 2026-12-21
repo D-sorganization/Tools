@@ -83,6 +83,25 @@ def test_no_masking_and_module_exit_codes_propagate() -> None:
     assert not any(line in {"exit 0", "true", ": "} for line in lines[call_index:])
 
 
+def test_base_contract_skip_never_echoes_probe_stdout() -> None:
+    """Probe stdout is untrusted base code output; notices are fixed text."""
+    run = _run_step()["run"]
+    for line in run.splitlines():
+        if "echo" in line or "::notice" in line or "::error" in line:
+            assert "$contract" not in line
+            assert "$expected" not in line
+    assert "::notice::trusted base pr-body-lint contract is" not in run
+    assert "older or different than 2; report-only skip" in run
+
+
+def test_base_contract_failures_are_distinct_typed_outcomes() -> None:
+    """An unsupported base and a broken probe must not collapse into one skip."""
+    run = _run_step()["run"]
+    assert "PR_BODY_LINT=SKIP reason=base_contract_absent" in run
+    assert "PR_BODY_LINT=SKIP reason=base_contract_version" in run
+    assert "PR_BODY_LINT=ERROR reason=base_contract_probe" in run
+
+
 def test_base_contract_is_verified_not_probed() -> None:
     run = _run_step()["run"]
     assert "--contract-version" in run
