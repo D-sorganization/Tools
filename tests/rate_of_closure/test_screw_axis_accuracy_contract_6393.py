@@ -340,6 +340,77 @@ def test_body_point_path_rejects_a_forged_twist_state() -> None:
             analyze_body_point_path(forged, 0.1)
 
 
+def test_body_point_path_validates_the_twist_before_any_kind_returns() -> None:
+    # The docstring promises that all inputs are validated before a
+    # classification branch runs. The at-rest and pure-translation paths used to
+    # return ahead of the offset and pitch checks, so a forged twist state of
+    # either kind reached a return that looked like an ordinary answer. Each
+    # refusal below names the field it is about, and the control at the end
+    # requires the honest state to classify, so the guard cannot pass by
+    # refusing every twist.
+    at_rest = analyze_com_twist_checked((0.0, 0.0, 1e-13), (1e-13, 0.0, 0.0))
+    translated = analyze_com_twist_checked((0.0, 0.0, 1e-13), (1.0, 0.0, 0.0))
+    assert at_rest.kind == kernel.MOTION_AT_REST
+    assert translated.kind == kernel.MOTION_PURE_TRANSLATION
+    forged_states: tuple[tuple[dict[str, Any], str], ...] = (
+        ({"offset_d_m": -0.25}, "BAD_TWIST_STATE"),
+        ({"offset_d_m": math.nan}, "NON_FINITE_SCALAR"),
+        ({"offset_d_m": math.inf}, "NON_FINITE_SCALAR"),
+        ({"offset_d_m": True}, "BOOL_NOT_ALLOWED"),
+        # At rest there is no axis to sit off and no rise along it, and a pure
+        # translation has no rotation to offset, so the producer cannot emit a
+        # nonzero offset for either kind even when the number is finite.
+        ({"offset_d_m": 0.04}, "BAD_TWIST_STATE"),
+        ({"pitch_m_per_rad": math.nan}, "NON_FINITE_SCALAR"),
+        ({"pitch_m_per_rad": math.inf}, "NON_FINITE_SCALAR"),
+        ({"pitch_m_per_rad": True}, "BOOL_NOT_ALLOWED"),
+        # Likewise a pitch: only a screw carries one, so a pitch on either of
+        # these kinds is a state the kernel can never produce.
+        ({"pitch_m_per_rad": 0.4}, "BAD_TWIST_STATE"),
+        ({"kind": "reciprocal"}, "BAD_TWIST_STATE"),
+    )
+    for base in (at_rest, translated):
+        for overrides, code in forged_states:
+            with pytest.raises(kernel.ScrewKernelContractError) as excinfo:
+                analyze_body_point_path(replace(base, **overrides), 0.1)
+            assert excinfo.value.code == code, f"{base.kind} {overrides}"
+    for twist, curve in (
+        (at_rest, kernel.CURVE_POINT),
+        (translated, kernel.CURVE_STRAIGHT_LINE),
+    ):
+        assert analyze_body_point_path(twist, 0.1).curve == curve
+
+
+def test_a_pitchless_screw_fails_closed_on_every_screw_path() -> None:
+    # A pitch is part of the screw contract, so its absence must fail closed
+    # rather than read as zero: the fixed-axis path is the one where a defaulted
+    # zero pitch would silently turn a climbing line into a stationary point.
+    # Guards unchanged behaviour -- this already passed before the ordering fix
+    # and is kept because it pins the branch the refusal must precede.
+    fixed_axis = analyze_com_twist_checked((0.0, 0.0, 2.0), (0.0, 0.0, 1.0))
+    assert fixed_axis.kind == kernel.MOTION_SCREW
+    assert fixed_axis.offset_d_m == 0.0
+    for radius in (0.0, 0.25):
+        with pytest.raises(kernel.ScrewKernelContractError) as excinfo:
+            analyze_body_point_path(replace(fixed_axis, pitch_m_per_rad=None), radius)
+        assert excinfo.value.code == "BAD_TWIST_STATE"
+
+
+def test_public_docstrings_separate_the_modelled_path_from_the_measured_twist() -> None:
+    # The Lab draws a path by holding one twist fixed through a whole turn. That
+    # constant motion is a modelled illustration, while the centre-of-mass twist
+    # is a single measured sample of it, and the audit found the public wording
+    # let a reader treat the two as the same object. The blocker is a wording
+    # contract, so the phrases it asks for are pinned here.
+    path_doc = " ".join((inspect.getdoc(kernel.BodyPointPath) or "").split())
+    assert "modelled illustration" in path_doc
+    assert "instantaneous centre-of-mass twist" in path_doc
+    # The dataclass must also say which field is the path and which the twist.
+    assert "curve" in path_doc and "instantaneous_motion" in path_doc
+    entry_doc = " ".join((inspect.getdoc(analyze_com_twist_checked) or "").split())
+    assert "instantaneous centre-of-mass twist" in entry_doc
+
+
 def test_fixed_axis_zero_radius_zero_pitch_is_a_stationary_point_not_a_line() -> None:
     # Zero pitch plus zero radius is the one place where the instantaneous
     # twist and the trajectory it traces disagree: the body spins about an

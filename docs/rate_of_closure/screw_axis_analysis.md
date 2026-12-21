@@ -223,18 +223,22 @@ the moving-axode radius `d`, using the owner-approved tracer radii `0.5d`,
 on the translating axis traces a `straight-line`. The one case where a
 zero-radius point does not trace a line is a zero pitch as well: the axis then
 does not climb, so the point is stationary and is reported as a `point`. That
-label describes the trajectory, not the twist:
-`BodyPointPath.instantaneous_motion` carries the twist's own name, and at zero
-radius with zero pitch it reads `pure-rotation` while `curve` reads `point`,
-because the body spins about an axis through the stationary point and the
-trochoid family, which needs the moving axode to roll, does not describe that
-motion at all. Every scalar is validated before any branch is taken: a negative
-or non-finite radius or axis offset, or a missing, non-finite or boolean pitch,
-raises `ScrewKernelContractError` with its own code instead of selecting a
-path. That classification is
-Python-only for now: its web mirror and the interactive moving-axis explainer
-belong to the v1 lab UI step, which needs visual acceptance at 1280 px and
-390x844 and is deferred from this kernel change.
+label describes the trajectory, not the twist, and the trajectory itself is a
+modelled illustration rather than a measurement: it is drawn by holding one
+twist fixed for a whole turn, while the instantaneous centre-of-mass twist that
+`analyze_com_twist_checked` reports is a single sample of a motion that drifts
+continuously. `BodyPointPath.instantaneous_motion` carries the twist's own name
+so the two cannot be read as one claim, and at zero radius with zero pitch it
+reads `pure-rotation` while `curve` reads `point`, because the body spins about
+an axis through the stationary point and the trochoid family, which needs the
+moving axode to roll, does not describe that motion at all. The twist state is
+validated in full before any kind is branched on: a negative or non-finite
+radius or axis offset, a boolean, a missing, non-finite or boolean screw pitch,
+or an offset or pitch that the kind cannot carry, raises
+`ScrewKernelContractError` with its own code instead of selecting a path. That
+classification is Python-only for now: its web mirror and the interactive
+moving-axis explainer belong to the v1 lab UI step, which needs visual
+acceptance at 1280 px and 390x844 and is deferred from this kernel change.
 
 The v1 lab, `ScrewAxisLabPanel`, sits under the Plane Tilts card in the
 simulation view whenever the screw axis is shown. It takes an angular

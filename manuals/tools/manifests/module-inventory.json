@@ -447,7 +447,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-python.json"
     },
     {
-      "content_sha256_lf": "696b0a8c344179c2ca6068a8261c8c650da1c89a581b27d20be7c8a1d88d42f9",
+      "content_sha256_lf": "9c6e4cee9903576e21af2d54184af6d26f5f95d5190071474ac16fc3cef9d2f8",
       "entry_count": 61,
       "package": "src/rate_of_closure",
       "path": "manuals/tools/manifests/module-inventory/entries-src-rate-of-closure.json"
