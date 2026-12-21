@@ -3899,10 +3899,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 17093,
+      "bytes_lf": 23563,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "216bb63c97e9bbc40e1e42b5d240706309f48a66f198bbbe5264a11daeb5d870",
+      "content_sha256_lf": "09213b2ff1318e077133ef4123bdb61876adfcc9584d24a284cf25bef8433c08",
       "family": "rate-of-closure-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-SCREW-AXIS-KERNEL-REF-PY-149FF4FFDAA9",
       "language": "python",
@@ -3958,6 +3958,11 @@
           {
             "kind": "class",
             "name": "ThresholdConfig",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "AXIS_UNIT_ATOL",
             "signature": null
           },
           {
@@ -4037,12 +4042,18 @@
           },
           {
             "kind": "function",
+            "name": "fixed_screw_point_path",
+            "signature": "twist: ComTwistResult, tracer_radius_m: object, angles_rad: Sequence[object]"
+          },
+          {
+            "kind": "function",
             "name": "validate_fixture_payload",
             "signature": "obj: object, max_depth: int=16"
           }
         ],
         "test_paths": [
           "tests/rate_of_closure/test_screw_axis_accuracy_contract_6393.py",
+          "tests/rate_of_closure/test_screw_axis_fixed_screw_path_6393.py",
           "tests/rate_of_closure/test_screw_axis_kernel_fixture.py"
         ],
         "unit_mentions": [

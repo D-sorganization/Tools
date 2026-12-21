@@ -218,23 +218,55 @@ its own tolerance and a comment naming the error it absorbs. The same module
 pins the trace of an off-axis body point:
 `rate_of_closure.screw_axis_kernel_ref.analyze_body_point_path` classifies the
 path as `curtate`, `cycloid` or `prolate` by comparing the tracer radius with
-the moving-axode radius `d`, using the owner-approved tracer radii `0.5d`,
-`d` and `1.5d`. A point on a non-translating axis traces a `helix`, and a point
-on the translating axis traces a `straight-line`. The one case where a
-zero-radius point does not trace a line is a zero pitch as well: the axis then
-does not climb, so the point is stationary and is reported as a `point`. That
-label describes the trajectory, not the twist, and the trajectory itself is a
-modelled illustration rather than a measurement: it is drawn by holding one
-twist fixed for a whole turn, while the instantaneous centre-of-mass twist that
-`analyze_com_twist_checked` reports is a single sample of a motion that drifts
-continuously. `BodyPointPath.instantaneous_motion` carries the twist's own name
-so the two cannot be read as one claim, and at zero radius with zero pitch it
-reads `pure-rotation` while `curve` reads `point`, because the body spins about
-an axis through the stationary point and the trochoid family, which needs the
-moving axode to roll, does not describe that motion at all. The twist state is
-validated in full before any kind is branched on: a negative or non-finite
-radius or axis offset, a boolean, a missing, non-finite or boolean screw pitch,
-or an offset or pitch that the kind cannot carry, raises
+the moving-axode radius `d`, using the owner-approved tracer radii `0.5d`, `d`
+and `1.5d`, and names a point on a non-translating axis `helix` and a point on
+the translating axis `straight-line`.
+
+Those names belong to two different constructions, and this section keeps them
+apart because they are not interchangeable.
+
+**A fixed screw.** Hold one twist constant in a specified spatial frame: the
+frame the measurement is referred to, with its origin at the centre of mass and
+the screw axis through `offset_from_com_m` along the unit `axis_hat`. Every
+material point then moves on a circle or a helix about that axis, and at swept
+angle `theta` it sits at
+
+    p(theta) = q + Rot(axis_hat, theta) (p0 - q) + h * theta * axis_hat
+
+so its perpendicular distance to the axis stays fixed and it rises one lead per
+turn. A zero-pitch screw gives a circle, which is the helix's limit -- the same
+curve with no rise, not a trochoid that degenerates into it -- and a screw of
+zero rotation gives a straight line along the axis. No fixed screw traces a
+rolling-axis trochoid, because its axis does not move.
+`rate_of_closure.screw_axis_kernel_ref.fixed_screw_point_path` returns that
+path, and `tests/rate_of_closure/test_screw_axis_fixed_screw_path_6393.py`
+checks it against the closed form above: the sampled positions themselves, the
+invariant perpendicular radius, the one-pitch-per-radian rise, and the helix
+chord law `sqrt((2 r sin(dtheta/2))**2 + (h dtheta)**2)` for every pair of
+samples. That check is arithmetic, not a reading of the classifier's label.
+
+**The trochoid family.** A trochoid needs a second, different construction: the
+axis translates sideways at `v_perp` under an explicit roll-to-translation
+relation -- the no-slip roll of a cylinder of radius `d` on a plane,
+`|v_perp| = omega * d`, one circumference travelled per turn -- while the body
+spins at `omega`. A point at radius `r` from that translating axis then traces a
+curtate (`r < d`), cycloid (`r = d`) or prolate (`r > d`) trochoid, and
+`BodyPointPath.radial_ratio` is that `r/d`. The `d` comes from the measured
+twist; the roll is prescribed on top of it, in the plane perpendicular to the
+axis. A point on the translating axis itself rides it along a `straight-line`.
+
+Both are modelled illustrations, and neither is a measurement: no observed
+trajectory is compared with either. What `analyze_com_twist_checked` reports is
+the instantaneous centre-of-mass twist, a single sample of a motion that drifts
+continuously, and `BodyPointPath.instantaneous_motion` carries that twist's own
+name so the path and the twist cannot be read as one claim. They diverge at zero
+radius with zero pitch, where the body spins about an axis through the point: the
+twist is `pure-rotation` while `curve` reads `point`, nothing moves, and no
+family that needs the axis to translate or roll describes that motion.
+
+The twist state is validated in full before any kind is branched on: a negative
+or non-finite radius or axis offset, a boolean, a missing, non-finite or boolean
+screw pitch, or an offset or pitch that the kind cannot carry, raises
 `ScrewKernelContractError` with its own code instead of selecting a path. That
 classification is Python-only for now: its web mirror and the interactive
 moving-axis explainer belong to the v1 lab UI step, which needs visual

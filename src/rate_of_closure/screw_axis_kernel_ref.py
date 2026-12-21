@@ -5,6 +5,12 @@
 classification ``analyze_body_point_path`` is the Python reference for the
 curtate/cycloid/prolate branch of the v1 Lab; its web mirror ships with the Lab
 UI step, which is deferred because it needs visual acceptance.
+
+``fixed_screw_point_path`` states the point path of a fixed screw in closed form,
+so the documentation's claim about that motion is checked by arithmetic and not
+by prose. It and the trochoid classification are two different constructions: a
+fixed screw gives a circle or helix about its axis, while the trochoid family
+needs a translating, rolling axis.
 """
 
 from __future__ import annotations
@@ -15,6 +21,11 @@ from dataclasses import dataclass
 
 REFERENCE_LABEL = "from the COM"
 Vec3 = tuple[float, float, float]
+
+# ``analyze_com_twist_checked`` normalises the axis before emitting it, so a
+# direction that misses unit length by more than float64 round-off was not
+# produced by the kernel and would rescale the rise per radian.
+AXIS_UNIT_ATOL = 1e-12
 
 
 class ScrewKernelContractError(ValueError):
@@ -97,7 +108,8 @@ class ComTwistResult:
 
 # Tracer radii the v1 Lab exposes, as multiples of the moving-axode radius.
 # Owner-approved on 2026-12-20; they span the curtate, cycloid and prolate
-# branches of the trochoid family traced by an off-axis body point.
+# branches of the trochoid illustration, in which the axis of radius ``d`` rolls
+# on a plane while the body spins (see the note below the motion labels).
 TRACER_RADIUS_FACTORS: tuple[float, float, float] = (0.5, 1.0, 1.5)
 
 CURVE_POINT = "point"
@@ -107,17 +119,34 @@ CURVE_CURTATE = "curtate"
 CURVE_CYCLOID = "cycloid"
 CURVE_PROLATE = "prolate"
 
-# ``curve`` names a trajectory -- the locus swept by a material point while the
-# screw motion runs at a constant rate -- so it is a different question from the
-# instantaneous twist, which is one sample of that motion. The constant rate is
-# itself a modelled assumption: the Lab holds one measured twist fixed for a
-# full turn to draw the path, while a real body's twist drifts continuously. The
-# two answers coincide except at the fixed-axis, zero-radius, zero-pitch case:
-# the twist there is a pure rotation (the body spins; the point never moves), so
-# the trajectory is a stationary point and the trochoid family, which needs the
-# moving axode to roll, does not describe it at all. ``instantaneous_motion``
-# therefore carries the twist's own name, reusing the ``ComTwistResult.kind``
-# vocabulary where the twist has one.
+# ``curve`` names a modelled trajectory, so it answers a different question from
+# the instantaneous twist, which is one sample of the motion. Two constructions
+# are involved and the names below keep them apart.
+#
+# A *fixed screw* -- one twist held constant in a specified spatial frame -- moves
+# every material point on a circle or a helix about the screw axis, never on a
+# trochoid. At swept angle ``theta`` the position is
+# ``q + Rot(axis_hat, theta)(p0 - q) + h*theta*axis_hat``, so the perpendicular
+# distance to the axis stays at the tracer radius and the point rises exactly one
+# lead per turn. Zero pitch closes the helix into a circle -- the circle is the
+# helix's limit, not a degeneracy of the trochoid -- and zero rotation makes the
+# path a straight line along the axis. ``fixed_screw_point_path`` returns those
+# positions and the contract test checks them against that closed form.
+#
+# The *trochoid family* (curtate, cycloid, prolate) is a separate, prescribed
+# illustration and not the path of a fixed screw: the axis translates sideways at
+# ``v_perp`` under the no-slip relation ``|v_perp| = omega*d`` -- a cylinder of
+# radius ``d`` rolling on a plane -- while the body spins at ``omega``, so a point
+# at radius ``r`` from that translating axis traces curtate (r < d), cycloid
+# (r = d) or prolate (r > d). ``radial_ratio`` is that ``r/d``.
+#
+# Neither construction is a measurement. ``instantaneous_motion`` carries the
+# twist's own name, reusing the ``ComTwistResult.kind`` vocabulary where the twist
+# has one, so the path and the twist cannot be read as one claim. The two answers
+# coincide except at the fixed-axis, zero-radius, zero-pitch case: the twist there
+# is a pure rotation (the body spins, the point never moves), so the trajectory is
+# a stationary point and no family that needs the axis to translate or roll
+# describes it at all.
 MOTION_AT_REST = "at-rest"
 MOTION_PURE_TRANSLATION = "pure-translation"
 MOTION_PURE_ROTATION = "pure-rotation"
@@ -135,21 +164,32 @@ _PATH_KINDS: tuple[str, str, str] = (
 
 @dataclass(frozen=True)
 class BodyPointPath:
-    """Curve traced by a material point under a modelled constant motion.
+    """Path a material point is illustrated as tracing under a prescribed motion.
 
-    ``curve`` is a modelled illustration, not an instantaneous centre-of-mass
-    twist: it is the locus the point sweeps while one twist is held fixed for a
-    full turn, whereas the body's actual twist is the single measured sample
-    that :func:`analyze_com_twist_checked` reports and it drifts continuously.
-    ``instantaneous_motion`` carries that twist's own name, so the path
-    (``curve``) and the twist (``instantaneous_motion``) cannot be read as one
-    claim. They diverge at zero radius and zero pitch, where the twist is a pure
-    rotation but the point is stationary.
+    ``curve`` is a modelled illustration drawn from a named construction, not the
+    instantaneous centre-of-mass twist that :func:`analyze_com_twist_checked`
+    reports, and not a measurement of any observed trajectory. Which construction
+    applies is what ``moving_axode_radius_m`` answers:
+
+    - a fixed axis (``0``) gives the point's own path under a fixed screw: a helix
+      about the screw axis, the closed form :func:`fixed_screw_point_path` returns
+      and the contract test checks. Zero pitch closes it into a circle, which is
+      the limit of the helix, and zero radius with zero pitch leaves the point
+      stationary;
+    - a translating axis (``> 0``) is the separate trochoid illustration, in which
+      the axis rolls without slipping at ``|v_perp| = omega*d`` while the body
+      spins at ``omega``; a point at radius ``r`` then traces curtate, cycloid or
+      prolate.
+
+    ``instantaneous_motion`` carries the twist's own name, so the path (``curve``)
+    and the twist (``instantaneous_motion``) cannot be read as one claim. They
+    diverge at zero radius and zero pitch, where the twist is a pure rotation but
+    the point is stationary.
 
     ``radial_ratio`` is ``perpendicular_radius_m / moving_axode_radius_m`` and is
-    ``None`` when the axis does not translate, because the trochoid family only
-    exists once the moving axode rolls. ``axial_rise_per_rad_m`` is the screw
-    pitch and is ``None`` for a twist that is not a screw.
+    ``None`` when the axis does not translate, because the trochoid illustration
+    needs a translating axis. ``axial_rise_per_rad_m`` is the screw pitch and is
+    ``None`` for a twist that is not a screw.
     """
 
     curve: str
@@ -233,11 +273,14 @@ def analyze_body_point_path(
 ) -> BodyPointPath:
     """Classify the path of a body point held ``tracer_radius_m`` from the axis.
 
-    The path belongs to a modelled constant motion: the twist is held fixed
-    while the body runs a full turn, which illustrates that twist rather than
-    being it. The instantaneous centre-of-mass twist is what
-    :func:`analyze_com_twist_checked` measures, and
-    ``BodyPointPath.instantaneous_motion`` carries its name.
+    ``curve`` is a modelled illustration, not a measurement of an observed
+    trajectory and not the instantaneous twist. On a fixed axis it is the point's
+    own path under a fixed screw -- the helix :func:`fixed_screw_point_path`
+    returns in closed form, which closes into a circle at zero pitch. On a
+    translating axis it is the separate trochoid illustration, in which the axis
+    rolls without slipping at ``|v_perp| = omega*d`` while the body spins, giving
+    curtate, cycloid or prolate. ``BodyPointPath.instantaneous_motion`` carries the
+    twist's own name, so the two stay distinct.
 
     Preconditions: ``twist`` has the shape :func:`analyze_com_twist_checked`
     emits, as enforced by :func:`_validated_twist_state`, and
@@ -313,6 +356,85 @@ def _require_finite_outputs(values: Sequence[float]) -> None:
 
 def _cv(a: Sequence[float]) -> Vec3:
     return (_canon(a[0]), _canon(a[1]), _canon(a[2]))
+
+
+def _unit_perpendicular(axis: Vec3) -> Vec3:
+    """Return a unit vector perpendicular to the unit ``axis``."""
+    seed = min(
+        ((1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0)),
+        key=lambda unit: abs(_dot(axis, unit)),
+    )
+    raw = _cross(axis, seed)
+    scale = _norm(raw)
+    return (raw[0] / scale, raw[1] / scale, raw[2] / scale)
+
+
+def fixed_screw_point_path(
+    twist: ComTwistResult,
+    tracer_radius_m: object,
+    angles_rad: Sequence[object],
+) -> tuple[Vec3, ...]:
+    """Positions a material point reaches under one fixed screw, in closed form.
+
+    Frame and construction, stated because the trochoid is a different one: the
+    twist is held constant in a single spatial frame whose origin is the centre of
+    mass at the instant of measurement, the screw axis passes through
+    ``twist.offset_from_com_m`` along the unit direction ``twist.axis_hat``, the
+    point starts ``tracer_radius_m`` from the axis on the reference radius
+    ``_unit_perpendicular(axis_hat)``, and it advances with positive rotation about
+    ``axis_hat``. Under that one fixed screw the position at swept angle ``theta``
+    is ``q + Rot(axis_hat, theta)(p0 - q) + h*theta*axis_hat``, so the path is a
+    helix about the axis -- a circle at zero pitch, which is the limit of the helix
+    -- and never a rolling-axis trochoid, which needs the axis itself to translate.
+    The motion is prescribed and modelled; no observed trajectory is involved.
+
+    Preconditions: ``twist`` has the shape :func:`analyze_com_twist_checked` emits
+    and is a screw, since a twist with no rotation sweeps no angle to parameterise;
+    ``twist.axis_hat`` is unit length, because the rise per radian equals the pitch
+    only in that case; ``tracer_radius_m`` is finite and non-negative; and every
+    entry of ``angles_rad`` is finite.
+
+    Postconditions: one finite position per angle; each sits ``tracer_radius_m``
+    from the axis and rises ``pitch_m_per_rad`` per radian of swept angle.
+
+    Raises:
+        ScrewKernelContractError: On any input outside those preconditions.
+    """
+    if not isinstance(twist, ComTwistResult):
+        raise ScrewKernelContractError(
+            "BAD_TWIST_STATE", "twist must be a twist result"
+        )
+    radius = _require_f64("tracer_radius_m", tracer_radius_m)
+    if radius < 0:
+        raise ScrewKernelContractError("BAD_TRACER_RADIUS", "radius must be >= 0")
+    if isinstance(angles_rad, (str, bytes, bytearray, memoryview)) or not isinstance(
+        angles_rad, Sequence
+    ):
+        raise ScrewKernelContractError("BAD_ANGLES", "angles_rad must be a sequence")
+    angles = [_require_f64(f"angles_rad[{i}]", a) for i, a in enumerate(angles_rad)]
+    pitch = _validated_twist_state(twist)[1]
+    if pitch is None:
+        # No rotation, no swept angle: a pure translation carries the point along a
+        # straight line, which this helix parameterisation cannot express.
+        raise ScrewKernelContractError(
+            "BAD_TWIST_STATE", "a swept-angle path needs a screw twist"
+        )
+    axis = _require_vec3("twist.axis_hat", twist.axis_hat)
+    if abs(_norm(axis) - 1.0) > AXIS_UNIT_ATOL:
+        raise ScrewKernelContractError(
+            "BAD_TWIST_STATE", "twist axis_hat must be unit length"
+        )
+    origin = _require_vec3("twist.offset_from_com_m", twist.offset_from_com_m)
+    e1 = _unit_perpendicular(axis)
+    e2 = _cross(axis, e1)
+    positions: list[Vec3] = []
+    for theta in angles:
+        cos_t, sin_t = math.cos(theta), math.sin(theta)
+        radial = _cv([radius * (cos_t * e1[k] + sin_t * e2[k]) for k in range(3)])
+        rise = _cv([pitch * theta * axis[k] for k in range(3)])
+        positions.append(_cv([origin[k] + radial[k] + rise[k] for k in range(3)]))
+    _require_finite_outputs([component for point in positions for component in point])
+    return tuple(positions)
 
 
 def _result(

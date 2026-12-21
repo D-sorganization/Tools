@@ -397,11 +397,12 @@ def test_a_pitchless_screw_fails_closed_on_every_screw_path() -> None:
 
 
 def test_public_docstrings_separate_the_modelled_path_from_the_measured_twist() -> None:
-    # The Lab draws a path by holding one twist fixed through a whole turn. That
-    # constant motion is a modelled illustration, while the centre-of-mass twist
-    # is a single measured sample of it, and the audit found the public wording
-    # let a reader treat the two as the same object. The blocker is a wording
-    # contract, so the phrases it asks for are pinned here.
+    # The Lab draws a path from a prescribed construction -- a fixed screw, or the
+    # rolling axis of the trochoid illustration -- and either one is a modelled
+    # illustration, while the centre-of-mass twist is a single measured sample of a
+    # motion that drifts continuously. The audit found the public wording let a
+    # reader treat the two as the same object. The blocker is a wording contract, so
+    # the phrases it asks for are pinned here.
     path_doc = " ".join((inspect.getdoc(kernel.BodyPointPath) or "").split())
     assert "modelled illustration" in path_doc
     assert "instantaneous centre-of-mass twist" in path_doc

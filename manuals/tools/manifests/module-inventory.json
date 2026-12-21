@@ -135,7 +135,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-file-watcher.json"
     },
     {
-      "content_sha256_lf": "94004368826d994d93418df3c56a4993e70cc89185ebd330d322a13b0f9949a7",
+      "content_sha256_lf": "eb98d95fd7b8795645f2680e78af02f4814917e784030e16e0e39d0919cd3465",
       "entry_count": 9,
       "package": "rust_core/math-primitives",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-math-primitives.json"
@@ -147,7 +147,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-swing-core.json"
     },
     {
-      "content_sha256_lf": "0c844a813e6fda3753e0e9026fd0f16545d7cdd564361d2d1a8d2f6844ae1d17",
+      "content_sha256_lf": "927e69beead823f7fbf8f46c823dac0796f27b2d0ae4a80bf08c13942909f8d7",
       "entry_count": 38,
       "package": "rust_core/tools-core",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-tools-core.json"
@@ -447,7 +447,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-python.json"
     },
     {
-      "content_sha256_lf": "9c6e4cee9903576e21af2d54184af6d26f5f95d5190071474ac16fc3cef9d2f8",
+      "content_sha256_lf": "68062a15d9bedfcb7b86276fe84bc753e5f31a5abf18c71727a04538e00bff58",
       "entry_count": 61,
       "package": "src/rate_of_closure",
       "path": "manuals/tools/manifests/module-inventory/entries-src-rate-of-closure.json"
