@@ -214,6 +214,12 @@ def _markers(dst: Path) -> list[Path]:
 nix_only = pytest.mark.skipif(os.name == "nt", reason="Linux tool-cache contract")
 
 
+def _running_as_root() -> bool:
+    """Return True when the effective uid is 0 (POSIX only; False elsewhere)."""
+    geteuid = getattr(os, "geteuid", None)
+    return geteuid is not None and geteuid() == 0
+
+
 @nix_only
 def test_seeds_a_validated_entry_as_a_content_private_copy(tmp_path: Path) -> None:
     src = tmp_path / "shared"
@@ -542,7 +548,7 @@ def test_traversal_error_fails_closed(tmp_path: Path) -> None:
 
 
 @nix_only
-@pytest.mark.skipif(os.geteuid() == 0, reason="root can read a 000 directory")
+@pytest.mark.skipif(_running_as_root(), reason="root can read a 000 directory")
 def test_unreadable_source_directory_fails_closed(tmp_path: Path) -> None:
     src = tmp_path / "shared"
     _write_fake_python(src / "Python" / "3.12.11" / "x64")
