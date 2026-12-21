@@ -6,7 +6,6 @@ import contextlib
 import errno
 import os
 import subprocess
-import tempfile
 import threading
 import time
 from collections.abc import Callable, Mapping, Sequence
@@ -18,6 +17,10 @@ from shared.python.ai.adapters.cli_hygiene import (  # noqa: F401
     managed_temp_file,
     normalize_sandbox_path,
     run_cli_argv,
+)
+from shared.python.ai.adapters.cli_prompt_delivery import (
+    PromptDelivery,
+    prepare_argv_and_prompt,
 )
 from shared.python.ai.adapters.cli_subprocess_termination import (
     DEFAULT_GRACE_KILL_SECONDS,
@@ -31,7 +34,6 @@ from shared.python.ai.adapters.cli_turn_lifecycle import (
     attach_kill_on_parent_exit,
     close_parent_exit_guard,
 )
-from shared.python.compatibility import StrEnum
 from shared.python.logging_pkg.logging_config import get_logger
 
 logger = get_logger(__name__)
@@ -39,18 +41,7 @@ logger = get_logger(__name__)
 DEFAULT_OUTPUT_BYTE_CAP = 512 * 1024
 _WAIT_SLICE_SECONDS = 0.05
 _MIN_WAIT_SLICE_SECONDS = 0.005
-_WINDOWS_ARGV_PROMPT_LIMIT = 30_000
-_WIN_CMD_UNSAFE_CHARS = ("\r", "\n", '"', "%", "^", "&", "<", ">", "|")
 _TRUNCATION_MARKER = "[truncated {n} bytes]"
-
-
-class PromptDelivery(StrEnum):
-    """How a prompt is delivered to the CLI child process."""
-
-    STDIN = "stdin"
-    ARGV = "argv"
-    TEMP_FILE = "temp_file"
-    AUTO = "auto"
 
 
 def _wait_on_process(proc: subprocess.Popen[bytes], seconds: float) -> None:
@@ -143,7 +134,7 @@ def run_cli_subprocess(
         raise ValueError("argv must be non-empty")
     if cancel_token is not None and cancel_token.is_cancelled:
         raise CliSubprocessCancelledError("CLI subprocess cancelled before spawn")
-    launch_argv, prompt_file, stdin_payload = _prepare_argv_and_prompt(
+    launch_argv, prompt_file, stdin_payload = prepare_argv_and_prompt(
         list(argv), prompt=prompt, prompt_delivery=prompt_delivery
     )
     child_env = scrub_cli_subprocess_env(env)
@@ -245,70 +236,6 @@ def run_cli_subprocess(
                 grace_kill_seconds=grace_kill_seconds,
             )
         close_parent_exit_guard(parent_guard)
-
-
-def _prepare_argv_and_prompt(
-    argv: list[str],
-    *,
-    prompt: str | None,
-    prompt_delivery: PromptDelivery,
-) -> tuple[list[str], str | None, bytes | None]:
-    if prompt is None or prompt == "":
-        return argv, None, None
-    delivery = _resolve_prompt_delivery(argv, prompt, prompt_delivery)
-    if delivery is PromptDelivery.STDIN:
-        return _argv_without_prompt_placeholders(argv), None, prompt.encode("utf-8")
-    if delivery is PromptDelivery.ARGV:
-        argv_copy = list(argv)
-        if "-p" in argv_copy:
-            index = argv_copy.index("-p")
-            if index + 1 < len(argv_copy):
-                argv_copy[index + 1] = prompt
-                return argv_copy, None, None
-        return [*argv_copy, prompt], None, None
-    prompt_path = _write_temp_prompt(prompt)
-    return _argv_without_prompt_placeholders(argv), prompt_path, None
-
-
-def _resolve_prompt_delivery(
-    argv: Sequence[str], prompt: str, delivery: PromptDelivery
-) -> PromptDelivery:
-    if delivery is not PromptDelivery.AUTO:
-        return delivery
-    if len(prompt) > _WINDOWS_ARGV_PROMPT_LIMIT:
-        return PromptDelivery.STDIN
-    if (
-        os.name == "nt"
-        and argv
-        and argv[0].lower().endswith((".cmd", ".bat"))
-        and any(ch in prompt for ch in _WIN_CMD_UNSAFE_CHARS)
-    ):
-        return PromptDelivery.STDIN
-    argv_style = "-p" in argv or "exec" in argv
-    return PromptDelivery.ARGV if argv_style else PromptDelivery.STDIN
-
-
-def _argv_without_prompt_placeholders(argv: Sequence[str]) -> list[str]:
-    if "-p" not in argv:
-        return list(argv)
-    cleaned: list[str] = []
-    skip_next = False
-    for arg in argv:
-        if skip_next:
-            skip_next = False
-            continue
-        if arg == "-p":
-            skip_next = True
-            continue
-        cleaned.append(arg)
-    return cleaned
-
-
-def _write_temp_prompt(prompt: str) -> str:
-    handle, path = tempfile.mkstemp(prefix="sidekick-cli-prompt-", suffix=".txt")
-    os.close(handle)
-    Path(path).write_text(prompt, encoding="utf-8")
-    return path
 
 
 def _creation_flags() -> int:

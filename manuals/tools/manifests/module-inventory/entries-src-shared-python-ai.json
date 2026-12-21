@@ -872,6 +872,73 @@
     },
     {
       "authority_status": "not-applicable",
+      "bytes_lf": 2712,
+      "classification": "non-calculation",
+      "classification_basis": "no-conservative-calculation-signal",
+      "content_sha256_lf": "1d52dc7850e6108f480afdab8c4213c6e3a4f426b77d7750fbf85fa51e0e508f",
+      "family": "shared-tools-non-calculation",
+      "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-AI-ADAPTERS-CLI-PROMPT-DELIVERY-PY-850DC37B3440",
+      "language": "python",
+      "maintainer": "Tools module maintainers",
+      "path": "src/shared/python/ai/adapters/cli_prompt_delivery.py",
+      "purpose": "Prompt delivery preparation for subscription CLI adapters (Tools #5727 wave 1.2).",
+      "review_status": "inventory-baseline",
+      "risk_tags": [
+        "downstream-consumer-risk",
+        "public-api"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "not-applicable",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "not-applicable",
+        "equation_pathway": "not-applicable",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "not-applicable",
+        "units": "not-applicable",
+        "validation": "not-applicable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md",
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "class",
+            "name": "PromptDelivery",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_WINDOWS_ARGV_PROMPT_LIMIT",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_WIN_CMD_UNSAFE_CHARS",
+            "signature": null
+          },
+          {
+            "kind": "function",
+            "name": "prepare_argv_and_prompt",
+            "signature": "argv: list[str], *, prompt: str | None, prompt_delivery: PromptDelivery"
+          }
+        ],
+        "test_paths": [],
+        "unit_mentions": [],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "not-applicable",
       "bytes_lf": 10560,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
@@ -1050,10 +1117,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 17537,
+      "bytes_lf": 15211,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "38c53c83904e9cd7d999a9ed13b3f40aa5b10c6d14908f8021b12abb92c67b32",
+      "content_sha256_lf": "fc50628877508b83fabebfd36b30cc5b5d71195cbdc69bd7580c18acf4604de7",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-AI-ADAPTERS-CLI-SUBPROCESS-RUNNER-PY-73F30E6F7DA8",
       "language": "python",
@@ -1101,11 +1168,6 @@
           },
           {
             "kind": "class",
-            "name": "PromptDelivery",
-            "signature": null
-          },
-          {
-            "kind": "class",
             "name": "WaitSliceClock",
             "signature": null
           },
@@ -1132,16 +1194,6 @@
           {
             "kind": "constant",
             "name": "_WAIT_SLICE_SECONDS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_WINDOWS_ARGV_PROMPT_LIMIT",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_WIN_CMD_UNSAFE_CHARS",
             "signature": null
           },
           {
