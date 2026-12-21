@@ -7,6 +7,7 @@ import os
 import re
 import stat
 import sys
+import threading
 import time
 from pathlib import Path
 
@@ -29,6 +30,60 @@ pytestmark = pytest.mark.unit
 _FAKE_SCRIPT = (
     Path(__file__).resolve().parents[3] / "fixtures" / "fake_subscription_cli.py"
 )
+
+_TREE_PID_LINES = 2
+_PID_POLL_INTERVAL_SEC = 0.05
+
+
+def wait_for_pid_lines(
+    pid_file: Path,
+    count: int = _TREE_PID_LINES,
+    timeout_sec: float = 8.0,
+) -> list[int]:
+    """Return the first ``count`` pids the fake CLI writes to ``pid_file``.
+
+    ``Path.write_text`` creates the file before writing its content, so the
+    file can exist while still empty on a loaded runner; polling only for
+    existence and then parsing races with the writer (#6472).
+    """
+    deadline = time.monotonic() + timeout_sec
+    lines: list[str] = []
+    while time.monotonic() < deadline:
+        try:
+            lines = pid_file.read_text(encoding="utf-8").splitlines()
+        except FileNotFoundError:
+            lines = []
+        if len(lines) >= count:
+            return [int(line) for line in lines[:count]]
+        time.sleep(_PID_POLL_INTERVAL_SEC)
+    raise AssertionError(
+        f"fake CLI did not write {count} pid lines to {pid_file} in "
+        f"{timeout_sec}s (saw {lines!r})"
+    )
+
+
+def test_wait_for_pid_lines_tolerates_file_created_before_write(
+    tmp_path: Path,
+) -> None:
+    """The pid file can exist empty while the fake CLI is still writing it."""
+    pid_file = tmp_path / "tree.pids"
+    pid_file.write_text("", encoding="utf-8")
+    writer = threading.Timer(
+        0.2, lambda: pid_file.write_text("4242\n4343\n", encoding="utf-8")
+    )
+    writer.start()
+    try:
+        assert wait_for_pid_lines(pid_file, timeout_sec=5.0) == [4242, 4343]
+    finally:
+        writer.cancel()
+
+
+def test_wait_for_pid_lines_times_out_on_incomplete_file(tmp_path: Path) -> None:
+    """A pid file that never gains both lines fails loudly, not with ValueError."""
+    pid_file = tmp_path / "tree.pids"
+    pid_file.write_text("4242\n", encoding="utf-8")
+    with pytest.raises(AssertionError, match="did not write 2 pid lines"):
+        wait_for_pid_lines(pid_file, timeout_sec=0.2)
 
 
 def install_fake_cli(tmp_path: Path, name: str = "claude") -> Path:
@@ -184,8 +239,7 @@ def test_oracle_01_timeout_kills_grandchild_tree(
     adapter = ClaudeCodeAdapter(binary=str(binary), timeout=1.0)
     with pytest.raises(AITimeoutError):
         adapter.send_message("hang", ConversationContext(), [])
-    assert pid_file.exists()
-    parent_pid, child_pid = (int(line) for line in pid_file.read_text().splitlines())
+    parent_pid, child_pid = wait_for_pid_lines(pid_file)
     assert _wait_proc_dead(parent_pid)
     assert _wait_proc_dead(child_pid)
 
