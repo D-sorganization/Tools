@@ -28,6 +28,7 @@ def test_no_cross_visibility_call_and_no_pull_request_target() -> None:
 
 def test_triggers_permissions_runner_and_fork_guard() -> None:
     types = {"opened", "edited", "synchronize", "reopened"}
+    types |= {"labeled", "unlabeled", "ready_for_review"}  # waiver re-lint
     assert set(TRIGGERS["pull_request"]["types"]) == types
     assert "merge_group" in TRIGGERS
     assert DOC["permissions"] == {"contents": "read"}
@@ -39,12 +40,14 @@ def test_triggers_permissions_runner_and_fork_guard() -> None:
         assert event in job["if"]
 
 
-def test_run_step_is_report_only_and_never_checks_out_credentials() -> None:
+def test_run_step_is_report_only_on_the_trusted_base() -> None:
     steps = DOC["jobs"]["lint"]["steps"]
     checkout = next(s for s in steps if "checkout@" in s.get("uses", ""))
-    assert checkout["with"] == {"persist-credentials": False}
+    ref = "${{ github.event.pull_request.base.sha }}"  # trusted base, never head
+    assert checkout["with"] == {"ref": ref, "persist-credentials": False}
     run = next(s for s in steps if "pr_closing_ref" in s.get("run", ""))
-    assert run["run"] == "python -m shared_scripts.pr_closing_ref"
+    assert "python -m shared_scripts.pr_closing_ref" in run["run"]
+    assert "exit 0" in run["run"]  # absent-on-base skip stays report-only
     assert {"PR_TITLE", "PR_BODY_JSON", "PR_LABELS_JSON", "PR_NUMBER"} <= set(
         run["env"]
     )
