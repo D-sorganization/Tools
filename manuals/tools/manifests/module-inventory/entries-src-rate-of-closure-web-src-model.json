@@ -21563,10 +21563,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 8058,
+      "bytes_lf": 9092,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "01c6268955f878deb0779491eeab9843039a5b509c63afdfd44fb386b7f46ce3",
+      "content_sha256_lf": "b0df60a48d0e847384f1ad476ff19c91efa962c362cd482a776f39c3ff6e6ccc",
       "family": "rate-of-closure-non-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-SCREWAXISREPLAY-TEST-TS-83F45452DEAB",
       "language": "typescript",

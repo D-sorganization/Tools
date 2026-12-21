@@ -192,4 +192,26 @@ describe("screw axis lab replay (pointwise twist -> frozen path + readout)", () 
       for (const value of point) expect(Number.isFinite(value)).toBe(true);
     }
   });
+
+  it("refuses to emit a non-finite swept path", () => {
+    // Counterpart of Python `_require_finite_outputs`: a unit-axis, finite-
+    // component twist may still overflow the helix, and that path must be
+    // refused rather than handed to a consumer that will draw it. Without the
+    // guard this construction returns [NaN, NaN, Infinity] positions.
+    const screw = cases.find((testCase) => testCase.expected.kind === "screw");
+    expect(screw).toBeDefined();
+    const twist = analyzeComTwistChecked(
+      (screw as ReplayCase).omega_rad_s,
+      (screw as ReplayCase).v_cm_m_s,
+      THRESHOLDS,
+    );
+    const overflow: ComTwistResultTs = { ...twist, pitchMPerRad: 1e308 };
+    expect(() => fixedScrewPointPath(overflow, 1, [1e10])).toThrow(RangeError);
+
+    // Control: the same twist with its own pitch keeps emitting finite helices.
+    const finite = fixedScrewPointPath(twist, 1, [1e10]);
+    for (const point of finite) {
+      for (const value of point) expect(Number.isFinite(value)).toBe(true);
+    }
+  });
 });
