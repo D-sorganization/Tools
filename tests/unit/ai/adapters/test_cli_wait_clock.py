@@ -261,6 +261,39 @@ def test_hundred_run_fake_time_loop_stays_green() -> None:
     assert fired == 50
 
 
+@pytest.mark.parametrize(
+    ("timeout", "idle_timeout", "error_type"),
+    [
+        pytest.param(True, None, TypeError, id="bool-timeout"),
+        pytest.param(False, None, TypeError, id="false-timeout"),
+        pytest.param("30", None, TypeError, id="str-timeout"),
+        pytest.param(None, None, TypeError, id="none-timeout"),
+        pytest.param(float("nan"), None, ValueError, id="nan-timeout"),
+        pytest.param(float("inf"), None, ValueError, id="inf-timeout"),
+        pytest.param(float("-inf"), None, ValueError, id="neg-inf-timeout"),
+        pytest.param(0.0, None, ValueError, id="zero-timeout"),
+        pytest.param(-1.0, None, ValueError, id="negative-timeout"),
+        pytest.param(30.0, True, TypeError, id="bool-idle-timeout"),
+        pytest.param(30.0, "1.0", TypeError, id="str-idle-timeout"),
+        pytest.param(30.0, float("nan"), ValueError, id="nan-idle-timeout"),
+        pytest.param(30.0, float("inf"), ValueError, id="inf-idle-timeout"),
+        pytest.param(30.0, float("-inf"), ValueError, id="neg-inf-idle-timeout"),
+        pytest.param(30.0, 0.0, ValueError, id="zero-idle-timeout"),
+        pytest.param(30.0, -1.0, ValueError, id="negative-idle-timeout"),
+    ],
+)
+def test_run_cli_subprocess_rejects_invalid_timeouts(
+    timeout: object, idle_timeout: object, error_type: type[Exception]
+) -> None:
+    with pytest.raises(error_type):
+        run_cli_subprocess(
+            ["fake-cli"],
+            timeout=timeout,
+            idle_timeout=idle_timeout,
+            wait_clock=FakeClock().as_seam(),
+        )
+
+
 def test_timeout_path_never_reads_wall_clock() -> None:
     sources = "\n".join(
         Path(module.__file__).read_text(encoding="utf-8")

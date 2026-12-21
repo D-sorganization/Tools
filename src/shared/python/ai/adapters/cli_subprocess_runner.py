@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import contextlib
 import errno
+import math
 import os
 import subprocess
 import threading
@@ -107,9 +108,10 @@ def run_cli_subprocess(
     runtime control: production leaves it ``None`` and the runner falls back to
     the real monotonic clock and the real process wait.
     """
+    _validate_positive_finite_timeout("timeout", timeout)
+    if idle_timeout is not None:
+        _validate_positive_finite_timeout("idle_timeout", idle_timeout)
     clock = wait_clock or DEFAULT_WAIT_CLOCK
-    if timeout <= 0 or (idle_timeout is not None and idle_timeout <= 0):
-        raise ValueError("timeout and idle_timeout must be positive")
     if not argv:
         raise ValueError("argv must be non-empty")
     if cancel_token is not None and cancel_token.is_cancelled:
@@ -216,6 +218,14 @@ def run_cli_subprocess(
                 grace_kill_seconds=grace_kill_seconds,
             )
         close_parent_exit_guard(parent_guard)
+
+
+def _validate_positive_finite_timeout(name: str, value: float) -> None:
+    """Reject bool/non-numeric types and non-finite or non-positive timeouts."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise TypeError(f"{name} must be a real number")
+    if not math.isfinite(value) or value <= 0:
+        raise ValueError("timeout and idle_timeout must be positive finite numbers")
 
 
 def _creation_flags() -> int:
