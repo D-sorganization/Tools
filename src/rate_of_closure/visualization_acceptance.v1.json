@@ -53,9 +53,9 @@
         "frame": "Mechanism-local and inertial frames declared by the scenario.",
         "units": "Scenario-declared length, time, angle, and rate units.",
         "provenance": "Configured mechanism parameters and solver identity.",
-        "limitations": "The preview is synthetic and must not be presented as measured evidence; the plane axis guide is a geometric reference, not a fitted plane, and approved visual-only meshes carry no inertia.",
-        "keyboard_path": "Tab navigation reaches setup, playback, view, reset, the Hand Path and Plane Axis Guide display toggles, and the Universal-Joint Pendulum Lab sliders (joint bend angle, input rate, input shaft phase, axial inertia ratio, and gimbal outer angle).",
-        "nonvisual_alternative": "Configured state, sample values, plane axis directions, trace sample counts, the Screw Axis Lab twist inputs and readout list, and the Universal-Joint Pendulum Lab speed ratio, torque ratio, output rate and torque, axial spin and constraint torque are exposed as labeled text."
+        "limitations": "The preview is synthetic and must not be presented as measured evidence; the plane axis guide is a geometric reference, not a fitted plane, approved visual-only meshes carry no inertia, and the screw explainer's finite helical axis is a quarter-turn displacement, not the instantaneous screw.",
+        "keyboard_path": "Tab navigation reaches setup, playback, view, reset, the Hand Path and Plane Axis Guide display toggles, the Screw Axis Lab preset buttons, tracer-radius select, frozen-screw and finite-helical-axis toggles and caveats link, and the Universal-Joint Pendulum Lab sliders.",
+        "nonvisual_alternative": "Sample values, plane axis directions, the Screw Axis Lab twist inputs and explainer readout (state, offset, pitch, lead, tracer, thresholds), finite-helical readout, and the Universal-Joint Pendulum Lab speed/torque ratios, output rate and torque, axial spin and constraint torque are labeled text."
       }
     },
     {
