@@ -3927,7 +3927,7 @@
         "routes": "not-applicable",
         "tests": "mapped",
         "units": "mapped",
-        "validation": "unavailable"
+        "validation": "mapped"
       },
       "traceability": {
         "adr_paths": [
@@ -4017,12 +4017,15 @@
           }
         ],
         "test_paths": [
+          "tests/rate_of_closure/test_screw_axis_accuracy_contract_6393.py",
           "tests/rate_of_closure/test_screw_axis_kernel_fixture.py"
         ],
         "unit_mentions": [
           "rad"
         ],
-        "validation_paths": []
+        "validation_paths": [
+          "tests/rate_of_closure/test_screw_axis_accuracy_contract_6393.py"
+        ]
       }
     },
     {

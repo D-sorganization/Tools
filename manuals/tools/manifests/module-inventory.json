@@ -147,7 +147,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-swing-core.json"
     },
     {
-      "content_sha256_lf": "ba7456e6d4b467bf8ee1238867356469d5e0ca605f87beb7b3e888db612fdc9c",
+      "content_sha256_lf": "0c844a813e6fda3753e0e9026fd0f16545d7cdd564361d2d1a8d2f6844ae1d17",
       "entry_count": 38,
       "package": "rust_core/tools-core",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-tools-core.json"
@@ -447,7 +447,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-python.json"
     },
     {
-      "content_sha256_lf": "6d23eef89f0568891442b80797ea242a62de4988ff90d8f51311a08f07591b2f",
+      "content_sha256_lf": "10158e02a1476ec90a3882d9fe35be074d8e8bf97a4b4ea039b68ebc7700575f",
       "entry_count": 61,
       "package": "src/rate_of_closure",
       "path": "manuals/tools/manifests/module-inventory/entries-src-rate-of-closure.json"
