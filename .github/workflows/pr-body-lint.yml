@@ -6,8 +6,13 @@ name: PR Body Lint
 # contents and no secrets. The workflow file itself is always the PR revision
 # under `pull_request`, so the checked-out tree is pinned to the trusted BASE
 # commit: the lint modules that execute are the base-branch copies, never PR
-# head code. PR title/body/labels arrive through env: and are parsed as data.
-# Warnings only; required mode is an owner-gated step.
+# head code. PR metadata reaches the module only through the event payload
+# file (GITHUB_EVENT_PATH), never through env:, because every env: value is
+# echoed in the step preamble of the run log.
+#
+# Report-only means "not a required check", not "always green": there is no
+# continue-on-error. The module's exit code is the contract (0 = OK or typed
+# skip, 1 = policy warning, 2 = tool error) and it is kept as-is.
 
 on:
   pull_request:
@@ -41,8 +46,6 @@ jobs:
       github.event_name == 'pull_request'
     runs-on: d-sorg-fleet
     timeout-minutes: 5
-    # Report-only: a runner or tooling problem must never fail the check.
-    continue-on-error: true
     steps:
       - name: Checkout trusted base
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v4.2.2
@@ -50,23 +53,25 @@ jobs:
           ref: ${{ github.event.pull_request.base.sha }}
           persist-credentials: false
       - name: Report closing reference validation
-        env:
-          GITHUB_REPOSITORY: ${{ github.repository }}
-          PR_TITLE: ${{ github.event.pull_request.title }}
-          PR_BODY_JSON: ${{ toJSON(github.event.pull_request.body || '') }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-          PR_LABELS_JSON: ${{ toJSON(github.event.pull_request.labels.*.name) }}
-          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
         run: |
-          # Both modules must exist on the trusted base; until they do, say so
-          # visibly and stay report-only rather than failing the check.
-          if [ ! -f shared_scripts/pr_closing_ref.py ] || [ ! -f scripts/pr_closes_link.py ]; then
-            echo "::warning::lint modules not on the base branch yet; report-only skip"
-            echo "- PR body lint: lint modules not on the base branch yet; report-only skip" >> "$GITHUB_STEP_SUMMARY"
+          # The workflow file is the PR revision while the tree is the trusted
+          # base, so verify the base copy's contract version before running
+          # it. Existence is not capability: probe the module itself and
+          # compare the exact fixed line.
+          expected="PR_BODY_LINT_CONTRACT=2"
+          contract=""
+          if ! contract="$(python3 -m shared_scripts.pr_closing_ref --contract-version 2>/dev/null)"; then
+            contract="unavailable"
+          fi
+          if [ "$contract" != "$expected" ]; then
+            # Typed skip with a reason, never a silent pass: the base cannot
+            # honour this workflow's contract (missing, older or broken).
+            echo "PR_BODY_LINT=SKIP reason=base_contract"
+            echo "::notice::trusted base pr-body-lint contract is '$contract', expected '$expected'; report-only skip"
             exit 0
           fi
-          # The module writes its own summary lines; piping stdout into the
-          # summary would duplicate each finding as a raw ::warning:: line.
+          # Exit codes are the contract: 0 = OK or typed skip, 1 = policy
+          # warning, 2 = tool error. Nothing here maps them to success.
           python3 -m shared_scripts.pr_closing_ref
   merge-group-noop:
     name: PR Body Lint (merge_group no-op)

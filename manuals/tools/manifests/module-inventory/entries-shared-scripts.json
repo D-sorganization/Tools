@@ -1810,10 +1810,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 4477,
+      "bytes_lf": 12890,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "d8d4ae29129d49d57ad4e22fba8d49c49623039ddd9980e25b2378da8d758222",
+      "content_sha256_lf": "6735c99bfd72a5778e9bc425c7b1e9d10938b9463476dbdae26f7d4c0b809629",
       "family": "repository-tooling-non-calculation",
       "id": "TOOLS-MODULE-SHARED-SCRIPTS-PR-CLOSING-REF-PY-83ECF7182956",
       "language": "python",
@@ -1848,8 +1848,73 @@
         "public_routes": [],
         "public_surfaces": [
           {
+            "kind": "class",
+            "name": "ErrorReason",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "EventError",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "Finding",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "FindingCode",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "LintReport",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "Outcome",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "PullRequest",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "SkipReason",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "CONTRACT_LINE",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "CONTRACT_VERSION",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "EXIT_CODES",
+            "signature": null
+          },
+          {
             "kind": "constant",
             "name": "RM_SOURCE_SHA",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "STATUS_PREFIX",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_ANNOTATION_LEVEL",
             "signature": null
           },
           {
@@ -1864,8 +1929,18 @@
           },
           {
             "kind": "function",
+            "name": "emit",
+            "signature": "report: LintReport"
+          },
+          {
+            "kind": "function",
             "name": "escape_annotation",
             "signature": "message: str"
+          },
+          {
+            "kind": "function",
+            "name": "lint_payload",
+            "signature": "payload: Mapping[str, Any]"
           },
           {
             "kind": "function",
@@ -1876,6 +1951,16 @@
             "kind": "function",
             "name": "parse_closing_references",
             "signature": "body: str"
+          },
+          {
+            "kind": "function",
+            "name": "pull_request_from_event",
+            "signature": "payload: Mapping[str, Any]"
+          },
+          {
+            "kind": "function",
+            "name": "read_event_payload",
+            "signature": "path: str | None"
           },
           {
             "kind": "function",

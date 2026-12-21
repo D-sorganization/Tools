@@ -2,29 +2,44 @@
 """Report-only PR closing-reference lint (RM #2427).
 
 Vendored from ``D-sorganization/Repository_Management`` ``shared_scripts/``
-(source commit recorded in ``RM_SOURCE_SHA`` below). Tools is public and Repository_Management
-is internal, so GitHub rejects the reusable-workflow call before any job
-starts; the logic lives here instead. Re-sync when upstream rules change.
+(source commit recorded in ``RM_SOURCE_SHA`` below). Tools is public and
+Repository_Management is internal, so GitHub rejects the reusable-workflow
+call before any job starts; the logic lives here instead. Re-sync when
+upstream rules change.
 
-Deviations from upstream: findings are ``::warning::`` annotations plus a job
-summary, ``main`` always exits 0, and the issue-state API lookup is not
-vendored. Required mode is an owner-gated step. PR metadata arrives via
-environment variables and is parsed as data, never executed. The feat/fix
-closes-link rule is reused from ``scripts.pr_closes_link``.
+Input contract: pull-request metadata is read only from the GitHub event
+payload file named by ``GITHUB_EVENT_PATH``; nothing contributor-supplied is
+read from, or echoed into, the environment or the log. Output contract
+(``CONTRACT_VERSION``): one machine-readable ``PR_BODY_LINT=<OUTCOME>`` line
+built from fixed codes, plus human ``::warning::`` annotations and job-summary
+bullets. Exit codes: 0 = OK or typed SKIP, 1 = WARN (policy findings),
+2 = ERROR (the lint could not evaluate the event).
+
+Deviations from upstream: findings are annotations plus a job summary and the
+issue-state API lookup is not vendored. Required mode is an owner-gated step.
+The feat/fix closes-link rule is reused from ``scripts.pr_closes_link``.
 """
 
 from __future__ import annotations
 
+import argparse
 import json
-import logging
 import os
 import re
 import sys
 from collections.abc import Mapping
+from dataclasses import dataclass
+from enum import StrEnum
+from pathlib import Path
+from typing import Any
 
 from scripts.pr_closes_link import evaluate_closes_link
 
 RM_SOURCE_SHA = "3b5e9f54febbd730bc2a650dc9193d26922ff49f"  # pragma: allowlist secret
+
+CONTRACT_VERSION = 2
+STATUS_PREFIX = "PR_BODY_LINT"
+CONTRACT_LINE = f"{STATUS_PREFIX}_CONTRACT={CONTRACT_VERSION}"
 
 _CLOSING = re.compile(
     r"^[ \t]*(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)[ \t]+"
@@ -32,7 +47,100 @@ _CLOSING = re.compile(
     re.IGNORECASE | re.MULTILINE,
 )
 _SKIP_LABELS = frozenset({"duplicate", "wontfix", "invalid", "not-planned", "roadmap"})
-_logger = logging.getLogger(__name__)
+
+
+class Outcome(StrEnum):
+    """Fixed outcome codes for the machine-readable status line."""
+
+    OK = "OK"
+    SKIP = "SKIP"
+    WARN = "WARN"
+    ERROR = "ERROR"
+
+
+EXIT_CODES: Mapping[Outcome, int] = {
+    Outcome.OK: 0,
+    Outcome.SKIP: 0,  # a typed skip is a successful no-op, never an error
+    Outcome.WARN: 1,  # policy findings must not read as success
+    Outcome.ERROR: 2,  # a tool error must not read as a skip
+}
+
+
+class FindingCode(StrEnum):
+    """Fixed codes carried by a WARN status line."""
+
+    LITERAL_BACKSLASH_N = "literal_backslash_n"
+    MULTIPLE_CLOSING_LINES = "multiple_closing_lines"
+    SELF_REFERENCE = "self_reference"
+    FOREIGN_REPO = "foreign_repo"
+    CLOSES_LINK = "closes_link"
+
+
+class SkipReason(StrEnum):
+    """Fixed reasons carried by a SKIP status line."""
+
+    MERGE_GROUP = "merge_group"
+    EXEMPT_LABEL = "exempt_label"
+
+
+class ErrorReason(StrEnum):
+    """Fixed reasons carried by an ERROR status line."""
+
+    EVENT_MISSING = "event_missing"
+    EVENT_UNREADABLE = "event_unreadable"
+    EVENT_INVALID = "event_invalid"
+    METADATA_INVALID = "metadata_invalid"
+
+
+class EventError(ValueError):
+    """Event payload or metadata problem carrying a fixed reason code."""
+
+    def __init__(self, code: ErrorReason, message: str) -> None:
+        super().__init__(message)
+        self.code = code
+
+
+@dataclass(frozen=True)
+class Finding:
+    """One fixed code plus its human-facing explanation."""
+
+    code: str
+    message: str
+
+
+@dataclass(frozen=True)
+class LintReport:
+    """The complete outcome of one lint run."""
+
+    outcome: Outcome
+    findings: tuple[Finding, ...] = ()
+
+    @property
+    def exit_code(self) -> int:
+        """Process exit code: 0 for OK/SKIP, 1 for WARN, 2 for ERROR."""
+        return EXIT_CODES[self.outcome]
+
+    def status_line(self) -> str:
+        """Machine-readable line: fixed codes only, never free text."""
+        line = f"{STATUS_PREFIX}={self.outcome.value}"
+        codes = list(dict.fromkeys(finding.code for finding in self.findings))
+        if self.outcome is Outcome.WARN and codes:
+            return f"{line} codes={','.join(codes)}"
+        if self.outcome in {Outcome.SKIP, Outcome.ERROR} and codes:
+            return f"{line} reason={codes[0]}"
+        return line
+
+
+@dataclass(frozen=True)
+class PullRequest:
+    """The event-payload fields the lint needs, validated once."""
+
+    repository: str
+    number: int
+    title: str
+    body: str
+    labels: tuple[str, ...]
+    author: str
 
 
 def escape_annotation(message: str) -> str:
@@ -40,12 +148,104 @@ def escape_annotation(message: str) -> str:
     return message.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
 
 
-def _warn(message: str) -> None:
-    sys.stdout.write(f"::warning::{escape_annotation(message)}\n")
-    summary = os.environ.get("GITHUB_STEP_SUMMARY")
-    if summary:
-        with open(summary, "a", encoding="utf-8") as handle:
-            handle.write(f"- PR body lint: {message}\n")
+def read_event_payload(path: str | None) -> dict[str, Any]:
+    """Read the GitHub event JSON file; raise ``EventError`` with a fixed code."""
+    if not path:
+        raise EventError(ErrorReason.EVENT_MISSING, "GITHUB_EVENT_PATH is not set")
+    try:
+        raw = Path(path).read_text(encoding="utf-8")
+    except OSError as exc:
+        detail = exc.strerror or exc.__class__.__name__
+        raise EventError(
+            ErrorReason.EVENT_UNREADABLE, f"cannot read the event file: {detail}"
+        ) from exc
+    try:
+        payload = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        raise EventError(
+            ErrorReason.EVENT_INVALID, f"event file is not valid JSON: {exc.msg}"
+        ) from exc
+    if not isinstance(payload, dict):
+        raise EventError(
+            ErrorReason.EVENT_INVALID, "event payload must be a JSON object"
+        )
+    return payload
+
+
+def _required_text(value: object, field: str) -> str:
+    if not isinstance(value, str) or not value.strip():
+        raise EventError(
+            ErrorReason.METADATA_INVALID,
+            f"pull_request.{field} must be a non-blank string",
+        )
+    return value
+
+
+def _optional_text(value: object, field: str) -> str:
+    if value is None:
+        return ""
+    if not isinstance(value, str):
+        raise EventError(
+            ErrorReason.METADATA_INVALID,
+            f"pull_request.{field} must be a string or null",
+        )
+    return value
+
+
+def _labels(value: object) -> tuple[str, ...]:
+    if not isinstance(value, list):
+        raise EventError(
+            ErrorReason.METADATA_INVALID, "pull_request.labels must be a list"
+        )
+    names: list[str] = []
+    for item in value:
+        name = item.get("name") if isinstance(item, dict) else None
+        if not isinstance(name, str):
+            raise EventError(
+                ErrorReason.METADATA_INVALID,
+                "pull_request.labels entries must be objects with a string name",
+            )
+        names.append(name)
+    return tuple(names)
+
+
+def _author(value: object) -> str:
+    login = value.get("login") if isinstance(value, dict) else None
+    if not isinstance(login, str) or not login:
+        raise EventError(
+            ErrorReason.METADATA_INVALID, "pull_request.user.login must be a string"
+        )
+    return login
+
+
+def pull_request_from_event(payload: Mapping[str, Any]) -> PullRequest:
+    """Extract and validate the pull-request metadata from the payload."""
+    pull = payload.get("pull_request")
+    repository = payload.get("repository")
+    if not isinstance(pull, dict) or not isinstance(repository, dict):
+        raise EventError(
+            ErrorReason.METADATA_INVALID,
+            "event payload has no pull_request or repository object",
+        )
+    repo_name = repository.get("full_name")
+    if not isinstance(repo_name, str) or "/" not in repo_name:
+        raise EventError(
+            ErrorReason.METADATA_INVALID, "repository.full_name must be owner/name"
+        )
+    number = pull.get("number")
+    if isinstance(number, bool) or not isinstance(number, int) or number <= 0:
+        raise EventError(
+            ErrorReason.METADATA_INVALID,
+            "pull_request.number must be a positive integer",
+        )
+    return PullRequest(
+        repository=repo_name,
+        number=number,
+        title=_required_text(pull.get("title"), "title"),
+        body=_optional_text(pull.get("body"), "body"),
+        labels=_labels(pull.get("labels")),
+        author=_author(pull.get("user")),
+    )
 
 
 def parse_closing_references(body: str) -> list[tuple[str | None, int]]:
@@ -58,60 +258,134 @@ def validate_closing_reference(
     *,
     repo: str,
     pr_number: int,
-) -> list[str]:
-    """Return human-readable findings; an empty list means the body is fine."""
-    findings: list[str] = []
+) -> list[Finding]:
+    """Return fixed-code findings; an empty list means the body is fine."""
+    findings: list[Finding] = []
     if "\\n" in body:
-        findings.append("PR body contains a literal \\n; use real newlines")
+        findings.append(
+            Finding(
+                FindingCode.LITERAL_BACKSLASH_N,
+                "PR body contains a literal \\n; use real newlines",
+            )
+        )
     refs = parse_closing_references(body)
     if len(refs) > 1:
-        findings.append(f"expected exactly one closing line, found {len(refs)}")
+        findings.append(
+            Finding(
+                FindingCode.MULTIPLE_CLOSING_LINES,
+                f"expected exactly one closing line, found {len(refs)}",
+            )
+        )
     for target_repo, number in refs:
         if number == pr_number:
-            findings.append(f"PR #{pr_number} must not close itself")
+            findings.append(
+                Finding(
+                    FindingCode.SELF_REFERENCE,
+                    f"PR #{pr_number} must not close itself",
+                )
+            )
         if target_repo and target_repo != repo:
-            findings.append(f"closing reference targets {target_repo}, expected {repo}")
+            findings.append(
+                Finding(
+                    FindingCode.FOREIGN_REPO,
+                    f"closing reference targets {target_repo}, expected {repo}",
+                )
+            )
     return list(dict.fromkeys(findings))
 
 
-def _metadata(env: Mapping[str, str]) -> tuple[str, int, str, set[str]]:
-    repo = env.get("GITHUB_REPOSITORY", "").strip()
-    if "/" not in repo:
-        raise ValueError("GITHUB_REPOSITORY must be owner/name")
-    body = json.loads(env.get("PR_BODY_JSON") or '""')
-    labels = json.loads(env.get("PR_LABELS_JSON") or "[]")
-    if not isinstance(body, str) or not isinstance(labels, list):
-        raise ValueError("PR_BODY_JSON/PR_LABELS_JSON have invalid types")
-    number = int(env.get("PR_NUMBER") or "0")
-    return repo, number, body, {str(label).lower() for label in labels}
+def _skip(reason: SkipReason, message: str) -> LintReport:
+    return LintReport(Outcome.SKIP, (Finding(reason, message),))
+
+
+def _error(reason: ErrorReason, message: str) -> LintReport:
+    return LintReport(Outcome.ERROR, (Finding(reason, message),))
+
+
+def lint_payload(payload: Mapping[str, Any]) -> LintReport:
+    """Evaluate one event payload; payload problems become typed outcomes."""
+    if "merge_group" in payload:
+        return _skip(SkipReason.MERGE_GROUP, "merge_group runs are a no-op")
+    try:
+        pull = pull_request_from_event(payload)
+    except EventError as exc:
+        return _error(exc.code, str(exc))
+    exempt = _SKIP_LABELS & {label.strip().lower() for label in pull.labels}
+    if exempt:
+        return _skip(SkipReason.EXEMPT_LABEL, "exempt label present; report-only skip")
+    try:
+        verdict = evaluate_closes_link(
+            pull.title, pull.body, list(pull.labels), pull.author
+        )
+    except (TypeError, ValueError) as exc:
+        return _error(
+            ErrorReason.METADATA_INVALID, f"closes-link parser rejected metadata: {exc}"
+        )
+    findings: list[Finding] = []
+    if not verdict.passed:
+        findings.append(
+            Finding(FindingCode.CLOSES_LINK, f"closes-link check: {verdict.reason}")
+        )
+    findings.extend(
+        validate_closing_reference(
+            pull.body, repo=pull.repository, pr_number=pull.number
+        )
+    )
+    if findings:
+        return LintReport(Outcome.WARN, tuple(findings))
+    return LintReport(Outcome.OK)
+
+
+_ANNOTATION_LEVEL: Mapping[Outcome, str | None] = {
+    Outcome.OK: None,
+    Outcome.SKIP: "notice",
+    Outcome.WARN: "warning",
+    Outcome.ERROR: "error",
+}
+
+
+def _write_stdout(line: str) -> None:
+    # The check's stdout is its machine-readable channel; the repo policy
+    # guard reserves print() for non-production code.
+    sys.stdout.write(f"{line}\n")
+
+
+def _write_summary(message: str) -> None:
+    path = os.environ.get("GITHUB_STEP_SUMMARY")
+    if not path:
+        return
+    with open(path, "a", encoding="utf-8") as handle:
+        handle.write(f"- PR body lint: {message}\n")
+
+
+def emit(report: LintReport) -> int:
+    """Print annotations plus the fixed status line; return the exit code."""
+    level = _ANNOTATION_LEVEL[report.outcome]
+    if level:
+        for finding in report.findings:
+            _write_stdout(f"::{level}::{escape_annotation(finding.message)}")
+            _write_summary(finding.message)
+    _write_stdout(report.status_line())
+    return report.exit_code
 
 
 def main(argv: list[str] | None = None) -> int:
-    """CI entry point (``python -m shared_scripts.pr_closing_ref``); always 0."""
-    del argv
-    env = os.environ
-    if env.get("GITHUB_EVENT_NAME") == "merge_group":
+    """CI entry point; the module docstring is the exit-code contract."""
+    parser = argparse.ArgumentParser(prog="python -m shared_scripts.pr_closing_ref")
+    parser.add_argument(
+        "--contract-version",
+        action="store_true",
+        help="print the fixed output-contract line and exit",
+    )
+    args = parser.parse_args(argv)
+    if args.contract_version:
+        _write_stdout(CONTRACT_LINE)
         return 0
     try:
-        repo, number, body, labels = _metadata(env)
-    except (ValueError, TypeError) as exc:
-        _warn(f"pr-body-lint skipped, unreadable PR metadata: {exc}")
-        return 0
-    if labels & _SKIP_LABELS:
-        _logger.info("exempt label present: %s", ", ".join(sorted(labels)))
-        return 0
-    title = env.get("PR_TITLE", "").strip()
-    findings: list[str] = []
-    if title:
-        verdict = evaluate_closes_link(
-            title, body, sorted(labels), env.get("PR_AUTHOR")
-        )
-        if not verdict.passed:
-            findings.append(f"closes-link check: {verdict.reason}")
-    findings += validate_closing_reference(body, repo=repo, pr_number=number)
-    for finding in findings:
-        _warn(finding)
-    return 0
+        payload = read_event_payload(os.environ.get("GITHUB_EVENT_PATH"))
+    except EventError as exc:
+        return emit(_error(exc.code, str(exc)))
+    return emit(lint_payload(payload))
 
 
 if __name__ == "__main__":

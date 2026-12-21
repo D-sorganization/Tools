@@ -15,6 +15,12 @@ TEXT = WORKFLOW.read_text(encoding="utf-8")
 DOC: dict[Any, Any] = yaml.safe_load(TEXT)
 # YAML 1.1 parses the bare ``on`` key as boolean True.
 TRIGGERS: dict[str, Any] = DOC[True] if True in DOC else DOC["on"]
+MODULE_CALL = "python3 -m shared_scripts.pr_closing_ref"
+
+
+def _run_step() -> dict[str, Any]:
+    steps = DOC["jobs"]["lint"]["steps"]
+    return next(s for s in steps if MODULE_CALL in s.get("run", ""))
 
 
 def test_no_cross_visibility_call_and_no_pull_request_target() -> None:
@@ -40,24 +46,48 @@ def test_triggers_permissions_runner_and_fork_guard() -> None:
         assert event in job["if"]
 
 
-def test_run_step_is_report_only_on_the_trusted_base() -> None:
+def test_checkout_is_the_trusted_base() -> None:
     steps = DOC["jobs"]["lint"]["steps"]
     checkout = next(s for s in steps if "checkout@" in s.get("uses", ""))
     ref = "${{ github.event.pull_request.base.sha }}"  # trusted base, never head
     assert checkout["with"] == {"ref": ref, "persist-credentials": False}
-    run = next(s for s in steps if "pr_closing_ref" in s.get("run", ""))
-    assert "python3 -m shared_scripts.pr_closing_ref" in run["run"]
-    assert "exit 0" in run["run"]  # absent-on-base skip stays report-only
-    assert {"PR_TITLE", "PR_BODY_JSON", "PR_LABELS_JSON", "PR_NUMBER"} <= set(
-        run["env"]
-    )
-    # The module writes its own summary lines; piping its stdout into the
-    # summary would duplicate every finding as an unrendered ::warning:: line.
-    module_line = next(
-        line
-        for line in run["run"].splitlines()
-        if "python3 -m shared_scripts.pr_closing_ref" in line
-    )
-    assert "|" not in module_line
-    assert DOC["jobs"]["lint"]["continue-on-error"] is True
-    assert not any("setup-python" in s.get("uses", "") for s in steps)
+
+
+def test_run_step_binds_no_contributor_metadata_into_the_log() -> None:
+    """The step preamble echoes every ``env:`` value into the run log.
+
+    Run 50760064859 leaked PR title, body and author that way; the event
+    payload file is the only input the step may rely on.
+    """
+    step = _run_step()
+    assert "env" not in step
+    for leaked in (
+        "PR_TITLE",
+        "PR_BODY_JSON",
+        "PR_LABELS_JSON",
+        "PR_NUMBER",
+        "PR_AUTHOR",
+        "toJSON",
+    ):
+        assert leaked not in TEXT
+
+
+def test_no_masking_and_module_exit_codes_propagate() -> None:
+    for job in DOC["jobs"].values():
+        assert "continue-on-error" not in job
+        assert all("continue-on-error" not in step for step in job["steps"])
+    lines = [line.strip() for line in _run_step()["run"].splitlines()]
+    call_index = lines.index(MODULE_CALL)
+    assert "||" not in lines[call_index]
+    # After the real call nothing swallows exit 1 (policy) or 2 (tool error).
+    assert not any(line in {"exit 0", "true", ": "} for line in lines[call_index:])
+
+
+def test_base_contract_is_verified_not_probed() -> None:
+    run = _run_step()["run"]
+    assert "--contract-version" in run
+    assert "PR_BODY_LINT_CONTRACT=2" in run
+    # Incompatible base is a typed skip with a reason, never a silent pass.
+    assert "PR_BODY_LINT=SKIP reason=base_contract" in run
+    # Existence is not capability: no `[ -f ... ]` probe decides the run.
+    assert "[ ! -f shared_scripts/pr_closing_ref.py ]" not in run
