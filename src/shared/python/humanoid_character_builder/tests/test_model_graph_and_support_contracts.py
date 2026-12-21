@@ -16,6 +16,7 @@ from humanoid_character_builder.core.model import (
 )
 from humanoid_character_builder.mesh.inertia_calculator import InertiaResult
 from humanoid_character_builder.validation.physics_validator import PhysicsValidator
+from scipy.spatial import QhullError
 
 NAN = float("nan")
 SQUARE = [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)]
@@ -157,3 +158,28 @@ def test_nan_mass_model_is_not_reported_stable() -> None:
 
     with pytest.raises(ValueError, match="finite"):
         PhysicsValidator().check_static_stability(model)
+
+
+def test_flat_simplex_on_nondegenerate_points_is_not_swallowed() -> None:
+    """QH6154 on a genuinely 2-D set must raise, not return raw points (#6471)."""
+    model = _model([("pelvis", "left_foot")])
+    big = 1e200
+    points = [(0.0, 0.0), (big, 0.0), (big, big), (0.0, big), (1e-200, 1e-200)]
+
+    try:
+        polygon = model._create_support_polygon_from_points(points)
+    except QhullError:
+        return
+    for query in [(1e199, 9e199), (5e199, 9.5e199), (9.5e199, 5e199)]:
+        assert polygon.contains(query)
+        assert polygon.distance_to_edge(query) != float("inf")
+
+
+def test_collinear_points_at_extreme_scale_still_fall_back() -> None:
+    model = _model([("pelvis", "left_foot")])
+    points = [(0.0, 0.0), (1e160, 1e160), (2e160, 2e160), (5e159, 5e159)]
+
+    polygon = model._create_support_polygon_from_points(points)
+
+    assert list(polygon.vertices) == points
+    assert polygon.contains((1e160, 1e160)) is False

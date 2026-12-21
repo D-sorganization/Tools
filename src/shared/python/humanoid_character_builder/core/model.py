@@ -72,6 +72,24 @@ def _require_finite_point(point: tuple[float, float]) -> None:
         raise ValueError(f"point must be finite, got {point}")
 
 
+def _points_are_degenerate(points: np.ndarray) -> bool:
+    """True when the point cloud has no 2-D extent (coincident or collinear).
+
+    Order-independent: points are scaled by their largest magnitude and
+    centred, then the minor/major singular-value ratio is compared with
+    ``_DEGENERATE_SUPPORT_AREA_RTOL``. Scaling first avoids overflow.
+    """
+    pts = np.asarray(points, dtype=float)
+    scale = float(np.max(np.abs(pts)))
+    if scale == 0.0 or not math.isfinite(scale):
+        return True
+    scaled = pts / scale
+    sing = np.linalg.svd(scaled - scaled.mean(axis=0), compute_uv=False)
+    if sing[0] == 0.0:
+        return True
+    return bool(sing[-1] / sing[0] <= _DEGENERATE_SUPPORT_AREA_RTOL)
+
+
 @dataclass
 class SupportPolygon:
     """Represents the support polygon of the model."""
@@ -398,5 +416,11 @@ class HumanoidModel:
             hull = ConvexHull(points_array)
             vertices = points_array[hull.vertices]
             return SupportPolygon([tuple(p) for p in vertices])
-        except (QhullError, KeyError, ValueError, TypeError):
+        except QhullError:
+            # Qhull also rejects numerically flat simplices of genuinely 2-D
+            # sets (QH6154); only a truly degenerate set may fall back.
+            if not _points_are_degenerate(points_array):
+                raise
+            return SupportPolygon(points)
+        except (KeyError, ValueError, TypeError):
             return SupportPolygon(points)
