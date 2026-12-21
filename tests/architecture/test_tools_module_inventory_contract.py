@@ -15,6 +15,7 @@ from scripts.build_tools_module_inventory import (
     build_inventory,
     discover_governed_paths,
     main,
+    unit_mentions,
 )
 from scripts.tools_module_inventory_contract import (
     MODULE_INVENTORY_SCHEMA_VERSION,
@@ -197,6 +198,26 @@ def test_every_entry_exposes_required_traceability_and_lf_integrity() -> None:
         }
         for path in entry["traceability"]["test_paths"]:
             assert (ROOT / path).is_file()
+
+
+# ---------------------------------------------------------------------------
+# Unit mentions (Tools #6479): governed tokens must name a unit, not prose.
+# ---------------------------------------------------------------------------
+
+
+def test_unit_mentions_reject_format_suffixes_and_prose_abbreviations() -> None:
+    """A declared unit survives; a plural suffix and an ``e.g.`` do not."""
+    assert unit_mentions('f"{provider} CLI timed out after {timeout}s"') == []
+    assert unit_mentions("(e.g. ``10**400``)") == []
+    assert unit_mentions("a 2 kg mass sampled every 5 ms") == ["kg", "ms"]
+
+
+def test_cli_subprocess_runner_declares_no_unit_from_its_timeout_message() -> None:
+    """The timeout message ends in a plural ``s``, not a declared unit."""
+    entry = _entry("src/shared/python/ai/adapters/cli_subprocess_runner.py")
+    assert entry["traceability"]["unit_mentions"] == []
+    # That false mention was the only reason this module read as unit-mapped.
+    assert entry["states"]["units"] != "mapped"
 
 
 def test_calculation_candidate_stays_provisional_and_unapproved() -> None:

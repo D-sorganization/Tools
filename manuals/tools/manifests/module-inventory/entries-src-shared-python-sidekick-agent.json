@@ -1002,7 +1002,6 @@
           "tests/unit/sidekick/agent/test_feature_catalog.py"
         ],
         "unit_mentions": [
-          "g",
           "s"
         ],
         "validation_paths": []
@@ -1308,7 +1307,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -1351,9 +1350,7 @@
         "test_paths": [
           "tests/unit/sidekick/agent/test_subtab_adapter.py"
         ],
-        "unit_mentions": [
-          "g"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },

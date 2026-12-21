@@ -192,7 +192,6 @@
           "N",
           "N·m",
           "cm",
-          "g",
           "mm",
           "s"
         ],
@@ -1290,7 +1289,6 @@
           "tests/shared/python/sidekick/lab/mocap/test_sync_contracts.py"
         ],
         "unit_mentions": [
-          "Hz",
           "s"
         ],
         "validation_paths": [
@@ -1788,7 +1786,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "mapped"
       },
       "traceability": {
@@ -1809,9 +1807,7 @@
           "tests/shared/python/sidekick/lab/mocap/test_reference_placements.py",
           "tests/shared/python/sidekick/lab/mocap/test_reference_scale.py"
         ],
-        "unit_mentions": [
-          "g"
-        ],
+        "unit_mentions": [],
         "validation_paths": [
           "tests/shared/python/sidekick/lab/mocap/test_calibration_contracts.py",
           "tests/shared/python/sidekick/lab/mocap/test_extrinsic_contracts.py",

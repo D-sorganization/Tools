@@ -84,7 +84,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -114,9 +114,7 @@
           "tests/shared/python/gui_launcher/test_launcher_factories.py",
           "tests/test_bootstrap.py"
         ],
-        "unit_mentions": [
-          "g"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },

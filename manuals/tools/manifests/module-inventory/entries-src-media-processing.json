@@ -507,7 +507,6 @@
         "unit_mentions": [
           "Hz",
           "N",
-          "g",
           "s"
         ],
         "validation_paths": []
@@ -1994,7 +1993,6 @@
           "Hz",
           "N",
           "bar",
-          "g",
           "ms",
           "s"
         ],
@@ -3090,7 +3088,6 @@
           "Hz",
           "N",
           "bar",
-          "g",
           "ms",
           "s"
         ],
@@ -3809,7 +3806,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "not-applicable",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -3830,9 +3827,7 @@
           }
         ],
         "test_paths": [],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -4256,8 +4251,7 @@
         ],
         "test_paths": [],
         "unit_mentions": [
-          "N",
-          "ms"
+          "N"
         ],
         "validation_paths": []
       }
@@ -4547,7 +4541,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "not-applicable",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -4568,10 +4562,7 @@
           }
         ],
         "test_paths": [],
-        "unit_mentions": [
-          "ms",
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -4641,7 +4632,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "not-applicable",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -4655,9 +4646,7 @@
         "public_routes": [],
         "public_surfaces": [],
         "test_paths": [],
-        "unit_mentions": [
-          "g"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -6001,8 +5990,7 @@
           "src/movement_optimizer/tests/test_persistence.py"
         ],
         "unit_mentions": [
-          "cm",
-          "ms"
+          "cm"
         ],
         "validation_paths": []
       }
@@ -6148,8 +6136,7 @@
         "unit_mentions": [
           "bar",
           "cm",
-          "ms",
-          "s"
+          "ms"
         ],
         "validation_paths": []
       }
@@ -6368,7 +6355,6 @@
         "test_paths": [],
         "unit_mentions": [
           "cm",
-          "g",
           "s"
         ],
         "validation_paths": []

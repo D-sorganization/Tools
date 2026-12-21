@@ -659,8 +659,7 @@
           "tests/shared/python/sidekick/test_protocols.py"
         ],
         "unit_mentions": [
-          "Pa",
-          "g"
+          "Pa"
         ],
         "validation_paths": [
           "src/shared/python/sidekick/tests/test_input_validator.py"
@@ -829,7 +828,6 @@
           "tests/unit/test_symbolic_engine.py"
         ],
         "unit_mentions": [
-          "g",
           "s"
         ],
         "validation_paths": []

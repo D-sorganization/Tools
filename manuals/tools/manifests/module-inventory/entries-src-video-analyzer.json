@@ -118,7 +118,6 @@
         "public_surfaces": [],
         "test_paths": [],
         "unit_mentions": [
-          "g",
           "s"
         ],
         "validation_paths": []
@@ -178,7 +177,6 @@
           "tests/video_analyzer/test_video_analyzer_packaging.py"
         ],
         "unit_mentions": [
-          "cm",
           "deg",
           "s"
         ],
@@ -340,7 +338,6 @@
           "tests/video_analyzer/test_video_analyzer_packaging.py"
         ],
         "unit_mentions": [
-          "g",
           "s"
         ],
         "validation_paths": [
@@ -530,7 +527,6 @@
         ],
         "unit_mentions": [
           "cm",
-          "g",
           "s"
         ],
         "validation_paths": [
@@ -590,9 +586,7 @@
         ],
         "test_paths": [],
         "unit_mentions": [
-          "g",
-          "ms",
-          "s"
+          "ms"
         ],
         "validation_paths": []
       }

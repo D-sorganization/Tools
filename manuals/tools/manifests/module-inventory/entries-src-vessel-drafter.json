@@ -408,7 +408,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "mapped"
       },
       "traceability": {
@@ -467,9 +467,7 @@
           "tests/vessel_drafter/test_contracts_unified.py",
           "tests/vessel_drafter/test_vessel_drafter_contracts.py"
         ],
-        "unit_mentions": [
-          "g"
-        ],
+        "unit_mentions": [],
         "validation_paths": [
           "src/shared/python/humanoid_character_builder/tests/test_contracts.py",
           "src/shared/python/model_generation/tests/test_contracts.py",

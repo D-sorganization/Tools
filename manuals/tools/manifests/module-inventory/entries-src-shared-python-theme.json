@@ -1318,7 +1318,6 @@
           "tests/shared/python/theme/test_palette.py"
         ],
         "unit_mentions": [
-          "g",
           "s"
         ],
         "validation_paths": []

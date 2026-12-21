@@ -88,6 +88,37 @@ UNIT_PATTERN = re.compile(
 )
 
 
+def unit_mentions(text: str) -> list[str]:
+    """Return the unit symbols that ``text`` declares, sorted and unique.
+
+    Preconditions: ``text`` is decoded module text.
+    Postconditions: members are whole ``UNIT_PATTERN`` tokens. Matching bare
+    words is deliberate, so prose edits can move governed tokens; the two
+    shapes that never declare a unit are excluded. A token glued to a closing
+    replacement field only renders a value's unit (``f"{timeout}s"``), and a
+    token closing a dotted abbreviation is prose (``e.g.``, ``S.W.``).
+    """
+    mentions: set[str] = set()
+    for match in UNIT_PATTERN.finditer(text):
+        if not (_is_fstring_suffix(text, match) or _is_prose_abbreviation(text, match)):
+            mentions.add(match.group())
+    return sorted(mentions)
+
+
+def _is_fstring_suffix(text: str, match: re.Match[str]) -> bool:
+    """True when the token is rendered after a replacement field: ``{x}ms``."""
+    start = match.start()
+    return start > 0 and text[start - 1] == "}"
+
+
+def _is_prose_abbreviation(text: str, match: re.Match[str]) -> bool:
+    """True when the token closes a dotted abbreviation: ``e.g.``, ``i.e.``."""
+    start, end = match.span()
+    if start < 2 or end >= len(text):
+        return False
+    return text[start - 1] == "." and text[end] == "." and text[start - 2].isalpha()
+
+
 def _exemplar_overlays(root: Path) -> dict[str, dict[str, list[str]]]:
     """Return D4 traceability overlays keyed by provisional module ID."""
     manual_root = root / "manuals" / "tools"
@@ -217,7 +248,7 @@ def _traceability(
         matches = sorted((ROOT / "docs" / "adr").glob(f"{name}-*.md"))
         adr_paths.update(match.relative_to(ROOT).as_posix() for match in matches)
     citations = sorted(set(URL_PATTERN.findall(text)) | set(DOI_PATTERN.findall(text)))
-    units = sorted(set(UNIT_PATTERN.findall(text)))
+    units = unit_mentions(text)
     equations = sorted(set(EQUATION_PATTERN.findall(text)))
     routes = sorted(set(ROUTE_PATTERN.findall(text)))
     validation_paths = sorted(

@@ -115,7 +115,6 @@
           "tests/shared/python/ai/test_onnx_preflight.py"
         ],
         "unit_mentions": [
-          "g",
           "s"
         ],
         "validation_paths": []
@@ -439,7 +438,6 @@
           "tests/unit/chat/test_adapter_capabilities.py"
         ],
         "unit_mentions": [
-          "g",
           "s"
         ],
         "validation_paths": [
@@ -600,7 +598,6 @@
           "tests/unit/chat/test_adapter_capabilities.py"
         ],
         "unit_mentions": [
-          "g",
           "s"
         ],
         "validation_paths": [
@@ -748,7 +745,6 @@
           "tests/unit/ai/adapters/test_cli_turn_lifecycle_oracles.py"
         ],
         "unit_mentions": [
-          "g",
           "s"
         ],
         "validation_paths": []
@@ -1147,7 +1143,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "unavailable"
       },
       "traceability": {
@@ -1219,9 +1215,7 @@
           "tests/unit/ai/adapters/test_gemini_cli_adapter.py",
           "tests/unit/rust/test_ai_backend_workspace.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -1792,7 +1786,6 @@
           "tests/unit/ai/adapters/test_cli_bridge_and_optin_oracles.py"
         ],
         "unit_mentions": [
-          "g",
           "s"
         ],
         "validation_paths": []
@@ -1990,7 +1983,6 @@
           "tests/unit/ai/test_gemini_adapter.py"
         ],
         "unit_mentions": [
-          "g",
           "s"
         ],
         "validation_paths": [
@@ -2323,7 +2315,6 @@
         ],
         "unit_mentions": [
           "N",
-          "g",
           "s"
         ],
         "validation_paths": []
@@ -2406,7 +2397,6 @@
           "tests/unit/chat/test_adapter_capabilities.py"
         ],
         "unit_mentions": [
-          "g",
           "s"
         ],
         "validation_paths": [
@@ -2483,7 +2473,6 @@
           "tests/unit/chat/test_adapter_capabilities.py"
         ],
         "unit_mentions": [
-          "g",
           "s"
         ],
         "validation_paths": [
@@ -2571,7 +2560,6 @@
           "tests/unit/rust/test_ai_backend_workspace.py"
         ],
         "unit_mentions": [
-          "g",
           "s"
         ],
         "validation_paths": [
@@ -2742,7 +2730,6 @@
           "tests/shared/python/ai/test_authentication.py"
         ],
         "unit_mentions": [
-          "g",
           "s"
         ],
         "validation_paths": []
@@ -3818,7 +3805,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -3841,9 +3828,7 @@
         "test_paths": [
           "tests/shared/python/ai/test_provider_config_registry.py"
         ],
-        "unit_mentions": [
-          "g"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -5119,7 +5104,6 @@
           "tests/unit/ai/integrations/github_mcp/test_integration.py"
         ],
         "unit_mentions": [
-          "g",
           "s"
         ],
         "validation_paths": []
@@ -5152,7 +5136,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -5191,9 +5175,7 @@
           "tests/architecture/test_ai_integrations_imports_3316.py",
           "tests/unit/ai/integrations/github_mcp/test_server_config.py"
         ],
-        "unit_mentions": [
-          "g"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -5368,7 +5350,6 @@
           "tests/unit/ai/integrations/test_linear_vcr.py"
         ],
         "unit_mentions": [
-          "g",
           "s"
         ],
         "validation_paths": []
@@ -5568,7 +5549,6 @@
           "tests/unit/ai/integrations/test_obsidian_vault.py"
         ],
         "unit_mentions": [
-          "g",
           "s"
         ],
         "validation_paths": []
@@ -6317,7 +6297,6 @@
           "tests/shared/python/ai/knowledge/test_pack_build_and_search.py"
         ],
         "unit_mentions": [
-          "g",
           "s"
         ],
         "validation_paths": []
@@ -6926,7 +6905,6 @@
           "tests/unit/ai/mcp/test_presets.py"
         ],
         "unit_mentions": [
-          "g",
           "s"
         ],
         "validation_paths": []
@@ -7174,7 +7152,6 @@
           "tests/unit/ai/mcp/test_mcp_gui_integration.py"
         ],
         "unit_mentions": [
-          "g",
           "s"
         ],
         "validation_paths": []
@@ -7278,7 +7255,6 @@
           "tests/unit/ai/mcp/test_notebooklm_server_phase2.py"
         ],
         "unit_mentions": [
-          "g",
           "s"
         ],
         "validation_paths": []
@@ -7343,7 +7319,6 @@
         ],
         "unit_mentions": [
           "N",
-          "g",
           "s"
         ],
         "validation_paths": []
@@ -7594,7 +7569,6 @@
           "tests/unit/ai/mcp/widgets/test_integrations_health_dashboard_widget.py"
         ],
         "unit_mentions": [
-          "g",
           "s"
         ],
         "validation_paths": []
@@ -8724,7 +8698,6 @@
           "tests/unit/test_contracts.py"
         ],
         "unit_mentions": [
-          "g",
           "s"
         ],
         "validation_paths": [
@@ -8768,7 +8741,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -8793,9 +8766,7 @@
           "tests/unit/ai/peer_review/test_chat_integration.py",
           "tests/unit/ai/peer_review/test_coordinator.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -9262,7 +9233,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -9290,9 +9261,7 @@
         "test_paths": [
           "src/shared/python/ai/tests/test_rag_context_provider.py"
         ],
-        "unit_mentions": [
-          "g"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -10092,7 +10061,6 @@
         "unit_mentions": [
           "N",
           "N·m",
-          "g",
           "kg",
           "rad",
           "s"
@@ -10127,7 +10095,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -10175,9 +10143,7 @@
         "test_paths": [
           "tests/unit/ai/test_thread_condensation.py"
         ],
-        "unit_mentions": [
-          "g"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -10324,7 +10290,6 @@
           "tests/unit/ai/test_tool_registry_main_thread.py"
         ],
         "unit_mentions": [
-          "g",
           "s"
         ],
         "validation_paths": []
@@ -10679,7 +10644,6 @@
         ],
         "unit_mentions": [
           "N",
-          "g",
           "s"
         ],
         "validation_paths": []
@@ -10941,7 +10905,6 @@
           "tests/unit/ai/test_thread_condensation.py"
         ],
         "unit_mentions": [
-          "g",
           "s"
         ],
         "validation_paths": [

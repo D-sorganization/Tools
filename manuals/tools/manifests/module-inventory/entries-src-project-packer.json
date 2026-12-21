@@ -365,7 +365,6 @@
           "src/project_packer/tests/test_folder_packer_gui.py"
         ],
         "unit_mentions": [
-          "g",
           "s"
         ],
         "validation_paths": []

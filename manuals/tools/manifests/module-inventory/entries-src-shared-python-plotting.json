@@ -219,7 +219,6 @@
           "tests/shared/python/plotting/test_identity_export.py"
         ],
         "unit_mentions": [
-          "g",
           "s"
         ],
         "validation_paths": []

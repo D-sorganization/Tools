@@ -173,7 +173,6 @@
         ],
         "test_paths": [],
         "unit_mentions": [
-          "g",
           "s"
         ],
         "validation_paths": []
@@ -1296,7 +1295,6 @@
           "src/shared/python/sidekick/tests/test_calculator_plotting.py"
         ],
         "unit_mentions": [
-          "g",
           "s"
         ],
         "validation_paths": []
@@ -1777,7 +1775,6 @@
           "tests/unit/sidekick/test_chat_settings.py"
         ],
         "unit_mentions": [
-          "g",
           "s"
         ],
         "validation_paths": []
@@ -1968,7 +1965,6 @@
           "tests/unit/sidekick/test_runtime_split_coverage.py"
         ],
         "unit_mentions": [
-          "g",
           "s"
         ],
         "validation_paths": []
@@ -2655,7 +2651,6 @@
         "test_paths": [],
         "unit_mentions": [
           "bar",
-          "g",
           "s"
         ],
         "validation_paths": []
@@ -3236,7 +3231,6 @@
           "tests/unit/sidekick/jupyter_tab/test_notebook_widget_phase3.py"
         ],
         "unit_mentions": [
-          "g",
           "s"
         ],
         "validation_paths": []
@@ -3557,7 +3551,6 @@
         ],
         "test_paths": [],
         "unit_mentions": [
-          "g",
           "s"
         ],
         "validation_paths": []
@@ -3708,7 +3701,6 @@
           "tests/unit/sidekick/test_python_repl_cancel_namespace_3715.py"
         ],
         "unit_mentions": [
-          "g",
           "s"
         ],
         "validation_paths": []
@@ -3878,7 +3870,6 @@
           "tests/unit/sidekick/test_workspace_tab_table.py"
         ],
         "unit_mentions": [
-          "g",
           "s"
         ],
         "validation_paths": [
@@ -4308,7 +4299,6 @@
           "tests/unit/sidekick/test_shell_discovery.py"
         ],
         "unit_mentions": [
-          "g",
           "s"
         ],
         "validation_paths": []
@@ -5622,7 +5612,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -5646,9 +5636,7 @@
           "src/shared/python/sidekick/tests/test_data_processor_ops.py",
           "tests/shared/python/ui/test_wave1_widget_state.py"
         ],
-        "unit_mentions": [
-          "g"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },

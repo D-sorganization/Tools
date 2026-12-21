@@ -275,7 +275,6 @@
         ],
         "unit_mentions": [
           "Hz",
-          "g",
           "ms",
           "s"
         ],
@@ -388,7 +387,6 @@
         ],
         "test_paths": [],
         "unit_mentions": [
-          "g",
           "s"
         ],
         "validation_paths": []
@@ -787,7 +785,6 @@
           "tests/unit/chat/test_composer_parity_5732.py"
         ],
         "unit_mentions": [
-          "g",
           "s"
         ],
         "validation_paths": []
@@ -1461,7 +1458,6 @@
           "tests/shared/python/chat/test_thinking_indicator.py"
         ],
         "unit_mentions": [
-          "g",
           "s"
         ],
         "validation_paths": []
@@ -1525,7 +1521,6 @@
           "tests/unit/sidekick/test_runtime_split_coverage.py"
         ],
         "unit_mentions": [
-          "g",
           "s"
         ],
         "validation_paths": []
@@ -2715,7 +2710,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -2738,9 +2733,7 @@
         "test_paths": [
           "tests/unit/chat/test_memory_panel.py"
         ],
-        "unit_mentions": [
-          "g"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -2873,7 +2866,6 @@
           "tests/test_waves_2_3_imports.py"
         ],
         "unit_mentions": [
-          "g",
           "s"
         ],
         "validation_paths": []
@@ -3001,7 +2993,6 @@
         ],
         "unit_mentions": [
           "bar",
-          "g",
           "s"
         ],
         "validation_paths": []
@@ -3143,7 +3134,6 @@
           "tests/unit/chat/export/test_text_exporter.py"
         ],
         "unit_mentions": [
-          "g",
           "s"
         ],
         "validation_paths": [

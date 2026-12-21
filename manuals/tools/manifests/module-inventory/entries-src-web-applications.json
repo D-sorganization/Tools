@@ -186,7 +186,6 @@
         ],
         "unit_mentions": [
           "N",
-          "g",
           "s"
         ],
         "validation_paths": []
@@ -221,7 +220,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "unavailable"
       },
       "traceability": {
@@ -244,9 +243,7 @@
         "test_paths": [
           "src/web_applications/calculator/tests/test_limiter.py"
         ],
-        "unit_mentions": [
-          "g"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -577,7 +574,6 @@
         ],
         "unit_mentions": [
           "N",
-          "g",
           "s"
         ],
         "validation_paths": [
@@ -1313,7 +1309,6 @@
         "unit_mentions": [
           "Pa",
           "bar",
-          "g",
           "kPa",
           "kg"
         ],
@@ -1493,7 +1488,6 @@
           "src/web_applications/unit_converter/tests/test_web_theme.py"
         ],
         "unit_mentions": [
-          "g",
           "s"
         ],
         "validation_paths": []
@@ -1586,7 +1580,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "not-applicable",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -1600,9 +1594,7 @@
         "public_routes": [],
         "public_surfaces": [],
         "test_paths": [],
-        "unit_mentions": [
-          "g"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },

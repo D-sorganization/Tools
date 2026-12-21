@@ -847,7 +847,6 @@
           "tests/vessel_drafter/test_contracts_unified.py"
         ],
         "unit_mentions": [
-          "g",
           "s"
         ],
         "validation_paths": [
@@ -1184,7 +1183,6 @@
           "tests/shared/python/upstream_drift_tools/test_compatibility_shim.py"
         ],
         "unit_mentions": [
-          "g",
           "s"
         ],
         "validation_paths": []
@@ -1346,7 +1344,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "unavailable"
       },
       "traceability": {
@@ -1392,9 +1390,7 @@
           "tests/shared/python/test_safe_eval.py",
           "tests/test_shared_package_api_stability.py"
         ],
-        "unit_mentions": [
-          "g"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },

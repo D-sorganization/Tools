@@ -200,7 +200,6 @@
           "tests/calc_backend/test_epic_6019_registry_acceptance.py"
         ],
         "unit_mentions": [
-          "g",
           "s"
         ],
         "validation_paths": []
@@ -1085,7 +1084,6 @@
           "src/shared/python/calc_backend/tests/test_calc_backend.py"
         ],
         "unit_mentions": [
-          "g",
           "kg",
           "s"
         ],
@@ -1234,7 +1232,6 @@
         "unit_mentions": [
           "J",
           "W",
-          "g",
           "kg",
           "s"
         ],
@@ -1271,7 +1268,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "mapped"
       },
       "traceability": {
@@ -1309,9 +1306,7 @@
           "tests/shared/python/process_calculators/test_ode_solver.py",
           "tests/unit/test_result_default_false_oracles.py"
         ],
-        "unit_mentions": [
-          "g"
-        ],
+        "unit_mentions": [],
         "validation_paths": [
           "tests/contract/test_calc_backend_contract_surface.py"
         ]
@@ -1557,7 +1552,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "mapped"
       },
       "traceability": {
@@ -1603,9 +1598,7 @@
           "src/shared/python/calc_backend/tests/test_calc_backend_gaps.py",
           "tests/contract/test_calc_backend_contract_surface.py"
         ],
-        "unit_mentions": [
-          "g"
-        ],
+        "unit_mentions": [],
         "validation_paths": [
           "tests/contract/test_calc_backend_contract_surface.py"
         ]
@@ -1720,7 +1713,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "unavailable"
       },
       "traceability": {
@@ -1773,9 +1766,7 @@
         "test_paths": [
           "src/shared/python/calc_backend/tests/test_symbolic_solver.py"
         ],
-        "unit_mentions": [
-          "g"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -2305,7 +2296,6 @@
         ],
         "test_paths": [],
         "unit_mentions": [
-          "g",
           "s"
         ],
         "validation_paths": []
@@ -4282,7 +4272,7 @@
         "publication": "blocked",
         "routes": "mapped",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "unavailable"
       },
       "traceability": {
@@ -4312,9 +4302,7 @@
         "test_paths": [
           "matlab/test_rotation_converter.m"
         ],
-        "unit_mentions": [
-          "g"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -5060,7 +5048,6 @@
         ],
         "test_paths": [],
         "unit_mentions": [
-          "g",
           "s"
         ],
         "validation_paths": []

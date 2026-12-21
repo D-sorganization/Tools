@@ -2809,7 +2809,6 @@
           "src/shared/python/swing_sim/flight/tests/test_pipeline.py"
         ],
         "unit_mentions": [
-          "g",
           "s"
         ],
         "validation_paths": []

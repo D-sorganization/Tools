@@ -1191,7 +1191,6 @@
         ],
         "test_paths": [],
         "unit_mentions": [
-          "g",
           "kg",
           "s"
         ],
@@ -2607,7 +2606,6 @@
           "tests/shared/python/model_generation/test_inertia_principal_triangle.py"
         ],
         "unit_mentions": [
-          "g",
           "m/s",
           "s"
         ],
@@ -3006,7 +3004,6 @@
         ],
         "test_paths": [],
         "unit_mentions": [
-          "g",
           "s"
         ],
         "validation_paths": []
@@ -3158,7 +3155,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -3207,9 +3204,7 @@
           "tests/shared/python/model_generation/test_gh1694_xml_security.py",
           "tests/shared/python/model_generation/test_text_editor_hash.py"
         ],
-        "unit_mentions": [
-          "g"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -4329,7 +4324,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -4397,9 +4392,7 @@
         "test_paths": [
           "tests/shared/python/model_generation/test_rate_limiter.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -4848,7 +4841,6 @@
           "tests/shared/python/model_generation/test_unified_loader_edges.py"
         ],
         "unit_mentions": [
-          "g",
           "s"
         ],
         "validation_paths": []

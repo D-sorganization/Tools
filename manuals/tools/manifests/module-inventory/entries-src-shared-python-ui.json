@@ -625,7 +625,6 @@
         "unit_mentions": [
           "Hz",
           "deg",
-          "g",
           "s"
         ],
         "validation_paths": []
@@ -811,7 +810,6 @@
         ],
         "unit_mentions": [
           "bar",
-          "g",
           "s"
         ],
         "validation_paths": []

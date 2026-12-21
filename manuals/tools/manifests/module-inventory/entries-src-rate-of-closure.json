@@ -94,7 +94,6 @@
           "tests/rate_of_closure/test_screw_inputs_split_6391.py"
         ],
         "unit_mentions": [
-          "g",
           "s"
         ],
         "validation_paths": [
@@ -1589,7 +1588,6 @@
         "unit_mentions": [
           "N",
           "bar",
-          "g",
           "m/s",
           "s"
         ],

@@ -1068,7 +1068,6 @@
           "src/putting_launch_monitor/tests/test_gui.py"
         ],
         "unit_mentions": [
-          "g",
           "s"
         ],
         "validation_paths": []

@@ -353,7 +353,6 @@
         ],
         "test_paths": [],
         "unit_mentions": [
-          "g",
           "m/s",
           "rad/s",
           "s"

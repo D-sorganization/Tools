@@ -1122,8 +1122,7 @@
           "src/shared/python/sidekick/tests/calculators/test_electrical_model.py"
         ],
         "unit_mentions": [
-          "W",
-          "g"
+          "W"
         ],
         "validation_paths": []
       }
@@ -1854,7 +1853,6 @@
           "Pa",
           "W",
           "bar",
-          "g",
           "kPa",
           "kg",
           "m/s",

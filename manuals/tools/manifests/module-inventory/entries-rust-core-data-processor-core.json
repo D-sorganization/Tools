@@ -157,7 +157,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -190,9 +190,7 @@
           "tests/shared/python/launch_monitor/test_schema.py",
           "tests/shared/python/sidekick/lab/mocap/test_schema.py"
         ],
-        "unit_mentions": [
-          "g"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },

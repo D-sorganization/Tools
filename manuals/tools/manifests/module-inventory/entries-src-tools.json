@@ -620,8 +620,7 @@
         ],
         "test_paths": [],
         "unit_mentions": [
-          "bar",
-          "s"
+          "bar"
         ],
         "validation_paths": []
       }
@@ -674,7 +673,6 @@
         ],
         "test_paths": [],
         "unit_mentions": [
-          "g",
           "s"
         ],
         "validation_paths": []
@@ -1545,7 +1543,6 @@
         ],
         "test_paths": [],
         "unit_mentions": [
-          "g",
           "s"
         ],
         "validation_paths": []
@@ -1869,7 +1866,6 @@
         ],
         "unit_mentions": [
           "N",
-          "g",
           "s"
         ],
         "validation_paths": []

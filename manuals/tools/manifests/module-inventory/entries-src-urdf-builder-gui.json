@@ -49,7 +49,6 @@
         ],
         "test_paths": [],
         "unit_mentions": [
-          "g",
           "s"
         ],
         "validation_paths": []
@@ -751,8 +750,6 @@
           "src/urdf_builder_gui/tests/test_urdf_builder_gui.py"
         ],
         "unit_mentions": [
-          "g",
-          "kg",
           "s"
         ],
         "validation_paths": []

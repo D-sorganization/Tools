@@ -375,7 +375,6 @@
           "tests/ops/test_anti_phantom_merge_guard.py"
         ],
         "unit_mentions": [
-          "g",
           "s"
         ],
         "validation_paths": []
@@ -1247,10 +1246,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 16825,
+      "bytes_lf": 18142,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "17dfab7b617945e7a0f52d40b4fd3198feab13cfbd227415e1e8e9ec718999c5",
+      "content_sha256_lf": "1fd22ee8d9f199c0940a108f910881af211fd54fd973140a7e4edff9864058ba",
       "family": "repository-tooling-non-calculation",
       "id": "TOOLS-MODULE-SCRIPTS-BUILD-TOOLS-MODULE-INVENTORY-PY-FFBDFD4ACF17",
       "language": "python",
@@ -1354,6 +1353,11 @@
             "kind": "function",
             "name": "main",
             "signature": "argv: Sequence[str] | None=None"
+          },
+          {
+            "kind": "function",
+            "name": "unit_mentions",
+            "signature": "text: str"
           }
         ],
         "test_paths": [
@@ -1562,7 +1566,6 @@
         ],
         "test_paths": [],
         "unit_mentions": [
-          "g",
           "s"
         ],
         "validation_paths": []
@@ -1799,7 +1802,6 @@
           "tests/scripts/test_check_adr_references.py"
         ],
         "unit_mentions": [
-          "g",
           "s"
         ],
         "validation_paths": []
@@ -3791,7 +3793,6 @@
         ],
         "unit_mentions": [
           "W",
-          "g",
           "s"
         ],
         "validation_paths": []
@@ -7951,7 +7952,6 @@
           "tests/scripts/test_module_inventory_merge_driver.py"
         ],
         "unit_mentions": [
-          "g",
           "s"
         ],
         "validation_paths": []
@@ -8014,7 +8014,6 @@
         ],
         "test_paths": [],
         "unit_mentions": [
-          "g",
           "s"
         ],
         "validation_paths": []
@@ -8169,7 +8168,6 @@
         ],
         "test_paths": [],
         "unit_mentions": [
-          "g",
           "s"
         ],
         "validation_paths": []
@@ -10493,7 +10491,6 @@
           "tests/scripts/test_select_tests_for_changes.py"
         ],
         "unit_mentions": [
-          "g",
           "s"
         ],
         "validation_paths": []
@@ -10525,7 +10522,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "not-applicable",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -10595,9 +10592,7 @@
           }
         ],
         "test_paths": [],
-        "unit_mentions": [
-          "g"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -10625,7 +10620,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "not-applicable",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -10637,9 +10632,7 @@
         "public_routes": [],
         "public_surfaces": [],
         "test_paths": [],
-        "unit_mentions": [
-          "g"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },

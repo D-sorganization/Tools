@@ -347,7 +347,6 @@
           "tests/shared/python/signal_toolkit/test_widget_mixins.py"
         ],
         "unit_mentions": [
-          "g",
           "s"
         ],
         "validation_paths": [
@@ -440,7 +439,6 @@
         "unit_mentions": [
           "Hz",
           "N*m",
-          "g",
           "rad/s"
         ],
         "validation_paths": [
@@ -679,7 +677,6 @@
         ],
         "unit_mentions": [
           "deg",
-          "g",
           "s"
         ],
         "validation_paths": [
@@ -770,7 +767,6 @@
           "tests/test_signal_core_coverage.py"
         ],
         "unit_mentions": [
-          "g",
           "ms",
           "s"
         ],
@@ -969,8 +965,7 @@
           "tests/shared/python/signal_toolkit/test_widget_mixins.py"
         ],
         "unit_mentions": [
-          "Hz",
-          "g"
+          "Hz"
         ],
         "validation_paths": []
       }
@@ -1350,7 +1345,6 @@
         ],
         "test_paths": [],
         "unit_mentions": [
-          "g",
           "s"
         ],
         "validation_paths": []

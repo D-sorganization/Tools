@@ -1083,7 +1083,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -1147,9 +1147,7 @@
           "tests/programmatic_pid/test_profiles.py",
           "tests/programmatic_pid/test_spec_loader.py"
         ],
-        "unit_mentions": [
-          "g"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -1305,7 +1303,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "mapped"
       },
       "traceability": {
@@ -1362,9 +1360,7 @@
           "tests/programmatic_pid/test_types.py",
           "tests/programmatic_pid/test_validation.py"
         ],
-        "unit_mentions": [
-          "g"
-        ],
+        "unit_mentions": [],
         "validation_paths": [
           "src/shared/python/programmatic_pid/tests/test_validation.py",
           "tests/programmatic_pid/test_validation.py"

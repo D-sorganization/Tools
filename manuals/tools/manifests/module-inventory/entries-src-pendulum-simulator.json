@@ -1511,8 +1511,7 @@
         ],
         "test_paths": [],
         "unit_mentions": [
-          "N",
-          "g"
+          "N"
         ],
         "validation_paths": []
       }
@@ -6323,7 +6322,6 @@
         "test_paths": [],
         "unit_mentions": [
           "N",
-          "g",
           "m/s",
           "s"
         ],
@@ -6625,7 +6623,6 @@
           "J",
           "N",
           "N·m",
-          "g",
           "m/s",
           "rad",
           "rad/s",
@@ -7990,7 +7987,6 @@
         ],
         "unit_mentions": [
           "bar",
-          "g",
           "s"
         ],
         "validation_paths": []
@@ -8749,7 +8745,6 @@
         ],
         "unit_mentions": [
           "bar",
-          "g",
           "m/s",
           "s"
         ],
@@ -8813,7 +8808,6 @@
         ],
         "test_paths": [],
         "unit_mentions": [
-          "g",
           "s"
         ],
         "validation_paths": []
@@ -9219,7 +9213,6 @@
           "src/pendulum_simulator/tests/test_side_panel_tabs.py"
         ],
         "unit_mentions": [
-          "g",
           "s"
         ],
         "validation_paths": []
@@ -9284,7 +9277,6 @@
         ],
         "unit_mentions": [
           "bar",
-          "g",
           "s"
         ],
         "validation_paths": []
@@ -9511,8 +9503,7 @@
         ],
         "test_paths": [],
         "unit_mentions": [
-          "bar",
-          "g"
+          "bar"
         ],
         "validation_paths": []
       }
@@ -10054,7 +10045,6 @@
         ],
         "test_paths": [],
         "unit_mentions": [
-          "g",
           "s"
         ],
         "validation_paths": []
@@ -10234,7 +10224,6 @@
         "unit_mentions": [
           "bar",
           "deg",
-          "g",
           "s"
         ],
         "validation_paths": []
@@ -11124,7 +11113,6 @@
           "src/pendulum_simulator/tests/test_model_registry.py"
         ],
         "unit_mentions": [
-          "g",
           "s"
         ],
         "validation_paths": []
@@ -12519,7 +12507,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "unavailable"
       },
       "traceability": {
@@ -12542,9 +12530,7 @@
         "test_paths": [
           "src/pendulum_simulator/tests/test_simulation_result_base.py"
         ],
-        "unit_mentions": [
-          "g"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -13235,7 +13221,6 @@
         ],
         "unit_mentions": [
           "J",
-          "g",
           "kg",
           "m/s",
           "s"
@@ -13683,7 +13668,6 @@
           "N m",
           "N*m",
           "deg",
-          "g",
           "kg",
           "m/s",
           "s"
