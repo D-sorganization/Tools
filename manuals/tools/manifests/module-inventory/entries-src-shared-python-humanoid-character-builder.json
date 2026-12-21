@@ -709,10 +709,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 12071,
+      "bytes_lf": 14009,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "21214dc5b47ea5aadf52a5a196430ed51905d72cb3df7be0d3bd03a09c616eae",
+      "content_sha256_lf": "b858817df9ce0ffaa72260d0e8b4dcae56419df84b392f9f5fd714c89c4d1c68",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-HUMANOID-CHARACTER-BUILDER-CORE-MODEL-PY-439400A2300A",
       "language": "python",
@@ -769,6 +769,11 @@
           {
             "kind": "class",
             "name": "SupportPolygon",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_DEGENERATE_SUPPORT_AREA_RTOL",
             "signature": null
           }
         ],

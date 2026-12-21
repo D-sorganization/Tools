@@ -87,6 +87,63 @@ def test_non_finite_vertices_are_rejected() -> None:
         SupportPolygon([(0.0, 0.0), (1.0, 0.0), (NAN, 1.0)])
 
 
+@pytest.mark.parametrize(
+    "vertices",
+    [
+        [(0.0, 0.0), (1.0, 0.0), (2.0, 0.0)],
+        [(0.0, 0.0), (0.0, 0.0), (0.0, 0.0)],
+        [(1e6, 1e6), (2e6, 1e6), (3e6, 1e6)],
+        [(0.0, 0.0), (1.0, 0.0), (0.5, 2e-12)],
+    ],
+    ids=["collinear", "coincident", "far_from_origin", "at_degenerate_threshold"],
+)
+def test_degenerate_polygon_supports_nothing(
+    vertices: list[tuple[float, float]],
+) -> None:
+    polygon = SupportPolygon(vertices)
+    probe = vertices[0]
+
+    assert polygon.contains(probe) is False
+    assert polygon.distance_to_edge(probe) == -1.0
+
+
+def test_degenerate_rule_is_translation_invariant_and_keeps_winding() -> None:
+    translated_square = [(x + 1000.0, y - 500.0) for x, y in SQUARE]
+    clockwise_square = list(reversed(SQUARE))
+
+    assert SupportPolygon(translated_square).contains((1000.5, -499.5))
+    assert SupportPolygon(clockwise_square).contains((0.5, 0.5))
+    assert SupportPolygon([(0.0, 0.0), (1.0, 0.0), (0.5, 1e-6)]).contains((0.5, 1e-7))
+
+
+@pytest.mark.parametrize(
+    "vertex",
+    [(True, 0.0), (0.0, False), ("1.0", 0.0), (None, 0.0), (1j, 0.0)],
+    ids=["bool_x", "bool_y", "str_x", "none_x", "complex_x"],
+)
+def test_non_real_vertices_are_rejected_with_type_error(
+    vertex: tuple[object, object],
+) -> None:
+    with pytest.raises(TypeError):
+        SupportPolygon([(0.0, 0.0), (1.0, 0.0), vertex])
+
+
+def test_bool_query_point_is_rejected_with_type_error() -> None:
+    with pytest.raises(TypeError):
+        SupportPolygon(SQUARE).contains((True, 0.5))
+
+
+def test_collinear_points_fall_back_to_raw_polygon() -> None:
+    model = _model([("pelvis", "left_foot")])
+    points = [(0.0, 0.0), (1.0, 0.0), (2.0, 0.0)]
+
+    polygon = model._create_support_polygon_from_points(points)
+
+    assert list(polygon.vertices) == points
+    assert polygon.contains((1.0, 0.0)) is False
+    assert polygon.distance_to_edge((1.0, 0.0)) == -1.0
+
+
 def test_finite_queries_keep_their_meaning() -> None:
     polygon = SupportPolygon(SQUARE)
 

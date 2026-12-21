@@ -10,11 +10,12 @@ from __future__ import annotations
 
 import logging
 import math
+import numbers
 from dataclasses import dataclass
 from typing import Any
 
 import numpy as np
-from scipy.spatial import ConvexHull
+from scipy.spatial import ConvexHull, QhullError
 from scipy.spatial.transform import Rotation as R
 
 from shared.python.humanoid_character_builder.mesh.inertia_calculator import (
@@ -52,9 +53,21 @@ class GeneratedJoint:
     dynamics: dict[str, float]
 
 
+_DEGENERATE_SUPPORT_AREA_RTOL = 1e-12
+
+
+def _is_real_coordinate(value: object) -> bool:
+    """Return True for real (non-bool) numeric coordinates."""
+    if isinstance(value, (bool, np.bool_)):
+        return False
+    return isinstance(value, numbers.Real)
+
+
 def _require_finite_point(point: tuple[float, float]) -> None:
     if point is None:
         raise ValueError("point must be provided")
+    if not all(_is_real_coordinate(c) for c in point):
+        raise TypeError(f"point coordinates must be real numbers, got {point}")
     if not all(math.isfinite(c) for c in point):
         raise ValueError(f"point must be finite, got {point}")
 
@@ -66,9 +79,42 @@ class SupportPolygon:
     vertices: list[tuple[float, float]]  # (x, y) coordinates of vertices
 
     def __post_init__(self) -> None:
-        """Reject NaN/inf vertices: every NaN cross product compares false (#6206)."""
+        """Reject non-real vertices (TypeError), then NaN/inf (ValueError).
+
+        Type checking precedes finiteness so ``True``/``"1"`` are not
+        silently classified by ``math.isfinite`` (#6471).
+        """
+        if not all(_is_real_coordinate(c) for vertex in self.vertices for c in vertex):
+            raise TypeError("support polygon vertices must be real numbers")
         if not all(math.isfinite(c) for vertex in self.vertices for c in vertex):
             raise ValueError("support polygon vertices must be finite")
+
+    def _is_degenerate(self) -> bool:
+        """True when the (abs) signed area is ``<= rtol * extent**2``.
+
+        Vertices are scaled by their largest magnitude and re-centred on
+        the bounding box first, so the verdict is translation- and
+        scale-invariant and no product can overflow.
+        """
+        if len(self.vertices) < 3:
+            return True
+        scale = max(abs(float(c)) for vertex in self.vertices for c in vertex)
+        if scale == 0.0:
+            return True
+        scaled = [(float(x) / scale, float(y) / scale) for x, y in self.vertices]
+        min_x = min(x for x, _ in scaled)
+        max_x = max(x for x, _ in scaled)
+        min_y = min(y for _, y in scaled)
+        max_y = max(y for _, y in scaled)
+        extent = max(max_x - min_x, max_y - min_y)
+        if extent == 0.0:
+            return True
+        normalized = [((x - min_x) / extent, (y - min_y) / extent) for x, y in scaled]
+        shoelace = 0.0
+        for i, (x1, y1) in enumerate(normalized):
+            x2, y2 = normalized[(i + 1) % len(normalized)]
+            shoelace += x1 * y2 - x2 * y1
+        return abs(shoelace) / 2.0 <= _DEGENERATE_SUPPORT_AREA_RTOL
 
     def contains(self, point: tuple[float, float]) -> bool:
         """Check if a point is inside the support polygon.
@@ -76,7 +122,7 @@ class SupportPolygon:
         Raises ``ValueError`` for a non-finite point instead of classifying it.
         """
         _require_finite_point(point)
-        if len(self.vertices) < 3:
+        if len(self.vertices) < 3 or self._is_degenerate():
             return False
 
         # Using ray casting algorithm or checking sign of cross products
@@ -352,5 +398,5 @@ class HumanoidModel:
             hull = ConvexHull(points_array)
             vertices = points_array[hull.vertices]
             return SupportPolygon([tuple(p) for p in vertices])
-        except (KeyError, ValueError, TypeError):
+        except (QhullError, KeyError, ValueError, TypeError):
             return SupportPolygon(points)
