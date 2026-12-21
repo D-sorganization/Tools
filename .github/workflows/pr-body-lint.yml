@@ -1,31 +1,61 @@
 name: PR Body Lint
 
-# Caller for the fleet reusable PR body linter (RM #2427).
-# pull_request_target runs the trusted default-branch workflow copy and must
-# not check out or execute PR head code in this file.
+# Report-only PR body lint (RM #2427), vendored in shared_scripts/. The old
+# public-to-internal reusable call died before any job; pull_request_target is
+# restricted on public repos, so this runs on pull_request with read-only
+# contents and no secrets, reading the body as data. Warnings only; required
+# mode is an owner-gated step.
 
 on:
-  pull_request_target:
+  pull_request:
     types:
       - opened
       - edited
+      - synchronize
+      - reopened
+  merge_group:
 
 permissions:
   contents: read
-  issues: read
-  pull-requests: read
 
 concurrency:
-  group: pr-body-lint-${{ github.event.pull_request.number }}
+  group: pr-body-lint-${{ github.event_name }}-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: true
 
 jobs:
   lint:
-    uses: D-sorganization/Repository_Management/.github/workflows/reusable-pr-body-lint.yml@da0a8ad9350a6fc988f7278e6165433bcfed62e2
-    with:
-      # Report-only rollout (Tools #6443): warn, never block, until baseline
-      # is measured. Flipping to required is a separate owner-gated step.
-      enforce_closes: false
-      pr_number: ${{ github.event.pull_request.number }}
-      repo_owner: ${{ github.event.repository.owner.login }}
-      repo_name: ${{ github.event.repository.name }}
+    name: PR Body Lint
+    if: >-
+      (!github.event.pull_request ||
+      github.event.pull_request.head.repo.full_name == github.repository) &&
+      github.event_name == 'pull_request'
+    runs-on: d-sorg-fleet
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v5.4.0
+        with:
+          python-version: "3.12"
+      - name: Report closing reference validation
+        env:
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY_JSON: ${{ toJSON(github.event.pull_request.body || '') }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_LABELS_JSON: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+        run: python -m shared_scripts.pr_closing_ref
+  merge-group-noop:
+    name: PR Body Lint (merge_group no-op)
+    if: >-
+      (!github.event.pull_request ||
+      github.event.pull_request.head.repo.full_name == github.repository) &&
+      github.event_name == 'merge_group'
+    runs-on: d-sorg-fleet
+    timeout-minutes: 1
+    steps:
+      - run: echo "merge_group no-op success"

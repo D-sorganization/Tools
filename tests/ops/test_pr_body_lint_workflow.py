@@ -1,37 +1,51 @@
-"""Contracts for the PR body lint reusable caller (RM #2427)."""
+"""Contracts for the vendored, report-only PR body lint workflow (RM #2427)."""
 
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Any
 
+import pytest
 import yaml
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
-WORKFLOW = REPO_ROOT / ".github" / "workflows" / "pr-body-lint.yml"
-PINNED_SHA = "da0a8ad9350a6fc988f7278e6165433bcfed62e2"  # pragma: allowlist secret
+pytestmark = pytest.mark.unit
+
+WORKFLOW = Path(__file__).resolve().parents[2] / ".github/workflows/pr-body-lint.yml"
+TEXT = WORKFLOW.read_text(encoding="utf-8")
+DOC: dict[Any, Any] = yaml.safe_load(TEXT)
+# YAML 1.1 parses the bare ``on`` key as boolean True.
+TRIGGERS: dict[str, Any] = DOC[True] if True in DOC else DOC["on"]
 
 
-def test_pr_body_lint_is_a_pull_request_target_caller() -> None:
-    workflow = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
-    on = workflow.get("on", workflow.get(True, {}))
-    assert isinstance(on, dict)
-    target = on["pull_request_target"]
-    assert set(target["types"]) == {"opened", "edited"}
-    assert workflow["permissions"] == {
-        "contents": "read",
-        "issues": "read",
-        "pull-requests": "read",
-    }
-    job = workflow["jobs"]["lint"]
-    assert "runs-on" not in job
-    uses = str(job["uses"])
-    assert PINNED_SHA in uses
-    assert set(job["with"].keys()) == {
-        "enforce_closes",
-        "pr_number",
-        "repo_owner",
-        "repo_name",
-    }
-    assert job["with"]["enforce_closes"] is False  # report-only (Tools #6443)
-    assert "report_only" not in job["with"]
-    assert "checkout" not in WORKFLOW.read_text(encoding="utf-8").lower()
+def test_no_cross_visibility_call_and_no_pull_request_target() -> None:
+    """Public Tools cannot call an internal reusable workflow (zero-job failure)."""
+    assert not {"workflow_call", "pull_request_target"} & set(TRIGGERS)
+    jobs = DOC["jobs"].values()
+    assert all("uses" not in job for job in jobs)
+    uses = [s.get("uses", "") for j in jobs for s in j["steps"]]
+    assert not any("Repository_Management" in item for item in uses)
+
+
+def test_triggers_permissions_runner_and_fork_guard() -> None:
+    types = {"opened", "edited", "synchronize", "reopened"}
+    assert set(TRIGGERS["pull_request"]["types"]) == types
+    assert "merge_group" in TRIGGERS
+    assert DOC["permissions"] == {"contents": "read"}
+    assert "secrets." not in TEXT
+    for name, event in (("lint", "pull_request"), ("merge-group-noop", "merge_group")):
+        job = DOC["jobs"][name]
+        assert job["runs-on"] == "d-sorg-fleet"
+        assert "head.repo.full_name == github.repository" in job["if"]
+        assert event in job["if"]
+
+
+def test_run_step_is_report_only_and_never_checks_out_credentials() -> None:
+    steps = DOC["jobs"]["lint"]["steps"]
+    checkout = next(s for s in steps if "checkout@" in s.get("uses", ""))
+    assert checkout["with"] == {"persist-credentials": False}
+    run = next(s for s in steps if "pr_closing_ref" in s.get("run", ""))
+    assert run["run"] == "python -m shared_scripts.pr_closing_ref"
+    assert {"PR_TITLE", "PR_BODY_JSON", "PR_LABELS_JSON", "PR_NUMBER"} <= set(
+        run["env"]
+    )
+    assert "continue-on-error" not in run

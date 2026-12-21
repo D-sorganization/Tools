@@ -1810,6 +1810,93 @@
     },
     {
       "authority_status": "not-applicable",
+      "bytes_lf": 4463,
+      "classification": "non-calculation",
+      "classification_basis": "no-conservative-calculation-signal",
+      "content_sha256_lf": "c06bd03192040012a56d7d82bfbbfca9a2fd9e590e55134540dda78366a5a215",
+      "family": "repository-tooling-non-calculation",
+      "id": "TOOLS-MODULE-SHARED-SCRIPTS-PR-CLOSING-REF-PY-83ECF7182956",
+      "language": "python",
+      "maintainer": "Repository tooling maintainers",
+      "path": "shared_scripts/pr_closing_ref.py",
+      "purpose": "Report-only PR closing-reference lint (RM #2427).",
+      "review_status": "inventory-baseline",
+      "risk_tags": [
+        "public-api"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "not-applicable",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "not-applicable",
+        "equation_pathway": "not-applicable",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "mapped",
+        "units": "mapped",
+        "validation": "not-applicable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "constant",
+            "name": "RM_SOURCE_SHA",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_CLOSING",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_SKIP_LABELS",
+            "signature": null
+          },
+          {
+            "kind": "function",
+            "name": "escape_annotation",
+            "signature": "message: str"
+          },
+          {
+            "kind": "function",
+            "name": "main",
+            "signature": "argv: list[str] | None=None"
+          },
+          {
+            "kind": "function",
+            "name": "parse_closing_references",
+            "signature": "body: str"
+          },
+          {
+            "kind": "function",
+            "name": "validate_closing_reference",
+            "signature": "body: str, *, repo: str, pr_number: int"
+          }
+        ],
+        "test_paths": [
+          "tests/ops/test_pr_body_lint_workflow.py",
+          "tests/test_pr_closes_link.py",
+          "tests/unit/test_pr_closing_ref.py"
+        ],
+        "unit_mentions": [
+          "N",
+          "s"
+        ],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "not-applicable",
       "bytes_lf": 21333,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
