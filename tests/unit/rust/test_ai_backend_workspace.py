@@ -391,13 +391,17 @@ def test_oracle5_import_chain_avoids_stdlib_strenum() -> None:
     """Oracle 5 loads adapters.__init__ and lifecycle before rust_adapter on 3.10."""
     chain = (
         "src/shared/python/ai/adapters/cli_subprocess_runner.py",
+        "src/shared/python/ai/adapters/cli_prompt_delivery.py",
         "src/shared/python/lifecycle.py",
         "src/shared/python/sidekick/agent/cli_bridge.py",
     )
     for rel in chain:
         text = (REPO_ROOT / rel).read_text(encoding="utf-8")
-        assert "shared.python.compatibility import StrEnum" in text
+        # Only files that use StrEnum must reach it through the compatibility
+        # shim; the runner split its enum into cli_prompt_delivery (#3271).
         assert not re.search(r"^from enum import StrEnum\s*$", text, re.MULTILINE)
+        if "StrEnum" in text:
+            assert "shared.python.compatibility import StrEnum" in text
 
 
 @pytest.mark.unit
@@ -615,12 +619,15 @@ def test_maturin_workflow_references_maturin_action_or_command():
 @pytest.mark.unit
 def test_cli_subprocess_runner_strenum_compatible_with_python310() -> None:
     """Maturin 3.10 smoke imports adapters without stdlib-only StrEnum."""
-    runner_path = (
-        REPO_ROOT / "src/shared/python" / "ai" / "adapters" / "cli_subprocess_runner.py"
+    adapters = REPO_ROOT / "src" / "shared" / "python" / "ai" / "adapters"
+    # The runner's chain reaches StrEnum only through cli_prompt_delivery
+    # since the prompt-delivery split (#3271).
+    sources = "\n".join(
+        (adapters / name).read_text(encoding="utf-8")
+        for name in ("cli_subprocess_runner.py", "cli_prompt_delivery.py")
     )
-    source = runner_path.read_text(encoding="utf-8")
-    assert "from enum import StrEnum" not in source
-    assert "shared.python.compatibility import StrEnum" in source
+    assert "from enum import StrEnum" not in sources
+    assert "shared.python.compatibility import StrEnum" in sources
 
 
 @pytest.mark.unit
