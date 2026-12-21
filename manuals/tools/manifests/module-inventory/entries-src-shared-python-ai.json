@@ -677,10 +677,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 14352,
+      "bytes_lf": 14696,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "24b7aa64df0d453c5f599d41655f57ef018749a207e6335995f594b31a387256",
+      "content_sha256_lf": "f7c5e88d7d6564cc2223501033385bc453ffedc9c67778dba77ecdbe5553bf57",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-AI-ADAPTERS-CLAUDE-CODE-ADAPTER-PY-7E66ECB121E5",
       "language": "python",
@@ -1050,10 +1050,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 16140,
+      "bytes_lf": 17537,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "7becbbb95367ce641c8aa138c4d0f1adf4807d65212a753bb8b0518278ea72a9",
+      "content_sha256_lf": "38c53c83904e9cd7d999a9ed13b3f40aa5b10c6d14908f8021b12abb92c67b32",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-AI-ADAPTERS-CLI-SUBPROCESS-RUNNER-PY-73F30E6F7DA8",
       "language": "python",
@@ -1105,13 +1105,33 @@
             "signature": null
           },
           {
+            "kind": "class",
+            "name": "WaitSliceClock",
+            "signature": null
+          },
+          {
             "kind": "constant",
             "name": "DEFAULT_OUTPUT_BYTE_CAP",
             "signature": null
           },
           {
             "kind": "constant",
+            "name": "DEFAULT_WAIT_CLOCK",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_MIN_WAIT_SLICE_SECONDS",
+            "signature": null
+          },
+          {
+            "kind": "constant",
             "name": "_TRUNCATION_MARKER",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_WAIT_SLICE_SECONDS",
             "signature": null
           },
           {
@@ -1132,12 +1152,12 @@
           {
             "kind": "function",
             "name": "invoke_cli_subprocess_for_adapter",
-            "signature": "binary: str, argv: Sequence[str], *, provider: str, prompt: str | None=None, prompt_delivery: PromptDelivery=PromptDelivery.STDIN, timeout: float, idle_timeout: float | None=None, cancel_token: CliCancelToken | None=None"
+            "signature": "binary: str, argv: Sequence[str], *, provider: str, prompt: str | None=None, prompt_delivery: PromptDelivery=PromptDelivery.STDIN, timeout: float, idle_timeout: float | None=None, cancel_token: CliCancelToken | None=None, wait_clock: WaitSliceClock | None=None"
           },
           {
             "kind": "function",
             "name": "run_cli_subprocess",
-            "signature": "argv: Sequence[str], *, prompt: str | None=None, prompt_delivery: PromptDelivery=PromptDelivery.STDIN, timeout: float, idle_timeout: float | None=None, cancel_token: CliCancelToken | None=None, env: Mapping[str, str] | None=None, output_byte_cap: int=DEFAULT_OUTPUT_BYTE_CAP, grace_kill_seconds: float=DEFAULT_GRACE_KILL_SECONDS, encoding: str='utf-8'"
+            "signature": "argv: Sequence[str], *, prompt: str | None=None, prompt_delivery: PromptDelivery=PromptDelivery.STDIN, timeout: float, idle_timeout: float | None=None, cancel_token: CliCancelToken | None=None, env: Mapping[str, str] | None=None, output_byte_cap: int=DEFAULT_OUTPUT_BYTE_CAP, grace_kill_seconds: float=DEFAULT_GRACE_KILL_SECONDS, encoding: str='utf-8', wait_clock: WaitSliceClock | None=None"
           },
           {
             "kind": "function",
@@ -1157,6 +1177,7 @@
           "tests/unit/ai/adapters/test_cli_subprocess_runner_oracles.py",
           "tests/unit/ai/adapters/test_cli_subprocess_timeout_process_group_6023.py",
           "tests/unit/ai/adapters/test_cli_turn_lifecycle_oracles.py",
+          "tests/unit/ai/adapters/test_cli_wait_clock.py",
           "tests/unit/ai/adapters/test_codex_cli_adapter.py",
           "tests/unit/ai/adapters/test_gemini_cli_adapter.py"
         ],
@@ -1324,10 +1345,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 13395,
+      "bytes_lf": 13546,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "d947e2333da92e4ffc0d4036f29fbe04df81ea237282de61cbef80beb3f663e1",
+      "content_sha256_lf": "e4606da56a83cf556d8b7fe8d333c9c6ad4b84711fb6570e8df2ba5a600ace30",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-AI-ADAPTERS-CLI-TURN-LIFECYCLE-PY-1E0901A36778",
       "language": "python",

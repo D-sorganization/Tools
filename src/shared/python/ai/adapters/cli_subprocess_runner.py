@@ -9,8 +9,8 @@ import subprocess
 import tempfile
 import threading
 import time
-from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import IO, Any
 
@@ -37,6 +37,8 @@ from shared.python.logging_pkg.logging_config import get_logger
 logger = get_logger(__name__)
 
 DEFAULT_OUTPUT_BYTE_CAP = 512 * 1024
+_WAIT_SLICE_SECONDS = 0.05
+_MIN_WAIT_SLICE_SECONDS = 0.005
 _WINDOWS_ARGV_PROMPT_LIMIT = 30_000
 _WIN_CMD_UNSAFE_CHARS = ("\r", "\n", '"', "%", "^", "&", "<", ">", "|")
 _TRUNCATION_MARKER = "[truncated {n} bytes]"
@@ -49,6 +51,30 @@ class PromptDelivery(StrEnum):
     ARGV = "argv"
     TEMP_FILE = "temp_file"
     AUTO = "auto"
+
+
+def _wait_on_process(proc: subprocess.Popen[bytes], seconds: float) -> None:
+    """Block on ``proc`` for at most ``seconds`` (the production sleep seam)."""
+    with contextlib.suppress(subprocess.TimeoutExpired):
+        proc.wait(timeout=max(seconds, _MIN_WAIT_SLICE_SECONDS))
+
+
+@dataclass(frozen=True)
+class WaitSliceClock:
+    """Clock and sleep seam for the CLI wait loop.
+
+    ``now`` must be a monotonic time source: deadlines are computed from it and
+    are never compared against wall-clock time. ``wait`` blocks the calling
+    thread for (at most) ``seconds`` or until ``proc`` exits. Production keeps
+    the real monotonic clock and the real process wait; tests inject a fake
+    clock to make idle-timeout arithmetic deterministic.
+    """
+
+    now: Callable[[], float] = time.monotonic
+    wait: Callable[[subprocess.Popen[bytes], float], None] = _wait_on_process
+
+
+DEFAULT_WAIT_CLOCK = WaitSliceClock()
 
 
 @dataclass(frozen=True)
@@ -103,8 +129,14 @@ def run_cli_subprocess(
     output_byte_cap: int = DEFAULT_OUTPUT_BYTE_CAP,
     grace_kill_seconds: float = DEFAULT_GRACE_KILL_SECONDS,
     encoding: str = "utf-8",
+    wait_clock: WaitSliceClock | None = None,
 ) -> CliSubprocessResult:
-    """Run ``argv`` with bounded I/O, closed stdin (unless prompting), and tree kill."""
+    """Run ``argv`` with bounded I/O, closed stdin (unless prompting), and tree kill.
+
+    ``wait_clock`` is a test seam: production leaves it ``None`` and the real
+    monotonic clock and process wait are used.
+    """
+    clock = wait_clock or DEFAULT_WAIT_CLOCK
     if timeout <= 0 or (idle_timeout is not None and idle_timeout <= 0):
         raise ValueError("timeout and idle_timeout must be positive")
     if not argv:
@@ -140,8 +172,8 @@ def run_cli_subprocess(
             raise CliSubprocessCancelledError(
                 "CLI subprocess cancelled during startup", pid=proc.pid
             )
-        readers = _start_bounded_readers(proc, output_byte_cap)
-        deadline = time.monotonic() + timeout
+        readers = _start_bounded_readers(proc, output_byte_cap, clock)
+        deadline = clock.now() + timeout
         stdin_writer = _start_stdin_writer(proc, stdin_payload)
         try:
             _wait_for_process(
@@ -150,6 +182,7 @@ def run_cli_subprocess(
                 readers=readers,
                 idle_timeout=idle_timeout,
                 cancel_token=cancel_token,
+                clock=clock,
             )
         except CliSubprocessCancelledError as exc:
             terminate_cli_subprocess_after_error(
@@ -310,15 +343,16 @@ def _wait_for_process(
     readers: _BoundedReaders | None = None,
     idle_timeout: float | None = None,
     cancel_token: CliCancelToken | None = None,
+    clock: WaitSliceClock = DEFAULT_WAIT_CLOCK,
 ) -> None:
     while proc.poll() is None:
         if cancel_token is not None and cancel_token.is_cancelled:
             raise CliSubprocessCancelledError("CLI subprocess cancelled", pid=proc.pid)
-        now = time.monotonic()
+        now = clock.now()
         remaining = deadline - now
         if remaining <= 0:
             raise subprocess.TimeoutExpired(proc.args, 0)
-        slice_wait = min(remaining, 0.05)
+        slice_wait = min(remaining, _WAIT_SLICE_SECONDS)
         if idle_timeout is not None and readers is not None:
             idle_remaining = (readers.last_activity + idle_timeout) - now
             if idle_remaining <= 0:
@@ -326,15 +360,16 @@ def _wait_for_process(
                     proc.args, idle_timeout, pid=proc.pid
                 )
             slice_wait = min(slice_wait, idle_remaining)
-        with contextlib.suppress(subprocess.TimeoutExpired):
-            proc.wait(timeout=max(slice_wait, 0.005))
+        clock.wait(proc, slice_wait)
     if cancel_token is not None and cancel_token.is_cancelled:
         raise CliSubprocessCancelledError("CLI subprocess cancelled", pid=proc.pid)
 
 
-def _start_bounded_readers(proc: subprocess.Popen[bytes], cap: int) -> _BoundedReaders:
+def _start_bounded_readers(
+    proc: subprocess.Popen[bytes], cap: int, clock: WaitSliceClock = DEFAULT_WAIT_CLOCK
+) -> _BoundedReaders:
     assert proc.stdout is not None and proc.stderr is not None
-    readers = _BoundedReaders()
+    readers = _BoundedReaders(clock=clock)
     readers.stdout = _spawn_reader(proc.stdout, cap, readers)
     readers.stderr = _spawn_reader(proc.stderr, cap, readers)
     return readers
@@ -344,15 +379,16 @@ def _start_bounded_readers(proc: subprocess.Popen[bytes], cap: int) -> _BoundedR
 class _BoundedReaders:
     stdout: _ReaderHandle | None = None
     stderr: _ReaderHandle | None = None
-    lock: threading.Lock = None  # type: ignore[assignment]
+    lock: threading.Lock = field(default_factory=threading.Lock)
     last_activity: float = 0.0
+    clock: WaitSliceClock = DEFAULT_WAIT_CLOCK
 
     def __post_init__(self) -> None:
-        self.lock, self.last_activity = threading.Lock(), time.monotonic()
+        self.last_activity = self.clock.now()
 
     def touch(self) -> None:
         with self.lock:
-            self.last_activity = time.monotonic()
+            self.last_activity = self.clock.now()
 
 
 @dataclass
@@ -439,6 +475,7 @@ def invoke_cli_subprocess_for_adapter(
     timeout: float,
     idle_timeout: float | None = None,
     cancel_token: CliCancelToken | None = None,
+    wait_clock: WaitSliceClock | None = None,
 ) -> CliSubprocessResult:
     """Run a subscription CLI binary, mapping filesystem errors to provider errors."""
     executable = binary
@@ -467,6 +504,7 @@ def invoke_cli_subprocess_for_adapter(
             timeout=timeout,
             idle_timeout=idle_timeout,
             cancel_token=cancel_token,
+            wait_clock=wait_clock,
         )
     except CliSubprocessTimeoutError as exc:
         from shared.python.ai.exceptions import AITimeoutError
