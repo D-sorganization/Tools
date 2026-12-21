@@ -63,19 +63,19 @@ jobs:
         if: runner.os != 'Windows'
         shell: bash
         run: |
-          # Seed the job-local cache from the persistent runner cache with hard
-          # links: keeps per-job isolation while pinned Python versions resolve on
-          # self-hosted runners (no hosted fallback).
-          _src_tc="${RUNNER_TOOL_CACHE:-${RUNNER_WORKSPACE}/../_tool}"
-          _dst_tc="${RUNNER_TEMP}/hostedtoolcache"
-          if [ -d "$_src_tc" ] && [ "$_src_tc" != "$_dst_tc" ]; then
-            mkdir -p "$_dst_tc"
-            cp -al "$_src_tc"/. "$_dst_tc"/ 2>/dev/null || true
+          # Only a container job needs this: it cannot see the runner's tool
+          # cache, so setup-python must resolve from a job-local tree. The seed
+          # is a real, content-private copy whose entries are semantically
+          # validated before they are published (seed-python-toolcache.sh);
+          # hard links would let a job-local write reach the shared cache.
+          if [ ! -f /.dockerenv ]; then
+            echo "Host job keeps the shared RUNNER_TOOL_CACHE; nothing to isolate."
+            exit 0
           fi
-          if [ -f /.dockerenv ]; then
-            mkdir -p "$RUNNER_TEMP/hostedtoolcache"
-            echo "RUNNER_TOOL_CACHE=$RUNNER_TEMP/hostedtoolcache" >> "$GITHUB_ENV"
-          fi
+          _job_tc="${RUNNER_TEMP}/hostedtoolcache"
+          bash .github/scripts/seed-python-toolcache.sh \
+            "${RUNNER_TOOL_CACHE:-${RUNNER_WORKSPACE}/../_tool}" "$_job_tc"
+          echo "RUNNER_TOOL_CACHE=$_job_tc" >> "$GITHUB_ENV"
 
       - name: Set up Python
         uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
