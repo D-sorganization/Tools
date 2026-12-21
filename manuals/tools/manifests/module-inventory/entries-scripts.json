@@ -5701,10 +5701,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 19992,
+      "bytes_lf": 23794,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "6fd9384275414a63933ab89b8b54f1bde1a8ba4b41ef7d6df990c6db80d87f5e",
+      "content_sha256_lf": "ef0478eee21623de856a40c066e8f02308f2074e7103e32032e6071d2cbaa746",
       "family": "repository-tooling-calculation",
       "id": "TOOLS-MODULE-SCRIPTS-CI-VALIDATE-AI-BACKEND-NATIVE-MATRIX-PY-6D9D21F76C3F",
       "language": "python",
@@ -5813,7 +5813,17 @@
           },
           {
             "kind": "constant",
+            "name": "_CONTAINER_TYPES",
+            "signature": null
+          },
+          {
+            "kind": "constant",
             "name": "_E",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_HOST_ID_RE",
             "signature": null
           },
           {
@@ -5838,12 +5848,22 @@
           },
           {
             "kind": "constant",
+            "name": "_MANIFEST_LINE_RE",
+            "signature": null
+          },
+          {
+            "kind": "constant",
             "name": "_MIN_HMAC_KEY_BYTES",
             "signature": null
           },
           {
             "kind": "constant",
             "name": "_MIN_LABEL_TOKENS",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_NON_NATIVE_LABEL_SUBSTRINGS",
             "signature": null
           },
           {
@@ -5869,6 +5889,11 @@
           {
             "kind": "constant",
             "name": "_SHA_RE",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_TRAILING_DIGITS_RE",
             "signature": null
           },
           {
@@ -5909,7 +5934,7 @@
           {
             "kind": "function",
             "name": "validate_native_wheel_matrix",
-            "signature": "cells: Sequence[Mapping[str, object]], sha256_manifest: Mapping[str, str], receipt_hmac_key: bytes"
+            "signature": "cells: Sequence[Mapping[str, object]], sha256_manifest: Mapping[str, str], receipt_hmac_key: bytes, allowed_runner_labels: Mapping[str, Collection[str]] | None=None"
           }
         ],
         "test_paths": [
