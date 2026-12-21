@@ -11,13 +11,14 @@ from __future__ import annotations
 import ast
 import json
 import math
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 import pytest
 
+from rate_of_closure.screw_axis_kernel_contract import validated_twist_state
 from rate_of_closure.screw_axis_kernel_ref import (
     ScrewKernelContractError,
     ThresholdConfig,
@@ -31,9 +32,17 @@ FIXTURE_PATH = (
     Path(__file__).resolve().parents[2]
     / "src/rate_of_closure/web/src/model/__fixtures__/screw_axis_kernel_v1.json"
 )
-REF_MODULE_PATH = (
-    Path(__file__).resolve().parents[2] / "src/rate_of_closure/screw_axis_kernel_ref.py"
+# The kernel family: the public reference module plus the modules it was split
+# into. Every one of them is -O-safe and holds no assert statement, so a contract
+# violation raises instead of disappearing under ``python -O``.
+KERNEL_MODULE_NAMES: tuple[str, ...] = (
+    "screw_axis_kernel_ref.py",
+    "screw_axis_kernel_contract.py",
+    "screw_axis_kernel_fixed_path.py",
 )
+SRC_ROOT = Path(__file__).resolve().parents[2] / "src" / "rate_of_closure"
+# scripts/check_file_size_budget.py enforces this cap on every changed file.
+MODULE_FILE_SIZE_BUDGET_LOC = 500
 
 
 def test_kernel_fixture_matches_python_reference() -> None:
@@ -168,8 +177,67 @@ def test_cyclic_and_overdeep_fixture_guards_and_zero_ast_asserts() -> None:
         deep = [deep]
     with pytest.raises(ScrewKernelContractError, match="MAX_DEPTH_EXCEEDED"):
         validate_fixture_payload(deep, max_depth=16)
-    tree = ast.parse(REF_MODULE_PATH.read_text(encoding="utf-8"))
+
+
+def test_validated_twist_state_is_where_the_boundary_fields_are_read_together() -> None:
+    # ComTwistResult is public and frozen, so every caller-constructed twist reaches
+    # a consumer through validated_twist_state. Each refusal below names the boundary
+    # item it is about: the scalar offset, the vector axis origin and the unit
+    # direction. Nothing is repaired on the way in — a direction is never
+    # renormalised and a length is never rounded to agree.
+    honest = analyze_com_twist_checked((0.0, 0.0, 2.0), (0.4, 0.0, 1.0))
+    state = validated_twist_state(honest)
+    assert state.kind == "screw"
+    assert state.pitch_m_per_rad == pytest.approx(0.5, rel=1e-12)
+    assert state.offset_d_m == pytest.approx(
+        math.hypot(*state.offset_from_com_m), abs=1e-12
+    )
+    assert math.hypot(*state.axis_hat) == pytest.approx(1.0, abs=1e-12)
+    forged_cases: tuple[tuple[object, str], ...] = (
+        (replace(honest, offset_d_m=0.05), "BAD_TWIST_STATE"),
+        (replace(honest, offset_from_com_m=(0.0, 0.4, 0.0)), "BAD_TWIST_STATE"),
+        (replace(honest, offset_from_com_m=(0.0, math.nan, 0.0)), "NON_FINITE_SCALAR"),
+        (replace(honest, offset_from_com_m="0.2"), "BAD_VEC3"),
+        (replace(honest, axis_hat=(0.0, 0.0, 2.0)), "BAD_TWIST_STATE"),
+        (replace(honest, axis_hat=(0.0, 0.0, 0.0)), "BAD_TWIST_STATE"),
+        (replace(honest, pitch_m_per_rad=None), "BAD_TWIST_STATE"),
+        (replace(honest, kind="reciprocal"), "BAD_TWIST_STATE"),
+    )
+    for forged, code in forged_cases:
+        with pytest.raises(ScrewKernelContractError) as excinfo:
+            validated_twist_state(forged)  # type: ignore[arg-type]
+        assert excinfo.value.code == code, forged
+
+
+@pytest.mark.parametrize("module_name", KERNEL_MODULE_NAMES)
+def test_every_kernel_module_is_assert_free_and_inside_the_size_budget(
+    module_name: str,
+) -> None:
+    # The kernel is -O-safe by contract, so it refuses bad state with a typed error
+    # instead of an assert that -O would strip. The same files are the ones the CI
+    # file-size budget scans, and the budget is a hard cap: a module that grows
+    # past it fails the check for the whole branch, so the split is pinned here
+    # rather than left to the reviewer's eye.
+    module_path = SRC_ROOT / module_name
+    assert module_path.exists(), module_name
+    source = module_path.read_text(encoding="utf-8")
+    assert len(source.splitlines()) <= MODULE_FILE_SIZE_BUDGET_LOC, module_name
+    tree = ast.parse(source)
     assert [n for n in ast.walk(tree) if isinstance(n, ast.Assert)] == []
+
+
+def test_kernel_facade_still_exports_the_moved_closed_form() -> None:
+    # The closed-form path moved to its own module, but callers import it from the
+    # reference kernel, and ADR-003 keeps that surface stable. Identity, not merely
+    # a same-named copy, is what proves the facade delegates.
+    import importlib
+
+    fixed_path = importlib.import_module("rate_of_closure.screw_axis_kernel_fixed_path")
+    ref = importlib.import_module("rate_of_closure.screw_axis_kernel_ref")
+    assert ref.fixed_screw_point_path is fixed_path.fixed_screw_point_path
+    assert ref.analyze_com_twist_checked.__module__.endswith("screw_axis_kernel_ref"), (
+        "the public twist entry stays on the reference kernel"
+    )
 
 
 @pytest.mark.parametrize(

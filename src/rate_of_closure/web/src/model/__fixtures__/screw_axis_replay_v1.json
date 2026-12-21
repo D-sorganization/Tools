@@ -1,0 +1,183 @@
+{
+  "schema": "rate-of-closure/screw-axis-replay/v1",
+  "issue": 6393,
+  "generated_by": "rate_of_closure.screw_axis_kernel_ref.analyze_com_twist_checked + rate_of_closure.screw_axis_kernel_fixed_path.fixed_screw_point_path",
+  "note": "Pointwise COM-frame twist wired to the frozen screw path plus readout; the frozen screw is one twist held constant in the COM frame (helix, never a rolling-axis trochoid). Angles span the panel spec alpha=0 and alpha=90 deg end points. Both languages replay these inputs and must match within tolerance.absolute.",
+  "tolerance": {
+    "absolute": 1e-09
+  },
+  "thresholds": {
+    "length_scale_m": 1.0,
+    "eps_omega_abs": 1e-09,
+    "eps_v_abs": 1e-09,
+    "eps_rel": 1e-09
+  },
+  "cases": [
+    {
+      "id": "offset-screw-curtate",
+      "omega_rad_s": [0.0, 0.0, 2.0],
+      "v_cm_m_s": [0.4, 0.0, 1.0],
+      "tracer_radius_m": 0.1,
+      "angles_rad": [0.0, 1.5707963267948966, 6.283185307179586],
+      "expected": {
+        "kind": "screw",
+        "reference_label": "from the COM",
+        "pitch_m_per_rad": 0.5,
+        "lead_m_per_turn": 3.141592653589793,
+        "pitch_unit": "m/rad",
+        "lead_unit": "m/turn",
+        "axis_hat": [0.0, 0.0, 1.0],
+        "offset_from_com_m": [0.0, 0.2, 0.0],
+        "offset_d_m": 0.2,
+        "v_parallel_m_s": [0.0, 0.0, 1.0],
+        "axis_translation_v_perp_m_s": [0.4, 0.0, 0.0],
+        "fixed_axode": "planar",
+        "moving_axode": "cylindrical",
+        "moving_axode_radius_m": 0.2,
+        "body_point_curve": "3d-trochoid",
+        "path_positions_m": [
+          [0.0, 0.30000000000000004, 0.0],
+          [-0.1, 0.2, 0.7853981633974483],
+          [2.4492935982947065e-17, 0.30000000000000004, 3.141592653589793]
+        ]
+      }
+    },
+    {
+      "id": "fixed-axis-helix",
+      "omega_rad_s": [0.0, 0.0, 2.0],
+      "v_cm_m_s": [0.0, 0.0, 1.0],
+      "tracer_radius_m": 0.15,
+      "angles_rad": [0.0, 1.5707963267948966, 6.283185307179586],
+      "expected": {
+        "kind": "screw",
+        "reference_label": "from the COM",
+        "pitch_m_per_rad": 0.5,
+        "lead_m_per_turn": 3.141592653589793,
+        "pitch_unit": "m/rad",
+        "lead_unit": "m/turn",
+        "axis_hat": [0.0, 0.0, 1.0],
+        "offset_from_com_m": [0.0, 0.0, 0.0],
+        "offset_d_m": 0.0,
+        "v_parallel_m_s": [0.0, 0.0, 1.0],
+        "axis_translation_v_perp_m_s": [0.0, 0.0, 0.0],
+        "fixed_axode": "planar",
+        "moving_axode": "cylindrical",
+        "moving_axode_radius_m": 0.0,
+        "body_point_curve": "helix",
+        "path_positions_m": [
+          [0.0, 0.15, 0.0],
+          [-0.15, 9.184850993605149e-18, 0.7853981633974483],
+          [3.6739403974420595e-17, 0.15, 3.141592653589793]
+        ]
+      }
+    },
+    {
+      "id": "zero-pitch-circle",
+      "omega_rad_s": [0.0, 0.0, 2.0],
+      "v_cm_m_s": [0.4, 0.0, 0.0],
+      "tracer_radius_m": 0.3,
+      "angles_rad": [0.0, 1.5707963267948966, 6.283185307179586],
+      "expected": {
+        "kind": "screw",
+        "reference_label": "from the COM",
+        "pitch_m_per_rad": 0.0,
+        "lead_m_per_turn": 0.0,
+        "pitch_unit": "m/rad",
+        "lead_unit": "m/turn",
+        "axis_hat": [0.0, 0.0, 1.0],
+        "offset_from_com_m": [0.0, 0.2, 0.0],
+        "offset_d_m": 0.2,
+        "v_parallel_m_s": [0.0, 0.0, 0.0],
+        "axis_translation_v_perp_m_s": [0.4, 0.0, 0.0],
+        "fixed_axode": "planar",
+        "moving_axode": "cylindrical",
+        "moving_axode_radius_m": 0.2,
+        "body_point_curve": "3d-trochoid",
+        "path_positions_m": [
+          [0.0, 0.5, 0.0],
+          [-0.3, 0.20000000000000004, 0.0],
+          [7.347880794884119e-17, 0.5, 0.0]
+        ]
+      }
+    },
+    {
+      "id": "football-thread-cycloid",
+      "omega_rad_s": [0.0, 0.0, 1.0],
+      "v_cm_m_s": [0.0443, 0.0, 0.3153983103020038],
+      "tracer_radius_m": 0.0443,
+      "angles_rad": [0.0, 1.5707963267948966, 6.283185307179586],
+      "expected": {
+        "kind": "screw",
+        "reference_label": "from the COM",
+        "pitch_m_per_rad": 0.3153983103020038,
+        "lead_m_per_turn": 1.9817060291988184,
+        "pitch_unit": "m/rad",
+        "lead_unit": "m/turn",
+        "axis_hat": [0.0, 0.0, 1.0],
+        "offset_from_com_m": [0.0, 0.0443, 0.0],
+        "offset_d_m": 0.0443,
+        "v_parallel_m_s": [0.0, 0.0, 0.3153983103020038],
+        "axis_translation_v_perp_m_s": [0.0443, 0.0, 0.0],
+        "fixed_axode": "planar",
+        "moving_axode": "cylindrical",
+        "moving_axode_radius_m": 0.0443,
+        "body_point_curve": "3d-trochoid",
+        "path_positions_m": [
+          [0.0, 0.0886, 0.0],
+          [-0.0443, 0.0443, 0.4954265072997046],
+          [1.085037064044555e-17, 0.0886, 1.9817060291988184]
+        ]
+      }
+    },
+    {
+      "id": "pure-translation",
+      "omega_rad_s": [0.0, 0.0, 5e-12],
+      "v_cm_m_s": [25.0, 0.0, 0.0],
+      "tracer_radius_m": 0.05,
+      "angles_rad": [0.0, 1.5707963267948966],
+      "expected": {
+        "kind": "pure-translation",
+        "reference_label": "from the COM",
+        "pitch_m_per_rad": null,
+        "lead_m_per_turn": null,
+        "pitch_unit": "m/rad",
+        "lead_unit": "m/turn",
+        "axis_hat": [1.0, 0.0, 0.0],
+        "offset_from_com_m": [0.0, 0.0, 0.0],
+        "offset_d_m": 0.0,
+        "v_parallel_m_s": [0.0, 0.0, 0.0],
+        "axis_translation_v_perp_m_s": [25.0, 0.0, 0.0],
+        "fixed_axode": "planar",
+        "moving_axode": "cylindrical",
+        "moving_axode_radius_m": 0.0,
+        "body_point_curve": "straight-line",
+        "path_positions_m": null
+      }
+    },
+    {
+      "id": "at-rest",
+      "omega_rad_s": [0.0, 0.0, 1e-13],
+      "v_cm_m_s": [1e-13, 0.0, 0.0],
+      "tracer_radius_m": 0.0,
+      "angles_rad": [0.0, 1.5707963267948966],
+      "expected": {
+        "kind": "at-rest",
+        "reference_label": "from the COM",
+        "pitch_m_per_rad": null,
+        "lead_m_per_turn": null,
+        "pitch_unit": "m/rad",
+        "lead_unit": "m/turn",
+        "axis_hat": [0.0, 0.0, 0.0],
+        "offset_from_com_m": [0.0, 0.0, 0.0],
+        "offset_d_m": 0.0,
+        "v_parallel_m_s": [0.0, 0.0, 0.0],
+        "axis_translation_v_perp_m_s": [0.0, 0.0, 0.0],
+        "fixed_axode": "planar",
+        "moving_axode": "cylindrical",
+        "moving_axode_radius_m": 0.0,
+        "body_point_curve": "point",
+        "path_positions_m": null
+      }
+    }
+  ]
+}
