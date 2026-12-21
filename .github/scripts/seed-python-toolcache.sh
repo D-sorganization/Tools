@@ -363,6 +363,7 @@ while IFS= read -r -d '' version_dir; do
         mv "$staging" "$published_dir" &&
         touch "$published_marker"
     }; then
+      rm -rf "$staging"
       echo "::error::seed-python-toolcache.sh: cannot publish Python $version $arch under $dst_root"
       exit "$EXIT_TRAVERSAL"
     fi

@@ -103,70 +103,30 @@ def test_workflow_redirect_is_inside_the_container_guard() -> None:
     )
 
 
-def _heavy_step(name: str) -> tuple[int, dict[str, object]]:
-    workflow = yaml.safe_load(HEAVY_WORKFLOW.read_text(encoding="utf-8"))
-    steps = workflow["jobs"]["run-heavy-tests"]["steps"]
-    for index, step in enumerate(steps):
-        if step.get("name") == name:
-            return index, step
-    raise AssertionError(f"missing step {name!r} in heavy-integration-tests.yml")
+def test_seed_is_wired_to_a_single_canary_consumer() -> None:
+    """Only the collate lane seeds in this PR (single-canary gate).
 
-
-def test_heavy_workflow_seeds_the_cache_before_setup_python() -> None:
-    checkout_index, _ = _heavy_step("Checkout repository")
-    seed_index, _ = _heavy_step(HEAVY_SEED_STEP)
-    setup_index, _ = _heavy_step(HEAVY_SETUP_STEP)
-
-    assert checkout_index < seed_index, "the seed step runs from the checked-out script"
-    assert seed_index < setup_index, (
-        "setup-python must resolve from a populated job-local tree; an "
-        "unseeded AGENT_TOOLSDIRECTORY makes it report 0 cached versions "
-        "and kills the merge-queue lane (Tools #6476)"
+    Wiring a second self-hosted workflow (heavy-integration-tests, on every
+    merge_group) in the same PR as the canary was a CHANGES_REQUESTED scope
+    defect at bf9b3008f: roll out to further consumers in a follow-up once
+    the canary lane is proven, not bundled into its first landing.
+    """
+    heavy_text = HEAVY_WORKFLOW.read_text(encoding="utf-8")
+    assert "seed-python-toolcache.sh" not in heavy_text, (
+        "heavy-integration-tests.yml must not seed in the canary PR"
     )
-
-
-def test_heavy_seed_delegates_to_the_shared_script_into_the_override_dir() -> None:
-    _, seed = _heavy_step(HEAVY_SEED_STEP)
-    _, setup = _heavy_step(HEAVY_SETUP_STEP)
-    run = str(seed["run"])
-
-    assert seed.get("shell") == "bash"
-    assert ".github/scripts/seed-python-toolcache.sh" in run
-    assert "cp -al" not in run, "hard links are not isolation"
-    assert "2>/dev/null" not in run, "a failed seed must stay visible"
-    assert setup["name"] == HEAVY_SETUP_STEP
+    workflow = yaml.safe_load(heavy_text)
+    heavy_job = workflow["jobs"]["run-heavy-tests"]
+    steps = heavy_job["steps"]
+    assert all(step.get("name") != HEAVY_SEED_STEP for step in steps)
+    setup = next(step for step in steps if step.get("name") == HEAVY_SETUP_STEP)
     env = setup["env"]
     assert isinstance(env, dict)
     assert env["AGENT_TOOLSDIRECTORY"] == HEAVY_TOOL_CACHE, (
-        "the isolation override stays in place"
+        "the pre-existing isolation override stays untouched in this PR"
     )
-    assert '"${RUNNER_TEMP}/_tool_cache"' in run, (
-        "one spelling of the seed destination, matching the step override"
-    )
-
-
-def test_heavy_seed_binds_version_and_architecture() -> None:
-    job = yaml.safe_load(HEAVY_WORKFLOW.read_text(encoding="utf-8"))["jobs"][
-        "run-heavy-tests"
-    ]
-    _, seed = _heavy_step(HEAVY_SEED_STEP)
-    _, setup = _heavy_step(HEAVY_SETUP_STEP)
-    run = str(seed["run"])
-    setup_with = setup["with"]
-    assert isinstance(setup_with, dict)
-
-    assert job["env"]["PYTHON_VERSION"] == "3.11", (
-        "one pin, named explicitly, shared by the seed and setup-python"
-    )
-    assert setup_with["python-version"] == "${{ env.PYTHON_VERSION }}"
-    assert '"$PYTHON_VERSION"' in run, (
-        "the seed must be told which pin setup-python will request, so a "
-        "runner cache without it fails in the seed step, not silently later"
-    )
-    assert '"${{ runner.arch }}"' in run, (
-        "the seed must also be told which architecture setup-python will "
-        "resolve: an x64 entry cannot satisfy an arm64 request"
-    )
+    # The canary lane is the one consumer that delegates to the script.
+    assert ".github/scripts/seed-python-toolcache.sh" in _isolate_step()["run"]
 
 
 def test_script_copies_content_privately_and_never_links() -> None:
@@ -567,6 +527,35 @@ def test_unreadable_source_directory_fails_closed(tmp_path: Path) -> None:
         "the traversal error must abort before the copy, not surface as a copy failure"
     )
     assert _markers(tmp_path / "job") == []
+
+
+@nix_only
+def test_publish_mv_failure_removes_the_staging_tree(tmp_path: Path) -> None:
+    src = tmp_path / "shared"
+    _write_fake_python(src / "Python" / "3.12.11" / "x64")
+    stub_bin = tmp_path / "bin"
+    stub_bin.mkdir()
+    stub = stub_bin / "mv"
+    stub.write_text("#!/usr/bin/env bash\nexit 1\n", encoding="utf-8")
+    stub.chmod(0o755)
+    dst = tmp_path / "job"
+    env = dict(os.environ)
+    env["PATH"] = f"{stub_bin}{os.pathsep}{env['PATH']}"
+
+    result = subprocess.run(
+        ["bash", str(SEED), str(src), str(dst)],
+        check=False,
+        capture_output=True,
+        text=True,
+        env=env,
+    )
+
+    assert result.returncode == 7, _output(result)
+    assert "cannot publish" in _output(result)
+    assert _markers(dst) == []
+    assert not list(dst.glob(".seed-*")), (
+        "a failed publish must not leave the staging tree behind"
+    )
 
 
 @nix_only
