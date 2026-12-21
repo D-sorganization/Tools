@@ -46,9 +46,10 @@ def test_run_step_is_report_only_on_the_trusted_base() -> None:
     ref = "${{ github.event.pull_request.base.sha }}"  # trusted base, never head
     assert checkout["with"] == {"ref": ref, "persist-credentials": False}
     run = next(s for s in steps if "pr_closing_ref" in s.get("run", ""))
-    assert "python -m shared_scripts.pr_closing_ref" in run["run"]
+    assert "python3 -m shared_scripts.pr_closing_ref" in run["run"]
     assert "exit 0" in run["run"]  # absent-on-base skip stays report-only
     assert {"PR_TITLE", "PR_BODY_JSON", "PR_LABELS_JSON", "PR_NUMBER"} <= set(
         run["env"]
     )
-    assert "continue-on-error" not in run
+    assert DOC["jobs"]["lint"]["continue-on-error"] is True
+    assert not any("setup-python" in s.get("uses", "") for s in steps)

@@ -125,7 +125,7 @@ PR_BODY_WORKFLOW = ROOT / ".github" / "workflows" / "pr-body-lint.yml"
 
 def test_pr_body_lint_runs_vendored_report_only_check() -> None:
     text = PR_BODY_WORKFLOW.read_text(encoding="utf-8")
-    assert "python -m shared_scripts.pr_closing_ref" in text
+    assert "-m shared_scripts.pr_closing_ref" in text
     assert "reusable-pr-body-lint" not in text
 
 
