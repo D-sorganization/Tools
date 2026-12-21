@@ -41,6 +41,17 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 SEED = REPO_ROOT / ".github" / "scripts" / "seed-python-toolcache.sh"
 COLLATE_WORKFLOW = REPO_ROOT / ".github" / "workflows" / "collate-changes.yml"
 STEP_NAME = "Isolate Python tool cache (prevent shared-cache races)"
+WORKFLOWS = REPO_ROOT / ".github" / "workflows"
+HEAVY_WORKFLOW = WORKFLOWS / "heavy-integration-tests.yml"
+HEAVY_SETUP_STEP = "Set up Python 3.11"
+HEAVY_TOOL_CACHE = "${{ runner.temp }}/_tool_cache"
+# Consumers the canary PR deliberately does not seed: each gets the seed in a
+# follow-up once the collate lane has run it for real.
+OFF_LIMIT_WORKFLOWS = (
+    WORKFLOWS / "heavy-integration-tests.yml",
+    WORKFLOWS / "release.yml",
+    WORKFLOWS / "benchmark-suite.yml",
+)
 
 FAKE_PYTHON = """#!/usr/bin/env bash
 case "$*" in
@@ -113,6 +124,37 @@ def test_workflow_redirect_is_inside_the_container_guard() -> None:
     assert "2>/dev/null" not in run, (
         "an unmet precondition must stay visible in the log"
     )
+
+
+@pytest.mark.parametrize(
+    "workflow", OFF_LIMIT_WORKFLOWS, ids=lambda path: Path(path).name
+)
+def test_seed_is_wired_to_a_single_canary_consumer(workflow: Path) -> None:
+    """Only the collate lane seeds in this PR (single-canary gate).
+
+    Seeding a second self-hosted workflow in the same PR as the canary was a
+    CHANGES_REQUESTED scope defect at bf9b3008f (review 6444486960): the other
+    consumers get the seed in a follow-up once the canary lane is proven, not
+    bundled into its first landing.
+    """
+    text = workflow.read_text(encoding="utf-8")
+
+    assert "seed-python-toolcache" not in text, (
+        f"{Path(workflow).name} must not seed in the canary PR"
+    )
+    # The collate lane is the one consumer that delegates to the script.
+    assert ".github/scripts/seed-python-toolcache.sh" in _isolate_step()["run"]
+
+
+def test_canary_leaves_the_heavy_isolation_override_untouched() -> None:
+    """The pre-existing heavy override is main's content, not this PR's."""
+    workflow = yaml.safe_load(HEAVY_WORKFLOW.read_text(encoding="utf-8"))
+    steps = workflow["jobs"]["run-heavy-tests"]["steps"]
+    setup = next(step for step in steps if step.get("name") == HEAVY_SETUP_STEP)
+
+    assert setup["env"]["AGENT_TOOLSDIRECTORY"] == HEAVY_TOOL_CACHE
+    seed_uses = "./.github/actions/seed-python-toolcache"
+    assert all(step.get("uses") != seed_uses for step in steps)
 
 
 def test_script_copies_content_privately_and_never_links() -> None:

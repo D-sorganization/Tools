@@ -43,10 +43,6 @@ jobs:
         with:
           fetch-depth: 0 # Full history required to walk commits since last tag
 
-      - name: Seed job-local Python tool cache
-        uses: ./.github/actions/seed-python-toolcache
-        with:
-          python-version: "3.12"
       - name: Set up supported Python
         uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         env:
@@ -101,10 +97,6 @@ jobs:
         with:
           fetch-depth: 2
 
-      - name: Seed job-local Python tool cache
-        uses: ./.github/actions/seed-python-toolcache
-        with:
-          python-version: "3.12"
       - uses: actions/setup-python@v6
         env:
           AGENT_TOOLSDIRECTORY: ${{ runner.temp }}/_tool_cache
@@ -195,10 +187,6 @@ jobs:
           token: ${{ secrets.GITHUB_TOKEN }}
           fetch-depth: 0
 
-      - name: Seed job-local Python tool cache
-        uses: ./.github/actions/seed-python-toolcache
-        with:
-          python-version: "3.12"
       - uses: actions/setup-python@v6
         env:
           AGENT_TOOLSDIRECTORY: ${{ runner.temp }}/_tool_cache
@@ -396,10 +384,6 @@ jobs:
     if: github.event_name == 'push'
     steps:
       - uses: actions/checkout@v7
-      - name: Seed job-local Python tool cache
-        uses: ./.github/actions/seed-python-toolcache
-        with:
-          python-version: "3.12"
       - uses: actions/setup-python@v6
         env:
           AGENT_TOOLSDIRECTORY: ${{ runner.temp }}/_tool_cache

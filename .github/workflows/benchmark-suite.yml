@@ -46,10 +46,6 @@ jobs:
         with:
           fetch-depth: 0 # Full history for comparison
 
-      - name: Seed job-local Python tool cache
-        uses: ./.github/actions/seed-python-toolcache
-        with:
-          python-version: "3.11"
       - name: Set up Python
         env:
           AGENT_TOOLSDIRECTORY: ${{ runner.temp }}/_tool_cache
@@ -87,11 +83,8 @@ jobs:
             pip-benchmark-${{ runner.os }}-
 
       - name: Install dependencies
-        # No --ignore-installed for pip itself: it lays the pinned pip over
-        # the venv's bundled one without removing the old modules, and the
-        # mixed install dies with "cannot import name get_runnable_pip".
         run: |
-          python -m pip install "pip<26.1" "setuptools>=61.0,<82" wheel
+          python -m pip install --ignore-installed "pip<26.1" "setuptools>=61.0,<82" wheel
           python -m pip install --ignore-installed --no-deps "sortedcontainers>=2.4.0" "hypothesis>=6.0.0"
           python -m pip install --ignore-installed --no-deps "py-cpuinfo>=9.0.0" "pytest-benchmark>=5.2.3"
           python -m pip install --ignore-installed --no-deps mypy==1.13.0
