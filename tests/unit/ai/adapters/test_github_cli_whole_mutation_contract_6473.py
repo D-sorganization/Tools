@@ -103,11 +103,11 @@ def test_conflicting_operations_launch_nothing_on_send(message: str) -> None:
 )
 def test_conflicting_operations_launch_nothing_on_stream(message: str) -> None:
     with _forbidden_launches() as launched:
+        sent = _provider().send(message, confirmed=True)
         chunks = list(_provider().stream(message, confirmed=True))
     assert launched == []
     assert chunks[-1].is_final is True
-    send_text = _provider().send(message, confirmed=True).stderr
-    assert send_text in "".join(chunk.content for chunk in chunks)
+    assert sent.stderr in "".join(chunk.content for chunk in chunks)
 
 
 def test_conflicting_operations_never_become_a_single_write() -> None:
