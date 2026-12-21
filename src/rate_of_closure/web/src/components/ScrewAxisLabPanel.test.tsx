@@ -2,31 +2,78 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { ScrewAxisLabPanel } from "./ScrewAxisLabPanel";
+import { FOOTBALL_LEAD_MPER_TURN } from "../model/screwAxisExplainer";
+
+const readout = () => screen.getByRole("list", { name: "Screw axis readout" });
 
 describe("ScrewAxisLabPanel", () => {
-  it("shows the finite screw for the default twist", () => {
+  it("shows the football throw with pitch and lead as separate quantities", () => {
     render(<ScrewAxisLabPanel />);
-    const readout = screen.getByRole("list", { name: "Screw axis readout" });
-    expect(readout).toHaveTextContent("Motion: finite");
-    expect(readout).toHaveTextContent("Axis direction: [0.000, 1.000, 0.000]");
-    expect(readout).toHaveTextContent("Pitch: 0.125 m/rad");
-    expect(readout).toHaveTextContent("right-handed helix");
+    expect(readout()).toHaveTextContent("State: screw");
+    expect(readout()).toHaveTextContent("Instantaneous screw axis (from the velocity at the COM): [0.000, 0.000, 1.000]");
+    expect(readout()).toHaveTextContent("Offset from the COM to the axis: 0.0443 m perpendicular");
+    expect(readout()).toHaveTextContent("an offset, not the axis location");
+    expect(readout()).toHaveTextContent("Pitch h: 0.3154 m/rad");
+    expect(readout()).toHaveTextContent(`Lead 2*pi*h: ${FOOTBALL_LEAD_MPER_TURN.toFixed(4)} m/turn`);
+    expect(readout()).toHaveTextContent("a different quantity from pitch");
   });
 
-  it("reports translation without inventing an axis", () => {
+  it("keeps pitch and lead apart for a twist whose values differ", () => {
     render(<ScrewAxisLabPanel />);
-    fireEvent.change(screen.getByLabelText("Angular velocity (rad/s) y"), { target: { value: "0" } });
-    const readout = screen.getByRole("list", { name: "Screw axis readout" });
-    expect(readout).toHaveTextContent("Motion: translation");
-    expect(readout).toHaveTextContent("Axis point: none");
-    expect(readout).toHaveTextContent("no finite axis to draw");
+    fireEvent.change(screen.getByLabelText("Angular velocity (rad/s) z"), { target: { value: "2" } });
+    fireEvent.change(screen.getByLabelText("COM velocity (m/s) z"), { target: { value: "1" } });
+    expect(readout()).toHaveTextContent("Pitch h: 0.5000 m/rad");
+    expect(readout()).toHaveTextContent("Lead 2*pi*h: 3.1416 m/turn");
+  });
+
+  it("labels the input as a scripted idealisation", () => {
+    render(<ScrewAxisLabPanel />);
+    expect(screen.getByRole("note")).toHaveTextContent("Scripted constant-twist idealisation");
+    expect(screen.getByRole("note")).toHaveTextContent("not a measurement");
+  });
+
+  it("draws the tracer before offering the frozen-screw helix", () => {
+    const { container } = render(<ScrewAxisLabPanel />);
+    expect(screen.getByLabelText("Tracer path")).toBeInTheDocument();
+    expect(container.querySelector('[aria-label="Frozen-screw helix"]')).toBeNull();
+    fireEvent.click(screen.getByRole("checkbox", { name: /frozen-screw helix/ }));
+    expect(container.querySelector('[aria-label="Frozen-screw helix"]')).not.toBeNull();
+  });
+
+  it("shows the finite helical axis only on demand", () => {
+    render(<ScrewAxisLabPanel />);
+    expect(screen.queryByRole("list", { name: "Finite helical axis readout" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /finite helical axis/ }));
+    const fha = screen.getByRole("list", { name: "Finite helical axis readout" });
+    expect(fha).toHaveTextContent("Finite axis point closest to the COM at the interval start: [0.035, 0.035, 0.000] m");
+    expect(fha).toHaveTextContent("Rotation over the interval: 1.5708 rad");
+    expect(fha).toHaveTextContent("advance along the axis 0.4954 m");
+  });
+
+  it("names each singular state instead of one generic warning", () => {
+    render(<ScrewAxisLabPanel />);
+    fireEvent.change(screen.getByLabelText("Angular velocity (rad/s) z"), { target: { value: "0" } });
+    expect(readout()).toHaveTextContent("State: pure translation");
+    expect(readout()).toHaveTextContent("the axis is at infinity");
+    expect(readout()).toHaveTextContent("Pitch h: undefined (no spin)");
+    fireEvent.change(screen.getByLabelText("COM velocity (m/s) x"), { target: { value: "0" } });
+    fireEvent.change(screen.getByLabelText("COM velocity (m/s) z"), { target: { value: "0" } });
+    expect(readout()).toHaveTextContent("State: at rest");
+    expect(readout()).toHaveTextContent("there is no axis");
+  });
+
+  it("shows the scale-aware thresholds and links the AffineDrift caveat", () => {
+    render(<ScrewAxisLabPanel />);
+    expect(readout()).toHaveTextContent(/Scale-aware thresholds at 0\.3154 m/);
+    const caveat = screen.getByRole("link", { name: /Screw caveats in AffineDrift/ });
+    expect(caveat).toHaveAttribute("href", expect.stringContaining("github.com/D-sorganization/AffineDrift"));
   });
 
   it("surfaces invalid input as an alert instead of a NaN readout", () => {
     render(<ScrewAxisLabPanel />);
-    fireEvent.change(screen.getByLabelText("Reference point (m) x"), { target: { value: "" } });
+    fireEvent.change(screen.getByLabelText("COM velocity (m/s) x"), { target: { value: "" } });
     expect(screen.getByRole("alert")).toHaveTextContent(/finite/);
-    fireEvent.change(screen.getByLabelText("Reference point (m) x"), { target: { value: "1" } });
+    fireEvent.change(screen.getByLabelText("COM velocity (m/s) x"), { target: { value: "1" } });
     fireEvent.change(screen.getByLabelText("Angular velocity (rad/s) x"), { target: { value: "1e400" } });
     expect(screen.getByRole("alert")).toHaveTextContent(/finite/);
   });
