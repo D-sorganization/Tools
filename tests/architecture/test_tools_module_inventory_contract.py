@@ -222,6 +222,17 @@ def test_unit_mentions_reject_possessives_placeholders_and_regex_escapes() -> No
     assert unit_mentions(r"^\s*requires-python\s*=") == []
 
 
+def test_unit_mentions_keep_quoted_seconds_literals() -> None:
+    """A quote that delimits a value is not a possessive: ``unit='s'`` maps."""
+    assert unit_mentions("'sampled every 5 s'") == ["s"]
+    assert unit_mentions("unit='s'") == ["s"]
+
+
+def test_unit_mentions_reject_typographic_apostrophe_possessives() -> None:
+    """U+2019 marks an English possessive exactly like the straight apostrophe."""
+    assert unit_mentions("the tool\u2019s x") == []
+
+
 def test_unit_mentions_keep_spaced_and_sentence_final_units() -> None:
     """The excluded shapes are narrow: adjacent prose never hides a unit."""
     assert unit_mentions("torque 5 N m over 3 s") == ["N m", "s"]

@@ -2608,7 +2608,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "not-applicable",
+        "units": "mapped",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -2684,7 +2684,9 @@
           "tests/rate_of_closure/test_launch_monitor_performance.py",
           "tests/rate_of_closure/test_launch_monitor_workspace.py"
         ],
-        "unit_mentions": [],
+        "unit_mentions": [
+          "s"
+        ],
         "validation_paths": []
       }
     },

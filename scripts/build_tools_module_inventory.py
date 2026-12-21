@@ -86,6 +86,7 @@ ROUTE_PATTERN = re.compile(
 UNIT_PATTERN = re.compile(
     r"(?<![A-Za-z0-9_])(?:kg|g|mm|cm|m/s(?:\^2)?|rad/s|rad|deg|N(?:[ ·*\-/]?m)?|Pa|kPa|MPa|bar|J|W|Hz|rpm|ms|µs|s)(?![A-Za-z0-9_])"
 )
+POSSESSIVE_APOSTROPHES = ("'", "\u2019")
 
 
 def unit_mentions(text: str) -> list[str]:
@@ -98,9 +99,10 @@ def unit_mentions(text: str) -> list[str]:
     glued to a closing replacement field only renders a value's unit
     (``f"{timeout}s"``), a token closing a dotted abbreviation is prose
     (``e.g.``, ``S.W.``), an English possessive is prose (``player's``,
-    ``players'``), a printf or logging conversion is a format token (``%s``,
-    ``%(levelname)s``), and a backslash-escaped token is a regex class or
-    LaTeX command (``\\s``, ``\\bar``). A bare identifier (``s = sin(theta)``)
+    ``tool’s``) while a quoted value is not (``unit='s'``), a printf or
+    logging conversion is a format token (``%s``, ``%(levelname)s``), and a
+    backslash-escaped token is a regex class or LaTeX command (``\\s``,
+    ``\\bar``). A bare identifier (``s = sin(theta)``)
     is still recorded: no lexical shape separates it from a sentence-final
     unit.
     """
@@ -148,13 +150,23 @@ def _is_prose_abbreviation(text: str, match: re.Match[str]) -> bool:
 
 
 def _is_possessive(text: str, match: re.Match[str]) -> bool:
-    """True when the token is an English possessive ``s``: ``player's``."""
+    """True when the token is an English possessive ``s``: ``player's``, ``tool’s``.
+
+    The left context alone decides. A possessive is an ``s`` whose apostrophe is
+    owned by the word character in front of it, so the straight quote and
+    U+2019 both count, and the owner is tested in ASCII, the same alphabet as
+    ``UNIT_PATTERN``'s lookbehind. Inspecting the character after the token as
+    well would drop a quoted unit literal, because there the quote closes a
+    value rather than marking a possessive: ``unit='s'`` and
+    ``'sampled every 5 s'`` both declare seconds.
+    """
     if match.group() != "s":
         return False
-    start, end = match.span()
-    if start > 0 and text[start - 1] == "'":
-        return True
-    return end < len(text) and text[end] == "'"
+    start = match.start()
+    if start < 2 or text[start - 1] not in POSSESSIVE_APOSTROPHES:
+        return False
+    owner = text[start - 2]
+    return owner.isascii() and (owner.isalnum() or owner == "_")
 
 
 def _is_printf_conversion(text: str, match: re.Match[str]) -> bool:

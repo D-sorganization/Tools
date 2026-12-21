@@ -5187,6 +5187,7 @@
           "tests/shared/python/golf_club/test_measured_grip_impedance.py"
         ],
         "unit_mentions": [
+          "s",
           "µs"
         ],
         "validation_paths": []
@@ -5975,7 +5976,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "unavailable",
+        "units": "mapped",
         "validation": "unavailable"
       },
       "traceability": {
@@ -6129,7 +6130,9 @@
           "tests/shared/python/golf_club/test_pre_impact_bundle.py",
           "tests/shared/python/golf_club/test_pre_impact_frames_modal.py"
         ],
-        "unit_mentions": [],
+        "unit_mentions": [
+          "s"
+        ],
         "validation_paths": []
       }
     },

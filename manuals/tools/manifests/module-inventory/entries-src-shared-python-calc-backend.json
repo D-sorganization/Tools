@@ -1081,7 +1081,8 @@
           "src/shared/python/calc_backend/tests/test_calc_backend.py"
         ],
         "unit_mentions": [
-          "kg"
+          "kg",
+          "s"
         ],
         "validation_paths": []
       }

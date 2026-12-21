@@ -1413,7 +1413,8 @@
           "tests/rate_of_closure/test_variation_streaming_ensemble_analysis.py"
         ],
         "unit_mentions": [
-          "deg"
+          "deg",
+          "s"
         ],
         "validation_paths": []
       }

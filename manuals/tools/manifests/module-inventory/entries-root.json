@@ -204,7 +204,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "not-applicable",
+        "units": "mapped",
         "validation": "mapped"
       },
       "traceability": {
@@ -310,7 +310,9 @@
           "tests/unit/sidekick/conftest.py",
           "tests/vessel_drafter/conftest.py"
         ],
-        "unit_mentions": [],
+        "unit_mentions": [
+          "s"
+        ],
         "validation_paths": [
           "tests/test_python_version_contract.py"
         ]

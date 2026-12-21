@@ -1349,7 +1349,8 @@
         "unit_mentions": [
           "deg",
           "m/s",
-          "mm"
+          "mm",
+          "s"
         ],
         "validation_paths": []
       }
