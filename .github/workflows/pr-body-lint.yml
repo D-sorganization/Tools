@@ -61,13 +61,53 @@ jobs:
           expected="PR_BODY_LINT_CONTRACT=2"
           # Probe output is base-branch code output, so it is never echoed:
           # every outcome below is a fixed status line and fixed notice.
-          if ! python3 -c "import importlib.util, sys; sys.exit(0 if importlib.util.find_spec('shared_scripts.pr_closing_ref') else 1)" >/dev/null 2>&1; then
-            # The base predates the module: an unsupported prerequisite, not
-            # a tooling failure.
-            echo "PR_BODY_LINT=SKIP reason=base_contract_absent"
-            echo "::notice::the trusted base does not ship the pr-body-lint module; report-only skip"
-            exit 0
-          fi
+          #
+          # Discovery has three outcomes, kept apart by exit code: 0 = the
+          # module is present and loadable, 10 = genuinely absent, anything
+          # else (a discovery or import exception, a missing interpreter) =
+          # the probe itself failed. A failed probe must never read as an
+          # absent base, and only a loadable module may reach the contract
+          # readback below.
+          probe_status=0
+          python3 - <<'PR_BODY_LINT_PROBE' >/dev/null 2>&1 || probe_status=$?
+          import importlib
+          import importlib.util
+          import sys
+
+          MODULE = "shared_scripts.pr_closing_ref"
+          try:
+              spec = importlib.util.find_spec(MODULE)
+          except ModuleNotFoundError as exc:
+              # A dotted name whose parent package does not exist reports a
+              # missing import instead of None; that is genuine absence.
+              # Any other missing name is a broken base, not an absent one.
+              sys.exit(10 if exc.name in {"shared_scripts", MODULE} else 20)
+          except Exception:
+              sys.exit(20)
+          if spec is None:
+              sys.exit(10)
+          try:
+              importlib.import_module(MODULE)
+          except Exception:
+              sys.exit(20)
+          PR_BODY_LINT_PROBE
+          case "$probe_status" in
+            0) : ;;
+            10)
+              # The base predates the module: an unsupported prerequisite,
+              # not a tooling failure.
+              echo "PR_BODY_LINT=SKIP reason=base_contract_absent"
+              echo "::notice::the trusted base does not ship the pr-body-lint module; report-only skip"
+              exit 0
+              ;;
+            *)
+              # Discovery or import inside the probe raised: a tooling
+              # failure, never an unsupported base.
+              echo "PR_BODY_LINT=ERROR reason=base_contract_discovery"
+              echo "::error::the trusted base pr-body-lint discovery probe failed; see the run log"
+              exit 2
+              ;;
+          esac
           status=0
           contract=""
           if contract="$(python3 -m shared_scripts.pr_closing_ref --contract-version 2>/dev/null)"; then
@@ -80,6 +120,14 @@ jobs:
             # tooling failure and must not read as an unsupported base.
             echo "PR_BODY_LINT=ERROR reason=base_contract_probe"
             echo "::error::the trusted base pr-body-lint contract probe failed; see the run log"
+            exit 2
+          fi
+          if ! [[ "$contract" =~ ^PR_BODY_LINT_CONTRACT=[0-9]+$ ]]; then
+            # Exit 0 with no line, a truncated line or extra text: the
+            # contract could not be read. That is a tooling failure, not an
+            # older base and never an absent one.
+            echo "PR_BODY_LINT=ERROR reason=base_contract_readback"
+            echo "::error::the trusted base pr-body-lint contract readback was empty or malformed; see the run log"
             exit 2
           fi
           if [ "$contract" != "$expected" ]; then

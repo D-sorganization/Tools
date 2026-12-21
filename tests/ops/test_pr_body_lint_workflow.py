@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import os
+import subprocess
 from pathlib import Path
 from typing import Any
 
@@ -21,6 +23,48 @@ MODULE_CALL = "python3 -m shared_scripts.pr_closing_ref"
 def _run_step() -> dict[str, Any]:
     steps = DOC["jobs"]["lint"]["steps"]
     return next(s for s in steps if MODULE_CALL in s.get("run", ""))
+
+
+def _write_fake_module(root: Path, source: str) -> None:
+    """Stand a minimal ``shared_scripts.pr_closing_ref`` in a base tree."""
+    package = root / "shared_scripts"
+    package.mkdir()
+    (package / "__init__.py").write_text("", encoding="utf-8")
+    (package / "pr_closing_ref.py").write_text(source, encoding="utf-8")
+
+
+def _contract_module(
+    contract_line: str | None = "PR_BODY_LINT_CONTRACT=2",
+    contract_exit: int = 0,
+) -> str:
+    """Base module whose ``--contract-version`` readback is configurable."""
+    lines = ["import sys", "", 'if "--contract-version" in sys.argv:']
+    if contract_line is not None:
+        lines.append(f"    print({contract_line!r})")
+    lines.append(f"    raise SystemExit({contract_exit})")
+    lines.extend(["", 'print("PR_BODY_LINT=OK")', "raise SystemExit(0)"])
+    return "\n".join(lines) + "\n"
+
+
+def _run_step_script(workdir: Path) -> subprocess.CompletedProcess[str]:
+    """Execute the workflow's run block in bash against ``workdir``.
+
+    ``workdir`` plays the trusted base checkout: the probe and the module
+    calls resolve ``shared_scripts`` from it, so each test controls what the
+    base ships. ``PYTHONPATH`` is dropped so the Tools checkout itself
+    cannot satisfy the import.
+    """
+    script = workdir / "step.sh"
+    script.write_text(_run_step()["run"], encoding="utf-8")
+    env = {key: value for key, value in os.environ.items() if key != "PYTHONPATH"}
+    return subprocess.run(
+        ["bash", "-e", str(script)],
+        cwd=workdir,
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
 
 
 def test_no_cross_visibility_call_and_no_pull_request_target() -> None:
@@ -100,6 +144,61 @@ def test_base_contract_failures_are_distinct_typed_outcomes() -> None:
     assert "PR_BODY_LINT=SKIP reason=base_contract_absent" in run
     assert "PR_BODY_LINT=SKIP reason=base_contract_version" in run
     assert "PR_BODY_LINT=ERROR reason=base_contract_probe" in run
+    assert "PR_BODY_LINT=ERROR reason=base_contract_discovery" in run
+    assert "PR_BODY_LINT=ERROR reason=base_contract_readback" in run
+
+
+def test_discovery_present_and_loadable_reaches_the_module(tmp_path: Path) -> None:
+    """A loadable base module runs the lint; no base-contract state is printed."""
+    _write_fake_module(tmp_path, _contract_module())
+    result = _run_step_script(tmp_path)
+    assert result.returncode == 0, result
+    assert "base_contract" not in result.stdout
+    assert "PR_BODY_LINT=OK" in result.stdout
+
+
+def test_discovery_genuinely_absent_is_a_typed_skip(tmp_path: Path) -> None:
+    """A base that predates the module is the one case that may read absent."""
+    result = _run_step_script(tmp_path)
+    assert result.returncode == 0, result
+    assert "PR_BODY_LINT=SKIP reason=base_contract_absent" in result.stdout
+
+
+def test_discovery_probe_fault_is_never_reported_as_absent(tmp_path: Path) -> None:
+    """A base module that cannot load is a probe failure, not an absent base."""
+    _write_fake_module(tmp_path, 'raise RuntimeError("broken base module")\n')
+    result = _run_step_script(tmp_path)
+    assert result.returncode == 2, result
+    assert "PR_BODY_LINT=ERROR reason=base_contract_discovery" in result.stdout
+    assert "base_contract_absent" not in result.stdout
+
+
+def test_older_contract_is_a_typed_skip_not_a_read_error(tmp_path: Path) -> None:
+    """A readable but different contract stays a skip, not a read failure."""
+    _write_fake_module(tmp_path, _contract_module("PR_BODY_LINT_CONTRACT=1"))
+    result = _run_step_script(tmp_path)
+    assert result.returncode == 0, result
+    assert "PR_BODY_LINT=SKIP reason=base_contract_version" in result.stdout
+
+
+def test_missing_contract_readback_is_its_own_state(tmp_path: Path) -> None:
+    """Exit 0 with no contract line is a read failure, never an older base."""
+    _write_fake_module(tmp_path, _contract_module(contract_line=None))
+    result = _run_step_script(tmp_path)
+    assert result.returncode == 2, result
+    assert "PR_BODY_LINT=ERROR reason=base_contract_readback" in result.stdout
+    assert "base_contract_absent" not in result.stdout
+    assert "base_contract_version" not in result.stdout
+
+
+def test_truncated_contract_readback_is_its_own_state(tmp_path: Path) -> None:
+    """A truncated contract line is a read failure, not a different contract."""
+    _write_fake_module(tmp_path, _contract_module("PR_BODY_LINT_CONTRACT="))
+    result = _run_step_script(tmp_path)
+    assert result.returncode == 2, result
+    assert "PR_BODY_LINT=ERROR reason=base_contract_readback" in result.stdout
+    assert "base_contract_absent" not in result.stdout
+    assert "base_contract_version" not in result.stdout
 
 
 def test_base_contract_is_verified_not_probed() -> None:
