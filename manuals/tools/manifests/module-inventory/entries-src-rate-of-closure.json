@@ -3899,10 +3899,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 10553,
+      "bytes_lf": 10974,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "8948ef345906cf3279410ac048849434052895683791dfe7bb00ae9f754ee228",
+      "content_sha256_lf": "91a44c35396064d50232406ef76faf27b752000e3ab50151687b422d3d76be4d",
       "family": "rate-of-closure-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-SCREW-AXIS-KERNEL-REF-PY-149FF4FFDAA9",
       "language": "python",

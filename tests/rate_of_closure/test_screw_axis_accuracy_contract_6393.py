@@ -12,7 +12,7 @@ from __future__ import annotations
 import inspect
 import json
 import math
-from dataclasses import asdict, fields
+from dataclasses import asdict, fields, replace
 from pathlib import Path
 from typing import Any
 
@@ -309,6 +309,29 @@ def test_correction_7_reciprocity_is_out_of_scope_for_v1() -> None:
 
 def test_body_point_path_rejects_a_bad_tracer_radius() -> None:
     twist = analyze_com_twist_checked((0.0, 0.0, 2.0), (0.4, 0.0, 1.0))
-    for bad in (-1.0, float("nan"), True, "0.2"):
+    for bad in (-1.0, float("nan"), float("inf"), True, "0.2"):
         with pytest.raises(kernel.ScrewKernelContractError):
-            analyze_body_point_path(twist, bad)  # type: ignore[arg-type]
+            analyze_body_point_path(twist, bad)
+
+
+def test_body_point_path_rejects_a_forged_twist_state() -> None:
+    # ComTwistResult is a public frozen dataclass, so a caller can hand-build
+    # one that analyze_com_twist_checked would never emit. The classification
+    # must recompute from validated inputs instead of trusting those fields:
+    # a negative or non-finite axode radius and a non-finite pitch must not
+    # leak into a BodyPointPath whose postcondition promises finite numbers.
+    twist = analyze_com_twist_checked((0.0, 0.0, 2.0), (0.4, 0.0, 1.0))
+    forged_states = (
+        {"offset_d_m": -0.2},
+        {"offset_d_m": float("inf")},
+        {"offset_d_m": float("nan")},
+        {"offset_d_m": True},
+        {"pitch_m_per_rad": float("inf")},
+        {"pitch_m_per_rad": float("nan")},
+        {"pitch_m_per_rad": True},
+        {"pitch_m_per_rad": "0.5"},
+    )
+    for overrides in forged_states:
+        forged = replace(twist, **overrides)
+        with pytest.raises(kernel.ScrewKernelContractError):
+            analyze_body_point_path(forged, 0.1)

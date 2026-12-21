@@ -161,8 +161,18 @@ def analyze_body_point_path(
         raise ScrewKernelContractError(
             "BAD_TWIST_STATE", f"unknown kind {twist.kind!r}"
         )
-    d = twist.offset_d_m
-    pitch = twist.pitch_m_per_rad
+    # ComTwistResult is caller-constructible, so re-validate the fields this
+    # classification emits instead of trusting a forged twist state.
+    d = _require_f64("twist.offset_d_m", twist.offset_d_m)
+    if d < 0:
+        raise ScrewKernelContractError(
+            "BAD_TWIST_STATE", "twist offset_d_m must be >= 0"
+        )
+    pitch = (
+        None
+        if twist.pitch_m_per_rad is None
+        else _require_f64("twist.pitch_m_per_rad", twist.pitch_m_per_rad)
+    )
     if d == 0.0:
         # Fixed axis: the point circles at its own radius and climbs the pitch.
         curve = CURVE_STRAIGHT_LINE if radius == 0.0 else CURVE_HELIX
