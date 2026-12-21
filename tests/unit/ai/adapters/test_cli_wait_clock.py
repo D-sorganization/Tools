@@ -273,6 +273,7 @@ def test_hundred_run_fake_time_loop_stays_green() -> None:
         pytest.param(float("-inf"), None, ValueError, id="neg-inf-timeout"),
         pytest.param(0.0, None, ValueError, id="zero-timeout"),
         pytest.param(-1.0, None, ValueError, id="negative-timeout"),
+        pytest.param(10**400, None, ValueError, id="beyond-float-range-timeout"),
         pytest.param(30.0, True, TypeError, id="bool-idle-timeout"),
         pytest.param(30.0, "1.0", TypeError, id="str-idle-timeout"),
         pytest.param(30.0, float("nan"), ValueError, id="nan-idle-timeout"),
@@ -280,6 +281,7 @@ def test_hundred_run_fake_time_loop_stays_green() -> None:
         pytest.param(30.0, float("-inf"), ValueError, id="neg-inf-idle-timeout"),
         pytest.param(30.0, 0.0, ValueError, id="zero-idle-timeout"),
         pytest.param(30.0, -1.0, ValueError, id="negative-idle-timeout"),
+        pytest.param(30.0, 10**400, ValueError, id="beyond-float-range-idle-timeout"),
     ],
 )
 def test_run_cli_subprocess_rejects_invalid_timeouts(

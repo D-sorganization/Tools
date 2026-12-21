@@ -609,7 +609,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python.json"
     },
     {
-      "content_sha256_lf": "246acb5a58d978ba60106f30e61ffc2c72bbf4dfc9a8190b3fb4853fcecb5e88",
+      "content_sha256_lf": "5ab6aed74c0a27e196cec98924378393f419995196eee168f339ad1a16c8523a",
       "entry_count": 134,
       "package": "src/shared/python/ai",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-ai.json"

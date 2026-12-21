@@ -1119,10 +1119,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 13719,
+      "bytes_lf": 14866,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "78ed8ffd56297f3eca43fccfdc8356f4fee955dbed155cb4186841134650b75e",
+      "content_sha256_lf": "6763106379673907de1e85505de3740a111a6a0cb0c16648f0e8ed2c9043575c",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-AI-ADAPTERS-CLI-SUBPROCESS-RUNNER-PY-73F30E6F7DA8",
       "language": "python",
@@ -1220,6 +1220,7 @@
           "tests/unit/rust/test_ai_backend_workspace.py"
         ],
         "unit_mentions": [
+          "g",
           "s"
         ],
         "validation_paths": []

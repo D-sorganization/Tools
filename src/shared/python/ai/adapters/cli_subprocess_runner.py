@@ -104,6 +104,13 @@ def run_cli_subprocess(
 ) -> CliSubprocessResult:
     """Run ``argv`` with bounded I/O, closed stdin (unless prompting), and tree kill.
 
+    ``timeout`` and ``idle_timeout`` are validated before any process is
+    spawned: a non-numeric value (including ``bool``) raises ``TypeError``, and a
+    value that is not a positive finite float -- NaN, infinities, non-positive
+    numbers, or an ``int`` too large to convert to a float such as ``10**400``
+    -- raises ``ValueError``. That typed rejection is the whole accepted range;
+    there is no separate upper bound beyond ``float`` finiteness.
+
     ``wait_clock`` is a test-only seam (``TestOnlyWaitClock``), not a supported
     runtime control: production leaves it ``None`` and the runner falls back to
     the real monotonic clock and the real process wait.
@@ -221,11 +228,27 @@ def run_cli_subprocess(
 
 
 def _validate_positive_finite_timeout(name: str, value: float) -> None:
-    """Reject bool/non-numeric types and non-finite or non-positive timeouts."""
+    """Reject non-numeric types and values that are not a positive finite float.
+
+    The accepted range is every ``float`` that ``math.isfinite`` accepts, i.e.
+    anything representable as a finite IEEE-754 double in ``(0, inf)``. An
+    ``int`` too large to convert (e.g. ``10**400``) is outside that range and is
+    refused here with the same ``ValueError`` instead of leaking the
+    ``OverflowError`` that the conversion itself would raise.
+    """
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise TypeError(f"{name} must be a real number")
-    if not math.isfinite(value) or value <= 0:
-        raise ValueError("timeout and idle_timeout must be positive finite numbers")
+    try:
+        as_float = float(value)
+    except OverflowError:
+        raise ValueError(_timeout_range_error(name)) from None
+    if not math.isfinite(as_float) or as_float <= 0:
+        raise ValueError(_timeout_range_error(name))
+
+
+def _timeout_range_error(name: str) -> str:
+    """Return the shared out-of-range rejection message for a timeout argument."""
+    return f"{name} must be a positive finite number representable as a float"
 
 
 def _creation_flags() -> int:
