@@ -94,11 +94,14 @@ function sampledPath(
 }
 
 /**
- * True tracer of a body point held `radiusM` from the axis over one turn.
+ * Trochoid of a body point held `radiusM` from the translating axis.
  *
- * The point rides the body, so it rotates about the COM and drifts with it:
- * the sideways drift per radian is `v_perp / |omega|`. The frozen-axis helix
- * drops that drift, which is exactly why the amber thread is not the path.
+ * The axis rolls without slipping at `|v_perp| = omega*d` while the body spins
+ * at `omega`, so the tracer keeps its radius to the axis and its planar speed
+ * runs between `rate*|d - radiusM|` and `rate*(d + radiusM)`: curtate below `d`,
+ * a cycloid that stalls at its cusp at `d`, prolate above. The frozen-axis
+ * helix drops that translation, which is exactly why the amber thread is not
+ * this path. This is a modelled illustration, not a measurement.
  *
  * Preconditions: `com` came from `analyzeComTwistChecked`, `radiusM` is finite
  * and non-negative, `samples >= 2`. Postconditions: exactly `samples` finite
@@ -115,8 +118,9 @@ export function tracerPath(com: ComTwistResultTs, radiusM: number, samples = 96)
   }
   const offset = com.offsetFromComM as Vec3;
   const outward = com.offsetDM > 0 ? scale(offset, 1 / com.offsetDM) : perpendicular(axisHat);
-  const start = add(offset, scale(outward, radiusM));
-  return sampledPath([0, 0, 0], start, axisHat, cross(offset, axisHat), com.pitchMPerRad ?? 0, samples);
+  return sampledPath(
+    offset, scale(outward, radiusM), axisHat, cross(offset, axisHat), com.pitchMPerRad ?? 0, samples,
+  );
 }
 
 /**

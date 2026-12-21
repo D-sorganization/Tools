@@ -30,11 +30,25 @@ const stateOf = (twist: Twist6) => ({
 
 const football = () => stateOf(footballTwist());
 
+const add = (a: Vec3, b: Vec3): Vec3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+const sub = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const scale = (a: Vec3, k: number): Vec3 => [a[0] * k, a[1] * k, a[2] * k];
+const cross = (a: Vec3, b: Vec3): Vec3 => [
+  a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0],
+];
+const norm = (a: Vec3): number => Math.hypot(a[0], a[1], a[2]);
+
 const distanceToAxis = (point: Vec3, axisPoint: Vec3, axisHat: Vec3): number => {
   const delta = [point[0] - axisPoint[0], point[1] - axisPoint[1], point[2] - axisPoint[2]];
   const along = delta[0] * axisHat[0] + delta[1] * axisHat[1] + delta[2] * axisHat[2];
   return Math.hypot(delta[0] - along * axisHat[0], delta[1] - along * axisHat[1], delta[2] - along * axisHat[2]);
 };
+
+// Same 5e-3 relative band the Python accuracy contract uses for the sampled
+// trochoid speed extremes.
+const TRACER_SPEED_RTOL = 5e-3;
+const SAMPLES = 96;
+const PHASE_STEP = (2 * Math.PI) / SAMPLES;
 
 describe("correction 1: the COM offset is an offset, never the axis location", () => {
   it("reports the perpendicular offset from the COM and carries no axis point", () => {
@@ -74,17 +88,62 @@ describe("correction 2: the instantaneous axis and the finite helical axis diffe
 });
 
 describe("correction 3: a true tracer first, the frozen-screw helix only as a contrast", () => {
-  it("varies its distance to the axis while the frozen helix holds the tracer radius", () => {
+  it("holds the tracer radius to the translating axis and the frozen helix to the fixed one", () => {
     const { com } = football();
     const axisPoint = com.offsetFromComM as Vec3;
     const axisHat = com.axisHat as Vec3;
-    const tracer = tracerPath(com, FOOTBALL_OFFSET_D_M).map((p) => distanceToAxis(p, axisPoint, axisHat));
+    const treadPerRad = cross(axisPoint, axisHat); // no-slip: the axis travels d per radian
     const frozen = frozenScrewPath(com, FOOTBALL_OFFSET_D_M).map((p) => distanceToAxis(p, axisPoint, axisHat));
-    expect(tracer).toHaveLength(96);
+    expect(tracerPath(com, FOOTBALL_OFFSET_D_M)).toHaveLength(SAMPLES);
     expect(Math.max(...frozen) - Math.min(...frozen)).toBeLessThan(EXACT);
     expect(Math.min(...frozen)).toBeCloseTo(FOOTBALL_OFFSET_D_M, 12);
-    expect(Math.min(...tracer)).toBeLessThan(1.05 * FOOTBALL_OFFSET_D_M);
-    expect(Math.max(...tracer)).toBeGreaterThan(3 * FOOTBALL_OFFSET_D_M);
+    for (const factor of TRACER_RADIUS_FACTORS) {
+      const radius = factor * com.offsetDM;
+      const tracer = tracerPath(com, radius).map((point, index) =>
+        distanceToAxis(point, add(axisPoint, scale(treadPerRad, index * PHASE_STEP)), axisHat));
+      expect(Math.max(...tracer) - Math.min(...tracer)).toBeLessThan(EXACT);
+      expect(Math.min(...tracer)).toBeCloseTo(radius, 12);
+    }
+  });
+
+  it("matches the contract's trochoid at every sample and its Python speed extremes", () => {
+    const { com } = football();
+    const rate = norm(footballTwist().slice(0, 3) as Vec3);
+    const axisHat = com.axisHat as Vec3;
+    const d = com.offsetDM;
+    const axisPoint = com.offsetFromComM as Vec3;
+    const driftPerRad = cross(axisPoint, axisHat);
+    const start = scale(axisPoint, 1 / d);
+    const eccentric = cross(axisHat, start);
+    const pitch = com.pitchMPerRad as number;
+    // Same dense phase sweep the Python accuracy contract uses for the extremes.
+    const PHASES = 4096;
+    const START_PHASE = 0.37;
+    const speedAt = (phase: number, radius: number): Vec3 => {
+      const offset = add(scale(start, radius * Math.cos(phase)), scale(eccentric, radius * Math.sin(phase)));
+      return add(scale(cross(axisHat, offset), rate), scale(driftPerRad, rate));
+    };
+    for (const factor of TRACER_RADIUS_FACTORS) {
+      const radius = factor * d;
+      const path = tracerPath(com, radius);
+      path.forEach((point, index) => {
+        const phase = index * PHASE_STEP;
+        const orbit = add(scale(start, radius * Math.cos(phase)), scale(eccentric, radius * Math.sin(phase)));
+        const expected = add(
+          add(axisPoint, orbit),
+          add(scale(driftPerRad, phase), scale(axisHat, pitch * phase)),
+        );
+        expect(norm(sub(point, expected)), `sample ${index}`).toBeLessThan(EXACT);
+      });
+      const velocities = Array.from({ length: PHASES }, (_, index) =>
+        speedAt(START_PHASE + (2 * Math.PI * index) / PHASES, radius));
+      const forward = velocities.map(
+        (v) => (v[0] * driftPerRad[0] + v[1] * driftPerRad[1] + v[2] * driftPerRad[2]) / d);
+      const atol = TRACER_SPEED_RTOL * rate * Math.max(d, radius);
+      expect(Math.abs(Math.min(...velocities.map(norm)) - rate * Math.abs(d - radius))).toBeLessThan(atol);
+      expect(Math.abs(Math.min(...forward) - rate * (d - radius))).toBeLessThan(atol);
+      if (factor > 1) expect(Math.min(...forward)).toBeLessThan(0); // the prolate runs back
+    }
   });
 
   it("still returns a finite tracer for the two degenerate states", () => {
