@@ -5,6 +5,9 @@ while lower-tier explicit bindings stay active for cross-source conflict
 detection. Generic branch-slug digits (``feat-v2``, ``release-2026``) are
 diagnostic only and never beat an explicit PR binding. All contract checks
 are explicit ``python -O``-safe raises (no bare asserts).
+
+Wiring status (Tools #6470): library-only for now; no production caller
+wires this resolver yet.
 """
 
 from __future__ import annotations
