@@ -4,7 +4,7 @@ import ast
 import copy
 import hashlib
 import hmac
-from collections.abc import Callable
+from collections.abc import Callable, Iterator, Mapping
 from pathlib import Path
 from typing import Any
 
@@ -584,3 +584,141 @@ def test_bool_empty_wrong_type_and_zero_assert_ast(
     mod_path = Path("scripts/ci/validate_ai_backend_native_matrix.py")
     tree = ast.parse(mod_path.read_text(encoding="utf-8"))
     assert sum(isinstance(n, ast.Assert) for n in ast.walk(tree)) == 0
+
+
+@pytest.mark.parametrize(
+    ("os_key", "label"),
+    [
+        ("windows", "fleet-windows-wsl-01"),
+        ("windows", "fleet-windows-qemu-01"),
+        ("windows", "fleet-wine-win-01"),
+        ("windows", "fleet-ubuntu2-win-01"),
+        ("windows", "fleet-selfhosted-win-01"),
+        ("windows", "fleet-ghactions-win-01"),
+        ("windows", "d-sorg-windows"),
+        ("windows", "FLEET-WIN-01"),
+        ("macos", "fleet-macos-vm-01"),
+        ("macos", "fleet-mac-utm-01"),
+        ("macos", "x-darwin-y"),
+        ("linux", "fleet-linux-wsl2-01"),
+        ("linux", "fleet-centos-linux-01"),
+        ("windows", "fleet-virtualized-win-01"),
+        ("windows", "fleet-dockerized-win-01"),
+    ],
+)
+def test_runner_label_evasion_and_case_and_host_rejected(
+    os_key: str, label: str
+) -> None:
+    cells, manifest = _full_matrix()
+    cells[CELL_INDICES[os_key]]["runner_label"] = label
+    assert _code(cells, manifest) == "SPOOFED_RUNNER_OS_OR_TAG"
+
+
+def test_runner_label_allowlist_enforced() -> None:
+    cells, manifest = _full_matrix()
+    allowlist = {
+        "linux": frozenset({"fleet-linux-01"}),
+        "windows": frozenset({"fleet-win-native-01"}),
+        "macos": frozenset({"fleet-mac-native-01"}),
+    }
+    summary = validate_native_wheel_matrix(
+        cells, manifest, TEST_KEY, allowed_runner_labels=allowlist
+    )
+    assert summary.complete_3x4 is True
+    cells[0]["runner_label"] = "fleet-linux-99"
+    with pytest.raises(WheelMatrixContractError) as exc:
+        validate_native_wheel_matrix(
+            cells, manifest, TEST_KEY, allowed_runner_labels=allowlist
+        )
+    assert exc.value.code == "SPOOFED_RUNNER_OS_OR_TAG"
+
+
+def test_runner_label_allowlist_membership_bypasses_heuristics() -> None:
+    cells, manifest = _full_matrix()
+    allowlist = {
+        "linux": frozenset({"fleet-linux-01"}),
+        "windows": frozenset({"fleet-win-dockerized-01"}),
+        "macos": frozenset({"fleet-mac-native-01"}),
+    }
+    for cell in cells:
+        if cell["target_os"] == "windows":
+            cell["runner_label"] = "fleet-win-dockerized-01"
+    summary = validate_native_wheel_matrix(
+        cells, manifest, TEST_KEY, allowed_runner_labels=allowlist
+    )
+    assert summary.complete_3x4 is True
+
+
+@pytest.mark.parametrize(
+    "allowlist",
+    [
+        ["not-a-mapping"],
+        {"linux": "fleet-linux-01", "windows": {"w"}, "macos": {"m"}},
+        {"linux": set(), "windows": {"w"}, "macos": {"m"}},
+        {"linux": {"fleet-linux-01"}, "windows": {"w"}},
+        {
+            "linux": {"fleet-linux-01"},
+            "windows": {"w"},
+            "macos": {"m"},
+            "darwin": {"d"},
+        },
+        {"linux": {True}, "windows": {"w"}, "macos": {"m"}},
+    ],
+)
+def test_normalize_allowlist_rejects_bad_shapes(allowlist: object) -> None:
+    with pytest.raises(WheelMatrixContractError) as exc:
+        validator_module._normalize_allowlist(allowlist)  # type: ignore[arg-type]
+    assert exc.value.code == "SPOOFED_RUNNER_OS_OR_TAG"
+
+
+@pytest.mark.parametrize(
+    "bad_line",
+    [
+        "0" * 64 + "  ..\n",
+        "0" * 64 + "  .\n",
+        "0" * 64 + "  *a.whl\n",
+        "0" * 64 + "\ta.whl\n",
+        "0" * 64 + "\t\ta.whl\n",
+        "0" * 64 + " a.whl\n",
+        " " + "0" * 64 + "  a.whl\n",
+    ],
+)
+def test_parse_sha256_manifest_rejects_traversal_binary_and_tabs(
+    bad_line: str,
+) -> None:
+    with pytest.raises(WheelMatrixContractError) as exc:
+        parse_sha256_manifest(bad_line)
+    assert exc.value.code == "INVALID_SHA256_DIGEST"
+
+
+class _CountingMapping(Mapping[str, object]):
+    def __init__(self, data: dict[str, object]) -> None:
+        self._data = data
+        self.gets: dict[str, int] = {}
+
+    def __getitem__(self, key: str) -> object:
+        self.gets[key] = self.gets.get(key, 0) + 1
+        return self._data[key]
+
+    def __iter__(self) -> Iterator[str]:
+        return iter(self._data)
+
+    def __len__(self) -> int:
+        return len(self._data)
+
+
+def test_check_containers_memoizes_wide_dag_and_checks_depth() -> None:
+    leaf = _CountingMapping({"leaf": 1})
+    level: object = leaf
+    for _ in range(4):
+        level = {f"k{i}": level for i in range(4)}
+    validator_module._check_containers(level)
+    assert leaf.gets["leaf"] == 1
+
+    deep_shared: dict[str, object] = {"a": {"b": 1}}
+    deep_chain: object = deep_shared
+    for _ in range(14):
+        deep_chain = {"next": deep_chain}
+    with pytest.raises(WheelMatrixContractError) as exc:
+        validator_module._check_containers([deep_chain, deep_shared])
+    assert exc.value.code == "INVALID_FIELD_TYPE"

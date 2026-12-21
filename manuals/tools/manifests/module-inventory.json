@@ -159,7 +159,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-schemas.json"
     },
     {
-      "content_sha256_lf": "87fe44fba7d51f51eb485f1115da2c1e77fe2e7f76a67083b11178c005fac59a",
+      "content_sha256_lf": "9aafbdca02fa19e4fc9cde8bf5de42894b80158534a7f74cdb60e8dff95fbb8b",
       "entry_count": 143,
       "package": "scripts",
       "path": "manuals/tools/manifests/module-inventory/entries-scripts.json"
@@ -273,7 +273,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-file-watcher.json"
     },
     {
-      "content_sha256_lf": "2b1990497c2b3c686bf78beead52ccb1032cb0bb68d05c045584d5c6995d080f",
+      "content_sha256_lf": "94aa9912b28e65dd91b029c5ee5331c5da5659d8b5f553280ef8af50b7fce5d8",
       "entry_count": 18,
       "package": "src/financial_calculator",
       "path": "manuals/tools/manifests/module-inventory/entries-src-financial-calculator.json"
@@ -303,7 +303,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-folder-tool-pro.json"
     },
     {
-      "content_sha256_lf": "af74742852fb543549d227b22225a1c705378d5adc6d571a3113042f4de46cc7",
+      "content_sha256_lf": "e8d0893fdd5769bb2e7d60ae1f7cb758bb404cff84c2af80bce9b740039fffb5",
       "entry_count": 17,
       "package": "src/function_generator",
       "path": "manuals/tools/manifests/module-inventory/entries-src-function-generator.json"
@@ -399,7 +399,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-p1am-control-system.json"
     },
     {
-      "content_sha256_lf": "e6d04f9b08f8d1c26e886c849072409719a403bf4fb73c246bdc171a329daded",
+      "content_sha256_lf": "d0a7f88b095582d3272eadf2fad79812df5efc9a39aca9f2087bfb3cec2112ff",
       "entry_count": 171,
       "package": "src/pendulum_simulator",
       "path": "manuals/tools/manifests/module-inventory/entries-src-pendulum-simulator.json"
@@ -417,7 +417,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-plant-simulator.json"
     },
     {
-      "content_sha256_lf": "0417227a61bba293554bb5b0cbb46bce72975a09740ad3ad636edb3984a3d9be",
+      "content_sha256_lf": "e578dccd02a84feaad9ad5884f3ae8455171fc46a9b4385075a413777fac4d03",
       "entry_count": 18,
       "package": "src/pressure_drop_calculator",
       "path": "manuals/tools/manifests/module-inventory/entries-src-pressure-drop-calculator.json"
@@ -591,7 +591,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-rotation-transforms.json"
     },
     {
-      "content_sha256_lf": "1bb0171e2c54c31ffe78627b89065ab3e5023762c62761086cf159cd7e788178",
+      "content_sha256_lf": "d41385db2fd7e6e4dbce975d281300e17bd9d6baef42a1b4783143547f2e53f4",
       "entry_count": 26,
       "package": "src/rrt_path_planner",
       "path": "manuals/tools/manifests/module-inventory/entries-src-rrt-path-planner.json"
@@ -603,7 +603,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared.json"
     },
     {
-      "content_sha256_lf": "13f6748b74d627b26237e3b644375221310de3d1d476be0febadbec28a455d98",
+      "content_sha256_lf": "6f612fe0092739a8e0da2a4d9e6e9e63944451443a838cd4dbaab490932ef569",
       "entry_count": 11,
       "package": "src/shared/python",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python.json"
