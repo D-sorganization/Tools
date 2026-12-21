@@ -531,7 +531,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-rate-of-closure-web-src.json"
     },
     {
-      "content_sha256_lf": "49a8b68a89b641430aeb956d563806374f2d9c8093552a5579ce033746292eb1",
+      "content_sha256_lf": "0e047cb8cab89d5c38ee7789512afbf2111ca62eca759c6d805f9bb4b62f5d30",
       "entry_count": 189,
       "package": "src/rate_of_closure/web/src/components",
       "path": "manuals/tools/manifests/module-inventory/entries-src-rate-of-closure-web-src-components.json"
@@ -543,8 +543,8 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-rate-of-closure-web-src-hooks.json"
     },
     {
-      "content_sha256_lf": "39a6dbe2d7bb3b6d6a2c39bc6846abc7a27544c12a7837464affe6e8a028150a",
-      "entry_count": 427,
+      "content_sha256_lf": "e53310bf5909f325157d6f33dd6d6aac9f26d98adb1ea81aac51e18c509ef482",
+      "entry_count": 429,
       "package": "src/rate_of_closure/web/src/model",
       "path": "manuals/tools/manifests/module-inventory/entries-src-rate-of-closure-web-src-model.json"
     },

@@ -1,0 +1,135 @@
+import { describe, expect, it } from "vitest";
+
+import { analyzeComTwistChecked, analyzeTwistChecked, resolveScrewThresholds } from "./screwAxisKernel";
+import {
+  AFFINEDRIFT_SCREW_CAVEATS_URL, FOOTBALL_LEAD_MPER_TURN, FOOTBALL_OFFSET_D_M,
+  SCRIPTED_IDEALISATION_LABEL, TRACER_RADIUS_FACTORS, finiteHelicalAxis, footballTwist,
+  frozenScrewPath, sceneLengthScaleM, tracerPath,
+} from "./screwAxisExplainer";
+import type { Vec3 } from "./screwAnalysis";
+
+// Closed-form fixtures are exact in real arithmetic; float64 round-off on these
+// magnitudes leaves four decades of margin at 1e-12.
+const EXACT = 1e-12;
+const QUARTER_TURN_RAD = Math.PI / 2;
+const METRE = { lengthScaleM: 1, epsOmegaAbs: 1e-9, epsVAbs: 1e-9, epsRel: 1e-9 };
+
+const football = () => {
+  const twist = footballTwist();
+  const omega: Vec3 = [twist[0], twist[1], twist[2]];
+  const velocity: Vec3 = [twist[3], twist[4], twist[5]];
+  return { twist, com: analyzeComTwistChecked(omega, velocity) };
+};
+
+const distanceToAxis = (point: Vec3, axisPoint: Vec3, axisHat: Vec3): number => {
+  const delta = [point[0] - axisPoint[0], point[1] - axisPoint[1], point[2] - axisPoint[2]];
+  const along = delta[0] * axisHat[0] + delta[1] * axisHat[1] + delta[2] * axisHat[2];
+  return Math.hypot(delta[0] - along * axisHat[0], delta[1] - along * axisHat[1], delta[2] - along * axisHat[2]);
+};
+
+describe("correction 1: the COM offset is an offset, never the axis location", () => {
+  it("reports the perpendicular offset from the COM and carries no axis point", () => {
+    const { com } = football();
+    expect(com.offsetFromComM).toEqual([0, FOOTBALL_OFFSET_D_M, 0]);
+    expect(com.offsetDM).toBeCloseTo(0.0443, 12);
+    expect(com.referenceLabel).toBe("from the COM");
+    expect(Object.keys(com)).not.toContain("axisPointM");
+    const alongAxis = com.offsetFromComM[0] * com.axisHat[0]
+      + com.offsetFromComM[1] * com.axisHat[1] + com.offsetFromComM[2] * com.axisHat[2];
+    expect(Math.abs(alongAxis)).toBeLessThan(EXACT);
+  });
+});
+
+describe("correction 2: the instantaneous axis and the finite helical axis differ", () => {
+  it("gives the quarter-turn helical axis its own point, angle and advance", () => {
+    const { twist, com } = football();
+    const isaPoint = analyzeTwistChecked(twist, [0, 0, 0]).axisPointM as Vec3;
+    const fha = finiteHelicalAxis(twist, QUARTER_TURN_RAD);
+    expect(isaPoint[1]).toBeCloseTo(0.0443, 12);
+    expect(fha.angleRad).toBeCloseTo(QUARTER_TURN_RAD, 15);
+    // Exact: q = (d*pi/4, d*pi/4, 0) for a quarter turn about +z.
+    expect(fha.axisPointM[0]).toBeCloseTo(0.0347931386385, 12);
+    expect(fha.axisPointM[1]).toBeCloseTo(0.0347931386385, 12);
+    expect(fha.axisPointM[2]).toBe(0);
+    expect(fha.translationAlongAxisM).toBeCloseTo(1.9817 / 4, 12);
+    expect(fha.pitchMPerRad).toBeCloseTo(com.pitchMPerRad as number, 12);
+    const separation = Math.hypot(...[0, 1, 2].map((axis) => fha.axisPointM[axis] - isaPoint[axis]));
+    expect(separation).toBeGreaterThan(0.03);
+    expect(Math.hypot(...fha.axisPointM)).toBeCloseTo(0.0492, 4);
+  });
+
+  it("refuses a full turn and a pure translation instead of dividing by zero", () => {
+    expect(() => finiteHelicalAxis(football().twist, 2 * Math.PI)).toThrow(/full turn/);
+    expect(() => finiteHelicalAxis([0, 0, 0, 1, 0, 0], 0.5)).toThrow(/pure translation/);
+  });
+});
+
+describe("correction 3: a true tracer first, the frozen-screw helix only as a contrast", () => {
+  it("varies its distance to the axis while the frozen helix holds the tracer radius", () => {
+    const { com } = football();
+    const axisPoint = com.offsetFromComM as Vec3;
+    const axisHat = com.axisHat as Vec3;
+    const tracer = tracerPath(com, FOOTBALL_OFFSET_D_M).map((p) => distanceToAxis(p, axisPoint, axisHat));
+    const frozen = frozenScrewPath(com, FOOTBALL_OFFSET_D_M).map((p) => distanceToAxis(p, axisPoint, axisHat));
+    expect(tracer).toHaveLength(96);
+    expect(Math.max(...frozen) - Math.min(...frozen)).toBeLessThan(EXACT);
+    expect(Math.min(...frozen)).toBeCloseTo(FOOTBALL_OFFSET_D_M, 12);
+    expect(Math.min(...tracer)).toBeLessThan(1.05 * FOOTBALL_OFFSET_D_M);
+    expect(Math.max(...tracer)).toBeGreaterThan(3 * FOOTBALL_OFFSET_D_M);
+  });
+
+  it("still returns a finite tracer for the two degenerate states", () => {
+    const translation = analyzeComTwistChecked([0, 0, 0], [1, 0, 0]);
+    const rest = analyzeComTwistChecked([0, 0, 0], [0, 0, 0]);
+    expect(tracerPath(translation, 0.02).every((p) => p.every(Number.isFinite))).toBe(true);
+    expect(new Set(tracerPath(rest, 0.02).map((p) => p.join(",")))).toEqual(new Set(["0,0,0"]));
+  });
+});
+
+describe("correction 4: scripted input is labelled scripted", () => {
+  it("labels the default twist as a scripted idealisation", () => {
+    expect(SCRIPTED_IDEALISATION_LABEL).toMatch(/^Scripted constant-twist idealisation/);
+    expect(SCRIPTED_IDEALISATION_LABEL).toMatch(/not a measurement/);
+  });
+});
+
+describe("correction 5: pitch in m/rad is not lead in m/turn", () => {
+  it("keeps a factor of 2*pi between the two quantities", () => {
+    const { com } = football();
+    expect(FOOTBALL_LEAD_MPER_TURN).toBe(1.9817);
+    expect(com.pitchMPerRad).toBeCloseTo(1.9817 / (2 * Math.PI), 12);
+    expect(com.leadMPerTurn).toBeCloseTo(1.9817, 12);
+    expect((com.leadMPerTurn as number) / (com.pitchMPerRad as number)).toBeCloseTo(2 * Math.PI, 12);
+    const slow = analyzeComTwistChecked([0, 0, 2], [0, 0, 1]);
+    expect(slow.pitchMPerRad).toBeCloseTo(0.5, 12);
+    expect(slow.leadMPerTurn).toBeCloseTo(Math.PI, 12);
+  });
+});
+
+describe("correction 6: three singular states with scale-aware thresholds", () => {
+  it("separates screwing, translating and resting motion", () => {
+    expect(analyzeComTwistChecked([0, 0, 1], [0.0443, 0, 0.3154]).kind).toBe("screw");
+    expect(analyzeComTwistChecked([0, 0, 0], [1, 0, 0]).kind).toBe("pure-translation");
+    expect(analyzeComTwistChecked([0, 0, 0], [0, 0, 0]).kind).toBe("at-rest");
+  });
+
+  it("moves the boundary with the scene scale for one identical twist", () => {
+    const omega: Vec3 = [0, 0, 1e-4];
+    const velocity: Vec3 = [1e3, 0, 0];
+    const millimetre = { ...METRE, lengthScaleM: 1e-6 };
+    expect(resolveScrewThresholds(omega, velocity, METRE).epsOmegaRadS).toBeCloseTo(1e-6, 18);
+    expect(resolveScrewThresholds(omega, velocity, millimetre).epsOmegaRadS).toBeCloseTo(1, 12);
+    expect(analyzeComTwistChecked(omega, velocity, METRE).kind).toBe("screw");
+    expect(analyzeComTwistChecked(omega, velocity, millimetre).kind).toBe("pure-translation");
+    expect(sceneLengthScaleM(football().com, 0.0443)).toBeCloseTo(1.9817 / (2 * Math.PI), 12);
+    expect([...TRACER_RADIUS_FACTORS]).toEqual([0.5, 1, 1.5]);
+  });
+});
+
+describe("correction 7: the AffineDrift caveat is linked, not copied", () => {
+  it("points at the AffineDrift screw-axes chapter over https", () => {
+    expect(AFFINEDRIFT_SCREW_CAVEATS_URL).toMatch(
+      /^https:\/\/github\.com\/D-sorganization\/AffineDrift\/blob\/main\/.*screw_axes\.qmd$/,
+    );
+  });
+});

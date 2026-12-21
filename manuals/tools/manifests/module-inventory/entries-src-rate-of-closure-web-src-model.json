@@ -21398,6 +21398,160 @@
     },
     {
       "authority_status": "not-applicable",
+      "bytes_lf": 7033,
+      "classification": "non-calculation",
+      "classification_basis": "no-conservative-calculation-signal",
+      "content_sha256_lf": "690688a54feffe29bbdaaf12263115ccbcead39370b245525418c09ace5376c3",
+      "family": "rate-of-closure-non-calculation",
+      "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-SCREWAXISEXPLAINER-TEST-TS-9524517F4815",
+      "language": "typescript",
+      "maintainer": "Rate of Closure maintainers",
+      "path": "src/rate_of_closure/web/src/model/screwAxisExplainer.test.ts",
+      "purpose": null,
+      "review_status": "inventory-baseline",
+      "risk_tags": [],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "not-applicable",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "not-applicable",
+        "equation_pathway": "not-applicable",
+        "public_surfaces": "unavailable",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "not-applicable",
+        "units": "mapped",
+        "validation": "not-applicable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [],
+        "test_paths": [],
+        "unit_mentions": [
+          "rad"
+        ],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "not-applicable",
+      "bytes_lf": 7523,
+      "classification": "non-calculation",
+      "classification_basis": "no-conservative-calculation-signal",
+      "content_sha256_lf": "b70e756a0c137c39051e98bf0a84f9d473dbfc9c4a3f71343fe6452a1e6c3deb",
+      "family": "rate-of-closure-non-calculation",
+      "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-SCREWAXISEXPLAINER-TS-33C5CFCFA8ED",
+      "language": "typescript",
+      "maintainer": "Rate of Closure maintainers",
+      "path": "src/rate_of_closure/web/src/model/screwAxisExplainer.ts",
+      "purpose": null,
+      "review_status": "inventory-baseline",
+      "risk_tags": [
+        "public-api"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "not-applicable",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "mapped",
+        "equation_pathway": "not-applicable",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "not-applicable",
+        "units": "mapped",
+        "validation": "not-applicable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md",
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [
+          "https://github.com/D-sorganization/AffineDrift/blob/main/articles/"
+        ],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "export",
+            "name": "AFFINEDRIFT_SCREW_CAVEATS_URL",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "FOOTBALL_LEAD_MPER_TURN",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "FOOTBALL_OFFSET_D_M",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "FiniteHelicalAxisTs",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "SCRIPTED_IDEALISATION_LABEL",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "TRACER_RADIUS_FACTORS",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "finiteHelicalAxis",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "footballTwist",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "frozenScrewPath",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "projectAcrossAxis",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "sceneLengthScaleM",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "tracerPath",
+            "signature": null
+          }
+        ],
+        "test_paths": [],
+        "unit_mentions": [
+          "s"
+        ],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "not-applicable",
       "bytes_lf": 10212,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
@@ -21443,10 +21597,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 14828,
+      "bytes_lf": 15907,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "115a6cf49de1310a069afa3c3fdf4163dcb3fe589186467b25b8d344d7d62635",
+      "content_sha256_lf": "76c3c6d6c42371bffa6cc1f7d8f96342c45b447283323bf763ff3247601a7e9f",
       "family": "rate-of-closure-non-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-SCREWAXISKERNEL-TS-BD1209F1C17D",
       "language": "typescript",
@@ -21489,6 +21643,11 @@
           {
             "kind": "export",
             "name": "ComTwistResultTs",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "DEFAULT_SCREW_THRESHOLDS",
             "signature": null
           },
           {
@@ -21544,6 +21703,11 @@
           {
             "kind": "export",
             "name": "requireSampleIndex",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "resolveScrewThresholds",
             "signature": null
           },
           {
