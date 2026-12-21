@@ -70,7 +70,10 @@ THRESHOLD_PROBE_FACTOR = 20.0
 
 
 def _fixture() -> dict[str, Any]:
-    return json.loads(FIXTURE_PATH.read_text(encoding="utf-8"))
+    payload = json.loads(FIXTURE_PATH.read_text(encoding="utf-8"))
+    if not isinstance(payload, dict):
+        raise TypeError("screw axis fixture must be a JSON object")
+    return payload
 
 
 def _thresholds() -> ThresholdConfig:
@@ -335,3 +338,101 @@ def test_body_point_path_rejects_a_forged_twist_state() -> None:
         forged = replace(twist, **overrides)
         with pytest.raises(kernel.ScrewKernelContractError):
             analyze_body_point_path(forged, 0.1)
+
+
+def test_fixed_axis_zero_radius_zero_pitch_is_a_stationary_point_not_a_line() -> None:
+    # Zero pitch plus zero radius is the one place where the instantaneous
+    # twist and the trajectory it traces disagree: the body spins about an
+    # axis through the point, so the twist is a pure rotation while the point
+    # never moves. Calling that trajectory a straight line would report motion
+    # where there is none.
+    twist = analyze_com_twist_checked((0.0, 0.0, 2.0), (0.0, 0.0, 0.0))
+    assert twist.kind == "screw"
+    assert twist.offset_d_m == 0.0
+    assert twist.pitch_m_per_rad == 0.0
+    path = analyze_body_point_path(twist, 0.0)
+    assert path.curve == kernel.CURVE_POINT
+    assert path.curve != kernel.CURVE_STRAIGHT_LINE
+    assert path.instantaneous_motion == "pure-rotation"
+    assert path.moving_axode_radius_m == 0.0
+    assert path.axial_rise_per_rad_m == 0.0
+    # An off-axis point under the same twist does move: it circles the axis.
+    assert analyze_body_point_path(twist, 0.1).curve == kernel.CURVE_HELIX
+
+
+def test_fixed_axis_on_axis_point_with_pitch_still_traces_an_axial_line() -> None:
+    # The stationary-point rule must not swallow the case that really is a
+    # line: a zero-radius point on a climbing axis moves along it.
+    twist = analyze_com_twist_checked((0.0, 0.0, 2.0), (0.0, 0.0, 1.0))
+    assert twist.offset_d_m == 0.0
+    assert twist.pitch_m_per_rad == pytest.approx(0.5, rel=TWIST_SCALING_RTOL)
+    path = analyze_body_point_path(twist, 0.0)
+    assert path.curve == kernel.CURVE_STRAIGHT_LINE
+    assert path.instantaneous_motion == "screw"
+    assert path.axial_rise_per_rad_m == pytest.approx(0.5, rel=TWIST_SCALING_RTOL)
+
+
+def test_body_point_path_refusals_are_typed_and_a_valid_screw_still_classifies() -> (
+    None
+):
+    # Every refusal must name the offending field with its own code, and the
+    # guard must sit before the classification branches: a guard that rejects
+    # everything would pass the refusal half of this test, so the control at
+    # the end requires an ordinary screw to classify normally.
+    twist = analyze_com_twist_checked((0.0, 0.0, 2.0), (0.4, 0.0, 1.0))
+    refusals: tuple[tuple[Any, str], ...] = (
+        (lambda: analyze_body_point_path(twist, -1e-3), "BAD_TRACER_RADIUS"),
+        (lambda: analyze_body_point_path(twist, float("nan")), "NON_FINITE_SCALAR"),
+        (lambda: analyze_body_point_path(twist, float("inf")), "NON_FINITE_SCALAR"),
+        (lambda: analyze_body_point_path(twist, True), "BOOL_NOT_ALLOWED"),
+        (
+            lambda: analyze_body_point_path(replace(twist, offset_d_m=-0.1), 0.1),
+            "BAD_TWIST_STATE",
+        ),
+        (
+            lambda: analyze_body_point_path(
+                replace(twist, offset_d_m=float("nan")), 0.1
+            ),
+            "NON_FINITE_SCALAR",
+        ),
+        (
+            lambda: analyze_body_point_path(
+                replace(twist, offset_d_m=float("inf")), 0.1
+            ),
+            "NON_FINITE_SCALAR",
+        ),
+        (
+            lambda: analyze_body_point_path(replace(twist, offset_d_m=True), 0.1),
+            "BOOL_NOT_ALLOWED",
+        ),
+        (
+            lambda: analyze_body_point_path(
+                replace(twist, pitch_m_per_rad=float("nan")), 0.1
+            ),
+            "NON_FINITE_SCALAR",
+        ),
+        (
+            lambda: analyze_body_point_path(
+                replace(twist, pitch_m_per_rad=float("inf")), 0.1
+            ),
+            "NON_FINITE_SCALAR",
+        ),
+        (
+            lambda: analyze_body_point_path(replace(twist, pitch_m_per_rad=True), 0.1),
+            "BOOL_NOT_ALLOWED",
+        ),
+        # A screw without a pitch is not a screw: the trajectory cannot be
+        # described, so a missing pitch is refused rather than treated as 0.
+        (
+            lambda: analyze_body_point_path(replace(twist, pitch_m_per_rad=None), 0.1),
+            "BAD_TWIST_STATE",
+        ),
+    )
+    for call, code in refusals:
+        with pytest.raises(kernel.ScrewKernelContractError) as excinfo:
+            call()
+        assert excinfo.value.code == code
+    control = analyze_body_point_path(twist, twist.offset_d_m)
+    assert control.curve == kernel.CURVE_CYCLOID
+    assert control.instantaneous_motion == "screw"
+    assert control.radial_ratio == pytest.approx(1.0, rel=TWIST_SCALING_RTOL)

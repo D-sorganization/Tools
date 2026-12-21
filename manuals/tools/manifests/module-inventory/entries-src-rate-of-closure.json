@@ -3899,10 +3899,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 10974,
+      "bytes_lf": 13599,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "91a44c35396064d50232406ef76faf27b752000e3ab50151687b422d3d76be4d",
+      "content_sha256_lf": "fbdcf1bdabe9fc51ef472d55cfe6fb2afb89a7d24e59fd8c940a4d88599f6182",
       "family": "rate-of-closure-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-SCREW-AXIS-KERNEL-REF-PY-149FF4FFDAA9",
       "language": "python",
@@ -3992,6 +3992,26 @@
           },
           {
             "kind": "constant",
+            "name": "MOTION_AT_REST",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "MOTION_PURE_ROTATION",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "MOTION_PURE_TRANSLATION",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "MOTION_SCREW",
+            "signature": null
+          },
+          {
+            "kind": "constant",
             "name": "REFERENCE_LABEL",
             "signature": null
           },
@@ -4021,7 +4041,8 @@
           "tests/rate_of_closure/test_screw_axis_kernel_fixture.py"
         ],
         "unit_mentions": [
-          "rad"
+          "rad",
+          "s"
         ],
         "validation_paths": [
           "tests/rate_of_closure/test_screw_axis_accuracy_contract_6393.py"

@@ -107,6 +107,20 @@ CURVE_CURTATE = "curtate"
 CURVE_CYCLOID = "cycloid"
 CURVE_PROLATE = "prolate"
 
+# ``curve`` names a trajectory -- the locus swept by a material point while the
+# screw motion runs at constant rate -- so it is a different question from the
+# instantaneous twist, which is one sample of that motion. The two answers
+# coincide except at the fixed-axis, zero-radius, zero-pitch case: the twist
+# there is a pure rotation (the body spins; the point never moves), so the
+# trajectory is a stationary point and the trochoid family, which needs the
+# moving axode to roll, does not describe it at all. ``instantaneous_motion``
+# therefore carries the twist's own name, reusing the ``ComTwistResult.kind``
+# vocabulary where the twist has one.
+MOTION_AT_REST = "at-rest"
+MOTION_PURE_TRANSLATION = "pure-translation"
+MOTION_PURE_ROTATION = "pure-rotation"
+MOTION_SCREW = "screw"
+
 
 @dataclass(frozen=True)
 class BodyPointPath:
@@ -115,6 +129,12 @@ class BodyPointPath:
     ``radial_ratio`` is ``radius / moving_axode_radius`` and is ``None`` when
     the axis does not translate, because the trochoid family only exists once
     the moving axode rolls.
+
+    ``curve`` classifies the trajectory under the constant motion. It is not a
+    classification of the instantaneous twist; ``instantaneous_motion`` names
+    the twist itself so the two cannot be read as one claim. They diverge at
+    zero radius and zero pitch, where the twist is a pure rotation but the
+    point is stationary.
     """
 
     curve: str
@@ -122,6 +142,7 @@ class BodyPointPath:
     moving_axode_radius_m: float
     radial_ratio: float | None
     axial_rise_per_rad_m: float | None
+    instantaneous_motion: str
     reference_label: str = REFERENCE_LABEL
 
 
@@ -129,6 +150,18 @@ def _classify_trochoid(ratio: float, eps_rel: float) -> str:
     if abs(ratio - 1.0) <= eps_rel:
         return CURVE_CYCLOID
     return CURVE_CURTATE if ratio < 1.0 else CURVE_PROLATE
+
+
+def _instantaneous_motion(d: float, pitch: float) -> str:
+    """Name the instantaneous twist of an already-validated screw.
+
+    A zero radius with zero pitch is the case where the twist and its
+    trajectory disagree: the body spins about an axis through the point, so
+    the twist is a pure rotation while the point itself is stationary.
+    """
+    if d == 0.0 and pitch == 0.0:
+        return MOTION_PURE_ROTATION
+    return MOTION_SCREW
 
 
 def analyze_body_point_path(
@@ -141,7 +174,13 @@ def analyze_body_point_path(
     Preconditions: ``twist`` comes from :func:`analyze_com_twist_checked` and
     ``tracer_radius_m`` is finite and non-negative. Postconditions: ``curve``
     is one of ``point``, ``straight-line``, ``helix``, ``curtate``, ``cycloid``
-    or ``prolate``, and every returned number is finite.
+    or ``prolate``, ``instantaneous_motion`` names the twist and not the path,
+    and every returned number is finite.
+
+    All inputs are validated before any classification branch runs, so a bad
+    scalar is refused with a typed error instead of taking a path. ``curve``
+    describes the constant-motion trajectory; the instantaneous twist is a
+    single sample of that motion, so the two are reported separately.
     """
     cfg = thresholds if thresholds is not None else ThresholdConfig()
     if not isinstance(cfg, ThresholdConfig):
@@ -154,9 +193,11 @@ def analyze_body_point_path(
     if radius < 0:
         raise ScrewKernelContractError("BAD_TRACER_RADIUS", "radius must be >= 0")
     if twist.kind == "at-rest":
-        return BodyPointPath(CURVE_POINT, radius, 0.0, None, None)
+        return BodyPointPath(CURVE_POINT, radius, 0.0, None, None, MOTION_AT_REST)
     if twist.kind == "pure-translation":
-        return BodyPointPath(CURVE_STRAIGHT_LINE, radius, 0.0, None, None)
+        return BodyPointPath(
+            CURVE_STRAIGHT_LINE, radius, 0.0, None, None, MOTION_PURE_TRANSLATION
+        )
     if twist.kind != "screw":
         raise ScrewKernelContractError(
             "BAD_TWIST_STATE", f"unknown kind {twist.kind!r}"
@@ -168,22 +209,31 @@ def analyze_body_point_path(
         raise ScrewKernelContractError(
             "BAD_TWIST_STATE", "twist offset_d_m must be >= 0"
         )
-    pitch = (
-        None
-        if twist.pitch_m_per_rad is None
-        else _require_f64("twist.pitch_m_per_rad", twist.pitch_m_per_rad)
-    )
+    if twist.pitch_m_per_rad is None:
+        # Only at-rest and pure-translation twists carry no pitch; a screw
+        # without one cannot describe its own trajectory.
+        raise ScrewKernelContractError(
+            "BAD_TWIST_STATE", "screw twist must carry a finite pitch"
+        )
+    pitch = _require_f64("twist.pitch_m_per_rad", twist.pitch_m_per_rad)
+    motion = _instantaneous_motion(d, pitch)
     if d == 0.0:
         # Fixed axis: the point circles at its own radius and climbs the pitch.
-        curve = CURVE_STRAIGHT_LINE if radius == 0.0 else CURVE_HELIX
-        return BodyPointPath(curve, radius, d, None, pitch)
+        # At zero radius the point sits on the axis, so it only moves when the
+        # axis climbs; with zero pitch as well it does not move at all, and a
+        # straight line would claim motion that the trajectory does not have.
+        if radius == 0.0:
+            curve = CURVE_POINT if pitch == 0.0 else CURVE_STRAIGHT_LINE
+        else:
+            curve = CURVE_HELIX
+        return BodyPointPath(curve, radius, d, None, pitch, motion)
     if radius <= cfg.eps_rel * d:
         # A point on the translating axis rides the axis along a straight line.
-        return BodyPointPath(CURVE_STRAIGHT_LINE, radius, d, 0.0, pitch)
+        return BodyPointPath(CURVE_STRAIGHT_LINE, radius, d, 0.0, pitch, motion)
     ratio = radius / d
     _require_finite_outputs([ratio, radius, d])
     return BodyPointPath(
-        _classify_trochoid(ratio, cfg.eps_rel), radius, d, ratio, pitch
+        _classify_trochoid(ratio, cfg.eps_rel), radius, d, ratio, pitch, motion
     )
 
 
