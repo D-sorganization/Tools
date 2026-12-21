@@ -43,6 +43,10 @@ jobs:
     name: Collate merged change fragments
     runs-on: d-sorg-fleet
     timeout-minutes: 10
+    env:
+      # One pin for the seed and for setup-python: the seeded tool cache must
+      # contain exactly the version the job asks for, or the seed fails closed.
+      PYTHON_VERSION: "3.12"
     steps:
       - name: Generate fleet app token
         id: app-token
@@ -67,20 +71,23 @@ jobs:
           # cache, so setup-python must resolve from a job-local tree. The seed
           # is a real, content-private copy whose entries are semantically
           # validated before they are published (seed-python-toolcache.sh);
-          # hard links would let a job-local write reach the shared cache.
+          # hard links would let a job-local write reach the shared cache, and
+          # the script fails the step when the seed is missing, unsafe or does
+          # not contain $PYTHON_VERSION.
           if [ ! -f /.dockerenv ]; then
             echo "Host job keeps the shared RUNNER_TOOL_CACHE; nothing to isolate."
             exit 0
           fi
           _job_tc="${RUNNER_TEMP}/hostedtoolcache"
           bash .github/scripts/seed-python-toolcache.sh \
-            "${RUNNER_TOOL_CACHE:-${RUNNER_WORKSPACE}/../_tool}" "$_job_tc"
+            "${RUNNER_TOOL_CACHE:-${RUNNER_WORKSPACE}/../_tool}" "$_job_tc" \
+            "$PYTHON_VERSION"
           echo "RUNNER_TOOL_CACHE=$_job_tc" >> "$GITHUB_ENV"
 
       - name: Set up Python
         uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
-          python-version: "3.12"
+          python-version: ${{ env.PYTHON_VERSION }}
 
       # document_title_case.py needs defusedxml; without it the collated
       # DL-#<issue> heading is not title-cased and docs-governance's

@@ -1,15 +1,20 @@
 """Contract and behaviour tests for the job-local Python tool-cache seed (#6476).
 
 The container step in ``collate-changes.yml`` redirects ``RUNNER_TOOL_CACHE`` to
-a job-local copy of the runner cache. Two properties are load-bearing and are
+a job-local copy of the runner cache. These properties are load-bearing and are
 pinned here:
 
 * the copy is *content* private -- a real copy, never hard links, so a write in
   the job-local tree cannot reach the shared runner cache;
+* the seed is *contained* -- ``cp -a`` keeps symlinks, so every entry in the
+  seeded tree must resolve inside the cache root;
 * an entry is published (and only then gets its ``<arch>.complete`` marker)
   only after the interpreter passes the same semantic check
-  ``clean-python-toolcache.sh`` applies, so a truncated source cache can never
-  resolve as a usable interpreter.
+  ``clean-python-toolcache.sh`` applies;
+* the seed *fails closed* -- a missing or unusable source is an error, not a
+  silent fallback to a fresh install;
+* the canary proves the requested pin, the interpreter at its resolved path,
+  and that the shared source is unchanged by the seed.
 """
 
 from __future__ import annotations
@@ -18,6 +23,7 @@ import os
 import stat
 import subprocess
 from pathlib import Path
+from typing import Any
 
 import pytest
 import yaml
@@ -33,6 +39,7 @@ HEAVY_TOOL_CACHE = "${{ runner.temp }}/_tool_cache"
 
 FAKE_PYTHON = """#!/usr/bin/env bash
 case "$*" in
+  *sys.executable*) realpath "$0" ;;
   *zlib*) echo 3.12.11 ;;
   *'pip --version'*) echo 'pip 25.0 from /fixture/pip (python 3.12)' ;;
   *) exit 1 ;;
@@ -40,9 +47,16 @@ esac
 """
 
 
-def _isolate_step() -> dict[str, str]:
-    workflow = yaml.safe_load(COLLATE_WORKFLOW.read_text(encoding="utf-8"))
-    steps = workflow["jobs"]["collate"]["steps"]
+def _collate_job() -> dict[str, Any]:
+    workflow: dict[str, Any] = yaml.safe_load(
+        COLLATE_WORKFLOW.read_text(encoding="utf-8")
+    )
+    job: dict[str, Any] = workflow["jobs"]["collate"]
+    return job
+
+
+def _isolate_step() -> dict[str, Any]:
+    steps: list[dict[str, Any]] = _collate_job()["steps"]
     return next(step for step in steps if step.get("name") == STEP_NAME)
 
 
@@ -52,6 +66,21 @@ def test_workflow_delegates_the_seed_to_the_checked_in_script() -> None:
     assert ".github/scripts/seed-python-toolcache.sh" in run
     assert "cp -al" not in run, (
         "hard links are not isolation; the copy lives in the script"
+    )
+
+
+def test_workflow_seeds_the_pin_that_setup_python_installs() -> None:
+    job = _collate_job()
+    setup = next(
+        step
+        for step in job["steps"]
+        if str(step.get("uses", "")).startswith("actions/setup-python")
+    )
+
+    assert job["env"]["PYTHON_VERSION"] == "3.12"
+    assert setup["with"]["python-version"] == "${{ env.PYTHON_VERSION }}"
+    assert '"$PYTHON_VERSION"' in _isolate_step()["run"], (
+        "the seed must be told which pin the job will ask setup-python for"
     )
 
 
@@ -122,20 +151,30 @@ def test_script_copies_content_privately_and_never_links() -> None:
     assert any("cp -a " in line for line in code)
 
 
-def _write_fake_python(arch_dir: Path, body: str = FAKE_PYTHON) -> None:
+def _write_fake_python(arch_dir: Path, body: str = FAKE_PYTHON) -> Path:
     python = arch_dir / "bin" / "python"
     python.parent.mkdir(parents=True)
     python.write_text(body, encoding="utf-8")
     python.chmod(python.stat().st_mode | stat.S_IXUSR)
+    return python
 
 
-def _run_seed(src_root: Path, dst_root: Path) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(
-        ["bash", str(SEED), str(src_root), str(dst_root)],
-        check=False,
-        capture_output=True,
-        text=True,
-    )
+def _run_seed(
+    src_root: Path, dst_root: Path, requested: str | None = None
+) -> subprocess.CompletedProcess[str]:
+    command = ["bash", str(SEED), str(src_root), str(dst_root)]
+    if requested is not None:
+        command.append(requested)
+    return subprocess.run(command, check=False, capture_output=True, text=True)
+
+
+def _output(result: subprocess.CompletedProcess[str]) -> str:
+    return result.stdout + result.stderr
+
+
+def _markers(dst: Path) -> list[Path]:
+    python = dst / "Python"
+    return list(python.rglob("*.complete")) if python.exists() else []
 
 
 nix_only = pytest.mark.skipif(os.name == "nt", reason="Linux tool-cache contract")
@@ -169,6 +208,64 @@ def test_seeds_a_validated_entry_as_a_content_private_copy(tmp_path: Path) -> No
 
 
 @nix_only
+@pytest.mark.parametrize(
+    "target", ["/etc/passwd", "../../../../../../../../../../outside"]
+)
+def test_symlink_escaping_the_cache_root_is_rejected(
+    tmp_path: Path, target: str
+) -> None:
+    src = tmp_path / "shared"
+    dst = tmp_path / "job"
+    arch_dir = src / "Python" / "3.12.11" / "x64"
+    _write_fake_python(arch_dir)
+    (arch_dir / "lib").mkdir()
+    os.symlink(target, arch_dir / "lib" / "escape")
+
+    result = _run_seed(src, dst)
+
+    assert result.returncode != 0, "an escaping link must fail closed"
+    assert "escaping the cache root" in _output(result)
+    assert _markers(dst) == []
+    assert not list(dst.glob(".seed-*")), "the rejected staging tree must be removed"
+
+
+@nix_only
+def test_in_tree_interpreter_symlink_is_allowed(tmp_path: Path) -> None:
+    src = tmp_path / "shared"
+    dst = tmp_path / "job"
+    arch_dir = src / "Python" / "3.12.11" / "x64"
+    real = _write_fake_python(arch_dir)
+    python = arch_dir / "bin" / "python"
+    python.rename(real.with_name("python-real"))
+    os.symlink("python-real", python)
+
+    result = _run_seed(src, dst)
+
+    assert result.returncode == 0, _output(result)
+    seeded = dst / "Python" / "3.12.11" / "x64" / "bin" / "python"
+    assert seeded.is_symlink(), "the link is preserved, not dereferenced"
+    resolved = Path(os.path.realpath(seeded))
+    assert resolved.is_relative_to(Path(os.path.realpath(dst)))
+
+
+@nix_only
+def test_interpreter_must_be_the_one_at_the_resolved_path(tmp_path: Path) -> None:
+    src = tmp_path / "shared"
+    dst = tmp_path / "job"
+    body = FAKE_PYTHON.replace(
+        '*sys.executable*) realpath "$0" ;;',
+        "*sys.executable*) echo /usr/bin/python ;;",
+    )
+    _write_fake_python(src / "Python" / "3.12.11" / "x64", body=body)
+
+    result = _run_seed(src, dst)
+
+    assert result.returncode != 0
+    assert "/usr/bin/python" in _output(result)
+    assert _markers(dst) == []
+
+
+@nix_only
 def test_truncated_source_entry_never_publishes_a_marker(tmp_path: Path) -> None:
     src = tmp_path / "shared"
     dst = tmp_path / "job"
@@ -185,11 +282,12 @@ def test_truncated_source_entry_never_publishes_a_marker(tmp_path: Path) -> None
 
     result = _run_seed(src, dst)
 
-    assert result.returncode == 0, result.stderr
+    assert result.returncode != 0, "nothing usable was seeded, so the step must fail"
+    assert "no usable Python entry seeded" in _output(result)
     assert not (dst / "Python" / "3.12.11" / "x64.complete").exists(), (
         "a marker may only exist for content that was fully seeded and verified"
     )
-    assert "::warning::" in result.stdout + result.stderr
+    assert "::warning::" in _output(result)
     assert "skipped 1" in result.stdout
 
 
@@ -204,18 +302,80 @@ def test_semantically_invalid_interpreter_is_not_published(tmp_path: Path) -> No
 
     result = _run_seed(src, dst)
 
-    assert result.returncode == 0, result.stderr
-    assert not list((dst / "Python").rglob("*.complete"))
-    assert "3.11.9" in result.stdout + result.stderr
+    assert result.returncode != 0
+    assert _markers(dst) == []
+    assert "3.11.9" in _output(result)
 
 
 @nix_only
-def test_source_absent_is_reported_and_skipped(tmp_path: Path) -> None:
+def test_missing_source_fails_closed(tmp_path: Path) -> None:
     result = _run_seed(tmp_path / "missing", tmp_path / "job")
 
-    assert result.returncode == 0, result.stderr
-    assert "source absent" in result.stdout
+    assert result.returncode != 0, (
+        "a missing seed must not fall back to a fresh install"
+    )
+    assert "no Python cache at" in _output(result)
     assert not (tmp_path / "job" / "Python").exists()
+
+
+@nix_only
+def test_requested_pin_must_be_seeded(tmp_path: Path) -> None:
+    src = tmp_path / "shared"
+    _write_fake_python(
+        src / "Python" / "3.11.15" / "x64",
+        body=FAKE_PYTHON.replace("3.12.11", "3.11.15"),
+    )
+
+    wrong = _run_seed(src, tmp_path / "job", requested="3.12")
+    right = _run_seed(src, tmp_path / "job-pinned", requested="3.11")
+
+    assert wrong.returncode != 0, "the pin setup-python will ask for must be present"
+    assert "requested Python 3.12 was not seeded" in _output(wrong)
+    assert right.returncode == 0, _output(right)
+
+
+@nix_only
+def test_seed_leaves_the_shared_source_unchanged(tmp_path: Path) -> None:
+    src = tmp_path / "shared"
+    dst = tmp_path / "job"
+    arch_dir = src / "Python" / "3.12.11" / "x64"
+    _write_fake_python(arch_dir)
+    payload = arch_dir / "lib" / "payload.txt"
+    payload.parent.mkdir()
+    payload.write_text("shared", encoding="utf-8")
+
+    def snapshot() -> list[tuple[str, bytes]]:
+        return sorted(
+            (item.relative_to(src).as_posix(), item.read_bytes())
+            for item in src.rglob("*")
+            if item.is_file()
+        )
+
+    before = snapshot()
+    result = _run_seed(src, dst)
+
+    assert result.returncode == 0, _output(result)
+    assert snapshot() == before, "the second read must match the first"
+
+
+@nix_only
+def test_source_mutation_during_the_seed_is_detected(tmp_path: Path) -> None:
+    src = tmp_path / "shared"
+    dst = tmp_path / "job"
+    arch_dir = src / "Python" / "3.12.11" / "x64"
+    payload = arch_dir / "lib" / "payload.txt"
+    payload.parent.mkdir(parents=True)
+    payload.write_text("shared", encoding="utf-8")
+    body = FAKE_PYTHON.replace(
+        "echo 3.12.11 ;;", f'echo 3.12.11; echo mutated >> "{payload}" ;;'
+    )
+    _write_fake_python(arch_dir, body=body)
+
+    result = _run_seed(src, dst)
+
+    assert result.returncode != 0, "a canary that cannot detect a change is vacuous"
+    assert "source cache changed while seeding" in _output(result)
+    assert not (dst / "Python" / "3.12.11" / "x64.complete").exists()
 
 
 @nix_only
