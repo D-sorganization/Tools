@@ -21510,10 +21510,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 15907,
+      "bytes_lf": 17540,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "76c3c6d6c42371bffa6cc1f7d8f96342c45b447283323bf763ff3247601a7e9f",
+      "content_sha256_lf": "69d4a5d4efdc6cd454d0ec06b5ec1808cdc200d51571f67141d21de53dbdbef9",
       "family": "rate-of-closure-non-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-SCREWAXISKERNEL-TS-BD1209F1C17D",
       "language": "typescript",
@@ -21565,6 +21565,11 @@
           },
           {
             "kind": "export",
+            "name": "JointMotionSampleTs",
+            "signature": null
+          },
+          {
+            "kind": "export",
             "name": "JointMotionSeriesTs",
             "signature": null
           },
@@ -21601,6 +21606,11 @@
           {
             "kind": "export",
             "name": "gradient",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "jointMotionAtSample",
             "signature": null
           },
           {

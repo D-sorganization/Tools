@@ -209,8 +209,11 @@ The fixture `screw_axis_kernel_v1.json` holds a non-uniformly sampled
 three-joint series from the Python reference. `screwAxisKernel.test.ts` matches
 it at every sample, endpoints included, and
 `tests/rate_of_closure/test_screw_axis_kernel_fixture.py` keeps it equal to
-the Python output. The legacy `jointMotionAt` is unchanged and still feeds the
-swing overlay; moving that overlay onto the kernel is a separate change.
+the Python output. The swing
+overlay reads one sample at a time through `jointMotionAtSample`, which runs the
+same kernel on the three-sample derivative stencil, so its joint readouts match
+Python at the first and last samples too. The legacy `jointMotionAt` has no
+production caller left; it stays only as the audit's comparison baseline.
 
 The seven accuracy corrections are pinned one test per correction by
 `tests/rate_of_closure/test_screw_axis_accuracy_contract_6393.py`, each with
