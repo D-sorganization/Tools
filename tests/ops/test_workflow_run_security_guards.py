@@ -15,6 +15,7 @@
 from __future__ import annotations
 
 import re
+from datetime import date
 from pathlib import Path
 
 import pytest
@@ -25,6 +26,15 @@ WORKFLOWS = REPO_ROOT / ".github" / "workflows"
 SAME_REPO_GUARD = (
     "github.event.workflow_run.head_repository.full_name == github.repository"
 )
+
+# The only owner-approved pip-audit ignore right now: a time-bounded ignore for
+# CVE-2026-137940 (transitive pillow 13.0.0, no upstream fix yet). The expiry
+# cap is the authorised window; removal is tracked in a Tools issue.
+PILLOW_TRANSITIVE_IGNORE = "CVE-2026-137940"
+APPROVED_TEMPORARY_IGNORES = frozenset({PILLOW_TRANSITIVE_IGNORE})
+PILLOW_IGNORE_ADDED = "2026-12-21"
+PILLOW_IGNORE_EXPIRY_CAP = date(2027, 1, 4)
+DATE_TEXT = r"\d{4}-\d{2}-\d{2}"
 
 pytestmark = [pytest.mark.unit, pytest.mark.headless_safe]
 
@@ -103,18 +113,45 @@ def test_codeql_weekly_schedule_uses_github_hosted_runner() -> None:
     assert "d-sorg-fleet" in runs_on
 
 
-def test_pip_audit_ignores_carry_a_dated_justification_and_expiry() -> None:
+def _pip_audit_step_text() -> str:
     text = (WORKFLOWS / "ci-standard.yml").read_text(encoding="utf-8")
-    step = text.split("- name: Security Scan (pip-audit)", maxsplit=1)[1].split(
+    return text.split("- name: Security Scan (pip-audit)", maxsplit=1)[1].split(
         "- name:", maxsplit=1
     )[0]
+
+
+def _pip_audit_command_lines(step: str) -> str:
     # Only real command lines count; the step comment documents the rule and
     # spells the flag out.
-    command_lines = "\n".join(
+    return "\n".join(
         line for line in step.splitlines() if not line.strip().startswith("#")
     )
-    ignores = re.findall(r"--ignore-vuln\s+(\S+)", command_lines)
-    for vuln in ignores:
+
+
+def _pip_audit_ignores(step: str) -> list[str]:
+    return re.findall(r"--ignore-vuln\s+(\S+)", _pip_audit_command_lines(step))
+
+
+def _pip_audit_ignore_dates(step: str, vuln: str) -> tuple[str, str]:
+    """Return (added, expires) from the single documentation line for *vuln*.
+
+    The comment convention (one line carrying the id, an added-style date and
+    an expires-style date) is what the original rule test enforced line-wise;
+    this exposes the parsed dates so time-boundedness can be checked too.
+    """
+    line = re.search(
+        rf"{re.escape(vuln)}.*?(added|since|dated)\s+({DATE_TEXT}).*?"
+        rf"(expires?|until)\s+({DATE_TEXT})",
+        step,
+        re.IGNORECASE,
+    )
+    assert line, f"{vuln}: ignore needs one dated line with an added and expiry date"
+    return line.group(2), line.group(4)
+
+
+def test_pip_audit_ignores_carry_a_dated_justification_and_expiry() -> None:
+    step = _pip_audit_step_text()
+    for vuln in _pip_audit_ignores(step):
         dated = re.search(
             rf"{re.escape(vuln)}.*(added|since|dated)\s+20\d\d-\d\d-\d\d",
             step,
@@ -127,3 +164,61 @@ def test_pip_audit_ignores_carry_a_dated_justification_and_expiry() -> None:
             re.IGNORECASE,
         )
         assert expiry, f"{vuln}: pip-audit ignore needs an expiry date"
+
+
+def test_pillow_cve_ignore_exists_with_expiry_and_reason() -> None:
+    """The owner-approved CVE-2026-137940 ignore is present and documented."""
+    step = _pip_audit_step_text()
+    assert PILLOW_TRANSITIVE_IGNORE in _pip_audit_ignores(step), (
+        f"{PILLOW_TRANSITIVE_IGNORE} must be ignored via --ignore-vuln in the "
+        "pip-audit step (transitive pillow 13.0.0, no upstream fix yet)"
+    )
+    added, expires = _pip_audit_ignore_dates(step, PILLOW_TRANSITIVE_IGNORE)
+    assert added == PILLOW_IGNORE_ADDED
+    assert expires
+    reason = re.search(rf"{re.escape(PILLOW_TRANSITIVE_IGNORE)}", step)
+    assert reason
+    assert re.search(r"reason[:\s]", step, re.IGNORECASE), (
+        f"{PILLOW_TRANSITIVE_IGNORE}: ignore needs a stated reason in the step"
+    )
+    assert re.search(r"(/Tools/issues/\d+|Tools issue #\d+)", step), (
+        f"{PILLOW_TRANSITIVE_IGNORE}: ignore must cite its tracking issue"
+    )
+
+
+def test_pillow_cve_ignore_is_time_bounded_and_expires() -> None:
+    """The ignore must expire inside the authorised window.
+
+    This test intentionally goes red once the expiry date passes while the
+    ignore is still in place: that is the removal deadline for the linked
+    tracking issue, not a flake to extend.
+    """
+    step = _pip_audit_step_text()
+    _added, expires_text = _pip_audit_ignore_dates(step, PILLOW_TRANSITIVE_IGNORE)
+    expires = date.fromisoformat(expires_text)
+    assert expires <= PILLOW_IGNORE_EXPIRY_CAP, (
+        f"{PILLOW_TRANSITIVE_IGNORE}: expiry {expires} exceeds the authorised "
+        f"window (must be on or before {PILLOW_IGNORE_EXPIRY_CAP})"
+    )
+    assert expires >= date.today(), (
+        f"{PILLOW_TRANSITIVE_IGNORE}: ignore expired on {expires} and must be "
+        "removed once pillow ships a patched release (see the tracking issue)"
+    )
+
+
+def test_no_broad_or_permanent_pip_audit_ignore() -> None:
+    """Only the approved per-CVE ignores exist; the audit itself stays enforced."""
+    step = _pip_audit_step_text()
+    ignores = _pip_audit_ignores(step)
+    assert len(ignores) == len(set(ignores)), "duplicate --ignore-vuln entries"
+    for vuln in ignores:
+        assert re.fullmatch(
+            r"CVE-\d{4}-\d{4,7}|GHSA-[a-z0-9]{4}-[a-z0-9]{4}-[a-z0-9]{4}", vuln
+        ), f"{vuln}: only concrete CVE/GHSA ids may be ignored (no wildcards)"
+    unapproved = sorted(set(ignores) - APPROVED_TEMPORARY_IGNORES)
+    assert not unapproved, f"unapproved pip-audit ignores: {unapproved}"
+    command_lines = _pip_audit_command_lines(step)
+    assert "python -m pip_audit -r requirements.txt" in command_lines, (
+        "the pip-audit dependency scan must remain executed, not bypassed"
+    )
+    assert "|| true" not in command_lines, "pip-audit failure must not be swallowed"
