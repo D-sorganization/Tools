@@ -552,8 +552,7 @@
           "tests/unit/test_anthropometry_parity.py"
         ],
         "unit_mentions": [
-          "kg",
-          "s"
+          "kg"
         ],
         "validation_paths": []
       }
@@ -737,7 +736,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "mapped"
       },
       "traceability": {
@@ -782,9 +781,7 @@
           "src/shared/python/humanoid_character_builder/tests/test_physics_validator.py",
           "tests/rate_of_closure/test_model.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": [
           "src/shared/python/humanoid_character_builder/tests/test_model_graph_and_support_contracts.py",
           "src/shared/python/humanoid_character_builder/tests/test_physics_validator.py"
@@ -1046,8 +1043,7 @@
           "tests/shared/python/humanoid/test_makehuman_script_hardening.py"
         ],
         "unit_mentions": [
-          "g",
-          "s"
+          "g"
         ],
         "validation_paths": []
       }
@@ -1251,7 +1247,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -1274,9 +1270,7 @@
         "test_paths": [
           "tests/shared/python/humanoid/test_mesh_generator_submodules.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -1547,7 +1541,6 @@
           "src/shared/python/humanoid_character_builder/tests/test_urdf_generator.py"
         ],
         "unit_mentions": [
-          "g",
           "kg",
           "s"
         ],
@@ -2064,8 +2057,7 @@
         ],
         "unit_mentions": [
           "N",
-          "kg",
-          "s"
+          "kg"
         ],
         "validation_paths": [
           "src/shared/python/humanoid_character_builder/tests/test_model_graph_and_support_contracts.py",
@@ -2104,7 +2096,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "unavailable",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "unavailable"
       },
       "traceability": {
@@ -2155,10 +2147,7 @@
           }
         ],
         "test_paths": [],
-        "unit_mentions": [
-          "g",
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -2227,8 +2216,7 @@
           "tests/shared/python/humanoid/test_primitive_inertia.py"
         ],
         "unit_mentions": [
-          "kg",
-          "s"
+          "kg"
         ],
         "validation_paths": []
       }
@@ -2392,7 +2380,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -2452,9 +2440,7 @@
           "src/shared/python/humanoid_character_builder/tests/test_builder_assembly.py",
           "tests/test_body_parameters_override_serialization.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },

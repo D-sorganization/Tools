@@ -27,7 +27,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -46,9 +46,7 @@
           "tests/p1am_control_system/test_desktop_alarm_state.py",
           "tests/unit/codemap/test_codemap_watcher.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -430,7 +428,7 @@
         "publication": "blocked",
         "routes": "mapped",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -511,9 +509,7 @@
           "tests/unit/ai/adapters/test_cli_adapters_tool_bridge.py",
           "tests/unit/codemap/test_codemap_watcher.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },

@@ -15,6 +15,7 @@ from scripts.build_tools_module_inventory import (
     build_inventory,
     discover_governed_paths,
     main,
+    unit_mentions,
 )
 from scripts.tools_module_inventory_contract import (
     MODULE_INVENTORY_SCHEMA_VERSION,
@@ -197,6 +198,77 @@ def test_every_entry_exposes_required_traceability_and_lf_integrity() -> None:
         }
         for path in entry["traceability"]["test_paths"]:
             assert (ROOT / path).is_file()
+
+
+# ---------------------------------------------------------------------------
+# Unit mentions (Tools #6479): governed tokens must name a unit, not prose.
+# ---------------------------------------------------------------------------
+
+
+def test_unit_mentions_reject_format_suffixes_and_prose_abbreviations() -> None:
+    """A declared unit survives; a plural suffix and an ``e.g.`` do not."""
+    assert unit_mentions('f"{provider} CLI timed out after {timeout}s"') == []
+    assert unit_mentions("(e.g. ``10**400``)") == []
+    assert unit_mentions("a 2 kg mass sampled every 5 ms") == ["kg", "ms"]
+
+
+def test_unit_mentions_reject_possessives_placeholders_and_regex_escapes() -> None:
+    """An English possessive, a printf conversion and a regex escape are prose."""
+    assert unit_mentions("the player's mass") == []
+    assert unit_mentions("the players' scores") == []
+    assert unit_mentions("wrote %s files") == []
+    assert unit_mentions('format="%(levelname)s: %(message)s"') == []
+    assert unit_mentions('printf("%g", value)') == []
+    assert unit_mentions(r"^\s*requires-python\s*=") == []
+
+
+def test_unit_mentions_keep_quoted_seconds_literals() -> None:
+    """A quote that delimits a value is not a possessive: ``unit='s'`` maps."""
+    assert unit_mentions("'sampled every 5 s'") == ["s"]
+    assert unit_mentions("unit='s'") == ["s"]
+
+
+def test_unit_mentions_reject_possessives_after_a_code_span() -> None:
+    """A possessive owner may end in markup: the ``s`` is still prose."""
+    assert unit_mentions("See ``candidate``'s declared floor") == []
+    assert unit_mentions("MATLAB 'Handel''s Hallelujah Chorus'") == []
+    assert unit_mentions("Step **P14**'s row") == []
+    assert unit_mentions(":func:`_benjamini_hochberg`'s input") == []
+
+
+def test_unit_mentions_keep_a_quote_that_closes_its_own_literal() -> None:
+    """The apostrophe before a quoted ``s`` opens the literal it closes."""
+    assert unit_mentions("unit='s'") == ["s"]
+    assert unit_mentions("axis === 's' ? rate : 0") == ["s"]
+
+
+def test_unit_mentions_reject_typographic_apostrophe_possessives() -> None:
+    """U+2019 marks an English possessive exactly like the straight apostrophe."""
+    assert unit_mentions("the tool\u2019s x") == []
+
+
+def test_unit_mentions_keep_spaced_and_sentence_final_units() -> None:
+    """The excluded shapes are narrow: adjacent prose never hides a unit."""
+    assert unit_mentions("torque 5 N m over 3 s") == ["N m", "s"]
+    assert unit_mentions("10 kg.") == ["kg"]
+    assert unit_mentions("speed 3 m/s^2") == ["m/s^2"]
+    assert unit_mentions('f"{n} kg"') == ["kg"]
+    assert unit_mentions('f"{n} s"') == ["s"]
+    assert unit_mentions("s = sin(theta)") == ["s"]
+
+
+def test_unit_mentions_abbreviation_guard_is_ascii_and_bounded() -> None:
+    """A two-character ``.g.`` has no letter before it and is not an abbreviation."""
+    assert unit_mentions(".g.") == ["g"]
+    assert unit_mentions("Churchill, S.W. (1977)") == []
+
+
+def test_cli_subprocess_runner_declares_no_unit_from_its_timeout_message() -> None:
+    """The timeout message ends in a plural ``s``, not a declared unit."""
+    entry = _entry("src/shared/python/ai/adapters/cli_subprocess_runner.py")
+    assert entry["traceability"]["unit_mentions"] == []
+    # That false mention was the only reason this module read as unit-mapped.
+    assert entry["states"]["units"] == "unavailable"
 
 
 def test_calculation_candidate_stays_provisional_and_unapproved() -> None:

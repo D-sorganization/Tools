@@ -516,7 +516,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -567,9 +567,7 @@
           "tests/rate_of_closure/browser_companion_harness.py",
           "tests/rate_of_closure/test_web_companion_runtime.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },

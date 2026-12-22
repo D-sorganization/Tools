@@ -620,8 +620,7 @@
         ],
         "test_paths": [],
         "unit_mentions": [
-          "bar",
-          "s"
+          "bar"
         ],
         "validation_paths": []
       }
@@ -652,7 +651,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "not-applicable",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -673,10 +672,7 @@
           }
         ],
         "test_paths": [],
-        "unit_mentions": [
-          "g",
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -1212,7 +1208,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "not-applicable",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -1233,9 +1229,7 @@
           }
         ],
         "test_paths": [],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -1265,7 +1259,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "not-applicable",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -1286,9 +1280,7 @@
           }
         ],
         "test_paths": [],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -1318,7 +1310,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -1344,9 +1336,7 @@
           "src/rate_of_closure/web/src/test/setup.ts",
           "src/rotation_converter/web/src/test/setup.ts"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -1545,7 +1535,6 @@
         ],
         "test_paths": [],
         "unit_mentions": [
-          "g",
           "s"
         ],
         "validation_paths": []
@@ -1604,8 +1593,7 @@
         ],
         "test_paths": [],
         "unit_mentions": [
-          "mm",
-          "s"
+          "mm"
         ],
         "validation_paths": []
       }
@@ -1658,8 +1646,7 @@
         ],
         "test_paths": [],
         "unit_mentions": [
-          "mm",
-          "s"
+          "mm"
         ],
         "validation_paths": []
       }
@@ -1712,8 +1699,7 @@
         ],
         "test_paths": [],
         "unit_mentions": [
-          "mm",
-          "s"
+          "mm"
         ],
         "validation_paths": []
       }
@@ -1869,7 +1855,6 @@
         ],
         "unit_mentions": [
           "N",
-          "g",
           "s"
         ],
         "validation_paths": []
@@ -1901,7 +1886,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -1974,9 +1959,7 @@
         "test_paths": [
           "tests/tools/test_quality_utils.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -2006,7 +1989,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "mapped"
       },
       "traceability": {
@@ -2044,9 +2027,7 @@
         "test_paths": [
           "tests/tools/test_scientific_auditor.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": [
           "tests/tools/test_scientific_auditor.py"
         ]
@@ -2078,7 +2059,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "mapped"
       },
       "traceability": {
@@ -2106,9 +2087,7 @@
         "test_paths": [
           "tests/unit/test_generated_baselines_contract.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": [
           "tests/unit/test_generated_baselines_contract.py"
         ]

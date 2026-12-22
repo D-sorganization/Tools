@@ -31,7 +31,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "unavailable",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "unavailable"
       },
       "traceability": {
@@ -432,9 +432,7 @@
           }
         ],
         "test_paths": [],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -576,8 +574,7 @@
         ],
         "unit_mentions": [
           "N",
-          "kg",
-          "s"
+          "kg"
         ],
         "validation_paths": []
       }
@@ -828,7 +825,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "unavailable"
       },
       "traceability": {
@@ -856,9 +853,7 @@
         "test_paths": [
           "src/shared/python/swing_sim/impact/tests/test_delivery.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -987,8 +982,7 @@
           "tests/shared/python/chat/test_export.py"
         ],
         "unit_mentions": [
-          "N*m",
-          "s"
+          "N*m"
         ],
         "validation_paths": []
       }
@@ -1178,7 +1172,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "unavailable"
       },
       "traceability": {
@@ -1207,9 +1201,7 @@
         "test_paths": [
           "tests/rate_of_closure/test_flight_record_playback.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -1242,7 +1234,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "unavailable"
       },
       "traceability": {
@@ -1275,9 +1267,7 @@
         "test_paths": [
           "tests/rate_of_closure/test_wedge_ground_clearance.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -1310,7 +1300,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "unavailable"
       },
       "traceability": {
@@ -1369,9 +1359,7 @@
           "tests/rate_of_closure/test_ground_playback.py",
           "tests/rate_of_closure/test_ground_playback_workspace_v2.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -1812,8 +1800,7 @@
         "unit_mentions": [
           "1",
           "degree",
-          "m/s",
-          "s"
+          "m/s"
         ],
         "validation_paths": []
       }
@@ -2051,8 +2038,7 @@
           "tests/rate_of_closure/test_kinetics.py"
         ],
         "unit_mentions": [
-          "m/s",
-          "s"
+          "m/s"
         ],
         "validation_paths": []
       }
@@ -2227,7 +2213,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "unavailable"
       },
       "traceability": {
@@ -2266,9 +2252,7 @@
           "src/putting_launch_monitor/tests/test_pipeline.py",
           "src/shared/python/swing_sim/flight/tests/test_pipeline.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -2590,8 +2574,7 @@
         ],
         "unit_mentions": [
           "N",
-          "m/s",
-          "s"
+          "m/s"
         ],
         "validation_paths": [
           "tests/rate_of_closure/test_screw_analysis_contracts_6391.py"
@@ -2627,7 +2610,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "unavailable"
       },
       "traceability": {
@@ -2665,9 +2648,7 @@
         "test_paths": [
           "tests/rate_of_closure/test_screw_sampling_uniformity.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -2700,7 +2681,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "unavailable"
       },
       "traceability": {
@@ -2733,9 +2714,7 @@
         "test_paths": [
           "tests/rate_of_closure/test_screw_analysis_verifier_6391.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -3045,7 +3024,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "unavailable"
       },
       "traceability": {
@@ -3085,9 +3064,7 @@
           "tests/rate_of_closure/test_target_gui.py",
           "tests/rate_of_closure/test_targets.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -3121,7 +3098,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "unavailable",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "unavailable"
       },
       "traceability": {
@@ -3142,9 +3119,7 @@
           }
         ],
         "test_paths": [],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -3253,7 +3228,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "unavailable"
       },
       "traceability": {
@@ -3281,9 +3256,7 @@
         "test_paths": [
           "tests/rate_of_closure/test_turf_interaction.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     }

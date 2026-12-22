@@ -162,7 +162,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "unavailable"
       },
       "traceability": {
@@ -178,9 +178,7 @@
         "test_paths": [
           "src/shared/python/swing_sim/vibroacoustics/tests/test_calibrated_sound.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -897,8 +895,7 @@
         ],
         "unit_mentions": [
           "N",
-          "Pa",
-          "g"
+          "Pa"
         ],
         "validation_paths": []
       }

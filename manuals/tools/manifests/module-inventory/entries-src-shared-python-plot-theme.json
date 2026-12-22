@@ -298,7 +298,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -419,9 +419,7 @@
           "tests/shared/python/plot_theme/test_manager.py",
           "tests/shared/python/plot_theme/test_themes.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     }

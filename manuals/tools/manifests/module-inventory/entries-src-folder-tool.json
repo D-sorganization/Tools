@@ -27,7 +27,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -58,9 +58,7 @@
           "tests/folder_tool/test_folder_tool_ui_processing.py",
           "tests/folder_tool/test_folders_tool_r0.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -187,7 +185,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -210,9 +208,7 @@
         "test_paths": [
           "tests/folder_tool/test_backup_copy.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -356,7 +352,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -379,9 +375,7 @@
         "test_paths": [
           "tests/folder_tool/test_folder_tool_analysis.py"
         ],
-        "unit_mentions": [
-          "g"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -644,8 +638,7 @@
         ],
         "unit_mentions": [
           "N",
-          "bar",
-          "s"
+          "bar"
         ],
         "validation_paths": []
       }

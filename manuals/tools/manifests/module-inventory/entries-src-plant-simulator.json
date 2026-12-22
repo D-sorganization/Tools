@@ -180,7 +180,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "mapped"
       },
       "traceability": {
@@ -203,9 +203,7 @@
         "test_paths": [
           "tests/plant_simulator/test_plc_contract_identity.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": [
           "tests/plant_simulator/test_plc_contract_identity.py"
         ]

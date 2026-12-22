@@ -747,8 +747,7 @@
         "test_paths": [],
         "unit_mentions": [
           "bar",
-          "mm",
-          "s"
+          "mm"
         ],
         "validation_paths": []
       }

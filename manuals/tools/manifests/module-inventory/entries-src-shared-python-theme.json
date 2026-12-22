@@ -524,8 +524,7 @@
         ],
         "unit_mentions": [
           "g",
-          "ms",
-          "s"
+          "ms"
         ],
         "validation_paths": []
       }
@@ -686,8 +685,7 @@
         ],
         "test_paths": [],
         "unit_mentions": [
-          "g",
-          "s"
+          "g"
         ],
         "validation_paths": []
       }
@@ -870,8 +868,7 @@
         ],
         "test_paths": [],
         "unit_mentions": [
-          "g",
-          "s"
+          "g"
         ],
         "validation_paths": []
       }
@@ -903,7 +900,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -936,9 +933,7 @@
         "test_paths": [
           "tests/shared/python/theme/test_font_manager.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -969,7 +964,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -1081,9 +1076,7 @@
           "tests/test_icon_utils.py",
           "tests/tools/test_icon_utils.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -1114,7 +1107,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -1169,9 +1162,7 @@
           "tests/shared/python/signal_toolkit/test_widget_mixins.py",
           "tests/unit/ai/integrations/github_mcp/test_integration.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -1274,7 +1265,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -1317,10 +1308,7 @@
         "test_paths": [
           "tests/shared/python/theme/test_palette.py"
         ],
-        "unit_mentions": [
-          "g",
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -1351,7 +1339,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -1386,9 +1374,7 @@
           "tests/shared/python/plot_engine/test_protocols.py",
           "tests/shared/python/sidekick/test_protocols.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -1615,7 +1601,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "mapped"
       },
       "traceability": {
@@ -1651,9 +1637,7 @@
           "tests/shared/python/theme/test_theme_manager.py",
           "tests/unit/ai/gui/test_chat_export.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": [
           "src/financial_calculator/tests/test_financial_calculator_gui_contracts.py"
         ]

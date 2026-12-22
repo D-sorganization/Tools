@@ -342,8 +342,7 @@
         ],
         "test_paths": [],
         "unit_mentions": [
-          "Hz",
-          "s"
+          "Hz"
         ],
         "validation_paths": []
       }
@@ -506,9 +505,7 @@
         "test_paths": [],
         "unit_mentions": [
           "Hz",
-          "N",
-          "g",
-          "s"
+          "N"
         ],
         "validation_paths": []
       }
@@ -858,8 +855,7 @@
         "test_paths": [],
         "unit_mentions": [
           "Hz",
-          "ms",
-          "s"
+          "ms"
         ],
         "validation_paths": []
       }
@@ -931,8 +927,7 @@
         ],
         "test_paths": [],
         "unit_mentions": [
-          "Hz",
-          "s"
+          "Hz"
         ],
         "validation_paths": []
       }
@@ -1004,8 +999,7 @@
         ],
         "test_paths": [],
         "unit_mentions": [
-          "Hz",
-          "s"
+          "Hz"
         ],
         "validation_paths": []
       }
@@ -1331,7 +1325,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "unavailable",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "unavailable"
       },
       "traceability": {
@@ -1387,9 +1381,7 @@
           }
         ],
         "test_paths": [],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -1520,8 +1512,7 @@
         ],
         "test_paths": [],
         "unit_mentions": [
-          "Hz",
-          "s"
+          "Hz"
         ],
         "validation_paths": []
       }
@@ -1733,8 +1724,7 @@
         ],
         "test_paths": [],
         "unit_mentions": [
-          "Hz",
-          "s"
+          "Hz"
         ],
         "validation_paths": []
       }
@@ -1994,9 +1984,7 @@
           "Hz",
           "N",
           "bar",
-          "g",
-          "ms",
-          "s"
+          "ms"
         ],
         "validation_paths": []
       }
@@ -2031,7 +2019,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "unavailable",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "unavailable"
       },
       "traceability": {
@@ -2082,9 +2070,7 @@
           }
         ],
         "test_paths": [],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -3090,7 +3076,6 @@
           "Hz",
           "N",
           "bar",
-          "g",
           "ms",
           "s"
         ],
@@ -3127,7 +3112,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "unavailable",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "unavailable"
       },
       "traceability": {
@@ -3148,9 +3133,7 @@
           }
         ],
         "test_paths": [],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -3184,7 +3167,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "unavailable",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "unavailable"
       },
       "traceability": {
@@ -3205,9 +3188,7 @@
           }
         ],
         "test_paths": [],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -3283,8 +3264,7 @@
         ],
         "test_paths": [],
         "unit_mentions": [
-          "Hz",
-          "s"
+          "Hz"
         ],
         "validation_paths": []
       }
@@ -3381,8 +3361,7 @@
         ],
         "test_paths": [],
         "unit_mentions": [
-          "Hz",
-          "s"
+          "Hz"
         ],
         "validation_paths": []
       }
@@ -3469,8 +3448,7 @@
         ],
         "test_paths": [],
         "unit_mentions": [
-          "Hz",
-          "s"
+          "Hz"
         ],
         "validation_paths": []
       }
@@ -3532,8 +3510,7 @@
         ],
         "test_paths": [],
         "unit_mentions": [
-          "Hz",
-          "s"
+          "Hz"
         ],
         "validation_paths": []
       }
@@ -3809,7 +3786,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "not-applicable",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -3830,9 +3807,7 @@
           }
         ],
         "test_paths": [],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -4256,8 +4231,7 @@
         ],
         "test_paths": [],
         "unit_mentions": [
-          "N",
-          "ms"
+          "N"
         ],
         "validation_paths": []
       }
@@ -4547,7 +4521,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "not-applicable",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -4568,10 +4542,7 @@
           }
         ],
         "test_paths": [],
-        "unit_mentions": [
-          "ms",
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -4641,7 +4612,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "not-applicable",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -4655,9 +4626,7 @@
         "public_routes": [],
         "public_surfaces": [],
         "test_paths": [],
-        "unit_mentions": [
-          "g"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -5824,8 +5793,7 @@
         "test_paths": [],
         "unit_mentions": [
           "N",
-          "cm",
-          "s"
+          "cm"
         ],
         "validation_paths": []
       }
@@ -6001,8 +5969,7 @@
           "src/movement_optimizer/tests/test_persistence.py"
         ],
         "unit_mentions": [
-          "cm",
-          "ms"
+          "cm"
         ],
         "validation_paths": []
       }
@@ -6148,8 +6115,7 @@
         "unit_mentions": [
           "bar",
           "cm",
-          "ms",
-          "s"
+          "ms"
         ],
         "validation_paths": []
       }
@@ -6367,9 +6333,7 @@
         ],
         "test_paths": [],
         "unit_mentions": [
-          "cm",
-          "g",
-          "s"
+          "cm"
         ],
         "validation_paths": []
       }
@@ -6606,8 +6570,7 @@
         ],
         "test_paths": [],
         "unit_mentions": [
-          "g",
-          "s"
+          "g"
         ],
         "validation_paths": []
       }
@@ -7230,8 +7193,7 @@
         ],
         "test_paths": [],
         "unit_mentions": [
-          "mm",
-          "s"
+          "mm"
         ],
         "validation_paths": []
       }
@@ -7284,8 +7246,7 @@
         ],
         "test_paths": [],
         "unit_mentions": [
-          "mm",
-          "s"
+          "mm"
         ],
         "validation_paths": []
       }
@@ -7616,7 +7577,7 @@
         "publication": "blocked",
         "routes": "mapped",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -7713,9 +7674,7 @@
           "src/media_processing/video_processor/python/tests_video_processor/test_api.py",
           "tests/unit/test_lifecycle_vocabulary.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },

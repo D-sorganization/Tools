@@ -151,7 +151,6 @@
           "tests/shared/python/scripting/test_scripting_env_import_side_effects.py"
         ],
         "unit_mentions": [
-          "g",
           "s"
         ],
         "validation_paths": []

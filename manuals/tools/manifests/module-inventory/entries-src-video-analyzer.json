@@ -27,7 +27,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "not-applicable",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -73,9 +73,7 @@
           }
         ],
         "test_paths": [],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -103,7 +101,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "not-applicable",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -117,10 +115,7 @@
         "public_routes": [],
         "public_surfaces": [],
         "test_paths": [],
-        "unit_mentions": [
-          "g",
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -178,7 +173,6 @@
           "tests/video_analyzer/test_video_analyzer_packaging.py"
         ],
         "unit_mentions": [
-          "cm",
           "deg",
           "s"
         ],
@@ -340,7 +334,6 @@
           "tests/video_analyzer/test_video_analyzer_packaging.py"
         ],
         "unit_mentions": [
-          "g",
           "s"
         ],
         "validation_paths": [
@@ -529,9 +522,7 @@
           "tests/video_analyzer/test_video_analyzer_import_contract.py"
         ],
         "unit_mentions": [
-          "cm",
-          "g",
-          "s"
+          "cm"
         ],
         "validation_paths": [
           "tests/video_analyzer/test_video_analyzer_import_contract.py"
@@ -590,9 +581,7 @@
         ],
         "test_paths": [],
         "unit_mentions": [
-          "g",
-          "ms",
-          "s"
+          "ms"
         ],
         "validation_paths": []
       }
