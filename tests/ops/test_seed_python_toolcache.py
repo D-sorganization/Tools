@@ -44,8 +44,6 @@ COLLATE_WORKFLOW = REPO_ROOT / ".github" / "workflows" / "collate-changes.yml"
 STEP_NAME = "Isolate Python tool cache (prevent shared-cache races)"
 WORKFLOWS = REPO_ROOT / ".github" / "workflows"
 HEAVY_WORKFLOW = WORKFLOWS / "heavy-integration-tests.yml"
-HEAVY_SETUP_STEP = "Set up Python 3.11"
-HEAVY_TOOL_CACHE = "${{ runner.temp }}/_tool_cache"
 FAKE_PYTHON = """#!/usr/bin/env bash
 case "$*" in
   *sys.executable*) realpath "$0" ;;
@@ -138,13 +136,12 @@ def test_seed_call_cannot_be_swallowed() -> None:
     assert "continue-on-error" not in step
 
 
-def test_seed_is_wired_to_a_single_canary_consumer() -> None:
-    """Only the collate lane seeds in this PR (single-canary gate).
+def test_seed_consumers_are_the_reviewed_ones() -> None:
+    """Every lane that seeds is listed here, so the rollout stays deliberate.
 
-    Seeding a second self-hosted workflow in the same PR as the canary was a
-    CHANGES_REQUESTED scope defect at bf9b3008f (review 6444486960): the other
-    consumers get the seed in a follow-up once the canary lane is proven, not
-    bundled into its first landing.
+    #6476 landed the seed on the collate lane alone; #6482 adds the heavy lane
+    (wiring pinned in ``test_heavy_tool_cache_seed.py``). Another consumer needs
+    its own change and its own runner evidence.
     """
     consumers = [
         path.name
@@ -152,18 +149,7 @@ def test_seed_is_wired_to_a_single_canary_consumer() -> None:
         if "seed-python-toolcache" in path.read_text(encoding="utf-8")
     ]
 
-    assert consumers == [COLLATE_WORKFLOW.name]
-
-
-def test_canary_leaves_the_heavy_isolation_override_untouched() -> None:
-    """The pre-existing heavy override is main's content, not this PR's."""
-    workflow = yaml.safe_load(HEAVY_WORKFLOW.read_text(encoding="utf-8"))
-    steps = workflow["jobs"]["run-heavy-tests"]["steps"]
-    setup = next(step for step in steps if step.get("name") == HEAVY_SETUP_STEP)
-
-    assert setup["env"]["AGENT_TOOLSDIRECTORY"] == HEAVY_TOOL_CACHE
-    seed_uses = "./.github/actions/seed-python-toolcache"
-    assert all(step.get("uses") != seed_uses for step in steps)
+    assert consumers == [COLLATE_WORKFLOW.name, HEAVY_WORKFLOW.name]
 
 
 def test_script_copies_content_privately_and_never_links() -> None:

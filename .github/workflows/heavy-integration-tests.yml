@@ -20,17 +20,31 @@ jobs:
     timeout-minutes: 90
     env:
       HEAVY_TEST_SLACK_WEBHOOK: ${{ secrets.HEAVY_TEST_SLACK_WEBHOOK }}
+      # One pin for the seed and for setup-python: the seed fails the job when
+      # the runner cache holds no such interpreter for this architecture.
+      PYTHON_VERSION: "3.11"
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
 
+      # Not `_tool_cache`: the fleet's job-started hook links that path to the
+      # runner's persistent cache, so installs there reach the shared
+      # interpreter, and the seed refuses a linked destination (#6482).
+      - name: Seed job-local Python tool cache
+        shell: bash
+        env:
+          SEEDED_TOOL_CACHE: ${{ runner.temp }}/_seeded_tool_cache
+        run: |
+          bash .github/scripts/seed-python-toolcache.sh \
+            "$RUNNER_TOOL_CACHE" "$SEEDED_TOOL_CACHE" "$PYTHON_VERSION" "$RUNNER_ARCH"
+
       - name: Set up Python 3.11
         env:
-          AGENT_TOOLSDIRECTORY: ${{ runner.temp }}/_tool_cache
+          AGENT_TOOLSDIRECTORY: ${{ runner.temp }}/_seeded_tool_cache
         uses: actions/setup-python@v6
         with:
-          python-version: "3.11"
+          python-version: ${{ env.PYTHON_VERSION }}
           cache: pip
           cache-dependency-path: requirements-heavy.txt
 
