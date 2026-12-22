@@ -48,12 +48,14 @@ class FakeClock:
 
     def __init__(self, start: float = 0.0) -> None:
         self._now = start
+        self.slices = 0
 
     def now(self) -> float:
         return self._now
 
     def wait(self, proc: _FakeProc, seconds: float) -> None:
         self._now += seconds
+        self.slices += 1
         proc.on_wait(self._now)
 
     def as_seam(self) -> TestOnlyWaitClock:
@@ -296,6 +298,7 @@ def test_hundred_run_fake_time_loop_stays_green() -> None:
             assert exit_at is None
             assert exc.timeout == idle
             assert clock.now() == pytest.approx(run + idle, abs=1e-9)
+        assert clock.slices >= 1, f"run {run} exited without waiting a slice"
     assert fired == 50
 
 
