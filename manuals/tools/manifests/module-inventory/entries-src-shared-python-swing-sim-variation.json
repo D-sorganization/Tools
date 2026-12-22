@@ -1413,8 +1413,7 @@
           "tests/rate_of_closure/test_variation_streaming_ensemble_analysis.py"
         ],
         "unit_mentions": [
-          "deg",
-          "s"
+          "deg"
         ],
         "validation_paths": []
       }
@@ -1508,7 +1507,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "unavailable"
       },
       "traceability": {
@@ -1582,9 +1581,7 @@
           "src/shared/python/swing_sim/variation/tests/test_dataset_io.py",
           "tests/rate_of_closure/test_variation_gui_execution.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -1884,8 +1881,7 @@
           "tests/rate_of_closure/test_variation_ensemble_io_reader.py"
         ],
         "unit_mentions": [
-          "N",
-          "s"
+          "N"
         ],
         "validation_paths": []
       }
@@ -2017,7 +2013,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "unavailable"
       },
       "traceability": {
@@ -2086,9 +2082,7 @@
           "src/shared/python/swing_sim/variation/tests/noise_response_test_support.py",
           "tests/rate_of_closure/test_variation_ensemble_io_reader.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -2122,7 +2116,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "unavailable"
       },
       "traceability": {
@@ -2262,9 +2256,7 @@
           "src/shared/python/swing_sim/variation/tests/test_execution_metadata.py",
           "tests/rate_of_closure/test_workspace_document.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -2574,7 +2566,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "unavailable",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "unavailable"
       },
       "traceability": {
@@ -2620,9 +2612,7 @@
           }
         ],
         "test_paths": [],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -3314,9 +3304,7 @@
           "src/shared/python/swing_sim/variation/tests/test_normality.py"
         ],
         "unit_mentions": [
-          "N",
-          "g",
-          "s"
+          "N"
         ],
         "validation_paths": []
       }
@@ -3883,8 +3871,7 @@
           "src/shared/python/swing_sim/flight/tests/test_pipeline.py"
         ],
         "unit_mentions": [
-          "deg",
-          "s"
+          "deg"
         ],
         "validation_paths": []
       }
@@ -4207,7 +4194,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "unavailable"
       },
       "traceability": {
@@ -4260,9 +4247,7 @@
         "test_paths": [
           "src/shared/python/swing_sim/putting/tests/test_variation.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -4380,8 +4365,7 @@
           "src/shared/python/swing_sim/variation/tests/test_sobol_sensitivity.py"
         ],
         "unit_mentions": [
-          "N",
-          "s"
+          "N"
         ],
         "validation_paths": []
       }
@@ -4660,8 +4644,7 @@
           "tests/rate_of_closure/test_variation_plot_data.py"
         ],
         "unit_mentions": [
-          "N",
-          "s"
+          "N"
         ],
         "validation_paths": []
       }

@@ -350,7 +350,6 @@
           "tests/video_analyzer/test_video_analyzer_packaging.py"
         ],
         "unit_mentions": [
-          "g",
           "s"
         ],
         "validation_paths": [
@@ -426,7 +425,6 @@
           "tests/shared/python/ai/knowledge/test_hybrid_ranking.py"
         ],
         "unit_mentions": [
-          "g",
           "s"
         ],
         "validation_paths": []

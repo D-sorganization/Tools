@@ -220,8 +220,7 @@
         ],
         "unit_mentions": [
           "Pa",
-          "bar",
-          "s"
+          "bar"
         ],
         "validation_paths": []
       }
@@ -256,7 +255,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "unavailable"
       },
       "traceability": {
@@ -281,9 +280,7 @@
           "src/shared/python/sidekick/tests/test_analysis_utils.py",
           "tests/shared/python/process_calculators/test_analysis_utils.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -2089,8 +2086,7 @@
         ],
         "test_paths": [],
         "unit_mentions": [
-          "bar",
-          "s"
+          "bar"
         ],
         "validation_paths": []
       }
@@ -2164,7 +2160,6 @@
         "test_paths": [],
         "unit_mentions": [
           "Pa",
-          "g",
           "kg",
           "m/s",
           "s"
@@ -2335,8 +2330,7 @@
           "Pa",
           "g",
           "kg",
-          "m/s",
-          "s"
+          "m/s"
         ],
         "validation_paths": []
       }
@@ -2420,8 +2414,7 @@
           "tests/shared/python/process_calculators/test_wave1_process_numerics.py"
         ],
         "unit_mentions": [
-          "J",
-          "W"
+          "J"
         ],
         "validation_paths": []
       }
@@ -2494,8 +2487,7 @@
         ],
         "test_paths": [],
         "unit_mentions": [
-          "Pa",
-          "s"
+          "Pa"
         ],
         "validation_paths": []
       }
@@ -2553,8 +2545,7 @@
         ],
         "test_paths": [],
         "unit_mentions": [
-          "Pa",
-          "s"
+          "Pa"
         ],
         "validation_paths": []
       }
@@ -2781,8 +2772,7 @@
         "test_paths": [],
         "unit_mentions": [
           "Pa",
-          "bar",
-          "s"
+          "bar"
         ],
         "validation_paths": []
       }
@@ -2960,7 +2950,6 @@
           "Nm",
           "Pa",
           "bar",
-          "g",
           "kg",
           "m/s",
           "mm",
@@ -3174,7 +3163,6 @@
           "Nm",
           "Pa",
           "bar",
-          "g",
           "kPa",
           "kg",
           "mm",
@@ -4131,7 +4119,6 @@
           "tests/shared/python/sidekick/process_calculators/pressure_drop/test_pipe_database.py"
         ],
         "unit_mentions": [
-          "g",
           "mm"
         ],
         "validation_paths": []
@@ -5793,8 +5780,7 @@
           "MPa",
           "Pa",
           "bar",
-          "g",
-          "s"
+          "g"
         ],
         "validation_paths": []
       }
@@ -5861,8 +5847,7 @@
         ],
         "unit_mentions": [
           "J",
-          "W",
-          "s"
+          "W"
         ],
         "validation_paths": []
       }
@@ -5960,7 +5945,6 @@
         ],
         "unit_mentions": [
           "Pa",
-          "g",
           "kPa"
         ],
         "validation_paths": []
@@ -6091,7 +6075,6 @@
         "unit_mentions": [
           "J",
           "bar",
-          "g",
           "kg",
           "s"
         ],

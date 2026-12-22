@@ -1245,7 +1245,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "not-applicable",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -1301,9 +1301,7 @@
           }
         ],
         "test_paths": [],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -1337,7 +1335,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "unavailable",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "unavailable"
       },
       "traceability": {
@@ -1383,9 +1381,7 @@
           }
         ],
         "test_paths": [],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -1419,7 +1415,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "unavailable",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "unavailable"
       },
       "traceability": {
@@ -1445,9 +1441,7 @@
           }
         ],
         "test_paths": [],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -1785,7 +1779,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -1809,9 +1803,7 @@
           "src/data_processing/data_processor/python/tests/test_config_manager.py",
           "src/data_processing/data_processor/python/tests/test_signal_processing_core.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -1844,7 +1836,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "unavailable"
       },
       "traceability": {
@@ -1915,9 +1907,7 @@
           "tests/data_processing/data_processor/test_core_modules_smoke.py",
           "tests/data_processing/data_processor/test_numba_method_decorators.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -2117,7 +2107,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "mapped"
       },
       "traceability": {
@@ -2156,9 +2146,7 @@
           "benchmarks/test_data_processor_baseline.py",
           "src/data_processing/data_processor/python/tests/test_data_loader_contracts.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": [
           "src/data_processing/data_processor/python/tests/test_data_loader_contracts.py"
         ]
@@ -2190,7 +2178,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -2229,9 +2217,7 @@
           "src/data_processing/data_processor/python/tests/test_dataset_manager.py",
           "src/data_processing/data_processor/python/tests/test_statistical_analysis.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -2772,7 +2758,6 @@
         "unit_mentions": [
           "J",
           "N",
-          "g",
           "s"
         ],
         "validation_paths": []
@@ -3079,7 +3064,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -3103,9 +3088,7 @@
           "tests/data_processing/data_processor/test_neural_network.py",
           "tests/data_processing/data_processor/test_nn_script_exporter_split.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -3418,8 +3401,7 @@
           "tests/data_processing/data_processor/test_neural_network.py"
         ],
         "unit_mentions": [
-          "W",
-          "g"
+          "W"
         ],
         "validation_paths": []
       }
@@ -3747,8 +3729,7 @@
           "src/data_processing/data_processor/python/tests/test_signal_processing_core.py"
         ],
         "unit_mentions": [
-          "bar",
-          "s"
+          "bar"
         ],
         "validation_paths": []
       }
@@ -3782,7 +3763,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "unavailable"
       },
       "traceability": {
@@ -3826,9 +3807,7 @@
           "src/data_processing/data_processor/python/tests/test_plot_zoom.py",
           "src/data_processing/data_processor/python/tests/test_statistical_analysis.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -4272,7 +4251,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "unavailable"
       },
       "traceability": {
@@ -4296,9 +4275,7 @@
           "src/data_processing/data_processor/python/tests/test_signal_list_manager.py",
           "src/data_processing/data_processor/python/tests/test_signal_processing_core.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -4409,7 +4386,6 @@
           "tests/test_data_processor_embedding.py"
         ],
         "unit_mentions": [
-          "g",
           "s"
         ],
         "validation_paths": []
@@ -4694,8 +4670,7 @@
         ],
         "unit_mentions": [
           "J",
-          "N",
-          "g"
+          "N"
         ],
         "validation_paths": []
       }
@@ -4872,7 +4847,6 @@
           "tests/data_processing/data_processor/test_core_modules_smoke.py"
         ],
         "unit_mentions": [
-          "g",
           "s"
         ],
         "validation_paths": []
@@ -5301,7 +5275,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "unavailable"
       },
       "traceability": {
@@ -5360,10 +5334,7 @@
           "src/data_processing/data_processor/python/tests/test_advanced_analysis.py",
           "src/data_processing/data_processor/python/tests/test_wavelet_denoising.py"
         ],
-        "unit_mentions": [
-          "g",
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -5659,7 +5630,6 @@
         "test_paths": [],
         "unit_mentions": [
           "bar",
-          "g",
           "s"
         ],
         "validation_paths": []
@@ -5691,7 +5661,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "mapped"
       },
       "traceability": {
@@ -5734,9 +5704,7 @@
         "test_paths": [
           "src/data_processing/data_processor/python/tests/test_data_loader_contracts.py"
         ],
-        "unit_mentions": [
-          "g"
-        ],
+        "unit_mentions": [],
         "validation_paths": [
           "src/data_processing/data_processor/python/tests/test_data_loader_contracts.py"
         ]
@@ -5766,7 +5734,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -5782,9 +5750,7 @@
         "test_paths": [
           "tests/test_phase2_critical_bugs.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -6060,8 +6026,7 @@
           "src/data_processing/data_processor/python/tests/test_pyqt_widget.py"
         ],
         "unit_mentions": [
-          "ms",
-          "s"
+          "ms"
         ],
         "validation_paths": []
       }
@@ -6179,7 +6144,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -6248,9 +6213,7 @@
           "src/data_processing/data_processor/python/tests/test_security_utils.py",
           "tests/data_processing/data_processor/test_security_utils.py"
         ],
-        "unit_mentions": [
-          "g"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -6474,7 +6437,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -6497,9 +6460,7 @@
         "test_paths": [
           "tests/data_processing/data_processor/test_background_thread_errors.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -6661,8 +6622,7 @@
           "tests/data_processing/data_processor/test_background_thread_errors.py"
         ],
         "unit_mentions": [
-          "ms",
-          "s"
+          "ms"
         ],
         "validation_paths": []
       }
@@ -6864,7 +6824,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -6880,10 +6840,7 @@
         "test_paths": [
           "src/data_processing/data_processor/python/tests/test_analysis_panel_signals.py"
         ],
-        "unit_mentions": [
-          "g",
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -6991,8 +6948,7 @@
           "tests/ode_solver/test_main_window.py"
         ],
         "unit_mentions": [
-          "bar",
-          "s"
+          "bar"
         ],
         "validation_paths": []
       }
@@ -7076,7 +7032,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "not-applicable",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -7097,9 +7053,7 @@
           }
         ],
         "test_paths": [],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -7129,7 +7083,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "not-applicable",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -7150,9 +7104,7 @@
           }
         ],
         "test_paths": [],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -7235,7 +7187,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "not-applicable",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -7256,9 +7208,7 @@
           }
         ],
         "test_paths": [],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -7310,7 +7260,6 @@
         ],
         "test_paths": [],
         "unit_mentions": [
-          "g",
           "s"
         ],
         "validation_paths": []
@@ -7366,8 +7315,7 @@
           "src/data_processing/data_processor/python/tests/test_main_window_time_ops.py"
         ],
         "unit_mentions": [
-          "N",
-          "s"
+          "N"
         ],
         "validation_paths": []
       }
@@ -7981,7 +7929,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "not-applicable",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -8002,9 +7950,7 @@
           }
         ],
         "test_paths": [],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -8140,9 +8086,7 @@
         ],
         "test_paths": [],
         "unit_mentions": [
-          "N",
-          "g",
-          "s"
+          "N"
         ],
         "validation_paths": []
       }
@@ -8519,8 +8463,7 @@
         "test_paths": [],
         "unit_mentions": [
           "N",
-          "g",
-          "s"
+          "g"
         ],
         "validation_paths": []
       }
@@ -8573,8 +8516,7 @@
         ],
         "test_paths": [],
         "unit_mentions": [
-          "N",
-          "g"
+          "N"
         ],
         "validation_paths": []
       }
@@ -8740,8 +8682,7 @@
         ],
         "test_paths": [],
         "unit_mentions": [
-          "N",
-          "g"
+          "N"
         ],
         "validation_paths": []
       }

@@ -31,7 +31,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "unavailable",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "unavailable"
       },
       "traceability": {
@@ -287,10 +287,7 @@
           }
         ],
         "test_paths": [],
-        "unit_mentions": [
-          "g",
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -322,7 +319,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "unavailable"
       },
       "traceability": {
@@ -343,10 +340,7 @@
           "tests/rotation_converter/test_rotation_core.py",
           "tests/rotation_converter/test_twist_screw.py"
         ],
-        "unit_mentions": [
-          "g",
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -840,7 +834,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "unavailable"
       },
       "traceability": {
@@ -872,9 +866,7 @@
           "tests/rotation_converter/test_rotation_converter_advanced.py",
           "tests/rotation_converter/test_scripting_env.py"
         ],
-        "unit_mentions": [
-          "g"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -1013,7 +1005,6 @@
           "tests/rotation_converter/test_rotation_core.py"
         ],
         "unit_mentions": [
-          "g",
           "s"
         ],
         "validation_paths": []
@@ -2403,8 +2394,7 @@
         "unit_mentions": [
           "m/s",
           "m/s^2",
-          "rad/s",
-          "s"
+          "rad/s"
         ],
         "validation_paths": []
       }
@@ -2622,7 +2612,6 @@
         "unit_mentions": [
           "N",
           "deg",
-          "g",
           "rad",
           "s"
         ],
@@ -3049,7 +3038,6 @@
         "unit_mentions": [
           "bar",
           "deg",
-          "g",
           "m/s",
           "rad",
           "s"
@@ -3281,7 +3269,6 @@
         "test_paths": [],
         "unit_mentions": [
           "deg",
-          "g",
           "rad",
           "s"
         ],
@@ -3341,7 +3328,6 @@
         "test_paths": [],
         "unit_mentions": [
           "deg",
-          "g",
           "rad"
         ],
         "validation_paths": []
@@ -3377,7 +3363,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "unavailable",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "unavailable"
       },
       "traceability": {
@@ -3398,9 +3384,7 @@
           }
         ],
         "test_paths": [],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },

@@ -192,7 +192,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -226,9 +226,7 @@
           "src/shared/python/ai/tests/test_adapter_factory.py",
           "src/shared/python/chat/tests/test_credentials.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -259,7 +257,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -318,9 +316,7 @@
           "tests/shared/python/chat/test_ai_memory_manager.py",
           "tests/unit/chat/test_adapter_capabilities.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     }

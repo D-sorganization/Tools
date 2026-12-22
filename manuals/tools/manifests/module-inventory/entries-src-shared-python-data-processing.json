@@ -121,8 +121,7 @@
           "tests/shared/python/test_safe_pandas_eval.py"
         ],
         "unit_mentions": [
-          "Hz",
-          "s"
+          "Hz"
         ],
         "validation_paths": [
           "tests/data_processor_io/test_rust_engine_contract.py",
