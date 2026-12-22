@@ -111,7 +111,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-matlab.json"
     },
     {
-      "content_sha256_lf": "5c103e066e97421ad16db8fa5df3c35fcc3ba34efbc7026697cdf7132fd9924c",
+      "content_sha256_lf": "b99c76bad12d68a6aabed9e1b8133a5861d33e5e581355052ebc20b218211019",
       "entry_count": 13,
       "package": "root",
       "path": "manuals/tools/manifests/module-inventory/entries-root.json"
@@ -159,7 +159,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-schemas.json"
     },
     {
-      "content_sha256_lf": "893018601b57e03e989eb9f55968b951dd3c071baaaa7d97560b0eebe8a092d4",
+      "content_sha256_lf": "a35f3ff8abe14100f53dd70e5369e09d5048e7e578796e0c67dd65990523c207",
       "entry_count": 143,
       "package": "scripts",
       "path": "manuals/tools/manifests/module-inventory/entries-scripts.json"
@@ -261,7 +261,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-data-processor-io.json"
     },
     {
-      "content_sha256_lf": "4cf2c909672303a95c4c53d957217f8e2aff718b36883f1d03bf9979214bd2ad",
+      "content_sha256_lf": "ff90770f237cf7895b71be356b4058c2fa0164b2d4d5286756d5e9bfa84e5f9f",
       "entry_count": 27,
       "package": "src/document_processing",
       "path": "manuals/tools/manifests/module-inventory/entries-src-document-processing.json"
@@ -351,7 +351,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-matlab.json"
     },
     {
-      "content_sha256_lf": "e6a2a5f892dd74408b0d0f33330b555d3e1fb33a8a9470140b1b7bf84069c456",
+      "content_sha256_lf": "6c1314061c9a5c6c63bb40283d3c242bd158cc1ac538fdeefa25b6c2f158916d",
       "entry_count": 99,
       "package": "src/media_processing",
       "path": "manuals/tools/manifests/module-inventory/entries-src-media-processing.json"
@@ -381,7 +381,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-notes.json"
     },
     {
-      "content_sha256_lf": "ffb40917c08ad2776337e5b45ce5a976a4647f543650e7e716776da22280b3c0",
+      "content_sha256_lf": "79c4df8aa8dbf1ac504e42bc72bcf0410b5b13193dba5ab9ff2f85ff25548ca0",
       "entry_count": 19,
       "package": "src/ode_solver",
       "path": "manuals/tools/manifests/module-inventory/entries-src-ode-solver.json"
@@ -393,13 +393,13 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-optimizer-gui.json"
     },
     {
-      "content_sha256_lf": "3819c88c7d6dbc1cb89981da297e059dee40f87a703c8669a0f7540024d36b11",
+      "content_sha256_lf": "bdc1feca2510641fe17fe20cc1ef74d9fc3e2e12aa43833718f3862708afb553",
       "entry_count": 264,
       "package": "src/p1am_control_system",
       "path": "manuals/tools/manifests/module-inventory/entries-src-p1am-control-system.json"
     },
     {
-      "content_sha256_lf": "33d5e9c998d263592d0c93e227983323568dcd9de2f0ff35949cc7f80e4a511d",
+      "content_sha256_lf": "baad6bb6939e53de2cb4d9543a251c8dd3e260a2d54d4df8b6af42ba24912f73",
       "entry_count": 171,
       "package": "src/pendulum_simulator",
       "path": "manuals/tools/manifests/module-inventory/entries-src-pendulum-simulator.json"
@@ -435,7 +435,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-project-packer.json"
     },
     {
-      "content_sha256_lf": "e419f3f3ff57db0700ad3f0bb72d79e7d1fbe30c76c2c52d5b2b937d3cd8b45b",
+      "content_sha256_lf": "99243e672c54be9393d777e6e93c3dc9b147f2d8725f7da79ee62ba65a76320c",
       "entry_count": 23,
       "package": "src/putting_launch_monitor",
       "path": "manuals/tools/manifests/module-inventory/entries-src-putting-launch-monitor.json"
@@ -447,7 +447,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-python.json"
     },
     {
-      "content_sha256_lf": "618405618d85bffff5b453034f040197dbd86fffb4bbf1ff4d83d896626226de",
+      "content_sha256_lf": "25a9c99235f7bdbaacf96fcf9472e454e00bbf4070abd31fc211232c2fe6f74f",
       "entry_count": 63,
       "package": "src/rate_of_closure",
       "path": "manuals/tools/manifests/module-inventory/entries-src-rate-of-closure.json"
@@ -489,7 +489,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-rate-of-closure-simulation.json"
     },
     {
-      "content_sha256_lf": "e8611433522f87c74327cd739527709492c42136c6a8dc59ad9c8c61b489523b",
+      "content_sha256_lf": "be60fd851a71070c1d6970dda833d92f0d7edfaafe44cb05f68d4392fc52ae2d",
       "entry_count": 190,
       "package": "src/rate_of_closure/ui",
       "path": "manuals/tools/manifests/module-inventory/entries-src-rate-of-closure-ui.json"
@@ -543,7 +543,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-rate-of-closure-web-src-hooks.json"
     },
     {
-      "content_sha256_lf": "f04ba360c3012f27d255caa9ba7216f8dcd5d8f35e33a736eade18afeb4eb211",
+      "content_sha256_lf": "90ba21fff0df67a09c9b7e43162f759d315b2138513ca4baa35bedbafd543fb9",
       "entry_count": 429,
       "package": "src/rate_of_closure/web/src/model",
       "path": "manuals/tools/manifests/module-inventory/entries-src-rate-of-closure-web-src-model.json"
@@ -609,7 +609,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python.json"
     },
     {
-      "content_sha256_lf": "d391c8987fadf705a674c11892fc034aacac94a00005bded63dabd3b6b4dda5e",
+      "content_sha256_lf": "a4e960bb784fb624758d80f29027d3a9dc8749e26f74989d2e801ba3853c2f2e",
       "entry_count": 134,
       "package": "src/shared/python/ai",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-ai.json"
@@ -669,7 +669,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-file-watcher.json"
     },
     {
-      "content_sha256_lf": "a836a7798d1b469b79d4e35d6aee48341797df9b5f4811d7ffd677ba6471ef54",
+      "content_sha256_lf": "7ca0ced60902d261db87be31935e38cc70d44fb1c59eb92d6c059924e883d837",
       "entry_count": 117,
       "package": "src/shared/python/golf_club",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-golf-club.json"
@@ -687,7 +687,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-humanoid-character-builder.json"
     },
     {
-      "content_sha256_lf": "ec9ca49982d27b23e363ea29d4ba62c3f4196bc0a4eb27141c32d9ec522bc373",
+      "content_sha256_lf": "b5c9996e526f715fd8ce0284ef0c4dd76b66e02a84e736caa7eb1dbc4faa20df",
       "entry_count": 32,
       "package": "src/shared/python/launch_monitor",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-launch-monitor.json"
@@ -741,7 +741,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-programmatic-pid.json"
     },
     {
-      "content_sha256_lf": "e7e8fdda8600ef206584629cc402e0ac46fa4f10e17e5ed715a4d9b11e6fe303",
+      "content_sha256_lf": "25f6f4ccee8705df163eb829e0a2371d671f69ff3cd695b01b693dc8aa5d5872",
       "entry_count": 2,
       "package": "src/shared/python/realtime",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-realtime.json"
@@ -825,7 +825,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-sidekick-theme.json"
     },
     {
-      "content_sha256_lf": "8e3504895262ef46230d62e9709087cd1764b119e2f828a73c7bb62720a1e615",
+      "content_sha256_lf": "5a167448426d05759a826be375328ad769b502bbba45cd3992c67c61e2c8ffe6",
       "entry_count": 74,
       "package": "src/shared/python/sidekick/ui",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-sidekick-ui.json"
@@ -903,7 +903,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-swing-sim-model-interchange.json"
     },
     {
-      "content_sha256_lf": "9177da416819468cb5032860a97a6a09acd30bc9be156c8aabba66eadf0f9c9e",
+      "content_sha256_lf": "01cbd6b8cbe40ef337a77cc888ab6d4fa248fb3afdbf4485334531cb6ba0fd5f",
       "entry_count": 12,
       "package": "src/shared/python/swing_sim/putting",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-swing-sim-putting.json"
@@ -921,7 +921,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-swing-sim-solver.json"
     },
     {
-      "content_sha256_lf": "44860b4714434ae0dfc8c21062d5b751d87e225907a28388564d681513e6e9cf",
+      "content_sha256_lf": "7316e7ac45092a55f22dcc808d4146dd98ad474259ba6a10e8bec06cb7c1dfc5",
       "entry_count": 43,
       "package": "src/shared/python/swing_sim/variation",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-swing-sim-variation.json"

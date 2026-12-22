@@ -10127,7 +10127,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -10185,9 +10185,7 @@
           "tests/unit/ai/test_tool_registry_global_state.py",
           "tests/unit/ai/test_tool_registry_main_thread.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },

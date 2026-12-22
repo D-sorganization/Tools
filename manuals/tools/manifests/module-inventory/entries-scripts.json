@@ -1235,10 +1235,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 21012,
+      "bytes_lf": 20833,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "5c0774145077e67308e268e398158c4095c913e5df2537dd94fc237537256e70",
+      "content_sha256_lf": "7f225a9ec57b9de6fbacc81ffc585452d4c56e68e335ff9af8e4bf3750e22531",
       "family": "repository-tooling-non-calculation",
       "id": "TOOLS-MODULE-SCRIPTS-BUILD-TOOLS-MODULE-INVENTORY-PY-FFBDFD4ACF17",
       "language": "python",
@@ -6097,7 +6097,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -6169,9 +6169,7 @@
         "test_paths": [
           "tests/ops/test_ci_bounded_apt_install.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -9321,7 +9319,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -9483,9 +9481,7 @@
         "test_paths": [
           "tests/scripts/test_qualify_ai_backend_wheel.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },

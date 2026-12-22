@@ -1096,8 +1096,7 @@
         ],
         "test_paths": [],
         "unit_mentions": [
-          "bar",
-          "s"
+          "bar"
         ],
         "validation_paths": []
       }

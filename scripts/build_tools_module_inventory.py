@@ -154,21 +154,19 @@ def _is_prose_abbreviation(text: str, match: re.Match[str]) -> bool:
 def _is_possessive(text: str, match: re.Match[str]) -> bool:
     """True when the token is an English possessive ``s``: ``player's``, ``tool’s``.
 
-    The left context alone decides. A possessive is an ``s`` whose apostrophe is
-    owned by the word character in front of it, so the straight quote and
-    U+2019 both count, and the owner is tested in ASCII, the same alphabet as
-    ``UNIT_PATTERN``'s lookbehind. Inspecting the character after the token as
-    well would drop a quoted unit literal, because there the quote closes a
-    value rather than marking a possessive: ``unit='s'`` and
-    ``'sampled every 5 s'`` both declare seconds.
+    The apostrophe alone decides, so the owner may end in markup and the token
+    stays prose: ``candidate``'s``, ``**P14**'s``, ``'Handel''s``. A quote that
+    delimits a value is not a possessive, so the token is kept when the same
+    quote closes it: ``unit='s'``, ``'sampled every 5 s'`` and
+    ``axis === 's'`` all declare seconds.
     """
     if match.group() != "s":
         return False
-    start = match.start()
-    if start < 2 or text[start - 1] not in POSSESSIVE_APOSTROPHES:
+    start, end = match.span()
+    if start < 1 or text[start - 1] not in POSSESSIVE_APOSTROPHES:
         return False
-    owner = text[start - 2]
-    return owner.isascii() and (owner.isalnum() or owner == "_")
+    quote = text[start - 1]
+    return text[end : end + 1] != quote
 
 
 def _is_printf_conversion(text: str, match: re.Match[str]) -> bool:

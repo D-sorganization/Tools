@@ -228,6 +228,20 @@ def test_unit_mentions_keep_quoted_seconds_literals() -> None:
     assert unit_mentions("unit='s'") == ["s"]
 
 
+def test_unit_mentions_reject_possessives_after_a_code_span() -> None:
+    """A possessive owner may end in markup: the ``s`` is still prose."""
+    assert unit_mentions("See ``candidate``'s declared floor") == []
+    assert unit_mentions("MATLAB 'Handel''s Hallelujah Chorus'") == []
+    assert unit_mentions("Step **P14**'s row") == []
+    assert unit_mentions(":func:`_benjamini_hochberg`'s input") == []
+
+
+def test_unit_mentions_keep_a_quote_that_closes_its_own_literal() -> None:
+    """The apostrophe before a quoted ``s`` opens the literal it closes."""
+    assert unit_mentions("unit='s'") == ["s"]
+    assert unit_mentions("axis === 's' ? rate : 0") == ["s"]
+
+
 def test_unit_mentions_reject_typographic_apostrophe_possessives() -> None:
     """U+2019 marks an English possessive exactly like the straight apostrophe."""
     assert unit_mentions("the tool\u2019s x") == []

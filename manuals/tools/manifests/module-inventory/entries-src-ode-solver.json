@@ -886,8 +886,7 @@
         ],
         "test_paths": [],
         "unit_mentions": [
-          "g",
-          "s"
+          "g"
         ],
         "validation_paths": []
       }

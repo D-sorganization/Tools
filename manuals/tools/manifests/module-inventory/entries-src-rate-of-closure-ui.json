@@ -6307,8 +6307,7 @@
           "deg",
           "g",
           "m/s",
-          "mm",
-          "s"
+          "mm"
         ],
         "validation_paths": []
       }

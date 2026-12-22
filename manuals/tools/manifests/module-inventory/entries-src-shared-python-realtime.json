@@ -115,8 +115,7 @@
         ],
         "unit_mentions": [
           "Hz",
-          "ms",
-          "s"
+          "ms"
         ],
         "validation_paths": []
       }
