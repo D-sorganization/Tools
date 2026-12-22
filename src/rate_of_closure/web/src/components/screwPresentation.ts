@@ -3,13 +3,13 @@
 import type { SimulationRunTs } from "../model/simulation";
 import {
   analyzeTwist,
-  jointMotionAt,
   projectMotion,
   type MotionProjectionTs,
   type ScrewMotionTs,
   type Twist6,
   type Vec3,
 } from "../model/screwAnalysis";
+import { jointMotionAtSample } from "../model/screwAxisKernel";
 
 const JOINT_LABELS: Record<string, string> = {
   "joint.shoulder": "Shoulder Joint",
@@ -71,7 +71,7 @@ export function screwPresentation(
   const ids = jointIds(run);
   const jointIndex = ids.indexOf(entityId);
   if (jointIndex < 0) throw new Error(`unknown screw entity ${entityId}`);
-  const joint = jointMotionAt(
+  const joint = jointMotionAtSample(
     run.swing.map((row) => row.t),
     run.swing.map((row) => row.joints),
     ids,
