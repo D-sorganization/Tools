@@ -758,6 +758,7 @@
           "tests/ops/test_heavy_integration_workflows.py",
           "tests/ops/test_rate_web_playwright_workflow.py",
           "tests/ops/test_release_workflow.py",
+          "tests/ops/test_seed_python_toolcache.py",
           "tests/programmatic_pid/test_controls.py",
           "tests/programmatic_pid/test_equipment.py",
           "tests/programmatic_pid/test_instruments.py",

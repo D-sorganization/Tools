@@ -228,6 +228,7 @@
           "tests/ops/test_maturin_swing_core_workflow.py",
           "tests/ops/test_python_toolcache_guard.py",
           "tests/ops/test_rate_web_playwright_workflow.py",
+          "tests/ops/test_seed_python_toolcache.py",
           "tests/ops/test_workflow_run_security_guards.py",
           "tests/ops/test_wscg_explorer_ci_contract_6415.py",
           "tests/ops/test_wscg_explorer_ci_gate_6415.py",

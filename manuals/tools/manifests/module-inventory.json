@@ -111,7 +111,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-matlab.json"
     },
     {
-      "content_sha256_lf": "c01102356855c07ea09475cc2e4e801b6884ddb467fd0be8e34c9bb120522408",
+      "content_sha256_lf": "b69b4da074df622ee7e31cb07955fa37bc0a36849dd3de1634fb6f063d21f13e",
       "entry_count": 13,
       "package": "root",
       "path": "manuals/tools/manifests/module-inventory/entries-root.json"
@@ -123,13 +123,13 @@
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-ai-backend.json"
     },
     {
-      "content_sha256_lf": "589a44fdfd214669dab8348b5ee3f0fbbdbfd2b9c25d40d49ddd1f04814ad2f3",
+      "content_sha256_lf": "0d5294914679a32b55c973cac21ea699dabed87fe241a88660faa4c374d49b5b",
       "entry_count": 5,
       "package": "rust_core/data-processor-core",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-data-processor-core.json"
     },
     {
-      "content_sha256_lf": "cb4f7a471984ea83c84a69cd541fca8af9090d09f5b324f46b27355d1e725e38",
+      "content_sha256_lf": "ea59d3abbc047236e368936dbee561a4809c4ad9a7bd2c812d4f64e9033d3967",
       "entry_count": 5,
       "package": "rust_core/file_watcher",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-file-watcher.json"
@@ -165,8 +165,8 @@
       "path": "manuals/tools/manifests/module-inventory/entries-scripts.json"
     },
     {
-      "content_sha256_lf": "17e578bccb9c3d7338e4176ac38ee63eb1fddcd08ebad7c95a99e193ede55d5e",
-      "entry_count": 15,
+      "content_sha256_lf": "3c2e36eef2212b2bcf42b3f441b6a2432c854ccbbd142e1563ff8f0b5ad53b41",
+      "entry_count": 16,
       "package": "shared_scripts",
       "path": "manuals/tools/manifests/module-inventory/entries-shared-scripts.json"
     },
@@ -591,7 +591,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-rotation-transforms.json"
     },
     {
-      "content_sha256_lf": "b2e0a54d90fd8f8bdd855042fae44c6eed7355a875508b53740a55b75e7d9133",
+      "content_sha256_lf": "80b17216c5c27e26d8fbd0797510a7ea0f1a7eb28b12658f0ea69d61bd450c9c",
       "entry_count": 26,
       "package": "src/rrt_path_planner",
       "path": "manuals/tools/manifests/module-inventory/entries-src-rrt-path-planner.json"
