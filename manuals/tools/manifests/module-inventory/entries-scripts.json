@@ -5701,10 +5701,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 23794,
+      "bytes_lf": 26831,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "ef0478eee21623de856a40c066e8f02308f2074e7103e32032e6071d2cbaa746",
+      "content_sha256_lf": "dee3701919f5566af35b60dd8583bdea797611c542d6cfb4b339dd3f8fd427be",
       "family": "repository-tooling-calculation",
       "id": "TOOLS-MODULE-SCRIPTS-CI-VALIDATE-AI-BACKEND-NATIVE-MATRIX-PY-6D9D21F76C3F",
       "language": "python",
@@ -5763,7 +5763,17 @@
           },
           {
             "kind": "constant",
+            "name": "HMAC_KEY_ENV",
+            "signature": null
+          },
+          {
+            "kind": "constant",
             "name": "MAX_CONTAINER_DEPTH",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "MAX_GLIBC_MINOR",
             "signature": null
           },
           {
@@ -5774,6 +5784,11 @@
           {
             "kind": "constant",
             "name": "MAX_PARITY_REL_DIFF",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "MIN_GLIBC_MINOR",
             "signature": null
           },
           {
@@ -5819,6 +5834,11 @@
           {
             "kind": "constant",
             "name": "_E",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_GLIBC_MINORS",
             "signature": null
           },
           {
@@ -5898,6 +5918,11 @@
           },
           {
             "kind": "constant",
+            "name": "_V",
+            "signature": null
+          },
+          {
+            "kind": "constant",
             "name": "_W",
             "signature": null
           },
@@ -5920,6 +5945,11 @@
             "kind": "function",
             "name": "compute_smoke_receipt_digest",
             "signature": "receipt: Mapping[str, object], key: bytes"
+          },
+          {
+            "kind": "function",
+            "name": "main",
+            "signature": "argv: Sequence[str] | None=None"
           },
           {
             "kind": "function",

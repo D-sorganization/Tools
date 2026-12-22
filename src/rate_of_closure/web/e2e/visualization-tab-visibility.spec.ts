@@ -243,6 +243,21 @@ test("every registered React tab exposes its primary visual in the initial viewp
           // same registered Simulation surface.
           await expect(page.locator("section[aria-label='Screw axis lab']")).toBeVisible();
           await expect(page.locator("ul[aria-label='Screw axis readout']")).toBeVisible();
+          // #6393: the moving-axis explainer's presets, tracer-radius control,
+          // contrast toggles, caveats link and finite-helical readout are part of
+          // the same registered surface.
+          await expect(page.getByRole("group", { name: "Scripted throw preset" })).toBeVisible();
+          for (const preset of ["football", "frisbee"]) {
+            await expect(page.getByRole("button", { name: preset, exact: true })).toBeVisible();
+          }
+          await expect(page.getByRole("combobox", { name: "Tracer radius" })).toBeVisible();
+          await expect(page.getByRole("img", { name: "Tracer path viewed along the spin axis" }))
+            .toBeVisible();
+          await expect(page.getByRole("checkbox", { name: /Show frozen-screw helix/ }))
+            .toBeVisible();
+          await expect(page.getByRole("button", { name: /finite helical axis/ })).toBeVisible();
+          await expect(page.getByRole("link", { name: /Screw caveats in AffineDrift/ }))
+            .toBeVisible();
           // #6407: offline Universal-Joint Pendulum Lab is part of the
           // registered Simulation surface.
           await expect(page.getByRole("region", { name: "Universal-Joint Pendulum Lab" }))

@@ -804,6 +804,7 @@
           "tests/test_integration_test_helpers.py",
           "tests/test_path_setup.py",
           "tests/test_test_utils.py",
+          "tests/unit/rust/test_ai_backend_native_matrix_5684.py",
           "tests/unit/sidekick/test_sidekick_f4_collaborators.py"
         ],
         "unit_mentions": [],
