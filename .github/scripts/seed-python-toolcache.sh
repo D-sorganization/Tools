@@ -16,7 +16,8 @@
 #     absolute-path shebangs re-pointed at the published tree, so ``pip`` and
 #     friends run the job-local interpreter instead of writing through to the
 #     shared cache they were installed into.
-#   * validated before publication: an entry is copied into a staging
+#   * validated before publication: only an entry whose source
+#     `<arch>.complete` marker exists is taken; it is copied into a staging
 #     directory and only moved into place once its interpreter reports the
 #     version its directory claims, carries a working pip and ensurepip (so
 #     `python -m venv` works) -- the pip half being the same semantic
@@ -379,6 +380,14 @@ while IFS= read -r -d '' version_dir; do
     if ! rm -f "$published_marker"; then
       echo "::error::seed-python-toolcache.sh: cannot withdraw the stale marker $published_marker"
       exit "$EXIT_TRAVERSAL"
+    fi
+
+    # setup-python writes the source marker last: without it the install was
+    # interrupted, and publishing the entry would mark a partial tree complete.
+    if [ ! -f "$arch_dir.complete" ]; then
+      echo "::warning::Python $version $arch: incomplete source entry (no $arch.complete marker); entry not published"
+      skipped=$((skipped + 1))
+      continue
     fi
 
     if ! staging="$(mktemp -d "$dst_root/.seed-$version-$arch-XXXXXX")"; then

@@ -22,7 +22,8 @@ a different interpreter: a missing or unusable source, an entry that traverses
 out of the cache root, an interpreter that is not the one at its resolved path,
 one that cannot `import ensurepip, venv`, a copy that dies
 mid-operation, and a requested version/architecture that was not seeded all
-stop the job. It also relocates absolute console-script shebangs into the
+stop the job. A source entry without its `.complete` marker (an interrupted
+install) is skipped, never published. It also relocates absolute console-script shebangs into the
 published tree: canary run 50813371189 proved a copied `bin/pip` kept execing
 the shared interpreter, so installs wrote through to the runner cache while the
 job read its own stale copy (Tools #6476). A failed publish `mv` removes the

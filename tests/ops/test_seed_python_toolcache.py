@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import contextlib
 import os
+import re
 import shutil
 import stat
 import subprocess
@@ -45,14 +46,6 @@ WORKFLOWS = REPO_ROOT / ".github" / "workflows"
 HEAVY_WORKFLOW = WORKFLOWS / "heavy-integration-tests.yml"
 HEAVY_SETUP_STEP = "Set up Python 3.11"
 HEAVY_TOOL_CACHE = "${{ runner.temp }}/_tool_cache"
-# Consumers the canary PR deliberately does not seed: each gets the seed in a
-# follow-up once the collate lane has run it for real.
-OFF_LIMIT_WORKFLOWS = (
-    WORKFLOWS / "heavy-integration-tests.yml",
-    WORKFLOWS / "release.yml",
-    WORKFLOWS / "benchmark-suite.yml",
-)
-
 FAKE_PYTHON = """#!/usr/bin/env bash
 case "$*" in
   *sys.executable*) realpath "$0" ;;
@@ -116,9 +109,14 @@ def test_workflow_redirect_is_inside_the_container_guard() -> None:
     run = _isolate_step()["run"]
     redirect = 'echo "RUNNER_TOOL_CACHE=$_job_tc" >> "$GITHUB_ENV"'
 
-    assert "/.dockerenv" in run
+    guard = re.search(
+        r"^if \[ ! -f /\.dockerenv \]; then\n(?:\s+echo .*\n)?\s+exit 0\nfi$",
+        run,
+        re.MULTILINE,
+    )
+    assert guard, "host jobs (no /.dockerenv) must exit before the seed"
     assert redirect in run, "one spelling of the destination, redirected once"
-    assert run.index("/.dockerenv") < run.index(redirect), (
+    assert guard.end() < run.index(redirect), (
         "the redirect must only happen where the seeded tree is consumed"
     )
     assert "2>/dev/null" not in run, (
@@ -126,10 +124,21 @@ def test_workflow_redirect_is_inside_the_container_guard() -> None:
     )
 
 
-@pytest.mark.parametrize(
-    "workflow", OFF_LIMIT_WORKFLOWS, ids=lambda path: Path(path).name
-)
-def test_seed_is_wired_to_a_single_canary_consumer(workflow: Path) -> None:
+def test_seed_call_cannot_be_swallowed() -> None:
+    """A failed seed must fail the step before the redirect is exported."""
+    step = _isolate_step()
+    commands = step["run"].replace("\\\n", " ").splitlines()
+    calls = [line for line in commands if "seed-python-toolcache.sh" in line]
+    calls = [line for line in calls if not line.lstrip().startswith("#")]
+
+    assert len(calls) == 1
+    assert calls[0].lstrip().startswith("bash "), "not a condition or a substitution"
+    assert not any(token in calls[0] for token in ("||", "&&", ";", "|"))
+    assert "set +e" not in step["run"]
+    assert "continue-on-error" not in step
+
+
+def test_seed_is_wired_to_a_single_canary_consumer() -> None:
     """Only the collate lane seeds in this PR (single-canary gate).
 
     Seeding a second self-hosted workflow in the same PR as the canary was a
@@ -137,13 +146,13 @@ def test_seed_is_wired_to_a_single_canary_consumer(workflow: Path) -> None:
     consumers get the seed in a follow-up once the canary lane is proven, not
     bundled into its first landing.
     """
-    text = workflow.read_text(encoding="utf-8")
+    consumers = [
+        path.name
+        for path in sorted(WORKFLOWS.glob("*.y*ml"))
+        if "seed-python-toolcache" in path.read_text(encoding="utf-8")
+    ]
 
-    assert "seed-python-toolcache" not in text, (
-        f"{Path(workflow).name} must not seed in the canary PR"
-    )
-    # The collate lane is the one consumer that delegates to the script.
-    assert ".github/scripts/seed-python-toolcache.sh" in _isolate_step()["run"]
+    assert consumers == [COLLATE_WORKFLOW.name]
 
 
 def test_canary_leaves_the_heavy_isolation_override_untouched() -> None:
@@ -173,6 +182,8 @@ def _write_fake_python(arch_dir: Path, body: str = FAKE_PYTHON) -> Path:
     python.parent.mkdir(parents=True)
     python.write_text(body, encoding="utf-8")
     python.chmod(python.stat().st_mode | stat.S_IXUSR)
+    # setup-python writes this marker last; the seed only takes marked entries.
+    (arch_dir.parent / f"{arch_dir.name}.complete").touch()
     return python
 
 
@@ -412,6 +423,23 @@ def test_truncated_source_entry_never_publishes_a_marker(tmp_path: Path) -> None
     )
     assert "::warning::" in _output(result)
     assert "skipped 1" in result.stdout
+
+
+@nix_only
+def test_source_entry_without_its_marker_is_not_published(tmp_path: Path) -> None:
+    """Review 6450198237: an interrupted install must not become complete."""
+    src = tmp_path / "shared"
+    dst = tmp_path / "job"
+    _write_fake_python(src / "Python" / "3.12.11" / "x64")
+    (src / "Python" / "3.12.11" / "x64.complete").unlink()
+
+    result = _run_seed(src, dst)
+
+    assert result.returncode == 4, _output(result)
+    assert "incomplete source entry" in _output(result)
+    assert "skipped 1" in result.stdout
+    assert _markers(dst) == []
+    assert not (dst / "Python" / "3.12.11").exists()
 
 
 @nix_only
