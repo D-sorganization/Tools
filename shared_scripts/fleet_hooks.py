@@ -498,11 +498,15 @@ def _ci_pip_audit_ignores() -> list[str]:
     except OSError:
         logger.warning("could not read %s for pip-audit ignores", workflow)
         return []
+    # Scope to the one step: a flag elsewhere must not weaken the local audit.
+    _, _, after = text.partition("- name: Security Scan (pip-audit)")
+    step = after.partition("- name:")[0]
     command_lines = "\n".join(
-        line for line in text.splitlines() if not line.strip().startswith("#")
+        line for line in step.splitlines() if not line.strip().startswith("#")
     )
     return re.findall(
-        r"--ignore-vuln\s+(CVE-\d{4}-\d{4,7}|GHSA-[a-z0-9-]+)", command_lines
+        r"--ignore-vuln\s+(CVE-\d{4}-\d{4,7}|GHSA(?:-[a-z0-9]{4}){3})",
+        command_lines,
     )
 
 

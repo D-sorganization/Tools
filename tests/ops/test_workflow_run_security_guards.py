@@ -149,6 +149,20 @@ def _pip_audit_ignore_dates(step: str, vuln: str) -> tuple[str, str]:
     return line.group(2), line.group(4)
 
 
+def _pip_audit_ignore_block(step: str, vuln: str) -> list[str]:
+    """Return the comment lines from *vuln*'s dated line to the block's end."""
+    lines = step.splitlines()
+    dated = re.compile(rf"{re.escape(vuln)}.*(added|since|dated)\s+{DATE_TEXT}")
+    start = next((i for i, line in enumerate(lines) if dated.search(line)), None)
+    assert start is not None, f"{vuln}: ignore needs a dated justification line"
+    block: list[str] = []
+    for line in lines[start:]:
+        if not line.strip().startswith("#") or line.strip() == "#":
+            break
+        block.append(line)
+    return block
+
+
 def test_pip_audit_ignores_carry_a_dated_justification_and_expiry() -> None:
     step = _pip_audit_step_text()
     for vuln in _pip_audit_ignores(step):
@@ -176,12 +190,12 @@ def test_pillow_cve_ignore_exists_with_expiry_and_reason() -> None:
     added, expires = _pip_audit_ignore_dates(step, PILLOW_TRANSITIVE_IGNORE)
     assert added == PILLOW_IGNORE_ADDED
     assert expires
-    reason = re.search(rf"{re.escape(PILLOW_TRANSITIVE_IGNORE)}", step)
-    assert reason
-    assert re.search(r"reason[:\s]", step, re.IGNORECASE), (
-        f"{PILLOW_TRANSITIVE_IGNORE}: ignore needs a stated reason in the step"
+    block = _pip_audit_ignore_block(step, PILLOW_TRANSITIVE_IGNORE)
+    assert re.match(r"\s*#\s*Reason:\s*\S", block[1] if len(block) > 1 else ""), (
+        f"{PILLOW_TRANSITIVE_IGNORE}: the dated line must be followed by a "
+        "'# Reason:' line"
     )
-    assert re.search(r"(/Tools/issues/\d+|Tools issue #\d+)", step), (
+    assert re.search(r"(/Tools/issues/\d+|Tools issue #\d+)", "\n".join(block)), (
         f"{PILLOW_TRANSITIVE_IGNORE}: ignore must cite its tracking issue"
     )
 
