@@ -1,18 +1,42 @@
 import { useMemo, useState } from "react";
 
 import type { Twist6, Vec3 } from "../model/screwAnalysis";
-import { screwAxisLabReadout, type ScrewAxisLabReadout } from "../model/screwAxisKernel";
+import {
+  analyzeComTwistChecked,
+  DEFAULT_SCREW_THRESHOLDS,
+  resolveScrewThresholds,
+  type ComTwistResultTs,
+} from "../model/screwAxisKernel";
+import {
+  AFFINEDRIFT_SCREW_CAVEATS_URL,
+  FOOTBALL_OFFSET_D_M,
+  SCRIPTED_IDEALISATION_LABEL,
+  SCRIPTED_PRESETS,
+  TRACER_RADIUS_FACTORS,
+  finiteHelicalAxis,
+  footballTwist,
+  frozenScrewPath,
+  projectAcrossAxis,
+  sceneLengthScaleM,
+  tracerPath,
+  type FiniteHelicalAxisTs,
+} from "../model/screwAxisExplainer";
 
-/** Default lab twist: a 4 rad/s turn about +y with 0.125 m/rad of pitch. */
-const DEFAULT_LAB_TWIST: Twist6 = [0, 4, 0, 0, 0.5, -4];
-const DEFAULT_LAB_REFERENCE_M: Vec3 = [1, 0, 0];
-const SCENE_EXTENT_M = 2;
 const FIELDS = ["x", "y", "z"] as const;
+const PRESET_NAMES = ["football", "frisbee"] as const;
+const QUARTER_TURN_RAD = Math.PI / 2;
+const STATE_LABEL: Record<ComTwistResultTs["kind"], string> = {
+  screw: "screw — the body spins about a finite axis",
+  "pure-translation": "pure translation — no spin, so the axis is at infinity",
+  "at-rest": "at rest — no motion, so there is no axis",
+};
+const FIELD_CLASS = "w-20 rounded border border-slate-700 bg-slate-950 px-1 py-0.5 text-slate-100";
 
-const fmt = (value: number): string => value.toFixed(3);
-const vec = (value: readonly number[]): string => `[${value.map(fmt).join(", ")}]`;
+const fmt = (value: number, digits = 4): string => value.toFixed(digits);
+const vec = (value: readonly number[]): string => `[${value.map((v) => fmt(v, 3)).join(", ")}]`;
 
 type VectorText = [string, string, string];
+type Flat = [number, number];
 
 /** Parse one field; blank or malformed text becomes NaN so the kernel rejects it. */
 const parse = (text: string): number => (text.trim() === "" ? Number.NaN : Number(text));
@@ -24,69 +48,185 @@ function VectorInput(props: { label: string; value: VectorText; onChange: (next:
     <fieldset className="flex flex-wrap items-center gap-1">
       <legend className="text-slate-300">{props.label}</legend>
       {FIELDS.map((axis, index) => (
-        <input
-          key={axis}
-          type="text"
-          inputMode="decimal"
-          aria-label={`${props.label} ${axis}`}
-          value={props.value[index]}
+        <input key={axis} type="text" inputMode="decimal" aria-label={`${props.label} ${axis}`}
+          value={props.value[index]} className={FIELD_CLASS}
           onChange={(event) => {
             const next = [...props.value] as VectorText;
             next[index] = event.target.value;
             props.onChange(next);
-          }}
-          className="w-20 rounded border border-slate-700 bg-slate-950 px-1 py-0.5 text-slate-100"
-        />
+          }} />
       ))}
     </fieldset>
   );
 }
 
-function evaluate(twist: Twist6, reference: Vec3): ScrewAxisLabReadout | string {
+interface ExplainerView {
+  com: ComTwistResultTs;
+  tracer: string;
+  frozen: string;
+  axisPoint: Flat;
+  comPoint: Flat;
+  radiusM: number;
+  lengthScaleM: number;
+  epsOmegaRadS: number;
+  epsVMps: number;
+  helical: FiniteHelicalAxisTs | null;
+}
+
+/** One square mapping, so the tracer, the helix and both markers share a scale. */
+function squareMapper(points: readonly Flat[]): (point: Flat) => Flat {
+  const xs = points.map((point) => point[0]);
+  const ys = points.map((point) => point[1]);
+  const [minX, maxX] = [Math.min(...xs), Math.max(...xs)];
+  const [minY, maxY] = [Math.min(...ys), Math.max(...ys)];
+  const span = Math.max(maxX - minX, maxY - minY) || 1;
+  const [cx, cy] = [(minX + maxX) / 2, (minY + maxY) / 2];
+  return (point) => [((point[0] - cx) / span) * 80 + 50, 50 - ((point[1] - cy) / span) * 80];
+}
+
+const pointsAttr = (points: readonly Flat[]): string => points.map((point) => point.join(",")).join(" ");
+
+function explain(twist: Twist6, radiusFactor: number, wantHelicalAxis: boolean): ExplainerView | string {
   try {
-    return screwAxisLabReadout(twist, reference, SCENE_EXTENT_M);
+    const omega: Vec3 = [twist[0], twist[1], twist[2]];
+    const velocity: Vec3 = [twist[3], twist[4], twist[5]];
+    const first = analyzeComTwistChecked(omega, velocity);
+    const radiusM = radiusFactor * (first.offsetDM > 0 ? first.offsetDM : FOOTBALL_OFFSET_D_M);
+    const lengthScaleM = sceneLengthScaleM(first, radiusM);
+    const thresholds = { ...DEFAULT_SCREW_THRESHOLDS, lengthScaleM };
+    const com = analyzeComTwistChecked(omega, velocity, thresholds);
+    const axisHat = com.axisHat as Vec3;
+    const [rawAxis] = projectAcrossAxis([com.offsetFromComM as Vec3], axisHat) as Flat[];
+    const rawTracer = projectAcrossAxis(tracerPath(com, radiusM), axisHat);
+    const rawFrozen = projectAcrossAxis(frozenScrewPath(com, radiusM), axisHat);
+    const map = squareMapper([...rawTracer, ...rawFrozen, rawAxis, [0, 0]]);
+    return {
+      com,
+      tracer: pointsAttr(rawTracer.map(map)),
+      frozen: pointsAttr(rawFrozen.map(map)),
+      axisPoint: map(rawAxis),
+      comPoint: map([0, 0]),
+      radiusM,
+      lengthScaleM,
+      ...resolveScrewThresholds(omega, velocity, thresholds),
+      helical: wantHelicalAxis && com.kind === "screw" && Math.hypot(...omega) > 0
+        ? finiteHelicalAxis(twist, QUARTER_TURN_RAD / Math.hypot(...omega))
+        : null,
+    };
   } catch (error) {
     return error instanceof Error ? error.message : String(error);
   }
 }
 
-/** Screw Axis Lab v1: edit a twist and read its instantaneous screw (#6393). */
+/** Screw Axis Lab explainer: the instantaneous screw, honestly labelled (#6393). */
 export function ScrewAxisLabPanel() {
-  const [omega, setOmega] = useState<VectorText>(toText(DEFAULT_LAB_TWIST.slice(0, 3)));
-  const [velocity, setVelocity] = useState<VectorText>(toText(DEFAULT_LAB_TWIST.slice(3)));
-  const [reference, setReference] = useState<VectorText>(toText(DEFAULT_LAB_REFERENCE_M));
-  const readout = useMemo(
-    () => evaluate([...toVec(omega), ...toVec(velocity)] as Twist6, toVec(reference)),
-    [omega, velocity, reference],
+  const [omega, setOmega] = useState<VectorText>(toText(footballTwist().slice(0, 3)));
+  const [velocity, setVelocity] = useState<VectorText>(toText(footballTwist().slice(3)));
+  const [factor, setFactor] = useState("1");
+  const [showHelical, setShowHelical] = useState(false);
+  const [showFrozen, setShowFrozen] = useState(false);
+  const view = useMemo(
+    () => explain([...toVec(omega), ...toVec(velocity)] as Twist6, Number(factor), showHelical),
+    [omega, velocity, factor, showHelical],
   );
+  const applyPreset = (name: (typeof PRESET_NAMES)[number]): void => {
+    const twist = SCRIPTED_PRESETS[name];
+    setOmega(toText(twist.slice(0, 3)));
+    setVelocity(toText(twist.slice(3)));
+  };
   return (
-    <section
-      aria-label="Screw axis lab"
-      className="space-y-2 rounded-lg border border-slate-700/80 bg-slate-950/40 p-3 text-xs leading-relaxed text-slate-400"
-    >
+    <section aria-label="Screw axis lab"
+      className="space-y-2 rounded-lg border border-slate-700/80 bg-slate-950/40 p-3 text-xs leading-relaxed text-slate-400">
       <p className="font-semibold text-slate-200">Screw axis lab (x target, y up, z right)</p>
+      <p role="note" className="text-amber-300/90">{SCRIPTED_IDEALISATION_LABEL}</p>
+      <div role="group" aria-label="Scripted throw preset" className="flex items-center gap-1">
+        <span className="text-slate-300">Preset</span>
+        {PRESET_NAMES.map((name) => (
+          <button key={name} type="button" onClick={() => applyPreset(name)}
+            title={`Load the scripted ${name} idealisation`}
+            className="rounded border border-slate-700 bg-slate-800 px-2 py-0.5 text-slate-200">
+            {name}
+          </button>
+        ))}
+      </div>
       <VectorInput label="Angular velocity (rad/s)" value={omega} onChange={setOmega} />
-      <VectorInput label="Reference velocity (m/s)" value={velocity} onChange={setVelocity} />
-      <VectorInput label="Reference point (m)" value={reference} onChange={setReference} />
-      {typeof readout === "string" ? (
-        <p role="alert" className="text-rose-300">{readout}</p>
+      <VectorInput label="COM velocity (m/s)" value={velocity} onChange={setVelocity} />
+      <label className="flex items-center gap-1 text-slate-300">
+        Tracer radius
+        <select aria-label="Tracer radius" value={factor} onChange={(event) => setFactor(event.target.value)}
+          title="Tracer radius as a multiple of the offset d between the COM and the axis"
+          className="rounded border border-slate-700 bg-slate-950 px-1 py-0.5 text-slate-100">
+          {TRACER_RADIUS_FACTORS.map((value) => <option key={value} value={String(value)}>{`${value}d`}</option>)}
+        </select>
+      </label>
+      {typeof view === "string" ? (
+        <p role="alert" className="text-rose-300">{view}</p>
       ) : (
-        <ul aria-label="Screw axis readout" className="space-y-0.5">
-          <li>Motion: {readout.motion.kind}</li>
-          <li>Axis direction: {vec(readout.motion.axisDirection)}</li>
-          <li>Axis point: {readout.motion.axisPointM ? `${vec(readout.motion.axisPointM)} m` : "none (axis at infinity or at rest)"}</li>
-          <li>Pitch: {readout.motion.pitchMPerRad === null ? "undefined" : `${fmt(readout.motion.pitchMPerRad)} m/rad`}</li>
-          <li>Angular rate: {fmt(readout.motion.angularRateRadS)} rad/s · axial speed {fmt(readout.motion.axialSpeedMps)} m/s</li>
-          <li>Radius to reference: {readout.motion.radiusM === null ? "none" : `${fmt(readout.motion.radiusM)} m`}</li>
-          {Object.entries(readout.projections).map(([name, p]) => (
-            <li key={name}>
-              {name}: total {fmt(p.totalMps)} = orbital {fmt(p.orbitalMps)} + axial {fmt(p.axialMps)} m/s
+        <>
+          <svg viewBox="0 0 100 100" role="img" aria-label="Tracer path viewed along the spin axis"
+            className="h-48 w-full rounded border border-slate-800 bg-slate-950">
+            <polyline role="img" aria-label="Tracer path" fill="none" stroke="#38bdf8" strokeWidth="1.2" points={view.tracer} />
+            {showFrozen && view.com.kind === "screw" && (
+              <polyline role="img" aria-label="Frozen-screw helix" fill="none" stroke="#f59e0b" strokeDasharray="3 2"
+                strokeWidth="1" points={view.frozen} />
+            )}
+            <circle role="img" aria-label="Instantaneous axis" r="1.6" fill="#e879f9" cx={view.axisPoint[0]} cy={view.axisPoint[1]} />
+            <circle role="img" aria-label="Centre of mass" r="1.6" fill="#e2e8f0" cx={view.comPoint[0]} cy={view.comPoint[1]} />
+            {view.com.kind === "screw" && view.com.offsetDM > 0 && (
+              <g role="group" aria-label="Offset ruler from the COM to the axis">
+                <line x1={view.comPoint[0]} y1={view.comPoint[1]}
+                  x2={view.axisPoint[0]} y2={view.axisPoint[1]}
+                  stroke="#94a3b8" strokeWidth="0.5" strokeDasharray="1.5 1.5" />
+                <text x={(view.comPoint[0] + view.axisPoint[0]) / 2}
+                  y={(view.comPoint[1] + view.axisPoint[1]) / 2 - 2}
+                  fontSize="4" fill="#cbd5e1" textAnchor="middle">
+                  {`d = ${fmt(view.com.offsetDM)} m`}
+                </text>
+              </g>
+            )}
+          </svg>
+          <label className="flex items-center gap-1 text-amber-300">
+            <input type="checkbox" checked={showFrozen} onChange={(event) => setShowFrozen(event.target.checked)}
+              title="Reveal the frozen-screw helix as a contrast; the tracer above is a modelled rolling-cylinder illustration" />
+            Show frozen-screw helix (same tracer point, fixed screw — at 1d it projects to a dot; a contrast, not the trajectory)
+          </label>
+          <ul aria-label="Screw axis readout" className="space-y-0.5">
+            <li>State: {STATE_LABEL[view.com.kind]}</li>
+            <li>Instantaneous screw axis (from the velocity at the COM): {vec(view.com.axisHat)}</li>
+            <li>Offset from the COM to the axis: {fmt(view.com.offsetDM)} m perpendicular — an offset, not the axis location</li>
+            <li>Pitch h: {view.com.pitchMPerRad === null ? "undefined (no spin)" : `${fmt(view.com.pitchMPerRad)} m/rad`}</li>
+            <li>Lead 2*pi*h: {view.com.leadMPerTurn === null ? "undefined (no spin)" : `${fmt(view.com.leadMPerTurn)} m/turn`} — a different quantity from pitch</li>
+            <li>Tracer at {fmt(view.radiusM)} m: {view.com.bodyPointCurve} — a modelled rolling-cylinder illustration</li>
+            <li>
+              Scale-aware thresholds at {fmt(view.lengthScaleM)} m: spin above {view.epsOmegaRadS.toExponential(1)} rad/s,
+              translation above {view.epsVMps.toExponential(1)} m/s
             </li>
-          ))}
-          <li>Glyph: {readout.glyph ? (readout.glyph.handedness > 0 ? "right-handed helix" : "left-handed helix") : "no finite axis to draw"}</li>
-          <li>Reconstruction residual: {readout.motion.reconstructionResidualMps.toExponential(1)} m/s</li>
-        </ul>
+          </ul>
+          <button type="button" onClick={() => setShowHelical(!showHelical)}
+            title="Show the finite helical axis of the displacement over a quarter turn"
+            className="rounded border border-slate-700 bg-slate-800 px-2 py-0.5 text-slate-200">
+            {showHelical ? "Hide" : "Show"} finite helical axis (displacement over a quarter turn)
+          </button>
+          {view.helical && (
+            <ul aria-label="Finite helical axis readout" className="space-y-0.5 text-fuchsia-200/90">
+              <li>Finite helical axis (from the displacement): {vec(view.helical.axisHat)}</li>
+              <li>
+                Finite axis point closest to the COM at the interval start: {vec(view.helical.axisPointM)} m
+                — a location of the finite axis, unlike the instantaneous offset above
+              </li>
+              <li>
+                Rotation over the interval: {fmt(view.helical.angleRad)} rad, advance along the axis {fmt(view.helical.translationAlongAxisM)} m
+              </li>
+            </ul>
+          )}
+        </>
       )}
+      <p>
+        <a href={AFFINEDRIFT_SCREW_CAVEATS_URL} target="_blank" rel="noreferrer noopener"
+          className="text-sky-300 underline decoration-dotted">
+          Screw caveats in AffineDrift: what this axis does and does not imply
+        </a>
+      </p>
     </section>
   );
 }

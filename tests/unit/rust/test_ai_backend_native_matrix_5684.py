@@ -4,6 +4,7 @@ import ast
 import copy
 import hashlib
 import hmac
+import json
 from collections.abc import Callable, Iterator, Mapping
 from pathlib import Path
 from typing import Any
@@ -391,7 +392,7 @@ def test_receipt_without_a_seal_rejected() -> None:
     assert _code(cells, manifest) == "INVALID_SMOKE_RECEIPT"
 
 
-def test_receipt_replayed_onto_rebuilt_wheel_without_reseal_rejected() -> None:
+def test_replayed_receipt_rejected_by_wheel_sha256_binding() -> None:
     cells, manifest = _full_matrix()
     rebuilt = "e" * 64
     cells[0]["sha256"] = rebuilt
@@ -722,3 +723,138 @@ def test_check_containers_memoizes_wide_dag_and_checks_depth() -> None:
     with pytest.raises(WheelMatrixContractError) as exc:
         validator_module._check_containers([deep_chain, deep_shared])
     assert exc.value.code == "INVALID_FIELD_TYPE"
+
+
+class _FlippingMapping(_CountingMapping):
+    """Return the sealed value for the first reads of a key, then a decoy."""
+
+    def __init__(self, data: dict[str, object], key: str, honest_reads: int) -> None:
+        super().__init__(data)
+        self._key = key
+        self._honest_reads = honest_reads
+
+    def __getitem__(self, key: str) -> object:
+        value = super().__getitem__(key)
+        if key == self._key and self.gets[key] > self._honest_reads:
+            return False
+        return value
+
+
+def test_receipt_cannot_change_between_digest_and_semantic_checks() -> None:
+    cells, manifest = _full_matrix()
+    cells[2]["smoke_receipt"]["fallback_used"] = True
+    _reseal(cells[2])
+    # Container scan and digest see the sealed value; any later read would not.
+    cells[2]["smoke_receipt"] = _FlippingMapping(
+        cells[2]["smoke_receipt"], "fallback_used", honest_reads=2
+    )
+    assert _code(cells, manifest) == "INVALID_SMOKE_RECEIPT"
+
+
+def test_seal_reads_each_receipt_field_once() -> None:
+    receipt = _make_cell("linux", "3.10", 1)["smoke_receipt"]
+    source = _CountingMapping(receipt)
+    assert seal_smoke_receipt(source, TEST_KEY) == receipt
+    assert set(source.gets.values()) == {1}
+
+
+def _retag(
+    cells: list[dict[str, Any]], manifest: dict[str, str], index: int, new: str
+) -> None:
+    manifest[new] = manifest.pop(str(cells[index]["wheel_filename"]))
+    cells[index]["wheel_filename"] = new
+    cells[index]["dist_info_tag"] = new.removesuffix(".whl").split("-", 2)[2]
+
+
+def test_mixed_wheel_versions_rejected() -> None:
+    cells, manifest = _full_matrix()
+    _retag(cells, manifest, 5, "ai_backend-0.4.1-cp311-cp311-win_amd64.whl")
+    assert _code(cells, manifest) == "MIXED_WHEEL_VERSIONS"
+
+
+@pytest.mark.parametrize(
+    ("minor", "accepted"),
+    [
+        ("16", False),
+        ("17", True),
+        ("39", True),
+        ("40", False),
+        ("999", False),
+        ("028", False),
+    ],
+)
+def test_manylinux_glibc_minor_is_bounded(minor: str, accepted: bool) -> None:
+    cells, manifest = _full_matrix()
+    name = f"ai_backend-0.4.0-cp310-cp310-manylinux_2_{minor}_x86_64.whl"
+    _retag(cells, manifest, 0, name)
+    if accepted:
+        assert validate_native_wheel_matrix(cells, manifest, TEST_KEY).complete_3x4
+    else:
+        assert _code(cells, manifest) == "MISMATCHED_ABI_OR_OS_TAG"
+
+
+KEY_ENV = "AI_BACKEND_RECEIPT_HMAC_KEY"
+
+
+def _cli_args(tmp_path: Path, cells: object, manifest: dict[str, str]) -> list[str]:
+    cells_path, manifest_path = tmp_path / "cells.json", tmp_path / "SHA256SUMS"
+    cells_path.write_text(json.dumps(cells), encoding="utf-8")
+    lines = "".join(f"{digest}  {name}\n" for name, digest in manifest.items())
+    manifest_path.write_text(lines, encoding="utf-8")
+    return ["--cells", str(cells_path), "--manifest", str(manifest_path)]
+
+
+def test_cli_accepts_complete_matrix_and_enforces_allowlist(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    monkeypatch.setenv(KEY_ENV, TEST_KEY.decode("ascii"))
+    args = _cli_args(tmp_path, *_full_matrix())
+    assert validator_module.main(args) == 0
+    assert "12" in capsys.readouterr().out
+
+    allowlist = tmp_path / "labels.json"
+    # A JSON null must not silently switch the requested allowlist off.
+    for labels in ({"linux": ["other"], "windows": ["w"], "macos": ["m"]}, None):
+        allowlist.write_text(json.dumps(labels), encoding="utf-8")
+        assert validator_module.main([*args, "--runner-labels", str(allowlist)]) == 1
+        assert "SPOOFED_RUNNER_OS_OR_TAG" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("key", [None, "short", "wrong-forger-key-wrong-forger-key-9"])
+def test_cli_fails_closed_on_missing_or_wrong_key_without_leaking_it(
+    key: str | None,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    if key is None:
+        monkeypatch.delenv(KEY_ENV, raising=False)
+    else:
+        monkeypatch.setenv(KEY_ENV, key)
+    assert validator_module.main(_cli_args(tmp_path, *_full_matrix())) == 1
+    captured = capsys.readouterr()
+    assert "INVALID_SMOKE_RECEIPT" in captured.err
+    assert key is None or key not in captured.out + captured.err
+
+
+@pytest.mark.parametrize(
+    "cells_text",
+    [None, "{not json", '[{"a": 1, "a": 2}]', "[" * 200_000],
+    # Explicit ids: the 200k-char case otherwise becomes the node id, and
+    # pytest copies that into PYTEST_CURRENT_TEST, which Windows caps at
+    # 32767 characters (ValueError at setup, pre-push pytest gate red).
+    ids=["missing-file", "not-json", "duplicate-key", "truncated-array"],
+)
+def test_cli_reports_unreadable_input_as_usage_error(
+    cells_text: str | None, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv(KEY_ENV, TEST_KEY.decode("ascii"))
+    args = _cli_args(tmp_path, *_full_matrix())
+    cells_path = Path(args[1])
+    if cells_text is None:
+        cells_path.unlink()
+    else:
+        cells_path.write_text(cells_text, encoding="utf-8")
+    assert validator_module.main(args) == 2
