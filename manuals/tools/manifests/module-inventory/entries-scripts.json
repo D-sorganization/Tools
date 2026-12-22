@@ -1235,10 +1235,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 20834,
+      "bytes_lf": 21012,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "30bc26bd1e43ca6bf15972028b1da56f2ac22f69492ec0b819bfef75fa04a20a",
+      "content_sha256_lf": "5c0774145077e67308e268e398158c4095c913e5df2537dd94fc237537256e70",
       "family": "repository-tooling-non-calculation",
       "id": "TOOLS-MODULE-SCRIPTS-BUILD-TOOLS-MODULE-INVENTORY-PY-FFBDFD4ACF17",
       "language": "python",

@@ -94,17 +94,19 @@ def unit_mentions(text: str) -> list[str]:
 
     Preconditions: ``text`` is decoded module text.
     Postconditions: members are whole ``UNIT_PATTERN`` tokens. Matching bare
-    words is deliberate, so prose edits can move governed tokens; the shapes
-    that never declare a unit are excluded by ``_is_prose_shape``: a token
-    glued to a closing replacement field only renders a value's unit
-    (``f"{timeout}s"``), a token closing a dotted abbreviation is prose
-    (``e.g.``, ``S.W.``), an English possessive is prose (``player's``,
-    ``tool’s``) while a quoted value is not (``unit='s'``), a printf or
-    logging conversion is a format token (``%s``, ``%(levelname)s``), and a
-    backslash-escaped token is a regex class or LaTeX command (``\\s``,
-    ``\\bar``). A bare identifier (``s = sin(theta)``)
-    is still recorded: no lexical shape separates it from a sentence-final
-    unit.
+    words is deliberate, so prose edits can move governed tokens.
+    ``_is_prose_shape`` excludes the five shapes this scan *can* separate from
+    a declared unit: a token glued to a closing replacement field only renders
+    a value's unit (``f"{timeout}s"``), a token closing a dotted abbreviation
+    is prose (``e.g.``, ``S.W.``), an English possessive is prose
+    (``player's``, ``tool’s``) while a quoted value is not (``unit='s'``), a
+    printf or logging conversion is a format token (``%s``,
+    ``%(levelname)s``), and a backslash-escaped token is a regex class or
+    LaTeX command (``\\s``, ``\\bar``). Two shapes stay recorded because no
+    lexical rule separates them from a declaration: a bare identifier
+    (``s = sin(theta)``, ``s = m2*L2/2``) and a word plural marker glued to a
+    parenthesis (``archive(s)``), which is also how a bracketed unit
+    (``time (s)``) is written.
     """
     mentions: set[str] = set()
     for match in UNIT_PATTERN.finditer(text):
