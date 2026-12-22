@@ -1561,6 +1561,422 @@ reachable from any live state and `abandoned` from `parked`.
 
 ## Shipped (Last 90 Days)
 
+### DL-#6493 · Ci(Security): Add Documented Time-Bounded Pip-Audit Ignore for CVE-2026-137940 (Transitive Pillow 13.0.0, Expires 2027-01-04)
+
+- **State:** shipped
+- **Owner:** unassigned
+- **Issue:** #6493
+- **Branch:** merged via #6495
+- **PR:** #6495
+- **Paths:** see #6495
+- **Started:** 2026-12-22
+- **Last verified:** 2026-12-22 (`9ad2a887`; collated from changes/6493-ci-security-add-documented-time-bounded.md)
+- **Summary:** ci(security): add documented time-bounded pip-audit ignore for CVE-2026-137940 (transitive pillow 13.0.0, expires 2027-01-04)
+- **Next step:** Shipped in PR #6495.
+
+### DL-#6487 · Benchmark Suite Pip Bootstrap Upgrades Pip
+
+- **State:** shipped
+- **Owner:** e2e-Tools-6487
+- **Issue:** #6487
+- **Branch:** fix/6487-benchmark-pip-bootstrap
+- **PR:** #6490
+- **Paths:** .github/workflows/benchmark-suite.yml,tests/ops/test_benchmark_suite_workflow.py
+- **Started:** 2026-12-22
+- **Last verified:** 2026-12-22 (`fe44f27a`; collated from changes/6487-benchmark-suite-venv-pip-bootstrap-upgra.md)
+- **Summary:** benchmark-suite venv pip bootstrap upgrades pip instead of --ignore-installed, so no mixed pip remains
+- **Next step:** CI benchmark-suite job runs green on a fleet runner
+
+### DL-#6485 · Anchor the Hundred-Run Fake-Time Loop's Exit Instant to Each Run's Clock Start and Assert Every Run Slices at Least Once, so the Deadline/Idle Loop Test No Longer Short-Circuits 49 of 50 Even Runs
+
+- **State:** shipped
+- **Owner:** unassigned
+- **Issue:** #6485
+- **Branch:** e2e-Tools-6485
+- **PR:** #6494
+- **Paths:** tests/unit/ai/adapters/test_cli_wait_clock.py
+- **Started:** 2026-12-22
+- **Last verified:** 2026-12-22 (`9514fe59`; collated from changes/6485-anchor-the-hundred-run-fake-time-loop-s.md)
+- **Summary:** Anchor the hundred-run fake-time loop's exit instant to each run's clock start and assert every run slices at least once, so the deadline/idle loop test no longer short-circuits 49 of 50 even runs
+- **Next step:** Reviewer arms the PR once CI is green; lane never arms
+
+### DL-#6480 · Widen Test_Timeout_Path_Never_Reads_Wall_Clock to a Clock Whitelist: Rejects Time.Perf_Counter, Aliased Module Imports and From-Time-Import Bindings, and Forbids Any Clock Read Inside a Function Body so the Wait Path Can Only Reach Time Through the Injected Seam
+
+- **State:** shipped
+- **Owner:** unassigned
+- **Issue:** #6480
+- **Branch:** e2e-Tools-6480
+- **PR:** #6486
+- **Paths:** tests/unit/ai/adapters/test_cli_wait_clock.py
+- **Started:** 2026-12-22
+- **Last verified:** 2026-12-22 (`2827d3d0`; collated from changes/6480-widen-test-timeout-path-never-reads-wall.md)
+- **Summary:** Widen test_timeout_path_never_reads_wall_clock to a clock whitelist: rejects time.perf_counter, aliased module imports and from-time-import bindings, and forbids any clock read inside a function body so the wait path can only reach time through the injected seam
+- **Next step:** Reviewer arms the PR once CI is green; lane never arms
+
+### DL-#6479 · Module Inventory Records Only Declared Units: A Token Glued to an F-String Replacement Field (F"{Timeout}s"), Closing a Dotted Abbreviation (E.G., S.W.), Following a Printf Conversion (%s) or a Regex Escape (Backslash-s), or Owned by a Possessive Apostrophe in Either the Straight or Typographic Form (Player's, Player’s) Is No Longer a Unit Mention, While a Quoted Unit Value (Unit='s') Still Is; 1107 of 4038 Governed Entries Change and 697 Units States Move (189 to Unavailable, 508 to Not-Applicable), With a Bare Identifier and a Parenthesised Plural Marker Still Recorded as Documented Limits.
+
+- **State:** shipped
+- **Owner:** unassigned
+- **Issue:** #6479
+- **Branch:** merged via #6488
+- **PR:** #6488
+- **Paths:** see #6488
+- **Started:** 2026-12-22
+- **Last verified:** 2026-12-22 (`664133ce`; collated from changes/6479-possessive-apostrophe-not-owner.md)
+- **Summary:** Module inventory records only declared units: a token glued to an f-string replacement field (f"{timeout}s"), closing a dotted abbreviation (e.g., S.W.), following a printf conversion (%s) or a regex escape (backslash-s), or owned by a possessive apostrophe in either the straight or typographic form (player's, player’s) is no longer a unit mention, while a quoted unit value (unit='s') still is; 1107 of 4038 governed entries change and 697 units states move (189 to unavailable, 508 to not-applicable), with a bare identifier and a parenthesised plural marker still recorded as documented limits.; The module inventory possessive exclusion decides on the apostrophe alone rather than on its owner, so a possessive whose owner ends in markup no longer records a unit while a quote that closes its own literal still declares seconds; 24 governed entries move units states, 18 to not-applicable and 6 to unavailable.
+- **Next step:** Shipped in PR #6488.
+
+### DL-#6475 · Only the Collate Lane Seeds Its Job-Local Python Tool Cache, From One Shared PYTHON_VERSION Pin Inside the /.dockerenv Guard, With a Content-Private Validated Copy That Fails Closed and Never Deletes or Replaces a Cache It Does Not Own; Heavy, Release and Benchmark Keep Main's Content and Take the Seed in a Follow-Up
+
+- **State:** shipped
+- **Owner:** unassigned
+- **Issue:** #6475
+- **Branch:** fix/toolcache-hardlink-seed
+- **PR:** #6476
+- **Paths:** .github/scripts/seed-python-toolcache.sh,.github/workflows/collate-changes.yml,tests/ops/test_seed_python_toolcache.py,tests/ops/test_seed_python_toolcache_aliasing.py,manuals/tools/manifests/module-inventory.json
+- **Started:** 2026-12-22
+- **Last verified:** 2026-12-22 (`65a4dca8`; collated from changes/6475-collate-changes-yml-seeds-python-tool-cache.md)
+- **Summary:** Only the collate lane seeds its job-local Python tool cache, from one shared PYTHON_VERSION pin inside the /.dockerenv guard, with a content-private validated copy that fails closed and never deletes or replaces a cache it does not own; Heavy, Release and Benchmark keep main's content and take the seed in a follow-up
+- **Next step:** Independent exact-head review of D-sorganization/Tools#6476 at the collate-only scope.
+
+### DL-#6471 · Fix(Humanoid_Character_Builder): Refuse Degenerate Support Polygons (Signed-Area Rtol 1E-12), Reject Bool/Non-Real Coordinates With TypeError Before Finiteness, and Fall Back to Raw Points on QhullError; Keep -1.0 Sentinel and Public Signatures. UD-PAIR: D-Sorganization/UpstreamDrift#16997
+
+- **State:** shipped
+- **Owner:** unassigned
+- **Issue:** #6471
+- **Branch:** fix/6471-support-polygon-degenerate
+- **PR:** #6484
+- **Paths:** see #6484
+- **Started:** 2026-12-22
+- **Last verified:** 2026-12-22 (`a13b9447`; collated from changes/6471-fix-humanoid-character-builder-refuse-de.md)
+- **Summary:** fix(humanoid_character_builder): refuse degenerate support polygons (signed-area rtol 1e-12), reject bool/non-real coordinates with TypeError before finiteness, and fall back to raw points on QhullError; keep -1.0 sentinel and public signatures. UD-PAIR: D-sorganization/UpstreamDrift#16997
+- **Next step:** Shipped in PR #6484.
+
+### DL-#6470 · FC-020 Residual: Numbered Gh Writes Classify Only From Resolved Targets; Multi-Target Mutations Rejected Naming Every Target; Whole-Request Parse Refuses Conflicting Operations and Ambiguous Repo Scope Before Launch; Detect_Gh_Intent Yields None on Failed Resolution; Test_Oracle_08 Marked Timing_Sensitive per #6403, Budgets Unchanged
+
+- **State:** shipped
+- **Owner:** unassigned
+- **Issue:** #6470
+- **Branch:** merged via #6473
+- **PR:** #6473
+- **Paths:** see #6473
+- **Started:** 2026-12-22
+- **Last verified:** 2026-12-22 (`3048a0cc`; collated from changes/6470-fc-020-residual-numbered-gh-writes-class.md)
+- **Summary:** FC-020 residual: numbered gh writes classify only from resolved targets; multi-target mutations rejected naming every target; whole-request parse refuses conflicting operations and ambiguous repo scope before launch; detect_gh_intent yields None on failed resolution; test_oracle_08 marked timing_sensitive per #6403, budgets unchanged
+- **Next step:** Shipped in PR #6473.
+
+### DL-#6468 · Harden Ai_Backend Native Matrix Validator for Advisories A1-A3 (Allowlist/Label Checks, Strict Manifest Parser, DAG Memoization)
+
+- **State:** shipped
+- **Owner:** unassigned
+- **Issue:** #6468
+- **Branch:** fix/tools-6468-native-matrix-advisories
+- **PR:** #6481, #6492
+- **Paths:** see #6481
+- **Started:** 2026-12-22
+- **Last verified:** 2026-12-22 (`6dfb97d9`; collated from changes/6468-native-matrix-snapshot-version-cli.md)
+- **Summary:** Harden ai_backend native matrix validator for advisories A1-A3 (allowlist/label checks, strict manifest parser, DAG memoization)
+- **Next step:** Shipped in PR #6481.
+
+### DL-#6443 · Accept Colon-Form Closes Refs and Normalize Merge_Group Event in Closes-Link Parser (Slice 3121)
+
+- **State:** shipped
+- **Owner:** unassigned
+- **Issue:** #6443
+- **Branch:** merged via #6463
+- **PR:** #6463, #6460
+- **Paths:** see #6463
+- **Started:** 2026-12-22
+- **Last verified:** 2026-12-22 (`86c58023`; collated from changes/6443-harden-tools-6443-closes-link-parser-acc.md)
+- **Summary:** Accept colon-form closes refs and normalize merge_group event in closes-link parser (slice 3121)
+- **Next step:** Shipped in PR #6463.
+
+### DL-#6441 · FC-020: Degenerate Support (Point/Segment/Collinear) No Longer Reports a Far COM Stable; Non-Finite COM/Support Raise ValueError
+
+- **State:** shipped
+- **Owner:** unassigned
+- **Issue:** #6441
+- **Branch:** merged via #6446
+- **PR:** #6446, #6459, #6467, #6462, #6454, #6451
+- **Paths:** see #6446
+- **Started:** 2026-12-22
+- **Last verified:** 2026-12-22 (`0908462f`; collated from changes/6441-fix-live-pr-number-parsing-in-github-cli.md)
+- **Summary:** FC-020: degenerate support (point/segment/collinear) no longer reports a far COM stable; non-finite COM/support raise ValueError
+- **Next step:** Shipped in PR #6446.
+
+### DL-#6440 · WSCG ZTCF/ZVCF Verifier Follows ADR-0062: Require Ztcf/1+Zvcf/2 Tags, Drop Zero-Velocity Rule, Recompute Zvcf/2 Control Part From Tau_Control_nm; Settle Explorer DRIFT+CONTROL Label as Zvcp/1
+
+- **State:** shipped
+- **Owner:** unassigned
+- **Issue:** #6440
+- **Branch:** merged via #6444
+- **PR:** #6444
+- **Paths:** see #6444
+- **Started:** 2026-12-22
+- **Last verified:** 2026-12-22 (`29b060bd`; collated from changes/6440-wscg-ztcf-zvcf-verifier-follows-adr-0062.md)
+- **Summary:** WSCG ZTCF/ZVCF verifier follows ADR-0062: require ztcf/1+zvcf/2 tags, drop zero-velocity rule, recompute zvcf/2 control part from tau_control_nm; settle explorer DRIFT+CONTROL label as zvcp/1
+- **Next step:** Shipped in PR #6444.
+
+### DL-#6439 · Buck/Antoine Syngas-Water Methods Return Typed 422 Outside Validity Windows
+
+- **State:** shipped
+- **Owner:** unassigned
+- **Issue:** #6439
+- **Branch:** merged via #6445
+- **PR:** #6445
+- **Paths:** see #6445
+- **Started:** 2026-12-22
+- **Last verified:** 2026-12-22 (`5068fdeb`; collated from changes/6439-buck-antoine-syngas-water-methods-return.md)
+- **Summary:** Buck/Antoine syngas-water methods return typed 422 outside validity windows
+- **Next step:** Shipped in PR #6445.
+
+### DL-#6415 · Add a Python -O-Safe WSCG Explorer CI Contract Validator and a Vitest Node/SHA-256 Smoke Canary
+
+- **State:** shipped
+- **Owner:** unassigned
+- **Issue:** #6415
+- **Branch:** merged via #6419
+- **PR:** #6419, #6436, #6434
+- **Paths:** see #6419
+- **Started:** 2026-12-22
+- **Last verified:** 2026-12-22 (`cb01a29b`; collated from changes/6415-wscg-physics-determinism-gate.md)
+- **Summary:** Add a python -O-safe WSCG Explorer CI contract validator and a Vitest Node/SHA-256 smoke canary
+- **Next step:** Shipped in PR #6419.
+
+### DL-#6407 · Add Offline Universal-Joint Pendulum Lab (Muse Port) With Lossless Cardan Speed and Torque Ratios, Torque-Free Gimbal Constraint Torque Checked by Finite Difference, and Failing-First Parity Tests
+
+- **State:** shipped
+- **Owner:** unassigned
+- **Issue:** #6407
+- **Branch:** merged via #6409
+- **PR:** #6409, #6420
+- **Paths:** see #6409
+- **Started:** 2026-12-22
+- **Last verified:** 2026-12-22 (`6bdc9fc2`; collated from changes/6407-add-pure-python-float64-universal-joint.md)
+- **Summary:** Add offline Universal-Joint Pendulum Lab (Muse port) with lossless Cardan speed and torque ratios, torque-free gimbal constraint torque checked by finite difference, and failing-first parity tests
+- **Next step:** Shipped in PR #6409.
+
+### DL-#6406 · Add the Offline Astronaut Yoyo Lab: Zero-G Tethered Pair With Reel Winding, Conservation-Checked Python Reference and Parity-Tested Browser Core
+
+- **State:** shipped
+- **Owner:** unassigned
+- **Issue:** #6406
+- **Branch:** merged via #6411
+- **PR:** #6411
+- **Paths:** see #6411
+- **Started:** 2026-12-22
+- **Last verified:** 2026-12-22 (`35752e7b`; collated from changes/6406-add-the-offline-astronaut-yoyo-lab-zero.md)
+- **Summary:** Add the offline Astronaut Yoyo Lab: zero-g tethered pair with reel winding, conservation-checked Python reference and parity-tested browser core
+- **Next step:** Shipped in PR #6411.
+
+### DL-#6405 · Asteroid Jump Lab Launcher-Physics Web Lab
+
+- **State:** shipped
+- **Owner:** unassigned
+- **Issue:** #6405
+- **Branch:** feat/6405-asteroid-jump-lab
+- **PR:** #6408, #6423
+- **Paths:** src/asteroid_jumper/jump_lab_model.py,src/asteroid_jumper/web/index.html,src/asteroid_jumper/web/jump_lab.js,tests/test_asteroid_jumper/test_jump_lab_6405.py,manuals/tools/manifests/module-inventory.json,manuals/tools/manifests/module-inventory
+- **Started:** 2026-12-22
+- **Last verified:** 2026-12-22 (`e525c1fe`; collated from changes/6405-sync-main.md)
+- **Summary:** Asteroid Jump Lab: an offline browser lab (sliders for mass ratio, impulse and force-line offset) over a closed-form launcher-physics model that reuses asteroid_jumper.physics and agrees with the UpstreamDrift Run 1 free-body control.
+- **Next step:** Independent exact-head review; the epic stays open for the spec lane to refine acceptance criteria.
+
+### DL-#6403 · Mark Oracle_02 Timing_Sensitive so the Pre-Push Unit Hook No Longer Gates Unrelated Pushes; Add Opt-In Pytest-Timing-Oracles Hook
+
+- **State:** shipped
+- **Owner:** unassigned
+- **Issue:** #6403
+- **Branch:** merged via #6410
+- **PR:** #6410
+- **Paths:** see #6410
+- **Started:** 2026-12-22
+- **Last verified:** 2026-12-22 (`076877c0`; collated from changes/6403-mark-oracle-02-timing-sensitive-so-the-p.md)
+- **Summary:** Mark oracle_02 timing_sensitive so the pre-push unit hook no longer gates unrelated pushes; add opt-in pytest-timing-oracles hook
+- **Next step:** Shipped in PR #6410.
+
+### DL-#6399 · Gate the Trusted Rate PyQt Job on a Classified Worker E2E Outcome so a Runner Disconnect No Longer Cascades Into a Missing-Artifact PyQt Failure
+
+- **State:** shipped
+- **Owner:** unassigned
+- **Issue:** #6399
+- **Branch:** merged via #6414
+- **PR:** #6414
+- **Paths:** see #6414
+- **Started:** 2026-12-22
+- **Last verified:** 2026-12-22 (`dbbef546`; collated from changes/6399-gate-the-trusted-rate-pyqt-job-on-a-clas.md)
+- **Summary:** Gate the trusted Rate PyQt job on a classified Worker E2E outcome so a runner disconnect no longer cascades into a missing-artifact PyQt failure
+- **Next step:** Shipped in PR #6414.
+
+### DL-#6394 · Screw Axis Lab Hosted Link Contract
+
+- **State:** shipped
+- **Owner:** unassigned
+- **Issue:** #6394
+- **Branch:** claude/2299-6394-lab-links
+- **PR:** #6422
+- **Paths:** docs/rate_of_closure/screw_axis_lab_links.md,docs/rate_of_closure/screw_axis_lab_links.v1.json,tests/rate_of_closure/test_screw_axis_lab_hosted_links_6394.py
+- **Started:** 2026-12-22
+- **Last verified:** 2026-12-22 (`a308b289`; collated from changes/6394-screw-axis-lab-hosted-links.md)
+- **Summary:** Screw Axis Lab step 5: record the hosted-lab link contract (one mirror URL, AffineDrift and UpstreamDrift doc targets, not live until #6416 merges and the mirror syncs) with a test that keeps it tied to the mirror freshness check.
+- **Next step:** After #6416 merges and the mirror syncs, open one link pull request each in AffineDrift and UpstreamDrift and flip the rows to linked.
+
+### DL-#6393 · Pin the Seven Screw Axis Lab Accuracy Corrections One Test per Correction, Classify the Tracer Trochoids, and State the Fixed-Screw Point Path in Closed Form so the Docs Claim Is Arithmetic; the Closed Form and the Twist Contract Are Split Into Their Own Modules to Meet the 500-Line Budget, and the Scalar Offset, Axis Origin and Unit Direction Are Refused Instead of Repaired, With the Axis-Origin Length Validated Before It Is Compared and the Perpendicular Offset Checked as a Vector; the Small-Radius Classification Is Documented as an Eps_Rel Approximation That Keeps the Measured Ratio; the V1 Lab UI Stays Deferred.
+
+- **State:** shipped
+- **Owner:** lane tools6393-screw-kernel
+- **Issue:** #6393
+- **Branch:** tools6393-screw-kernel
+- **PR:** #6474, #6483, #6416, #6489
+- **Paths:** src/rate_of_closure/screw_axis_kernel_ref.py,src/rate_of_closure/screw_axis_kernel_contract.py,src/rate_of_closure/screw_axis_kernel_fixed_path.py,tests/rate_of_closure/test_screw_axis_accuracy_contract_6393.py,tests/rate_of_closure/test_screw_axis_fixed_screw_path_6393.py,tests/rate_of_closure/test_screw_axis_kernel_fixture.py,tests/rate_of_closure/test_screw_axis_numeric_seams_6393.py,docs/rate_of_closure/screw_axis_analysis.md
+- **Started:** 2026-12-22
+- **Last verified:** 2026-12-22 (`8c17d37e`; collated from changes/6393-ship-the-moving-axis-explainer-presets-c.md)
+- **Summary:** Pin the seven Screw Axis Lab accuracy corrections one test per correction, classify the tracer trochoids, and state the fixed-screw point path in closed form so the docs claim is arithmetic; the closed form and the twist contract are split into their own modules to meet the 500-line budget, and the scalar offset, axis origin and unit direction are refused instead of repaired, with the axis-origin length validated before it is compared and the perpendicular offset checked as a vector; the small-radius classification is documented as an eps_rel approximation that keeps the measured ratio; the v1 Lab UI stays deferred.
+- **Next step:** Land the moving-axis explainer and its web kernel mirror, then verify the Lab at 1280px and 390x844 with screenshots.
+
+### DL-#6392 · Screw Axis Lab Steps 1-2: Convention Audit and Shared Screw-Axis Golden Fixture With Pytest and Vitest Parity
+
+- **State:** shipped
+- **Owner:** unassigned
+- **Issue:** #6392
+- **Branch:** claude/6392-screw-axis-golden-fixture
+- **PR:** #6413
+- **Paths:** see #6413
+- **Started:** 2026-12-22
+- **Last verified:** 2026-12-22 (`85ff9e5b`; collated from changes/6392-screw-axis-lab-steps-1-2-convention-audi.md)
+- **Summary:** Screw Axis Lab steps 1-2: convention audit and shared screw-axis golden fixture with pytest and vitest parity
+- **Next step:** Shipped in PR #6413.
+
+### DL-#6391 · Add Uniform-Sampling Guard (Screw_Sampling) so Joint-Derivative Parity With the TypeScript Secant Can Fail Closed
+
+- **State:** shipped
+- **Owner:** unassigned
+- **Issue:** #6391
+- **Branch:** merged via #6432
+- **PR:** #6432, #6453, #6429
+- **Paths:** see #6432
+- **Started:** 2026-12-22
+- **Last verified:** 2026-12-22 (`129075a3`; collated from changes/6391-screw-axis-python-reference-input-contra.md)
+- **Summary:** Add uniform-sampling guard (screw_sampling) so joint-derivative parity with the TypeScript secant can fail closed
+- **Next step:** Shipped in PR #6432.
+
+### DL-#6389 · Add WSCG ZTCF/ZVCF Explorer Phase 1 A1 141-Frame SHA-Pinned Fixture, DbC Contracts, Description-First View, and TDD CI Pin Tests
+
+- **State:** shipped
+- **Owner:** unassigned
+- **Issue:** #6389
+- **Branch:** merged via #6397
+- **PR:** #6397
+- **Paths:** see #6397
+- **Started:** 2026-12-22
+- **Last verified:** 2026-12-22 (`28e17670`; collated from changes/6389-wscg-ztcf-zvcf-explorer-phase1.md)
+- **Summary:** Add WSCG ZTCF/ZVCF Explorer Phase 1 A1 141-frame SHA-pinned fixture, DbC contracts, description-first view, and TDD CI pin tests
+- **Next step:** Shipped in PR #6397.
+
+### DL-#6388 · Archived Frame Payload: Forged Dataclass Records and Float-Overflow Ints Now Raise Typed ArchivedFramePayloadError; Digest Helper Revalidates Inputs
+
+- **State:** shipped
+- **Owner:** unassigned
+- **Issue:** #6388
+- **Branch:** merged via #6448
+- **PR:** #6448, #6424, #6431, #6447, #6442, #6438
+- **Paths:** src/wscg_explorer/archived_frame_payload.py,tests/unit/wscg_explorer/test_archived_frame_payload_6388.py
+- **Started:** 2026-12-22
+- **Last verified:** 2026-12-22 (`834d9fb7`; collated from changes/6388-wscg-ztcf-zvcf-decomposition-verifier.md)
+- **Summary:** archived frame payload: forged dataclass records and float-overflow ints now raise typed ArchivedFramePayloadError; digest helper revalidates inputs
+- **Next step:** Shipped in PR #6448.
+
+### DL-#6387 · Plane Tilts Tracer: Ground-Plane Launches No Longer Tunnel Below Ground
+
+- **State:** shipped
+- **Owner:** unassigned
+- **Issue:** #6387
+- **Branch:** claude/6387-plane-tilts-hardening
+- **PR:** #6412, #6401, #6402
+- **Paths:** src/rate_of_closure/web/src/model/planeTiltsAutoCenter.ts
+- **Started:** 2026-12-22
+- **Last verified:** 2026-12-22 (`fa84b10c`; collated from changes/6387-plane-tilts-phase2b-share-url.md)
+- **Summary:** traceBallisticFlight offsets the terminal gap by the ground-snap tolerance so flat or descending launches land on their first step instead of flying underground until maxTimeS
+- **Next step:** Independent exact-head review; Phases 1 and 2 of epic #6383 are then complete.
+
+### DL-#6386 · Deterministic TS Port of the Event-Triggered Impact Outcome Map (NSX-83) With a Hash-Pinned Python Golden and Vitest Parity Gates
+
+- **State:** shipped
+- **Owner:** unassigned
+- **Issue:** #6386
+- **Branch:** merged via #6400
+- **PR:** #6400
+- **Paths:** see #6400
+- **Started:** 2026-12-22
+- **Last verified:** 2026-12-22 (`ef6e8664`; collated from changes/6386-deterministic-ts-port-of-the-event-trigg.md)
+- **Summary:** Deterministic TS port of the event-triggered impact outcome map (NSX-83) with a hash-pinned Python golden and Vitest parity gates
+- **Next step:** Shipped in PR #6400.
+
+### DL-#6385 · Plane Tilts Lab Phase 1B: Hand/Clubhead Traces, 3D Axis Guide, Approved Visual-Only Meshes
+
+- **State:** shipped
+- **Owner:** unassigned
+- **Issue:** #6385
+- **Branch:** merged via #6396
+- **PR:** #6396
+- **Paths:** see #6396
+- **Started:** 2026-12-22
+- **Last verified:** 2026-12-22 (`2d35ebae`; collated from changes/6385-plane-tilts-lab-phase-1b-hand-clubhead-t.md)
+- **Summary:** Plane Tilts Lab Phase 1b: hand/clubhead traces, 3D axis guide, approved visual-only meshes
+- **Next step:** Shipped in PR #6396.
+
+### DL-#6384 · Add the Tilt-Coupled Double Pendulum With Axial Roll DOF, R^T G Plane-Tilt Coupling, and Optional Hub-Acceleration Hook to the Web Swing Model
+
+- **State:** shipped
+- **Owner:** unassigned
+- **Issue:** #6384
+- **Branch:** feat/6384-plane-tilts-lab-phase1a
+- **PR:** #6395
+- **Paths:** src/rate_of_closure/web/src/model/doublePendulum.ts,src/rate_of_closure/web/src/model/simulation.test.ts,manuals/tools/manifests/module-inventory.json,manuals/tools/manifests/module-inventory/entries-src-rate-of-closure-web-src-model.json
+- **Started:** 2026-12-22
+- **Last verified:** 2026-12-22 (`66f0adb8`; collated from changes/6384-plane-tilts-phase1a.md)
+- **Summary:** Add the tilt-coupled double pendulum with axial roll DOF, R^T g plane-tilt coupling, and optional hub-acceleration hook to the web swing model
+- **Next step:** Merge the Phase 1a engine PR.
+
+### DL-#6383 · Regenerate the Tools Module Inventory for the Impact-Basin Parity Gate (New Governed Module and Test File); Make the AC-06 Python -O Child Probe Hermetic by Passing PYTHONPATH Like the Sibling Parity Gates
+
+- **State:** shipped
+- **Owner:** unassigned
+- **Issue:** #6383
+- **Branch:** agy-lane-3193/6383-impact-basin-parity-gate
+- **PR:** #6449, #6433, #6437, #6427, #6428, #6421, #6461, #6430, #6466
+- **Paths:** src/shared/python/plane_tilts/,tests/shared/python/plane_tilts/,manuals/tools/manifests/module-inventory/
+- **Started:** 2026-12-22
+- **Last verified:** 2026-12-22 (`a31827bb`; collated from changes/6383-tilt-impact-kernel-band-and-impulse-cohe.md)
+- **Summary:** Regenerate the Tools module inventory for the impact-basin parity gate (new governed module and test file); make the AC-06 python -O child probe hermetic by passing PYTHONPATH like the sibling parity gates
+- **Next step:** Independent exact-head review of PR 6464.
+
+### DL-#6375 · Extend the UpstreamDrift Consumer-Contract Sparse Checkout With the Src.Config, Src.Motion_Capture and Src.Launchers Roots the UD#16683 Parity Import Chain Needs, Restoring the Cross-Repo Python Integration Lane on Main
+
+- **State:** shipped
+- **Owner:** unassigned
+- **Issue:** #6375
+- **Branch:** merged via #6376
+- **PR:** #6376
+- **Paths:** see #6376
+- **Started:** 2026-12-22
+- **Last verified:** 2026-12-22 (`91bc917f`; collated from changes/6375-ud-sparse-parity-roots.md)
+- **Summary:** Extend the UpstreamDrift consumer-contract sparse checkout with the src.config, src.motion_capture and src.launchers roots the UD#16683 parity import chain needs, restoring the Cross-Repo Python Integration lane on main
+- **Next step:** Shipped in PR #6376.
+
+### DL-#3271 · Idle-Timeout Oracle: Timing Marker, Injectable Wait Clock, and Uniform Timeout Rejection
+
+- **State:** shipped
+- **Owner:** unassigned
+- **Issue:** #3271
+- **Branch:** tools3271-timing-marker-idle-clock
+- **PR:** #6477
+- **Paths:** src/shared/python/ai/adapters/cli_subprocess_runner.py,src/shared/python/ai/adapters/cli_wait_clock.py,src/shared/python/ai/adapters/cli_prompt_delivery.py,src/shared/python/ai/adapters/cli_turn_lifecycle.py,src/shared/python/ai/adapters/claude_code_adapter.py,tests/unit/ai/adapters/test_cli_turn_lifecycle_oracles.py,tests/unit/ai/adapters/test_cli_wait_clock.py,tests/unit/rust/test_ai_backend_workspace.py
+- **Started:** 2026-12-22
+- **Last verified:** 2026-12-22 (`52aa802d`; collated from changes/3271-cli-wait-clock.md)
+- **Summary:** Oracle 08 no longer asserts an open-ended wall-clock bound and carries the timing_sensitive marker; the CLI wait loop takes a test-only TestOnlyWaitClock seam (cli_wait_clock module) tested in fake time, including the coincident deadline/cancel/data boundary and the deadline/cancel tie while the child stays alive. The two StrEnum workspace tests now verify behavior in a pre-3.11-pinned subprocess (compatibility shim resolution, facade re-export identity, no stdlib StrEnum binding) instead of scanning source text for the moved enum. timeout/idle_timeout validation now refuses an int beyond float range (for example 10**400) with the module's own ValueError instead of leaking OverflowError, so the typed-rejection contract is uniform at the extreme; the same validator also refuses nan and inf, which origin/main accepted (nan left the remaining-time comparison permanently false), so that rejection is a public behaviour change and not only an error-vocabulary fix.
+- **Next step:** Independent exact-head review of D-sorganization/Tools#6477 once CI is green
+
 ### DL-#6370 · Fix(Automerge-Guard): Require an Independent Exact-Head Agent Review Before Arming
 
 - **State:** shipped
@@ -2386,12 +2802,12 @@ reachable from any live state and `abandoned` from `parked`.
 - **Owner:** unassigned
 - **Issue:** #6023
 - **Branch:** merged via #6127
-- **PR:** #6127, #6105, #6113, #6126
+- **PR:** #6127, #6105, #6113, #6126, #6404, #6380, #6435
 - **Paths:** see #6127
 - **Started:** 2026-11-17
-- **Last verified:** 2026-11-18 (`e6ced9bf`; collated from changes/6023-preserve-memory-tracing-ownership.md)
+- **Last verified:** 2026-12-22 (`21753fa5`; collated from changes/6023-worked-example-self-verification.md)
 - **Summary:** Yield stable absolute paths from relative directory contexts
-- **Next step:** Merge the PR.
+- **Next step:** independent exact-head review
 
 ### DL-#5884 · Chat Dock Tests Close Leftover Parentless Docks After Each Test so a Deferred Scroll Cannot Fire on a GC-Freed Scroll Bar and Segfault the Xdist Worker
 
@@ -2529,12 +2945,12 @@ reachable from any live state and `abandoned` from `parked`.
 - **Owner:** unassigned
 - **Issue:** #5684
 - **Branch:** merged via #6054
-- **PR:** #6054, #6154, #6158, #6036, #6200, #6271, #6295, #6341, #6299
+- **PR:** #6054, #6154, #6158, #6036, #6200, #6271, #6295, #6341, #6299, #6382, #6378, #6381, #6426, #6452, #6425
 - **Paths:** see #6054
 - **Started:** 2026-11-15
-- **Last verified:** 2026-12-13 (`2c558bc7`; collated from changes/5684-harness-python310-import.md)
+- **Last verified:** 2026-12-22 (`c0d8709d`; collated from changes/5684-wheel-manifest-verification.md)
 - **Summary:** Align ai_backend README and onnx preflight ort pin strings with Cargo.toml
-- **Next step:** Collect native macOS wheel evidence on an authorized macOS host
+- **Next step:** emit a schema_version 2 wheelhouse manifest from maturin-ai-backend.yml and invoke the verifier before artifact upload
 
 ### DL-#6019 · MCP FAILED Envelopes Include Registry-Backed Provenance.Calculation_Status (UD-PAIR UpstreamDrift#14976 for Package Calc_Backend)
 
@@ -2542,10 +2958,10 @@ reachable from any live state and `abandoned` from `parked`.
 - **Owner:** unassigned
 - **Issue:** #6019
 - **Branch:** merged via #6053
-- **PR:** #6053, #6143, #6153, #6152, #6151, #6161, #6165, #6166, #6173, #6184, #6237, #6235, #6239, #6250, #6238, #6248, #6263, #6260, #6160, #6347, #6354, #6335, #6340, #6359, #6362, #6361, #6358
+- **PR:** #6053, #6143, #6153, #6152, #6151, #6161, #6165, #6166, #6173, #6184, #6237, #6235, #6239, #6250, #6238, #6248, #6263, #6260, #6160, #6347, #6354, #6335, #6340, #6359, #6362, #6361, #6358, #6377
 - **Paths:** see #6053
 - **Started:** 2026-11-15
-- **Last verified:** 2026-12-14 (`24896cce`; collated from changes/6019-mcp-list-cursor-fails-closed.md)
+- **Last verified:** 2026-12-22 (`58c8e62c`; collated from changes/6019-calc-backend-mcp-provenance-is-weakest-b.md)
 - **Summary:** PR #6053 added registry-backed provenance.calculation_status to MCP FAILED envelopes (UD-PAIR UpstreamDrift#14976 for package calc_backend); PR #6143 aligned CalculatorSpec catalog worked examples and units with request contracts.
 - **Next step:** Review exact-head; arm via automerge_guard after green checks.
 
