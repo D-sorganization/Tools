@@ -1,8 +1,9 @@
 """Contract validator for the native ``ai_backend`` 3x4 wheel matrix (#5684).
 
-Library-only module: the qualification job imports
-:func:`validate_native_wheel_matrix` directly, there is no ``__main__`` entry
-point. Producers build receipts with :func:`seal_smoke_receipt`.
+The qualification job imports :func:`validate_native_wheel_matrix` directly or
+runs ``python -m scripts.ci.validate_ai_backend_native_matrix`` (exit 0:
+qualified, 1: contract violation, 2: unreadable input). Producers build receipts
+with :func:`seal_smoke_receipt`.
 
 Smoke receipts carry an HMAC-SHA256 digest over their canonical payload,
 keyed by a verifier-held secret (:func:`validate_native_wheel_matrix` takes
@@ -25,15 +26,18 @@ not claim a native operating system.
 
 from __future__ import annotations
 
+import argparse
 import hashlib
 import hmac
 import json
 import math
+import os
 import re
+import sys
 from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import NoReturn
+from typing import Any, NoReturn
 
 REQUIRED_OSES: tuple[str, ...] = ("linux", "windows", "macos")
 REQUIRED_PYTHONS: tuple[str, ...] = ("3.10", "3.11", "3.12", "3.13")
@@ -46,6 +50,12 @@ MAX_PARITY_REL_DIFF: float = 1e-9
 MAX_CONTAINER_DEPTH: int = 16
 # HMAC-SHA256 verifier keys shorter than this are brute-forceable offline.
 _MIN_HMAC_KEY_BYTES: int = 32
+# The CLI takes the key from the environment so it never appears in argv.
+HMAC_KEY_ENV: str = "AI_BACKEND_RECEIPT_HMAC_KEY"
+# glibc 2.17 is the manylinux2014 baseline; 2.39 is Ubuntu 24.04's glibc. Raise
+# the ceiling deliberately when a newer build host is qualified.
+MIN_GLIBC_MINOR: int = 17
+MAX_GLIBC_MINOR: int = 39
 _RUNNER_OS = {"linux": "Linux", "windows": "Windows", "macos": "Darwin"}
 _RUNNER_ARCH = {"linux": {"x86_64", "aarch64"}, "windows": {"AMD64", "ARM64"}}
 _RUNNER_ARCH["macos"] = {"arm64", "x86_64"}
@@ -53,7 +63,7 @@ _BINARY = {"linux": "ELF", "windows": "PE", "macos": "Mach-O"}
 _WIN_PLATS = {"AMD64": "win_amd64", "ARM64": "win_arm64"}
 _SHA_RE = re.compile(r"^[0-9a-f]{64}$")
 _WHEEL_RE = re.compile(
-    r"^ai_backend-\d+\.\d+\.\d+-(cp31[0-3])-(cp31[0-3])-([a-z0-9_]+)\.whl$"
+    r"^ai_backend-(\d+\.\d+\.\d+)-(cp31[0-3])-(cp31[0-3])-([a-z0-9_]+)\.whl$"
 )
 _LABEL_SHAPE_RE = re.compile(r"^[a-z0-9][a-z0-9._-]{2,63}$")
 _LABEL_SPLIT_RE = re.compile(r"[._-]+")
@@ -115,7 +125,8 @@ _OS_LABEL_TOKENS: dict[str, frozenset[str]] = {
     "macos": frozenset({"macos", "darwin", "mac", "osx"}),
 }
 _ALL_OS_TOKENS: frozenset[str] = frozenset().union(*_OS_LABEL_TOKENS.values())
-_LINUX_RE = re.compile(r"^manylinux_(?:2_\d+|2014)_(x86_64|aarch64)$")
+_GLIBC_MINORS = "|".join(map(str, range(MIN_GLIBC_MINOR, MAX_GLIBC_MINOR + 1)))
+_LINUX_RE = re.compile(rf"^manylinux_(?:2_(?:{_GLIBC_MINORS})|2014)_(x86_64|aarch64)$")
 _MACOS_RE = re.compile(r"^macosx_(?:1[1-9]|[2-9]\d)_\d+_(arm64|x86_64)$")
 _I, _M, _S = (
     "INVALID_FIELD_TYPE",
@@ -130,6 +141,7 @@ _H, _C, _D, _R = (
 )
 _E = "REUSED_WHEEL_DIGEST"
 _W = "MISSING_PLATFORM_WHEEL"
+_V = "MIXED_WHEEL_VERSIONS"
 _ENTER, _EXIT = 0, 1
 
 CELL_FIELDS: frozenset[str] = frozenset(
@@ -291,6 +303,13 @@ def _canonical_token(value: object) -> str:
     _fail(_R, "receipt field has an unsupported value type")
 
 
+def _snapshot_receipt(receipt: object) -> dict[str, object]:
+    """Copy a receipt once so every later check sees the same values."""
+    if not isinstance(receipt, Mapping):
+        _fail(_R, "smoke_receipt must be a mapping")
+    return dict(receipt)
+
+
 def canonical_receipt_payload(receipt: Mapping[str, object]) -> bytes:
     """Return the deterministic payload that a receipt digest seals."""
     if not isinstance(receipt, Mapping):
@@ -325,15 +344,9 @@ def seal_smoke_receipt(receipt: Mapping[str, object], key: bytes) -> dict[str, o
     is detected by recomputation in :func:`validate_native_wheel_matrix`.
     """
     verifier_key = _require_key(key)
-    payload = canonical_receipt_payload(receipt)
-    sealed: dict[str, object] = {}
-    for field_name, value in receipt.items():
-        name = _clean(field_name, "receipt field name", _R)
-        if name != RECEIPT_DIGEST_FIELD:
-            sealed[name] = value
-    sealed[RECEIPT_DIGEST_FIELD] = hmac.new(
-        verifier_key, payload, hashlib.sha256
-    ).hexdigest()
+    sealed = _snapshot_receipt(receipt)
+    sealed.pop(RECEIPT_DIGEST_FIELD, None)
+    sealed[RECEIPT_DIGEST_FIELD] = compute_smoke_receipt_digest(sealed, verifier_key)
     return sealed
 
 
@@ -458,9 +471,7 @@ def _parity(receipt: Mapping[str, object], name: str) -> float:
 
 def _smoke(obj: object, expected: _ReceiptExpectations, key: bytes) -> None:
     """Verify a sealed smoke receipt against the evidence the cell claims."""
-    if not isinstance(obj, Mapping):
-        _fail(_R, "smoke_receipt must be a mapping")
-    receipt: Mapping[str, object] = obj
+    receipt = _snapshot_receipt(obj)
     names = {_clean(name, "receipt field name", _R) for name in receipt}
     unknown = sorted(names - RECEIPT_FIELDS - {RECEIPT_DIGEST_FIELD})
     if unknown:
@@ -503,6 +514,13 @@ def _smoke(obj: object, expected: _ReceiptExpectations, key: bytes) -> None:
         _fail(_R, "parity relative difference exceeds its bound")
 
 
+def _wheel_version(filename: str) -> str:
+    match = _WHEEL_RE.match(filename)
+    if match is None:
+        _fail(_M, "wheel_filename must be a clean PEP 425 basename")
+    return match.group(1)
+
+
 def _cell(
     cell: Mapping[str, object],
     key: bytes,
@@ -525,7 +543,7 @@ def _cell(
     match = _WHEEL_RE.match(filename)
     if not _is_clean_basename(filename) or match is None:
         _fail(_M, "wheel_filename must be a clean PEP 425 basename")
-    interp_tag, abi_tag, plat_tag = match.group(1), match.group(2), match.group(3)
+    interp_tag, abi_tag, plat_tag = match.group(2, 3, 4)
     if interp_tag != PYTHON_TO_ABI[py_ver] or abi_tag != PYTHON_TO_ABI[py_ver]:
         _fail(_M, "wheel tags do not match python_version")
     if runner_os != _RUNNER_OS[target_os] or runner_arch not in _RUNNER_ARCH[target_os]:
@@ -556,7 +574,8 @@ def validate_native_wheel_matrix(
 
     Every cell must carry a smoke receipt whose HMAC, recomputed here with
     the verifier-held ``receipt_hmac_key``, matches and is bound to that
-    cell's wheel digest, all twelve digests must be distinct, and the
+    cell's wheel digest, all twelve digests must be distinct, all wheels must
+    share one version, and the
     manifest must contain exactly the twelve wheel filenames with matching
     digests. When ``allowed_runner_labels`` is passed, every label must belong
     to its OS allowlist. Raises :class:`WheelMatrixContractError` with the
@@ -594,6 +613,9 @@ def validate_native_wheel_matrix(
     required = {(os_name, py) for os_name in REQUIRED_OSES for py in REQUIRED_PYTHONS}
     if seen != required:
         _fail(_W, f"missing matrix cells: {sorted(required - seen)}")
+    versions = {_wheel_version(q.wheel_filename) for q in qualified}
+    if len(versions) != 1:
+        _fail(_V, f"matrix mixes wheel versions {sorted(versions)}")
     if set(digests) != {q.wheel_filename for q in qualified}:
         _fail(_C, "manifest keys must equal the 12 wheel filenames")
     for qcell in qualified:
@@ -602,3 +624,61 @@ def validate_native_wheel_matrix(
     if len({q.sha256 for q in qualified}) != len(qualified):
         _fail(_E, "each wheel in the matrix must carry a distinct sha256 digest")
     return MatrixQualificationSummary(tuple(qualified), len(digests), True)
+
+
+def _unique_object(pairs: list[tuple[str, object]]) -> dict[str, object]:
+    result = dict(pairs)
+    if len(result) != len(pairs):
+        raise ValueError("duplicate key in JSON object")
+    return result
+
+
+def _load_json(path: Path) -> Any:
+    """Load untyped JSON; the validator checks its shape."""
+    text = path.read_text(encoding="utf-8")
+    return json.loads(text, object_pairs_hook=_unique_object)
+
+
+def _build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        description="Validate the native ai_backend 3x4 wheel matrix.",
+        epilog=f"The receipt HMAC key is read from the {HMAC_KEY_ENV} variable.",
+    )
+    parser.add_argument("--cells", type=Path, required=True, help="JSON cell array")
+    parser.add_argument("--manifest", type=Path, required=True, help="SHA-256 list")
+    parser.add_argument(
+        "--runner-labels", type=Path, help="JSON object of OS to allowed labels"
+    )
+    return parser
+
+
+def _validate_files(args: argparse.Namespace) -> MatrixQualificationSummary:
+    allowlist = None
+    if args.runner_labels is not None:
+        # Normalize here so a JSON null fails instead of disabling the allowlist.
+        allowlist = _normalize_allowlist(_load_json(args.runner_labels))
+    return validate_native_wheel_matrix(
+        _load_json(args.cells),
+        parse_sha256_manifest(args.manifest.read_text(encoding="utf-8")),
+        os.environ.get(HMAC_KEY_ENV, "").encode("utf-8", "surrogateescape"),
+        allowed_runner_labels=allowlist,
+    )
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    """Validate matrix evidence files and return the process exit code."""
+    args = _build_parser().parse_args(argv)
+    try:
+        summary = _validate_files(args)
+    except WheelMatrixContractError as exc:
+        sys.stderr.write(f"{exc}\n")
+        return 1
+    except (OSError, ValueError, RecursionError) as exc:
+        sys.stderr.write(f"cannot read matrix evidence: {exc}\n")
+        return 2
+    sys.stdout.write(f"qualified {len(summary.qualified_cells)} native wheels\n")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
