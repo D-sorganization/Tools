@@ -198,6 +198,23 @@ def test_foreign_repo_annotation_never_echoes_the_contributor_repo(
     assert marker not in summary.read_text(encoding="utf-8")
 
 
+@pytest.mark.parametrize("target", ["o/Repository_Management", "O/R", "O/other"])
+def test_org_qualified_closing_reference_is_accepted_end_to_end(
+    run: RunFn, tmp_path: Path, target: str
+) -> None:
+    """#6443 allows org-qualified issues; number 9 elsewhere is not this PR."""
+    number = 5 if target == "O/R" else 9
+    event = write_event(tmp_path, _event_payload(body=f"Closes {target}#{number}"))
+    code, out = run(event)
+    assert code == 0
+    assert "PR_BODY_LINT=OK\n" in out
+
+
+def test_same_repo_self_reference_ignores_repo_name_case() -> None:
+    findings = lint.validate_closing_reference("Closes O/R#9", repo="o/r", pr_number=9)
+    assert [finding.code for finding in findings] == [lint.FindingCode.SELF_REFERENCE]
+
+
 def test_parser_rejection_annotation_is_a_fixed_message(
     run: RunFn, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

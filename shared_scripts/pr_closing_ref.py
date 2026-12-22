@@ -300,19 +300,23 @@ def validate_closing_reference(
                 f"expected exactly one closing line, found {len(refs)}",
             )
         )
+    own_repo = repo.casefold()
+    own_owner = own_repo.partition("/")[0]
     for target_repo, number in refs:
-        if number == pr_number:
+        target = target_repo.casefold() if target_repo else own_repo
+        if target == own_repo and number == pr_number:
             findings.append(
                 Finding(
                     FindingCode.SELF_REFERENCE,
                     "a PR body must not close its own pull request",
                 )
             )
-        if target_repo and target_repo != repo:
+        # Org-qualified issues are valid (#6443); only another owner is foreign.
+        if target.partition("/")[0] != own_owner:
             findings.append(
                 Finding(
                     FindingCode.FOREIGN_REPO,
-                    "a closing reference targets another repository",
+                    "a closing reference targets another organization",
                 )
             )
     return list(dict.fromkeys(findings))
