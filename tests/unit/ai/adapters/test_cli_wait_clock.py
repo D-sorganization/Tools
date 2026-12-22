@@ -32,6 +32,8 @@ pytestmark = pytest.mark.unit
 
 _IDLE_TIMEOUT = 1.0
 _SLICE = 0.05
+_BASE_IDLE = 0.5
+_IDLE_STEP = 0.1
 _LONG_DEADLINE = 100.0
 _COINCIDENT_DEADLINE = 10.0
 _FINAL_PAYLOAD = b"partial\nfinal line\n"
@@ -48,11 +50,13 @@ class FakeClock:
 
     def __init__(self, start: float = 0.0) -> None:
         self._now = start
+        self.waits = 0
 
     def now(self) -> float:
         return self._now
 
     def wait(self, proc: _FakeProc, seconds: float) -> None:
+        self.waits += 1
         self._now += seconds
         proc.on_wait(self._now)
 
@@ -275,11 +279,22 @@ def test_heartbeats_before_the_deadline_keep_the_turn_alive() -> None:
 
 
 def test_hundred_run_fake_time_loop_stays_green() -> None:
+    """Every run slices at least once before exiting or stalling (#6485).
+
+    The exit instant is anchored to the run's own clock start, because the
+    fake clock begins at ``float(run)``: an absolute ``exit_at`` of
+    ``idle - _SLICE`` sits in the past for every even ``run >= 2``, so
+    ``poll()`` reports an already-exited child and the loop body never runs.
+    The slice count assertion keeps a future re-anchoring from quietly
+    turning the loop back into a re-assertion that a dead child returns
+    immediately.
+    """
     fired = 0
     for run in range(100):
-        idle = 0.5 + (run % 5) * 0.1
-        exit_at = None if run % 2 else idle - _SLICE
-        clock = FakeClock(start=float(run))
+        start = float(run)
+        idle = _BASE_IDLE + (run % 5) * _IDLE_STEP
+        exit_at = None if run % 2 else start + idle - _SLICE
+        clock = FakeClock(start=start)
         readers = _BoundedReaders(clock=clock.as_seam())
         proc = _FakeProc(clock, exit_at=exit_at)
         try:
@@ -290,12 +305,13 @@ def test_hundred_run_fake_time_loop_stays_green() -> None:
                 idle_timeout=idle,
                 clock=clock.as_seam(),
             )
-            assert clock.now() <= run + idle
+            assert clock.now() <= start + idle
         except CliSubprocessIdleTimeoutError as exc:
             fired += 1
             assert exit_at is None
             assert exc.timeout == idle
-            assert clock.now() == pytest.approx(run + idle, abs=1e-9)
+            assert clock.now() == pytest.approx(start + idle, abs=1e-9)
+        assert clock.waits >= 1, f"run {run} never entered a slice iteration"
     assert fired == 50
 
 

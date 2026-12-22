@@ -278,8 +278,28 @@ export function assertAcyclicPayload(payload: unknown, maxDepth = 16): void {
   }
 }
 
+export const DEFAULT_SCREW_THRESHOLDS: ScrewThresholdConfigTs = { lengthScaleM: 1, epsOmegaAbs: 1e-9, epsVAbs: 1e-9, epsRel: 1e-9 };
+
+/**
+ * Effective thresholds for one twist at one scale, the numbers the state test uses.
+ *
+ * Split out so the Lab can show the boundary it actually applied instead of
+ * restating the formula in the UI.
+ */
+export function resolveScrewThresholds(omegaRadS: Vec3, vCmMps: Vec3, thresholds: ScrewThresholdConfigTs = DEFAULT_SCREW_THRESHOLDS): { epsOmegaRadS: number; epsVMps: number } {
+  if (!isFiniteVec3(omegaRadS) || !isFiniteVec3(vCmMps)) throw new RangeError("COM twist vectors must be finite numbers");
+  const { lengthScaleM, epsOmegaAbs, epsVAbs, epsRel } = thresholds ?? DEFAULT_SCREW_THRESHOLDS;
+  if (![lengthScaleM, epsOmegaAbs, epsVAbs, epsRel].every(isFiniteNumber) || !(lengthScaleM > 0) || !(epsOmegaAbs > 0) || !(epsVAbs > 0)) {
+    throw new RangeError("invalid screw threshold config");
+  }
+  const epsOmegaRadS = Math.max(epsOmegaAbs, (epsRel * norm(vCmMps)) / lengthScaleM);
+  const epsVMps = Math.max(epsVAbs, epsRel * lengthScaleM * norm(omegaRadS));
+  if (!Number.isFinite(epsOmegaRadS) || !Number.isFinite(epsVMps)) throw new RangeError("screw thresholds overflow float64");
+  return { epsOmegaRadS, epsVMps };
+}
+
 /** Scale-aware 3-state COM twist decomposition (pitch m/rad vs lead m/turn). */
-export function analyzeComTwistChecked(omegaRadS: Vec3, vCmMps: Vec3, thresholds: ScrewThresholdConfigTs = { lengthScaleM: 1, epsOmegaAbs: 1e-9, epsVAbs: 1e-9, epsRel: 1e-9 }): ComTwistResultTs {
+export function analyzeComTwistChecked(omegaRadS: Vec3, vCmMps: Vec3, thresholds: ScrewThresholdConfigTs = DEFAULT_SCREW_THRESHOLDS): ComTwistResultTs {
   if (!isFiniteVec3(omegaRadS) || !isFiniteVec3(vCmMps)) throw new RangeError("COM twist vectors must be finite numbers");
   if (thresholds === null || typeof thresholds !== "object" || Array.isArray(thresholds)) {
     throw new RangeError("invalid screw threshold config");
@@ -290,9 +310,7 @@ export function analyzeComTwistChecked(omegaRadS: Vec3, vCmMps: Vec3, thresholds
   }
   const wNorm = norm(omegaRadS); const vNorm = norm(vCmMps);
   if (!Number.isFinite(wNorm) || !Number.isFinite(vNorm)) throw new RangeError("twist magnitude overflows float64");
-  const epsOmega = Math.max(epsOmegaAbs, (epsRel * vNorm) / lengthScaleM);
-  const epsV = Math.max(epsVAbs, epsRel * lengthScaleM * wNorm);
-  if (!Number.isFinite(epsOmega) || !Number.isFinite(epsV)) throw new RangeError("screw thresholds overflow float64");
+  const { epsOmegaRadS: epsOmega, epsVMps: epsV } = resolveScrewThresholds(omegaRadS, vCmMps, thresholds);
   const zero: Vec3 = [0, 0, 0];
   const base = { pitchUnit: "m/rad" as const, leadUnit: "m/turn" as const, referenceLabel: "from the COM" as const, fixedAxode: "planar" as const, movingAxode: "cylindrical" as const };
   if (wNorm > epsOmega) {
