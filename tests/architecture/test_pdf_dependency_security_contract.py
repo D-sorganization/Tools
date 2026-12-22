@@ -17,11 +17,10 @@ REQUIREMENT_FILES = (
     ROOT / "src" / "document_processing" / "pdf_renamer" / "requirements.txt",
 )
 
-# GHSA-5849-834g-hvw5, GHSA-cggf-277g-3q54 and GHSA-mfr5-77xh-9j7h are all rated
-# high and first patched in 6.21.4, so the 6.21.1 release the lock used to pin is
-# itself vulnerable and cannot be the reproducible-build floor.
-SECURITY_PATCHED_PYPDF = "6.21.4"
-REVIEWED_PYPDF_CEILING = "7.0.0"
+# CVE-2026-150312 is first patched in 7.2.0, which also carries the fixes for
+# GHSA-5849-834g-hvw5, GHSA-cggf-277g-3q54 and GHSA-mfr5-77xh-9j7h (6.21.4).
+SECURITY_PATCHED_PYPDF = "7.2.0"
+REVIEWED_PYPDF_CEILING = "8.0.0"
 
 
 def _pypdf_requirement(path: Path) -> Requirement:
@@ -84,22 +83,22 @@ def test_requirement_files_reject_affected_releases_and_accept_patch(
 ) -> None:
     requirement = _pypdf_requirement(path)
 
-    assert not requirement.specifier.contains("6.20.1")
-    assert not requirement.specifier.contains("6.21.0")
-    assert requirement.specifier.contains("6.21.1")
+    assert not requirement.specifier.contains("6.21.4")
+    assert not requirement.specifier.contains("7.1.1")
+    assert requirement.specifier.contains("7.2.0")
 
 
 def test_root_requirement_retains_existing_next_major_upper_bound() -> None:
     requirement = _pypdf_requirement(ROOT / "requirements.txt")
 
-    assert ">=6.21.1" in str(requirement.specifier)
-    assert "<7.0.0" in str(requirement.specifier)
+    assert ">=7.2.0" in str(requirement.specifier)
+    assert "<8.0.0" in str(requirement.specifier)
 
 
 def test_standalone_requirement_keeps_its_existing_unbounded_upper_range() -> None:
     requirement = _pypdf_requirement(REQUIREMENT_FILES[1])
 
-    assert str(requirement.specifier) == ">=6.21.1"
+    assert str(requirement.specifier) == ">=7.2.0"
 
 
 def test_reproducible_lock_pins_a_patched_pypdf_exactly() -> None:
@@ -110,7 +109,7 @@ def test_reproducible_lock_pins_a_patched_pypdf_exactly() -> None:
     assert _locked_pypdf_version(locked) >= Version(SECURITY_PATCHED_PYPDF)
 
 
-@pytest.mark.parametrize("vulnerable", ["6.20.1", "6.21.0", "6.21.1"])
+@pytest.mark.parametrize("vulnerable", ["6.21.4", "7.0.0", "7.1.1"])
 def test_lock_guard_rejects_a_pin_below_the_advisory_patch(
     vulnerable: str,
 ) -> None:
@@ -121,9 +120,9 @@ def test_lock_guard_rejects_a_pin_below_the_advisory_patch(
 @pytest.mark.parametrize(
     "entries",
     (
-        ["pypdf>=6.21.4"],
-        ["pypdf~=6.21.4"],
-        ["pypdf==6.21.4", "pypdf==6.21.3"],
+        ["pypdf>=7.2.0"],
+        ["pypdf~=7.2.0"],
+        ["pypdf==7.2.0", "pypdf==7.2.1"],
         [],
         ["PyPDF2==3.0.1"],
     ),
@@ -137,12 +136,12 @@ def test_lock_guard_rejects_a_non_reproducible_requirement(
 
 def test_lock_guard_rejects_an_unreviewed_major_release() -> None:
     with pytest.raises(AssertionError):
-        _locked_pypdf_version(["pypdf==7.0.0"])
+        _locked_pypdf_version(["pypdf==8.0.0"])
 
 
 def test_lock_guard_accepts_a_patched_exact_pin() -> None:
-    assert _locked_pypdf_version(["pypdf==6.21.4"]) == Version(SECURITY_PATCHED_PYPDF)
-    assert _locked_pypdf_version(["pypdf==6.22.0"]) > Version(SECURITY_PATCHED_PYPDF)
+    assert _locked_pypdf_version(["pypdf==7.2.0"]) == Version(SECURITY_PATCHED_PYPDF)
+    assert _locked_pypdf_version(["pypdf==7.3.0"]) > Version(SECURITY_PATCHED_PYPDF)
 
 
 @pytest.mark.integration
