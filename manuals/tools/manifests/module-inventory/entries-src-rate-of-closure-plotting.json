@@ -576,7 +576,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "unavailable"
       },
       "traceability": {
@@ -619,9 +619,7 @@
         "test_paths": [
           "tests/rate_of_closure/test_plotting.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -895,7 +893,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "unavailable"
       },
       "traceability": {
@@ -938,9 +936,7 @@
         "test_paths": [
           "src/shared/python/swing_sim/variation/tests/test_spec.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     }

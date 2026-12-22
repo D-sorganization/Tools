@@ -428,8 +428,7 @@
           "J",
           "N/m",
           "Nm",
-          "rad",
-          "s"
+          "rad"
         ],
         "validation_paths": [
           "tests/unit/lower_body_model/test_public_api_contract.py"

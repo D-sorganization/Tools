@@ -1115,7 +1115,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -1209,9 +1209,7 @@
           "tests/rate_of_closure/test_authority_state_security.py",
           "tests/rate_of_closure/test_regional_ground_authority_store.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     }

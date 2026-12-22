@@ -1126,7 +1126,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -1189,9 +1189,7 @@
         "test_paths": [
           "src/shared/python/swing_sim/ground/tests/test_bounce_request_wire.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -1950,7 +1948,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "not-applicable",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -1989,9 +1987,7 @@
           }
         ],
         "test_paths": [],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -2365,8 +2361,7 @@
         ],
         "unit_mentions": [
           "Pa",
-          "kg",
-          "s"
+          "kg"
         ],
         "validation_paths": []
       }

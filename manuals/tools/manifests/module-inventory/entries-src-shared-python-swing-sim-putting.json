@@ -28,7 +28,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "not-applicable",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -329,9 +329,7 @@
           }
         ],
         "test_paths": [],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -495,8 +493,7 @@
           "tests/shared/python/launch_monitor/test_dispersion.py"
         ],
         "unit_mentions": [
-          "deg",
-          "s"
+          "deg"
         ],
         "validation_paths": []
       }
@@ -688,8 +685,7 @@
           "m/s^2",
           "mm",
           "ms",
-          "rad/s",
-          "s"
+          "rad/s"
         ],
         "validation_paths": []
       }
@@ -724,7 +720,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "unavailable"
       },
       "traceability": {
@@ -792,9 +788,7 @@
         "test_paths": [
           "src/shared/python/swing_sim/putting/tests/test_result_wire.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -932,7 +926,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "not-applicable",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -963,9 +957,7 @@
           }
         ],
         "test_paths": [],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -1155,8 +1147,7 @@
         "unit_mentions": [
           "deg",
           "g",
-          "m/s^2",
-          "s"
+          "m/s^2"
         ],
         "validation_paths": []
       }
@@ -1236,8 +1227,7 @@
         ],
         "unit_mentions": [
           "g",
-          "m/s",
-          "s"
+          "m/s"
         ],
         "validation_paths": []
       }
@@ -1359,8 +1349,7 @@
         "unit_mentions": [
           "deg",
           "m/s",
-          "mm",
-          "s"
+          "mm"
         ],
         "validation_paths": []
       }

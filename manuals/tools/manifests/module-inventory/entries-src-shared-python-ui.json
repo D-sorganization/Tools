@@ -347,8 +347,7 @@
           "tests/unit/test_camera_zoom_validation.py"
         ],
         "unit_mentions": [
-          "bar",
-          "s"
+          "bar"
         ],
         "validation_paths": [
           "tests/unit/test_camera_zoom_validation.py"
@@ -625,7 +624,6 @@
         "unit_mentions": [
           "Hz",
           "deg",
-          "g",
           "s"
         ],
         "validation_paths": []
@@ -743,8 +741,7 @@
           "tests/shared/python/ui/test_owned_single_shot_timer.py"
         ],
         "unit_mentions": [
-          "ms",
-          "s"
+          "ms"
         ],
         "validation_paths": []
       }
@@ -811,7 +808,6 @@
         ],
         "unit_mentions": [
           "bar",
-          "g",
           "s"
         ],
         "validation_paths": []

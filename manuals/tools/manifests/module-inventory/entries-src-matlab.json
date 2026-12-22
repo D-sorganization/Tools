@@ -49,9 +49,7 @@
         ],
         "test_paths": [],
         "unit_mentions": [
-          "g",
-          "mm",
-          "s"
+          "mm"
         ],
         "validation_paths": []
       }

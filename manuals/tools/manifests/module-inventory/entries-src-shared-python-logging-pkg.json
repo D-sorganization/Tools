@@ -143,7 +143,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "unavailable",
         "validation": "unavailable"
       },
       "traceability": {
@@ -196,9 +196,7 @@
         "test_paths": [
           "src/python/tests/test_logger_utils.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
@@ -229,7 +227,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "mapped"
       },
       "traceability": {
@@ -341,9 +339,7 @@
           "tests/unit/ai/test_gemini_adapter.py",
           "tests/unit/ai/test_peer_review.py"
         ],
-        "unit_mentions": [
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": [
           "tests/shared/python/chat/test_chat_dock_split_contract.py"
         ]

@@ -86,6 +86,106 @@ ROUTE_PATTERN = re.compile(
 UNIT_PATTERN = re.compile(
     r"(?<![A-Za-z0-9_])(?:kg|g|mm|cm|m/s(?:\^2)?|rad/s|rad|deg|N(?:[ ·*\-/]?m)?|Pa|kPa|MPa|bar|J|W|Hz|rpm|ms|µs|s)(?![A-Za-z0-9_])"
 )
+POSSESSIVE_APOSTROPHES = ("'", "\u2019")
+
+
+def unit_mentions(text: str) -> list[str]:
+    """Return the unit symbols that ``text`` declares, sorted and unique.
+
+    Preconditions: ``text`` is decoded module text.
+    Postconditions: members are whole ``UNIT_PATTERN`` tokens. Matching bare
+    words is deliberate, so prose edits can move governed tokens.
+    ``_is_prose_shape`` excludes the five shapes this scan *can* separate from
+    a declared unit: a token glued to a closing replacement field only renders
+    a value's unit (``f"{timeout}s"``), a token closing a dotted abbreviation
+    is prose (``e.g.``, ``S.W.``), an English possessive is prose
+    (``player's``, ``tool’s``) while a quoted value is not (``unit='s'``), a
+    printf or logging conversion is a format token (``%s``,
+    ``%(levelname)s``), and a backslash-escaped token is a regex class or
+    LaTeX command (``\\s``, ``\\bar``). Two shapes stay recorded because no
+    lexical rule separates them from a declaration: a bare identifier
+    (``s = sin(theta)``, ``s = m2*L2/2``) and a word plural marker glued to a
+    parenthesis (``archive(s)``), which is also how a bracketed unit
+    (``time (s)``) is written.
+    """
+    mentions: set[str] = set()
+    for match in UNIT_PATTERN.finditer(text):
+        if not _is_prose_shape(text, match):
+            mentions.add(match.group())
+    return sorted(mentions)
+
+
+def _is_prose_shape(text: str, match: re.Match[str]) -> bool:
+    """True when the matched token is prose or a format token, not a unit."""
+    return (
+        _is_fstring_suffix(text, match)
+        or _is_prose_abbreviation(text, match)
+        or _is_possessive(text, match)
+        or _is_printf_conversion(text, match)
+        or _is_regex_escape(text, match)
+    )
+
+
+def _is_fstring_suffix(text: str, match: re.Match[str]) -> bool:
+    """True when the token is rendered after a replacement field: ``{x}ms``."""
+    start = match.start()
+    return start > 0 and text[start - 1] == "}"
+
+
+def _is_prose_abbreviation(text: str, match: re.Match[str]) -> bool:
+    """True when the token closes a dotted abbreviation: ``e.g.``, ``i.e.``.
+
+    The letter before the opening dot is checked in ASCII, the same alphabet
+    as ``UNIT_PATTERN``'s lookbehind, so both agree on what a word character
+    is; a token at offset 1 (``.g.``) has no letter before it and is kept.
+    """
+    start, end = match.span()
+    if start < 2 or end >= len(text):
+        return False
+    preceding_letter = text[start - 2]
+    return (
+        text[start - 1] == "."
+        and text[end] == "."
+        and preceding_letter.isascii()
+        and preceding_letter.isalpha()
+    )
+
+
+def _is_possessive(text: str, match: re.Match[str]) -> bool:
+    """True when the token is an English possessive ``s``: ``player's``, ``tool’s``.
+
+    The apostrophe alone decides, so the owner may end in markup and the token
+    stays prose: ``candidate``'s``, ``**P14**'s``, ``'Handel''s``. A quote that
+    delimits a value is not a possessive, so the token is kept when the same
+    quote closes it: ``unit='s'``, ``'sampled every 5 s'`` and
+    ``axis === 's'`` all declare seconds.
+    """
+    if match.group() != "s":
+        return False
+    start, end = match.span()
+    if start < 1 or text[start - 1] not in POSSESSIVE_APOSTROPHES:
+        return False
+    quote = text[start - 1]
+    return text[end : end + 1] != quote
+
+
+def _is_printf_conversion(text: str, match: re.Match[str]) -> bool:
+    """True when the token is a printf/logging conversion: ``%s``, ``%(n)s``."""
+    start = match.start()
+    if start == 0:
+        return False
+    if text[start - 1] == "%":
+        return True
+    if text[start - 1] != ")":
+        return False
+    opening = text.rfind("(", 0, start - 1)
+    return opening > 0 and text[opening - 1] == "%"
+
+
+def _is_regex_escape(text: str, match: re.Match[str]) -> bool:
+    """True when the token is a regex escape such as ``\\s``, not a unit."""
+    start = match.start()
+    return start > 0 and text[start - 1] == "\\"
 
 
 def _exemplar_overlays(root: Path) -> dict[str, dict[str, list[str]]]:
@@ -217,7 +317,7 @@ def _traceability(
         matches = sorted((ROOT / "docs" / "adr").glob(f"{name}-*.md"))
         adr_paths.update(match.relative_to(ROOT).as_posix() for match in matches)
     citations = sorted(set(URL_PATTERN.findall(text)) | set(DOI_PATTERN.findall(text)))
-    units = sorted(set(UNIT_PATTERN.findall(text)))
+    units = unit_mentions(text)
     equations = sorted(set(EQUATION_PATTERN.findall(text)))
     routes = sorted(set(ROUTE_PATTERN.findall(text)))
     validation_paths = sorted(

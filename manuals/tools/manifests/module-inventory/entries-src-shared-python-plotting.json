@@ -184,7 +184,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "mapped",
+        "units": "not-applicable",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -218,10 +218,7 @@
           "src/shared/python/plot_engine/tests/test_pyqt6_widget_export_identity.py",
           "tests/shared/python/plotting/test_identity_export.py"
         ],
-        "unit_mentions": [
-          "g",
-          "s"
-        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     }
