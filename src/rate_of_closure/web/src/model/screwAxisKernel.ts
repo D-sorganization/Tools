@@ -189,6 +189,44 @@ export function requireSampleIndex(index: number, length: number): number {
   return index;
 }
 
+/** Samples a second-order derivative needs; the window of `jointMotionAtSample`. */
+const DERIVATIVE_STENCIL = 3;
+
+export interface JointMotionSampleTs {
+  /** `[joint]` relative angular velocity, rad/s. */
+  angularVelocityRadS: Vec3[];
+  /** `[joint]` contribution to the endpoint velocity, m/s. */
+  contributionVelocityMps: Vec3[];
+  reconstructionResidualMps: number;
+}
+
+/**
+ * One sample of `jointMotionSeries`, evaluated on its derivative stencil only.
+ *
+ * Playback asks for one instant per frame, so the whole series is not rebuilt.
+ * The stencil is centred inside the series and one-sided at its ends, which
+ * gives the same weights, and so the same result, as the full series. Only
+ * samples in the stencil are validated.
+ */
+export function jointMotionAtSample(
+  times: readonly number[],
+  positions: readonly (readonly Vec3[])[],
+  jointIds: readonly string[],
+  index: number,
+): JointMotionSampleTs {
+  if (times.length < DERIVATIVE_STENCIL) throw new RangeError("times must contain >= 3 samples");
+  if (positions.length !== times.length) throw new RangeError("one position row per time sample");
+  requireSampleIndex(index, times.length);
+  const start = Math.max(0, Math.min(index - 1, times.length - DERIVATIVE_STENCIL));
+  const end = start + DERIVATIVE_STENCIL;
+  const series = jointMotionSeries(times.slice(start, end), positions.slice(start, end), jointIds);
+  return {
+    angularVelocityRadS: series.angularVelocityRadS[index - start],
+    contributionVelocityMps: series.contributionVelocityMps[index - start],
+    reconstructionResidualMps: series.reconstructionResidualMps[index - start],
+  };
+}
+
 function requireFiniteMotion(motion: ScrewMotionTs): void {
   const vectors = [
     motion.referencePointM,
