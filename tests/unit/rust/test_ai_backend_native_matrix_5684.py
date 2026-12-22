@@ -840,7 +840,12 @@ def test_cli_fails_closed_on_missing_or_wrong_key_without_leaking_it(
 
 
 @pytest.mark.parametrize(
-    "cells_text", [None, "{not json", '[{"a": 1, "a": 2}]', "[" * 200_000]
+    "cells_text",
+    [None, "{not json", '[{"a": 1, "a": 2}]', "[" * 200_000],
+    # Explicit ids: the 200k-char case otherwise becomes the node id, and
+    # pytest copies that into PYTEST_CURRENT_TEST, which Windows caps at
+    # 32767 characters (ValueError at setup, pre-push pytest gate red).
+    ids=["missing-file", "not-json", "duplicate-key", "truncated-array"],
 )
 def test_cli_reports_unreadable_input_as_usage_error(
     cells_text: str | None, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
