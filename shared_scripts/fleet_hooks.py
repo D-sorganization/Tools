@@ -480,6 +480,36 @@ def check_dependency_direction(args: argparse.Namespace) -> int:
     return fail_or_warn("dependency direction ratchet failed", failures, args.warn_only)
 
 
+def _ci_pip_audit_ignores() -> list[str]:
+    """Return the ``--ignore-vuln`` ids declared by the CI pip-audit step.
+
+    ``.github/workflows/ci-standard.yml`` is the single source of truth for
+    temporary vulnerability ignores: every id there must carry a dated,
+    expiring justification comment (enforced by
+    tests/ops/test_workflow_run_security_guards.py). Mirroring the ids here
+    keeps the local pre-push audit on the same set as CI without duplicating
+    CVE ids in this script.
+    """
+    workflow = ROOT / ".github" / "workflows" / "ci-standard.yml"
+    if not workflow.exists():
+        return []
+    try:
+        text = workflow.read_text(encoding="utf-8")
+    except OSError:
+        logger.warning("could not read %s for pip-audit ignores", workflow)
+        return []
+    # Scope to the one step: a flag elsewhere must not weaken the local audit.
+    _, _, after = text.partition("- name: Security Scan (pip-audit)")
+    step = after.partition("- name:")[0]
+    command_lines = "\n".join(
+        line for line in step.splitlines() if not line.strip().startswith("#")
+    )
+    return re.findall(
+        r"--ignore-vuln\s+(CVE-\d{4}-\d{4,7}|GHSA(?:-[a-z0-9]{4}){3})",
+        command_lines,
+    )
+
+
 def check_dependency_audit(args: argparse.Namespace) -> int:
     if shutil.which("pip-audit") is None:
         return fail_or_warn(
@@ -494,6 +524,8 @@ def check_dependency_audit(args: argparse.Namespace) -> int:
         cmd = ["pip-audit", "-r", "requirements.txt", "--progress-spinner", "off"]
     else:
         cmd = ["pip-audit", "--progress-spinner", "off"]
+    for vuln in _ci_pip_audit_ignores():
+        cmd.extend(["--ignore-vuln", vuln])
     result = _run(cmd)
     if result.returncode == 0:
         return 0
