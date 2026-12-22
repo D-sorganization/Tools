@@ -88,25 +88,28 @@ describe("correction 2: the instantaneous axis and the finite helical axis diffe
 });
 
 describe("correction 3: a true tracer first, the frozen-screw helix only as a contrast", () => {
-  it("holds the tracer radius to the translating axis and the frozen helix to the fixed one", () => {
+  it("holds the tracer radius to the translating axis and the frozen helix to the fixed axis", () => {
     const { com } = football();
     const axisPoint = com.offsetFromComM as Vec3;
     const axisHat = com.axisHat as Vec3;
-    const treadPerRad = cross(axisPoint, axisHat); // no-slip: the axis travels d per radian
-    const frozen = frozenScrewPath(com, FOOTBALL_OFFSET_D_M).map((p) => distanceToAxis(p, axisPoint, axisHat));
-    expect(tracerPath(com, FOOTBALL_OFFSET_D_M)).toHaveLength(SAMPLES);
-    expect(Math.max(...frozen) - Math.min(...frozen)).toBeLessThan(EXACT);
-    expect(Math.min(...frozen)).toBeCloseTo(FOOTBALL_OFFSET_D_M, 12);
+    const drift = cross(axisPoint, axisHat); // no-slip: the hub travels d per radian
+    const d = com.offsetDM;
     for (const factor of TRACER_RADIUS_FACTORS) {
-      const radius = factor * com.offsetDM;
+      const radius = factor * d;
       const tracer = tracerPath(com, radius).map((point, index) =>
-        distanceToAxis(point, add(axisPoint, scale(treadPerRad, index * PHASE_STEP)), axisHat));
+        distanceToAxis(point, scale(drift, index * PHASE_STEP), axisHat));
+      expect(tracer).toHaveLength(SAMPLES);
       expect(Math.max(...tracer) - Math.min(...tracer)).toBeLessThan(EXACT);
       expect(Math.min(...tracer)).toBeCloseTo(radius, 12);
+      // The frozen contrast traces the same material point about the fixed
+      // axis, so at 1d it sits on the axis and projects to a dot.
+      const frozen = frozenScrewPath(com, radius).map((point) => distanceToAxis(point, axisPoint, axisHat));
+      expect(Math.max(...frozen) - Math.min(...frozen)).toBeLessThan(EXACT);
+      expect(Math.min(...frozen)).toBeCloseTo(Math.abs(d - radius), 12);
     }
   });
 
-  it("matches the contract's trochoid at every sample and its Python speed extremes", () => {
+  it("matches the prescribed trochoid at every sample and the Python speed extremes", () => {
     const { com } = football();
     const rate = norm(footballTwist().slice(0, 3) as Vec3);
     const axisHat = com.axisHat as Vec3;
@@ -126,11 +129,12 @@ describe("correction 3: a true tracer first, the frozen-screw helix only as a co
     for (const factor of TRACER_RADIUS_FACTORS) {
       const radius = factor * d;
       const path = tracerPath(com, radius);
+      expect(path).toHaveLength(SAMPLES);
       path.forEach((point, index) => {
         const phase = index * PHASE_STEP;
         const orbit = add(scale(start, radius * Math.cos(phase)), scale(eccentric, radius * Math.sin(phase)));
         const expected = add(
-          add(axisPoint, orbit),
+          orbit,
           add(scale(driftPerRad, phase), scale(axisHat, pitch * phase)),
         );
         expect(norm(sub(point, expected)), `sample ${index}`).toBeLessThan(EXACT);
@@ -143,6 +147,32 @@ describe("correction 3: a true tracer first, the frozen-screw helix only as a co
       expect(Math.abs(Math.min(...velocities.map(norm)) - rate * Math.abs(d - radius))).toBeLessThan(atol);
       expect(Math.abs(Math.min(...forward) - rate * (d - radius))).toBeLessThan(atol);
       if (factor > 1) expect(Math.min(...forward)).toBeLessThan(0); // the prolate runs back
+    }
+  });
+
+  it("gives the tracer's first point the velocity the entered twist gives it", () => {
+    const { twist, com } = football();
+    const omega = twist.slice(0, 3) as Vec3;
+    const comVelocity = twist.slice(3) as Vec3;
+    const rate = norm(omega);
+    const axisHat = com.axisHat as Vec3;
+    const d = com.offsetDM;
+    const drift = cross(com.offsetFromComM as Vec3, axisHat);
+    const pitch = com.pitchMPerRad as number;
+    // Dense enough that the centred difference of the sampled path is an
+    // O(step^2) estimate, still inside the band at the 1d cusp where the
+    // entered velocity is exactly zero.
+    const samples = 4096;
+    const step = (2 * Math.PI) / samples;
+    for (const factor of TRACER_RADIUS_FACTORS) {
+      const path = tracerPath(com, factor * d, samples);
+      const p0 = path[0];
+      const entered = add(comVelocity, cross(omega, p0));
+      // One turn adds 2*pi of drift and rise, so unwrap the sample before the
+      // seam to centre the first difference on p0.
+      const before = sub(sub(path[samples - 1], scale(drift, 2 * Math.PI)), scale(axisHat, pitch * 2 * Math.PI));
+      const drawn = scale(sub(path[1], before), rate / (2 * step));
+      expect(norm(sub(drawn, entered))).toBeLessThan(1e-5 * Math.max(norm(entered), rate * d));
     }
   });
 

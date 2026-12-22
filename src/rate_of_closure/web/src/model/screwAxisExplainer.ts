@@ -3,10 +3,11 @@
  *
  * The screw decomposition itself lives in `screwAxisKernel`; this module adds
  * only what the explainer needs to stay honest about it: the body-point tracer
- * (the Python reference's `analyze_body_point_path` web mirror, deferred by the
- * kernel to the Lab UI step), the frozen-screw path offered as a contrast, the
- * finite helical axis over a chosen interval, and the fixed scripted presets.
- * Nothing here re-derives a twist decomposition.
+ * that draws the prescribed trochoid family the Python reference's
+ * `analyze_body_point_path` classifies (the kernel defers the Lab UI step), the
+ * frozen-screw path offered as a contrast, the finite helical axis over a
+ * chosen interval, and the fixed scripted presets. Nothing here re-derives a
+ * twist decomposition.
  */
 
 import type { Twist6, Vec3 } from "./screwAnalysis";
@@ -94,14 +95,17 @@ function sampledPath(
 }
 
 /**
- * Trochoid of a body point held `radiusM` from the translating axis.
+ * Prescribed trochoid of a tracer held `radiusM` from the translating axis.
  *
- * The axis rolls without slipping at `|v_perp| = omega*d` while the body spins
- * at `omega`, so the tracer keeps its radius to the axis and its planar speed
- * runs between `rate*|d - radiusM|` and `rate*(d + radiusM)`: curtate below `d`,
- * a cycloid that stalls at its cusp at `d`, prolate above. The frozen-axis
- * helix drops that translation, which is exactly why the amber thread is not
- * this path. This is a modelled illustration, not a measurement.
+ * The translating axis is the centre line of a cylinder of radius `d` rolling
+ * without slip at `|v_perp| = omega*d`; it passes through the COM, and the
+ * instantaneous screw axis is the contact line `d` away. While the body spins
+ * at `omega`, the tracer keeps its radius to that centre line and its planar
+ * speed runs between `rate*|d - radiusM|` and `rate*(d + radiusM)`: curtate
+ * below `d`, a cycloid that stalls at its cusp at `d`, prolate above. Its first
+ * point is the material point there, so its velocity is the entered twist's.
+ * The frozen-axis helix drops that translation, which is exactly why the amber
+ * thread is not this path. This is a modelled illustration, not a measurement.
  *
  * Preconditions: `com` came from `analyzeComTwistChecked`, `radiusM` is finite
  * and non-negative, `samples >= 2`. Postconditions: exactly `samples` finite
@@ -119,19 +123,23 @@ export function tracerPath(com: ComTwistResultTs, radiusM: number, samples = 96)
   const offset = com.offsetFromComM as Vec3;
   const outward = com.offsetDM > 0 ? scale(offset, 1 / com.offsetDM) : perpendicular(axisHat);
   return sampledPath(
-    offset, scale(outward, radiusM), axisHat, cross(offset, axisHat), com.pitchMPerRad ?? 0, samples,
+    [0, 0, 0], scale(outward, radiusM), axisHat, cross(offset, axisHat), com.pitchMPerRad ?? 0, samples,
   );
 }
 
 /**
- * Path the point would follow if the current screw stayed fixed: a helix about
- * the momentary axis, without the sideways drift. Offered only as a contrast.
+ * Path the same tracer point would follow if the current screw stayed fixed:
+ * a helix about the momentary axis, without the sideways drift. At
+ * `radiusM == d` the point lies on the axis, so the contrast projects to a
+ * dot. Offered only as a contrast.
  */
 export function frozenScrewPath(com: ComTwistResultTs, radiusM: number, samples = 96): Vec3[] {
   if (com.kind !== "screw") return tracerPath(com, radiusM, samples);
   const axisHat = com.axisHat as Vec3;
+  const axisPoint = com.offsetFromComM as Vec3;
+  const outward = com.offsetDM > 0 ? scale(axisPoint, 1 / com.offsetDM) : perpendicular(axisHat);
   return sampledPath(
-    com.offsetFromComM as Vec3, scale(perpendicular(axisHat), radiusM), axisHat,
+    axisPoint, sub(scale(outward, radiusM), axisPoint), axisHat,
     [0, 0, 0], com.pitchMPerRad ?? 0, samples,
   );
 }

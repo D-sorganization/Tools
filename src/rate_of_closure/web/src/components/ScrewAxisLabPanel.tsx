@@ -187,8 +187,8 @@ export function ScrewAxisLabPanel() {
           </svg>
           <label className="flex items-center gap-1 text-amber-300">
             <input type="checkbox" checked={showFrozen} onChange={(event) => setShowFrozen(event.target.checked)}
-              title="Reveal the frozen-screw helix as a contrast; the tracer above is the real path" />
-            Show frozen-screw helix (path if this screw stayed fixed — a contrast, not the trajectory)
+              title="Reveal the frozen-screw helix as a contrast; the tracer above is a modelled rolling-cylinder illustration" />
+            Show frozen-screw helix (same tracer point, fixed screw — at 1d it projects to a dot; a contrast, not the trajectory)
           </label>
           <ul aria-label="Screw axis readout" className="space-y-0.5">
             <li>State: {STATE_LABEL[view.com.kind]}</li>
@@ -196,7 +196,7 @@ export function ScrewAxisLabPanel() {
             <li>Offset from the COM to the axis: {fmt(view.com.offsetDM)} m perpendicular — an offset, not the axis location</li>
             <li>Pitch h: {view.com.pitchMPerRad === null ? "undefined (no spin)" : `${fmt(view.com.pitchMPerRad)} m/rad`}</li>
             <li>Lead 2*pi*h: {view.com.leadMPerTurn === null ? "undefined (no spin)" : `${fmt(view.com.leadMPerTurn)} m/turn`} — a different quantity from pitch</li>
-            <li>Tracer at {fmt(view.radiusM)} m: {view.com.bodyPointCurve} — the real path of a body point</li>
+            <li>Tracer at {fmt(view.radiusM)} m: {view.com.bodyPointCurve} — a modelled rolling-cylinder illustration</li>
             <li>
               Scale-aware thresholds at {fmt(view.lengthScaleM)} m: spin above {view.epsOmegaRadS.toExponential(1)} rad/s,
               translation above {view.epsVMps.toExponential(1)} m/s

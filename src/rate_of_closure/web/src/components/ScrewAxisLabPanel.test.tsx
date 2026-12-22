@@ -27,6 +27,12 @@ describe("ScrewAxisLabPanel", () => {
     expect(readout()).toHaveTextContent("Lead 2*pi*h: 3.1416 m/turn");
   });
 
+  it("presents the tracer as a modelled illustration, not a real path", () => {
+    render(<ScrewAxisLabPanel />);
+    expect(readout()).toHaveTextContent("modelled rolling-cylinder illustration");
+    expect(readout()).not.toHaveTextContent("the real path");
+  });
+
   it("labels the input as a scripted idealisation", () => {
     render(<ScrewAxisLabPanel />);
     expect(screen.getByRole("note")).toHaveTextContent("Scripted constant-twist idealisation");
