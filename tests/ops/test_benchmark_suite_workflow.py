@@ -51,3 +51,20 @@ def test_benchmark_suite_does_not_repair_the_shared_interpreter_in_place() -> No
 
     assert "python -m ensurepip --upgrade" not in workflow_text
     assert 'python -m pip install "numpy>=2.0.1"' in workflow_text
+
+
+def test_benchmark_suite_pip_bootstrap_reinstalls_pip_cleanly() -> None:
+    """--ignore-installed skips the uninstall and leaves a mixed pip install.
+
+    The venv's ensurepip pip (26.3.1 on the fleet CPython) must be replaced by
+    an upgrading install so no 26.3.1 modules survive beside 26.0.1 metadata;
+    otherwise the next ``python -m pip`` dies importing
+    ``get_runnable_pip`` from ``pip._internal.utils.misc``.
+    """
+    workflow_text = WORKFLOW.read_text(encoding="utf-8")
+
+    assert '--ignore-installed "pip<26.1"' not in workflow_text
+    assert (
+        'python -m pip install --upgrade "pip<26.1" "setuptools>=61.0,<82" wheel'
+        in workflow_text
+    )

@@ -4,13 +4,12 @@ from __future__ import annotations
 
 import contextlib
 import errno
+import math
 import os
 import subprocess
-import tempfile
 import threading
-import time
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import IO, Any
 
@@ -18,6 +17,10 @@ from shared.python.ai.adapters.cli_hygiene import (  # noqa: F401
     managed_temp_file,
     normalize_sandbox_path,
     run_cli_argv,
+)
+from shared.python.ai.adapters.cli_prompt_delivery import (
+    PromptDelivery,
+    prepare_argv_and_prompt,
 )
 from shared.python.ai.adapters.cli_subprocess_termination import (
     DEFAULT_GRACE_KILL_SECONDS,
@@ -31,24 +34,18 @@ from shared.python.ai.adapters.cli_turn_lifecycle import (
     attach_kill_on_parent_exit,
     close_parent_exit_guard,
 )
-from shared.python.compatibility import StrEnum
+from shared.python.ai.adapters.cli_wait_clock import (  # noqa: F401
+    DEFAULT_WAIT_CLOCK,
+    TestOnlyWaitClock,
+    WaitSliceClock,
+    _wait_for_process,
+)
 from shared.python.logging_pkg.logging_config import get_logger
 
 logger = get_logger(__name__)
 
 DEFAULT_OUTPUT_BYTE_CAP = 512 * 1024
-_WINDOWS_ARGV_PROMPT_LIMIT = 30_000
-_WIN_CMD_UNSAFE_CHARS = ("\r", "\n", '"', "%", "^", "&", "<", ">", "|")
 _TRUNCATION_MARKER = "[truncated {n} bytes]"
-
-
-class PromptDelivery(StrEnum):
-    """How a prompt is delivered to the CLI child process."""
-
-    STDIN = "stdin"
-    ARGV = "argv"
-    TEMP_FILE = "temp_file"
-    AUTO = "auto"
 
 
 @dataclass(frozen=True)
@@ -103,15 +100,32 @@ def run_cli_subprocess(
     output_byte_cap: int = DEFAULT_OUTPUT_BYTE_CAP,
     grace_kill_seconds: float = DEFAULT_GRACE_KILL_SECONDS,
     encoding: str = "utf-8",
+    wait_clock: TestOnlyWaitClock | None = None,
 ) -> CliSubprocessResult:
-    """Run ``argv`` with bounded I/O, closed stdin (unless prompting), and tree kill."""
-    if timeout <= 0 or (idle_timeout is not None and idle_timeout <= 0):
-        raise ValueError("timeout and idle_timeout must be positive")
+    """Run ``argv`` with bounded I/O, closed stdin (unless prompting), and tree kill.
+
+    ``timeout`` and ``idle_timeout`` are validated before any process is
+    spawned: the type gate is ``int`` or ``float`` and not ``bool``, so a
+    numpy or ``Decimal`` scalar is refused with ``TypeError`` even though it
+    would convert cleanly. Within that gate, a value that is not a positive
+    finite float -- NaN, infinities, non-positive numbers, or an ``int`` too
+    large to convert to a float such as ``10**400`` -- raises ``ValueError``.
+    That typed rejection is the whole accepted range; there is no separate
+    upper bound beyond ``float`` finiteness.
+
+    ``wait_clock`` is a test-only seam (``TestOnlyWaitClock``), not a supported
+    runtime control: production leaves it ``None`` and the runner falls back to
+    the real monotonic clock and the real process wait.
+    """
+    _validate_positive_finite_timeout("timeout", timeout)
+    if idle_timeout is not None:
+        _validate_positive_finite_timeout("idle_timeout", idle_timeout)
+    clock = wait_clock or DEFAULT_WAIT_CLOCK
     if not argv:
         raise ValueError("argv must be non-empty")
     if cancel_token is not None and cancel_token.is_cancelled:
         raise CliSubprocessCancelledError("CLI subprocess cancelled before spawn")
-    launch_argv, prompt_file, stdin_payload = _prepare_argv_and_prompt(
+    launch_argv, prompt_file, stdin_payload = prepare_argv_and_prompt(
         list(argv), prompt=prompt, prompt_delivery=prompt_delivery
     )
     child_env = scrub_cli_subprocess_env(env)
@@ -140,8 +154,8 @@ def run_cli_subprocess(
             raise CliSubprocessCancelledError(
                 "CLI subprocess cancelled during startup", pid=proc.pid
             )
-        readers = _start_bounded_readers(proc, output_byte_cap)
-        deadline = time.monotonic() + timeout
+        readers = _start_bounded_readers(proc, output_byte_cap, clock)
+        deadline = clock.now() + timeout
         stdin_writer = _start_stdin_writer(proc, stdin_payload)
         try:
             _wait_for_process(
@@ -150,6 +164,7 @@ def run_cli_subprocess(
                 readers=readers,
                 idle_timeout=idle_timeout,
                 cancel_token=cancel_token,
+                clock=clock,
             )
         except CliSubprocessCancelledError as exc:
             terminate_cli_subprocess_after_error(
@@ -214,68 +229,30 @@ def run_cli_subprocess(
         close_parent_exit_guard(parent_guard)
 
 
-def _prepare_argv_and_prompt(
-    argv: list[str],
-    *,
-    prompt: str | None,
-    prompt_delivery: PromptDelivery,
-) -> tuple[list[str], str | None, bytes | None]:
-    if prompt is None or prompt == "":
-        return argv, None, None
-    delivery = _resolve_prompt_delivery(argv, prompt, prompt_delivery)
-    if delivery is PromptDelivery.STDIN:
-        return _argv_without_prompt_placeholders(argv), None, prompt.encode("utf-8")
-    if delivery is PromptDelivery.ARGV:
-        argv_copy = list(argv)
-        if "-p" in argv_copy:
-            index = argv_copy.index("-p")
-            if index + 1 < len(argv_copy):
-                argv_copy[index + 1] = prompt
-                return argv_copy, None, None
-        return [*argv_copy, prompt], None, None
-    prompt_path = _write_temp_prompt(prompt)
-    return _argv_without_prompt_placeholders(argv), prompt_path, None
+def _validate_positive_finite_timeout(name: str, value: float) -> None:
+    """Reject non-numeric types and values that are not a positive finite float.
+
+    The type gate is ``int`` or ``float`` and not ``bool``; anything else,
+    including a numpy or ``Decimal`` scalar that would convert cleanly, is
+    refused with ``TypeError``. Within that gate the accepted range is every
+    value representable as a finite IEEE-754 double in ``(0, inf)``. An
+    ``int`` too large to convert (for example ``10**400``) is outside that
+    range and is refused here with the same ``ValueError`` instead of leaking
+    the ``OverflowError`` that the conversion itself would raise.
+    """
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise TypeError(f"{name} must be a real number")
+    try:
+        as_float = float(value)
+    except OverflowError:
+        raise ValueError(_timeout_range_error(name)) from None
+    if not math.isfinite(as_float) or as_float <= 0:
+        raise ValueError(_timeout_range_error(name))
 
 
-def _resolve_prompt_delivery(
-    argv: Sequence[str], prompt: str, delivery: PromptDelivery
-) -> PromptDelivery:
-    if delivery is not PromptDelivery.AUTO:
-        return delivery
-    if len(prompt) > _WINDOWS_ARGV_PROMPT_LIMIT:
-        return PromptDelivery.STDIN
-    if (
-        os.name == "nt"
-        and argv
-        and argv[0].lower().endswith((".cmd", ".bat"))
-        and any(ch in prompt for ch in _WIN_CMD_UNSAFE_CHARS)
-    ):
-        return PromptDelivery.STDIN
-    argv_style = "-p" in argv or "exec" in argv
-    return PromptDelivery.ARGV if argv_style else PromptDelivery.STDIN
-
-
-def _argv_without_prompt_placeholders(argv: Sequence[str]) -> list[str]:
-    if "-p" not in argv:
-        return list(argv)
-    cleaned: list[str] = []
-    skip_next = False
-    for arg in argv:
-        if skip_next:
-            skip_next = False
-            continue
-        if arg == "-p":
-            skip_next = True
-            continue
-        cleaned.append(arg)
-    return cleaned
-
-
-def _write_temp_prompt(prompt: str) -> str:
-    handle, path = tempfile.mkstemp(prefix="sidekick-cli-prompt-", suffix=".txt")
-    os.close(handle)
-    Path(path).write_text(prompt, encoding="utf-8")
-    return path
+def _timeout_range_error(name: str) -> str:
+    """Return the shared out-of-range rejection message for a timeout argument."""
+    return f"{name} must be a positive finite number representable as a float"
 
 
 def _creation_flags() -> int:
@@ -303,38 +280,13 @@ def _start_stdin_writer(
     return thread
 
 
-def _wait_for_process(
+def _start_bounded_readers(
     proc: subprocess.Popen[bytes],
-    deadline: float,
-    *,
-    readers: _BoundedReaders | None = None,
-    idle_timeout: float | None = None,
-    cancel_token: CliCancelToken | None = None,
-) -> None:
-    while proc.poll() is None:
-        if cancel_token is not None and cancel_token.is_cancelled:
-            raise CliSubprocessCancelledError("CLI subprocess cancelled", pid=proc.pid)
-        now = time.monotonic()
-        remaining = deadline - now
-        if remaining <= 0:
-            raise subprocess.TimeoutExpired(proc.args, 0)
-        slice_wait = min(remaining, 0.05)
-        if idle_timeout is not None and readers is not None:
-            idle_remaining = (readers.last_activity + idle_timeout) - now
-            if idle_remaining <= 0:
-                raise CliSubprocessIdleTimeoutError(
-                    proc.args, idle_timeout, pid=proc.pid
-                )
-            slice_wait = min(slice_wait, idle_remaining)
-        with contextlib.suppress(subprocess.TimeoutExpired):
-            proc.wait(timeout=max(slice_wait, 0.005))
-    if cancel_token is not None and cancel_token.is_cancelled:
-        raise CliSubprocessCancelledError("CLI subprocess cancelled", pid=proc.pid)
-
-
-def _start_bounded_readers(proc: subprocess.Popen[bytes], cap: int) -> _BoundedReaders:
+    cap: int,
+    clock: TestOnlyWaitClock = DEFAULT_WAIT_CLOCK,
+) -> _BoundedReaders:
     assert proc.stdout is not None and proc.stderr is not None
-    readers = _BoundedReaders()
+    readers = _BoundedReaders(clock=clock)
     readers.stdout = _spawn_reader(proc.stdout, cap, readers)
     readers.stderr = _spawn_reader(proc.stderr, cap, readers)
     return readers
@@ -344,15 +296,16 @@ def _start_bounded_readers(proc: subprocess.Popen[bytes], cap: int) -> _BoundedR
 class _BoundedReaders:
     stdout: _ReaderHandle | None = None
     stderr: _ReaderHandle | None = None
-    lock: threading.Lock = None  # type: ignore[assignment]
+    lock: threading.Lock = field(default_factory=threading.Lock)
     last_activity: float = 0.0
+    clock: TestOnlyWaitClock = DEFAULT_WAIT_CLOCK
 
     def __post_init__(self) -> None:
-        self.lock, self.last_activity = threading.Lock(), time.monotonic()
+        self.last_activity = self.clock.now()
 
     def touch(self) -> None:
         with self.lock:
-            self.last_activity = time.monotonic()
+            self.last_activity = self.clock.now()
 
 
 @dataclass
@@ -439,6 +392,7 @@ def invoke_cli_subprocess_for_adapter(
     timeout: float,
     idle_timeout: float | None = None,
     cancel_token: CliCancelToken | None = None,
+    wait_clock: TestOnlyWaitClock | None = None,
 ) -> CliSubprocessResult:
     """Run a subscription CLI binary, mapping filesystem errors to provider errors."""
     executable = binary
@@ -467,6 +421,7 @@ def invoke_cli_subprocess_for_adapter(
             timeout=timeout,
             idle_timeout=idle_timeout,
             cancel_token=cancel_token,
+            wait_clock=wait_clock,
         )
     except CliSubprocessTimeoutError as exc:
         from shared.python.ai.exceptions import AITimeoutError

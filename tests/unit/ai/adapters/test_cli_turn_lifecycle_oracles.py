@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import ast
+import contextlib
 import os
 import subprocess
 import sys
@@ -41,6 +43,107 @@ from tests.unit.ai.adapters.test_cli_subprocess_runner_oracles import (
 pytestmark = pytest.mark.unit
 
 _FIXTURE_ERR_DIR = Path(__file__).resolve().parents[3] / "fixtures" / "cli_errors"
+
+_IDLE_TIMEOUT_SEC = 0.4
+# One wait slice is 50 ms: the bound allows ten slices before the first line.
+_IDLE_TIMEOUT_TOLERANCE_MS = 500
+# Rounding of accumulated wait slices, in milliseconds.
+_SLICE_ROUNDING_MS = 1.0
+
+
+class AdvancingWaitClock:
+    """Fake monotonic clock advancing only through the wait loop (#3271).
+
+    Fake time moves by exactly the slice the timeout path asks to wait for, so
+    the measured idle window excludes process spawn and teardown. Each slice
+    still blocks on the real process, so its output can arrive in real time.
+    """
+
+    def __init__(self, start: float = 1_000.0) -> None:
+        self._now, self._lock = start, threading.Lock()
+
+    def now(self) -> float:
+        with self._lock:
+            return self._now
+
+    def wait(self, proc: subprocess.Popen[bytes], seconds: float) -> None:
+        with contextlib.suppress(subprocess.TimeoutExpired):
+            proc.wait(timeout=max(seconds, 0.005))
+        with self._lock:
+            self._now += seconds
+
+
+_CLOCK_FUNCS = frozenset({"monotonic", "perf_counter", "time"})
+_CLOCK_PARAMS = frozenset({"clock", "wait_clock"})
+
+
+def _reads_wall_clock(node: ast.AST) -> bool:
+    """Return True when ``node`` calls one of ``time``'s clock functions."""
+    return any(
+        isinstance(n, ast.Call)
+        and isinstance(n.func, ast.Attribute)
+        and n.func.attr in _CLOCK_FUNCS
+        and isinstance(n.func.value, ast.Name)
+        and n.func.value.id == "time"
+        for n in ast.walk(node)
+    )
+
+
+def _clock_derived_names(func: ast.FunctionDef) -> set[str]:
+    """Names in ``func`` bound to an expression that reads a wall clock."""
+    names: set[str] = set()
+    for node in ast.walk(func):
+        if isinstance(node, ast.Assign):
+            targets, value = node.targets, node.value
+        elif isinstance(node, ast.AnnAssign) and node.value is not None:
+            targets, value = [node.target], node.value
+        elif isinstance(node, ast.AugAssign):
+            targets, value = [node.target], node.value
+        else:
+            continue
+        if _reads_wall_clock(value):
+            names.update(t.id for t in targets if isinstance(t, ast.Name))
+    return names
+
+
+def _asserted_names(func: ast.FunctionDef) -> set[str]:
+    """Names referenced by any ``assert`` in ``func``."""
+    return {
+        n.id
+        for node in ast.walk(func)
+        if isinstance(node, ast.Assert)
+        for n in ast.walk(node.test)
+        if isinstance(n, ast.Name)
+    }
+
+
+def _exempt_from_timing_rule(func: ast.FunctionDef) -> bool:
+    """True when ``func`` is timing-marked or takes an injected clock."""
+    marked = any(
+        isinstance(d, ast.Attribute) and d.attr == "timing_sensitive"
+        for d in func.decorator_list
+    )
+    args = func.args
+    params = {a.arg for a in (*args.posonlyargs, *args.args, *args.kwonlyargs)}
+    return marked or bool(params & _CLOCK_PARAMS)
+
+
+def test_meta_wall_clock_asserts_need_timing_marker_or_injected_clock() -> None:
+    """Any test asserting on a time-derived value is marked or injects a clock."""
+    module = ast.parse(Path(__file__).read_text(encoding="utf-8"))
+    violations = [
+        f"{node.name} asserts on "
+        f"{sorted(_clock_derived_names(node) & _asserted_names(node))}"
+        for node in module.body
+        if isinstance(node, ast.FunctionDef)
+        and node.name.startswith("test_")
+        and not _exempt_from_timing_rule(node)
+        and _clock_derived_names(node) & _asserted_names(node)
+    ]
+    assert not violations, (
+        "wall-clock assertions must carry @pytest.mark.timing_sensitive or "
+        f"use an injected clock: {violations}"
+    )
 
 
 @pytest.mark.timing_sensitive
@@ -161,18 +264,36 @@ def test_oracle_05_parent_exit_kills_child(
             helper.wait(timeout=2.0)
 
 
+@pytest.mark.timing_sensitive
 def test_oracle_08_idle_timeout_preserves_partial_while_heartbeat_passes(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Oracle 8: idle stall preserves partial output; heartbeats pass."""
+    """Oracle 8: idle stall preserves partial output; heartbeats pass.
+
+    The idle window is measured on an injected fake clock, so the bound is the
+    wait loop's own arithmetic (idle timeout plus the slices before the first
+    line) rather than host spawn and teardown cost.
+    """
     binary = str(install_fake_cli(tmp_path, "claude"))
     monkeypatch.setenv("TOOLS_FAKE_CLI_MODE", "stall_after_line")
-    adapter = ClaudeCodeAdapter(binary=binary, timeout=10.0, idle_timeout=0.4)
-    started = time.monotonic()
+    clock = AdvancingWaitClock()
+    adapter = ClaudeCodeAdapter(
+        binary=binary,
+        timeout=10.0,
+        idle_timeout=_IDLE_TIMEOUT_SEC,
+        wait_clock=clock,
+    )
+    started = clock.now()
     with pytest.raises(AIIdleTimeoutError) as exc_info:
         adapter.send_message("stall", ConversationContext(), [])
-    elapsed = time.monotonic() - started
-    assert elapsed < 3.5
+    elapsed_ms = (clock.now() - started) * 1000.0
+    idle_ms = _IDLE_TIMEOUT_SEC * 1000.0
+    assert exc_info.value.timeout == _IDLE_TIMEOUT_SEC
+    assert (
+        idle_ms - _SLICE_ROUNDING_MS
+        <= elapsed_ms
+        <= idle_ms + _IDLE_TIMEOUT_TOLERANCE_MS
+    )
     assert exc_info.value.is_partial is True
     assert "first partial line" in exc_info.value.partial_output
     assert adapter.last_turn_lifecycle is not None
@@ -180,7 +301,12 @@ def test_oracle_08_idle_timeout_preserves_partial_while_heartbeat_passes(
 
     monkeypatch.setenv("TOOLS_FAKE_CLI_MODE", "heartbeat_lines")
     monkeypatch.setenv("TOOLS_FAKE_CLI_BEATS", "8")
-    steady = ClaudeCodeAdapter(binary=binary, timeout=5.0, idle_timeout=0.5)
+    steady = ClaudeCodeAdapter(
+        binary=binary,
+        timeout=5.0,
+        idle_timeout=0.5,
+        wait_clock=AdvancingWaitClock(),
+    )
     response = steady.send_message("beats", ConversationContext(), [])
     assert "beat 7" in response.content
     assert steady.last_turn_lifecycle is not None
