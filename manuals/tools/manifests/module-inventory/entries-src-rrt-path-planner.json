@@ -1754,6 +1754,7 @@
           "tests/data_processor_io/test_rust_engine_contract.py",
           "tests/ops/test_full_suite_nightly_workflow.py",
           "tests/ops/test_heavy_integration_workflows.py",
+          "tests/ops/test_heavy_tool_cache_seed.py",
           "tests/ops/test_rate_web_playwright_workflow.py",
           "tests/ops/test_release_workflow.py",
           "tests/ops/test_seed_python_toolcache.py",
