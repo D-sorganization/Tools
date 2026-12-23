@@ -507,7 +507,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-rate-of-closure-web.json"
     },
     {
-      "content_sha256_lf": "1ed341a7f317449bb92385e203d37be725618681ec6c6a1fbbb179ac270af67a",
+      "content_sha256_lf": "0dfda8560b16d47b7a505dac2c9915bb900ed0a627fa96f72b61bb1c01dfe244",
       "entry_count": 17,
       "package": "src/rate_of_closure/web/e2e",
       "path": "manuals/tools/manifests/module-inventory/entries-src-rate-of-closure-web-e2e.json"

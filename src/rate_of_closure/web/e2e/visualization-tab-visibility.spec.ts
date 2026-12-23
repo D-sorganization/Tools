@@ -251,6 +251,12 @@ test("every registered React tab exposes its primary visual in the initial viewp
             await expect(page.getByRole("button", { name: preset, exact: true })).toBeVisible();
           }
           await expect(page.getByRole("combobox", { name: "Tracer radius" })).toBeVisible();
+          // #6391: the readout names the trochoid the tracer draws, with the
+          // radius ratio that decides the name, from the shared
+          // Python/TypeScript tracer contract.
+          await page.getByRole("combobox", { name: "Tracer radius" }).selectOption("1");
+          await expect(page.locator("ul[aria-label='Screw axis readout']"))
+            .toContainText("Tracer at 0.0443 m: cycloid (r/d = 1.000)");
           await expect(page.getByRole("img", { name: "Tracer path viewed along the spin axis" }))
             .toBeVisible();
           await expect(page.getByRole("checkbox", { name: /Show frozen-screw helix/ }))
