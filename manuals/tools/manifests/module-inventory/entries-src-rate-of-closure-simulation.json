@@ -2120,10 +2120,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 14131,
+      "bytes_lf": 13154,
       "classification": "calculation",
       "classification_basis": "path-marker:simulation",
-      "content_sha256_lf": "4d4c7d486538cda1277f5a4431378337d23fcba13c4540b558cc781b5f482aec",
+      "content_sha256_lf": "83f28eb26c682bdd6de4418973b7b00711eee91a05fe393a6f43366dfdaa141b",
       "family": "rate-of-closure-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-SIMULATION-MOVING-ISA-EXPLAINER-CONTRACT-PY-3B8F76EB0C16",
       "language": "python",
@@ -2192,11 +2192,6 @@
             "signature": null
           },
           {
-            "kind": "class",
-            "name": "ViewportAuditSnapshot",
-            "signature": null
-          },
-          {
             "kind": "constant",
             "name": "AMBER_THREAD_LABEL",
             "signature": null
@@ -2218,7 +2213,12 @@
           },
           {
             "kind": "constant",
-            "name": "_CURVE_TOL",
+            "name": "_DEFAULT_EPS",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_F",
             "signature": null
           },
           {
@@ -2239,7 +2239,7 @@
           {
             "kind": "function",
             "name": "evaluate_moving_isa_explainer",
-            "signature": "omega_rad_s: Sequence[float], v_cm_m_s: Sequence[float], *, length_scale_m: float=1.0, eps_omega_abs: float=1e-12, eps_v_abs: float=1e-12, eps_rel: float=1e-12"
+            "signature": "omega_rad_s: Sequence[float], v_cm_m_s: Sequence[float], *, length_scale_m: float=1.0, eps_omega_abs: float=_DEFAULT_EPS, eps_v_abs: float=_DEFAULT_EPS, eps_rel: float=_DEFAULT_EPS"
           },
           {
             "kind": "function",
@@ -2250,11 +2250,6 @@
             "kind": "function",
             "name": "sample_explainer_trajectories",
             "signature": "omega_rad_s: Sequence[float], v_cm_m_s: Sequence[float], r0_from_cm_m: Sequence[float], *, dt_s: float, n_steps: int, r_cm0_m: Sequence[float]=(0.0, 0.0, 0.0)"
-          },
-          {
-            "kind": "function",
-            "name": "verify_explainer_ui_contract",
-            "signature": "desktop: ViewportAuditSnapshot, mobile: ViewportAuditSnapshot"
           }
         ],
         "test_paths": [

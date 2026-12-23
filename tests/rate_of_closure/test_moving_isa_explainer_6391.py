@@ -1,21 +1,30 @@
 from __future__ import annotations
 
 import ast
+import json
 import math
 from pathlib import Path
 
 import pytest
 
 import rate_of_closure.simulation.moving_isa_explainer_contract as mod
+from rate_of_closure.screw_axis_kernel_ref import analyze_com_twist_checked
 from rate_of_closure.simulation.moving_isa_explainer_contract import (
     AMBER_THREAD_LABEL,
     MovingIsaContractError,
-    ViewportAuditSnapshot,
     classify_endpoint_curve,
     evaluate_moving_isa_explainer,
     get_throw_preset,
     sample_explainer_trajectories,
+)
+from rate_of_closure.simulation.moving_isa_viewport_contract import (
+    ViewportAuditSnapshot,
     verify_explainer_ui_contract,
+)
+
+FIXTURE_PATH = (
+    Path(__file__).resolve().parents[2]
+    / "src/rate_of_closure/web/src/model/__fixtures__/screw_axis_kernel_v1.json"
 )
 
 
@@ -110,11 +119,15 @@ def test_ac04_moving_axis_axodes_and_tracer_precedence() -> None:
     [
         ((0.0, 0.0, 5.0), (0.1, 0.0, 0.0), "helix"),
         ((2.0, 0.0, 0.0), (0.2, 0.0, 0.0), "cycloid"),
-        ((2.0, 0.0, 0.0), (0.1, 0.0, 0.0), "curtate-cycloid"),
-        ((2.0, 0.0, 0.0), (0.3, 0.0, 0.0), "prolate-cycloid"),
+        ((2.0, 0.0, 0.0), (0.1, 0.0, 0.0), "curtate"),
+        ((2.0, 0.0, 0.0), (0.3, 0.0, 0.0), "prolate"),
     ],
 )
-def test_ac05_endpoint_curves_alpha_0_and_90(v_cm, r0, expected_curve) -> None:
+def test_ac05_endpoint_curves_alpha_0_and_90(
+    v_cm: tuple[float, float, float],
+    r0: tuple[float, float, float],
+    expected_curve: str,
+) -> None:
     omega = (0.0, 0.0, 10.0)
     assert classify_endpoint_curve(omega, v_cm, r0) == expected_curve
     if expected_curve == "helix":
@@ -126,6 +139,25 @@ def test_ac05_endpoint_curves_alpha_0_and_90(v_cm, r0, expected_curve) -> None:
                 math.isclose(a, b, abs_tol=1e-11)
                 for a, b in zip(p_real, p_frz, strict=True)
             )
+
+
+@pytest.mark.parametrize("scale", [1e-6, 1e-3, 1.0])
+@pytest.mark.parametrize(
+    ("ratio", "expected_curve"),
+    [(0.5, "curtate"), (1.0, "cycloid"), (1.000001, "prolate")],
+)
+def test_ac05_trochoid_label_is_scale_invariant(
+    scale: float, ratio: float, expected_curve: str
+) -> None:
+    # The label is the dimensionless r/d, so the same ratio at any physical
+    # size must read the same; a metre-absolute band reads "cycloid" for every
+    # ratio below the band once d is small.
+    omega = (0.0, 0.0, 1.0)
+    d = scale
+    assert (
+        classify_endpoint_curve(omega, (d, 0.0, 0.0), (ratio * d, 0.0, 0.0))
+        == expected_curve
+    )
 
 
 def test_ac06_dual_viewport_ui_contract() -> None:
@@ -153,7 +185,8 @@ def test_ac06_forged_snapshot_rejected() -> None:
 
 
 @pytest.mark.parametrize(
-    "bad_val", [True, False, float("nan"), float("inf"), float("-inf"), "1.0", None]
+    "bad_val",
+    [True, False, float("nan"), float("inf"), float("-inf"), "1.0", None, 10**400],
 )
 def test_ac07_rejects_bool_nonfinite_wrong_type(bad_val: object) -> None:
     with pytest.raises(MovingIsaContractError):
@@ -161,8 +194,12 @@ def test_ac07_rejects_bool_nonfinite_wrong_type(bad_val: object) -> None:
     with pytest.raises(MovingIsaContractError):
         bad_dt = sample_explainer_trajectories
         bad_dt(
-            (0.0, 0.0, 1.0), (0.0, 0.0, 1.0), (0.1, 0.0, 0.0), dt_s=bad_val, n_steps=5
-        )  # type: ignore[arg-type]
+            (0.0, 0.0, 1.0),
+            (0.0, 0.0, 1.0),
+            (0.1, 0.0, 0.0),
+            dt_s=bad_val,  # type: ignore[arg-type]
+            n_steps=5,
+        )
 
 
 @pytest.mark.parametrize("bad_steps", [0, -1, True, 1.5, 10_001])
@@ -173,8 +210,8 @@ def test_ac07_rejects_out_of_range_steps_and_negative_scale(bad_steps: object) -
             (0.0, 0.0, 1.0),
             (0.1, 0.0, 0.0),
             dt_s=0.01,
-            n_steps=bad_steps,
-        )  # type: ignore[arg-type]
+            n_steps=bad_steps,  # type: ignore[arg-type]
+        )
     with pytest.raises(MovingIsaContractError):
         evaluate_moving_isa_explainer(
             (0.0, 0.0, 1.0), (0.0, 0.0, 1.0), length_scale_m=0.0
@@ -190,3 +227,45 @@ def test_ac07_ast_zero_assert_and_zero_print() -> None:
         and n.func.id == "print"
         for n in ast.walk(tree)
     )
+
+
+def test_ac08_huge_finite_twist_keeps_a_unit_axis_and_finite_path() -> None:
+    # Every component is finite, so the input passes the type guards; squaring
+    # them overflows. The axis must still be unit and no raw ValueError
+    # (math.cos(inf)) may escape the sampler.
+    omega, v_cm = (1e200, 0.0, 0.0), (0.0, 0.0, 1.0)
+    res = evaluate_moving_isa_explainer(omega, v_cm)
+    assert res.kind == "screw" and res.axis_hat is not None
+    assert math.hypot(*res.axis_hat) == pytest.approx(1.0, abs=1e-12)
+    traj = sample_explainer_trajectories(
+        omega, v_cm, (1.0, 0.0, 0.0), dt_s=1e-3, n_steps=2
+    )
+    for point in traj.real_points_m + traj.frozen_screw_points_m:
+        assert all(math.isfinite(c) for c in point)
+
+
+def test_ac08_overflowing_magnitude_and_swept_angle_refused() -> None:
+    with pytest.raises(MovingIsaContractError):
+        evaluate_moving_isa_explainer((1.7e308, 1.7e308, 1.7e308), (0.0, 0.0, 1.0))
+    with pytest.raises(MovingIsaContractError):
+        sample_explainer_trajectories(
+            (1e200, 0.0, 0.0), (0.0, 0.0, 1.0), (1.0, 0.0, 0.0), dt_s=1e200, n_steps=2
+        )
+
+
+def test_ac04_com_curve_reports_the_kernel_vocabulary() -> None:
+    omega, v_cm = (0.0, 0.0, 10.0), (1.0, 0.0, 0.0)
+    res = evaluate_moving_isa_explainer(omega, v_cm)
+    assert res.moving_axis is not None
+    assert (
+        res.moving_axis.body_point_curve_kind
+        == analyze_com_twist_checked(omega, v_cm).body_point_curve
+    )
+
+
+def test_ac03_presets_agree_with_the_landed_kernel_fixture() -> None:
+    fixture = json.loads(FIXTURE_PATH.read_text(encoding="utf-8"))
+    for name, pinned in fixture["presets"].items():
+        preset = get_throw_preset(name)
+        assert preset.omega_rad_s == tuple(pinned["omega_rad_s"])
+        assert preset.v_cm_m_s == tuple(pinned["v_cm_m_s"])
