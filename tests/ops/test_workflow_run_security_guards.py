@@ -21,6 +21,8 @@ from pathlib import Path
 import pytest
 import yaml
 
+from shared_scripts import fleet_hooks
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
 WORKFLOWS = REPO_ROOT / ".github" / "workflows"
 SAME_REPO_GUARD = (
@@ -35,6 +37,7 @@ APPROVED_TEMPORARY_IGNORES = frozenset({PILLOW_TRANSITIVE_IGNORE})
 PILLOW_IGNORE_ADDED = "2026-12-21"
 PILLOW_IGNORE_EXPIRY_CAP = date(2027, 1, 4)
 DATE_TEXT = r"\d{4}-\d{2}-\d{2}"
+MAX_IGNORE_WINDOW_DAYS = 14  # length of the owner-authorised window
 
 pytestmark = [pytest.mark.unit, pytest.mark.headless_safe]
 
@@ -163,6 +166,32 @@ def _pip_audit_ignore_block(step: str, vuln: str) -> list[str]:
     return block
 
 
+def _ignore_window_violations(step: str, today: date) -> list[str]:
+    """Return one message per ignore in *step* that is outside its window.
+
+    Precondition: every ignore has a dated line (asserted when parsing).
+    Postcondition: empty only if each ignore has real dates, spans 0 to
+    ``MAX_IGNORE_WINDOW_DAYS`` days and has not expired on *today*.
+    """
+    violations = []
+    for vuln in _pip_audit_ignores(step):
+        added_text, expires_text = _pip_audit_ignore_dates(step, vuln)
+        try:
+            added = date.fromisoformat(added_text)
+            expires = date.fromisoformat(expires_text)
+        except ValueError:
+            violations.append(f"{vuln}: invalid date in ignore comment")
+            continue
+        if not 0 <= (expires - added).days <= MAX_IGNORE_WINDOW_DAYS:
+            violations.append(
+                f"{vuln}: window {added} to {expires} is not within "
+                f"{MAX_IGNORE_WINDOW_DAYS} days"
+            )
+        elif today > expires:
+            violations.append(f"{vuln}: ignore expired on {expires}; remove it")
+    return violations
+
+
 def test_pip_audit_ignores_carry_a_dated_justification_and_expiry() -> None:
     step = _pip_audit_step_text()
     for vuln in _pip_audit_ignores(step):
@@ -236,3 +265,40 @@ def test_no_broad_or_permanent_pip_audit_ignore() -> None:
         "the pip-audit dependency scan must remain executed, not bypassed"
     )
     assert "|| true" not in command_lines, "pip-audit failure must not be swallowed"
+
+
+def _synthetic_step(added: str, expires: str, vuln: str = "CVE-2030-0001") -> str:
+    return (
+        f"          # {vuln}: added {added}, expires {expires} (demo).\n"
+        f"          python -m pip_audit -r requirements.txt --ignore-vuln {vuln}\n"
+    )
+
+
+@pytest.mark.parametrize(
+    ("added", "expires", "today", "expected"),
+    [
+        ("2030-01-01", "2030-01-15", date(2030, 1, 15), None),
+        ("2030-01-01", "2030-01-15", date(2030, 1, 16), "expired"),
+        ("2030-01-01", "2030-01-16", date(2030, 1, 2), "window"),
+        ("2030-01-10", "2030-01-09", date(2030, 1, 2), "window"),
+        ("2030-13-01", "2030-01-09", date(2030, 1, 2), "invalid date"),
+    ],
+)
+def test_ignore_window_guard_applies_to_any_advisory(
+    added: str, expires: str, today: date, expected: str | None
+) -> None:
+    violations = _ignore_window_violations(_synthetic_step(added, expires), today)
+    if expected is None:
+        assert violations == []
+    else:
+        assert len(violations) == 1 and expected in violations[0]
+
+
+def test_live_pip_audit_ignores_are_inside_their_window() -> None:
+    """Outlives the CVE-specific tests: applies to whatever is ignored next."""
+    assert _ignore_window_violations(_pip_audit_step_text(), date.today()) == []
+
+
+def test_local_hook_mirrors_the_workflow_ignores() -> None:
+    hook_ids = fleet_hooks._ci_pip_audit_ignores()
+    assert hook_ids == _pip_audit_ignores(_pip_audit_step_text())
