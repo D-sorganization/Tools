@@ -41,12 +41,15 @@ def test_contract_covers_both_downstream_repos_with_only_allowed_hosts() -> None
 
 
 @pytest.mark.unit
-def test_contract_states_the_lab_is_not_live_until_merge_and_sync() -> None:
+def test_contract_states_the_lab_is_not_live_until_the_mirror_syncs() -> None:
     data = _contract()
     assert data["lab_live"] is False
-    assert data["blocked_by"] == ["D-sorganization/Tools#6416", "mirror sync"]
+    # The panel is on main, so naming its merged pull request as a blocker is wrong.
+    panel = ROOT / "src/rate_of_closure/web/src/components/ScrewAxisLabPanel.tsx"
+    assert panel.is_file()
+    assert data["blocked_by"] == ["mirror sync"]
     assert data["issue"] == 6394 and data["epic"] == 6391
-    assert "deep_link" not in data, "no deep link exists until the lab route is merged"
+    assert "deep_link" not in data, "no deep link until the lab has its own route"
 
 
 @pytest.mark.unit
@@ -58,3 +61,4 @@ def test_guide_names_the_url_every_site_and_the_mirror_sync_caveat() -> None:
         assert site["repo"] in text and site["path"] in text
     assert "scripts/check_mirror_freshness.py" in text
     assert "not live" in text.lower()
+    assert "are not merged" not in text
