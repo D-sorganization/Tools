@@ -414,6 +414,7 @@
           "tests/rate_of_closure/test_launch_monitor_linked_scatter.py",
           "tests/rate_of_closure/test_layout_minsize.py",
           "tests/rate_of_closure/test_plots_gui.py",
+          "tests/rate_of_closure/test_screw_axis_lab_hosted_links_6394.py",
           "tests/rate_of_closure/test_simulation_gui.py",
           "tests/rate_of_closure/test_tooltips.py",
           "tests/rate_of_closure/test_viewers_gui.py",

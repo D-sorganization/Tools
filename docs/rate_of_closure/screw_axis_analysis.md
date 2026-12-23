@@ -298,19 +298,21 @@ tilting a unit `axis_hat`, or sliding the origin along the axis, leaves
 producer's cross product could not have produced.
 `tests/rate_of_closure/test_screw_axis_numeric_seams_6393.py` pins all four of
 these, with a control that keeps a large-but-representable origin admissible so the
-guard cannot pass by refusing every big number. That
-classification is Python-only for now: its web mirror and the interactive
-moving-axis explainer belong to the v1 lab UI step, which needs visual
-acceptance at 1280 px and 390x844 and is deferred from this kernel change.
+guard cannot pass by refusing every big number. The web
+mirror is `analyzeBodyPointPath` in `screwBodyPointPath.ts`. The fixture
+`screw_axis_tracer_v1.json` holds both languages to the same curve names and
+ratios: `test_screw_tracer_path_parity_6391.py` checks the Python side and
+`screwBodyPointPath.test.ts` checks the web side.
 
 The v1 lab, `ScrewAxisLabPanel`, sits under the Plane Tilts card in the
 simulation view whenever the screw axis is shown. It takes an angular
-velocity, a reference velocity and a reference point. It reports:
+velocity, a COM velocity and a tracer radius, or loads a scripted throw. It
+reports:
 
-- the motion kind, axis direction, axis point, pitch, rate and radius;
-- the signed target, vertical and lateral projections, each split into
-  orbital and axial parts;
-- the glyph handedness and the reconstruction residual.
+- the motion kind, axis direction, offset from the COM, pitch and lead;
+- the tracer's curve name, with its ratio `r/d` when the axis translates;
+- the scale-aware thresholds that decided the motion kind;
+- the finite helical axis over a quarter turn, on demand.
 
 Invalid input is shown as an error message, not as `NaN`.
 

@@ -4,7 +4,7 @@
   "epic": 6391,
   "hosted_url": "https://d-sorganization.github.io/rate-of-closure-explorer/",
   "lab_live": false,
-  "blocked_by": ["D-sorganization/Tools#6416", "mirror sync"],
+  "blocked_by": ["mirror sync"],
   "inbound_docs": [
     {
       "repo": "D-sorganization/AffineDrift",

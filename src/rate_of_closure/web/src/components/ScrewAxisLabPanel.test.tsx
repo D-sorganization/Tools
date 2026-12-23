@@ -33,6 +33,23 @@ describe("ScrewAxisLabPanel", () => {
     expect(readout()).not.toHaveTextContent("the real path");
   });
 
+  it.each([
+    ["0.5", "Tracer at 0.0221 m: curtate (r/d = 0.500)"],
+    ["1", "Tracer at 0.0443 m: cycloid (r/d = 1.000)"],
+    ["1.5", "Tracer at 0.0664 m: prolate (r/d = 1.500)"],
+  ])("names the trochoid the %sd tracer draws", (factor, text) => {
+    render(<ScrewAxisLabPanel />);
+    fireEvent.change(screen.getByLabelText("Tracer radius"), { target: { value: factor } });
+    expect(readout()).toHaveTextContent(text);
+  });
+
+  it("gives no radius ratio once the axis does not translate", () => {
+    render(<ScrewAxisLabPanel />);
+    fireEvent.change(screen.getByLabelText("COM velocity (m/s) x"), { target: { value: "0" } });
+    expect(readout()).toHaveTextContent("Tracer at 0.0443 m: helix");
+    expect(readout()).not.toHaveTextContent("r/d");
+  });
+
   it("labels the input as a scripted idealisation", () => {
     render(<ScrewAxisLabPanel />);
     expect(screen.getByRole("note")).toHaveTextContent("Scripted constant-twist idealisation");

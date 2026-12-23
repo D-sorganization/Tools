@@ -82,7 +82,7 @@
       "states": {
         "empty": "not-run-preview",
         "loading": "synchronous-not-observable",
-        "result": "simulation-scene;plane-axis-guide-path-trace;screw-axis-explainer-presets-tracer-radius-offset-ruler-and-finite-helical-readout;universal-joint-lab-readout",
+        "result": "simulation-scene;plane-axis-guide-path-trace;screw-axis-explainer-presets-tracer-radius-named-trochoid-curve-offset-ruler-and-finite-helical-readout;universal-joint-lab-readout",
         "error": "status-and-prior-or-empty-scene"
       }
     },

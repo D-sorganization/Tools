@@ -123,7 +123,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-ai-backend.json"
     },
     {
-      "content_sha256_lf": "589a44fdfd214669dab8348b5ee3f0fbbdbfd2b9c25d40d49ddd1f04814ad2f3",
+      "content_sha256_lf": "1506473211f82a7abeb1ab533db106ed5e973cc10d3057a6dcb9fcc8fb389d69",
       "entry_count": 5,
       "package": "rust_core/data-processor-core",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-data-processor-core.json"
@@ -447,7 +447,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-python.json"
     },
     {
-      "content_sha256_lf": "26f29a0c13b68a9b454b49bcc5498937eb4da52c38769d9d8a2160e571aa4f23",
+      "content_sha256_lf": "8576fa6d7cb62c8a12d193bf923c4d364b093e1288c5995d4af42a5d13711698",
       "entry_count": 63,
       "package": "src/rate_of_closure",
       "path": "manuals/tools/manifests/module-inventory/entries-src-rate-of-closure.json"
@@ -507,7 +507,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-rate-of-closure-web.json"
     },
     {
-      "content_sha256_lf": "1ed341a7f317449bb92385e203d37be725618681ec6c6a1fbbb179ac270af67a",
+      "content_sha256_lf": "0dfda8560b16d47b7a505dac2c9915bb900ed0a627fa96f72b61bb1c01dfe244",
       "entry_count": 17,
       "package": "src/rate_of_closure/web/e2e",
       "path": "manuals/tools/manifests/module-inventory/entries-src-rate-of-closure-web-e2e.json"
@@ -531,7 +531,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-rate-of-closure-web-src.json"
     },
     {
-      "content_sha256_lf": "599ef9a8b730e3730754d8244b1100187ae77d99f39fe8bfdb11f0eaf508b889",
+      "content_sha256_lf": "ee6333d372ffe7bac3bfd8cec83492076598d4fd6fceba7825b13c65171af0cd",
       "entry_count": 190,
       "package": "src/rate_of_closure/web/src/components",
       "path": "manuals/tools/manifests/module-inventory/entries-src-rate-of-closure-web-src-components.json"
@@ -543,8 +543,8 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-rate-of-closure-web-src-hooks.json"
     },
     {
-      "content_sha256_lf": "0a5bdffd920587f6ab87d74c6f23b6fc17c9962896439d5ed852cf40c8fcbc67",
-      "entry_count": 431,
+      "content_sha256_lf": "b65ff822447686d03cadacfde664c9d3e74988991b7e026111a1d1c1593cf57c",
+      "entry_count": 433,
       "package": "src/rate_of_closure/web/src/model",
       "path": "manuals/tools/manifests/module-inventory/entries-src-rate-of-closure-web-src-model.json"
     },

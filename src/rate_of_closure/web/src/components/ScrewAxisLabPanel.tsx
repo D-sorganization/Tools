@@ -21,6 +21,7 @@ import {
   tracerPath,
   type FiniteHelicalAxisTs,
 } from "../model/screwAxisExplainer";
+import { analyzeBodyPointPath, type BodyPointPathTs } from "../model/screwBodyPointPath";
 
 const FIELDS = ["x", "y", "z"] as const;
 const PRESET_NAMES = ["football", "frisbee"] as const;
@@ -62,6 +63,7 @@ function VectorInput(props: { label: string; value: VectorText; onChange: (next:
 
 interface ExplainerView {
   com: ComTwistResultTs;
+  path: BodyPointPathTs;
   tracer: string;
   frozen: string;
   axisPoint: Flat;
@@ -84,6 +86,10 @@ function squareMapper(points: readonly Flat[]): (point: Flat) => Flat {
   return (point) => [((point[0] - cx) / span) * 80 + 50, 50 - ((point[1] - cy) / span) * 80];
 }
 
+/** Curve name, with the radius ratio that decides it when the axis translates. */
+const pathText = ({ curve, radialRatio }: BodyPointPathTs): string =>
+  radialRatio === null ? curve : `${curve} (r/d = ${fmt(radialRatio, 3)})`;
+
 const pointsAttr = (points: readonly Flat[]): string => points.map((point) => point.join(",")).join(" ");
 
 function explain(twist: Twist6, radiusFactor: number, wantHelicalAxis: boolean): ExplainerView | string {
@@ -102,6 +108,7 @@ function explain(twist: Twist6, radiusFactor: number, wantHelicalAxis: boolean):
     const map = squareMapper([...rawTracer, ...rawFrozen, rawAxis, [0, 0]]);
     return {
       com,
+      path: analyzeBodyPointPath(com, radiusM, thresholds.epsRel),
       tracer: pointsAttr(rawTracer.map(map)),
       frozen: pointsAttr(rawFrozen.map(map)),
       axisPoint: map(rawAxis),
@@ -196,7 +203,7 @@ export function ScrewAxisLabPanel() {
             <li>Offset from the COM to the axis: {fmt(view.com.offsetDM)} m perpendicular — an offset, not the axis location</li>
             <li>Pitch h: {view.com.pitchMPerRad === null ? "undefined (no spin)" : `${fmt(view.com.pitchMPerRad)} m/rad`}</li>
             <li>Lead 2*pi*h: {view.com.leadMPerTurn === null ? "undefined (no spin)" : `${fmt(view.com.leadMPerTurn)} m/turn`} — a different quantity from pitch</li>
-            <li>Tracer at {fmt(view.radiusM)} m: {view.com.bodyPointCurve} — a modelled rolling-cylinder illustration</li>
+            <li>Tracer at {fmt(view.radiusM)} m: {pathText(view.path)} — a modelled rolling-cylinder illustration</li>
             <li>
               Scale-aware thresholds at {fmt(view.lengthScaleM)} m: spin above {view.epsOmegaRadS.toExponential(1)} rad/s,
               translation above {view.epsVMps.toExponential(1)} m/s
