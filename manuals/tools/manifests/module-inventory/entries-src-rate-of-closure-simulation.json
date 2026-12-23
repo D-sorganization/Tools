@@ -2263,6 +2263,69 @@
     },
     {
       "authority_status": "provisional",
+      "bytes_lf": 2620,
+      "classification": "calculation",
+      "classification_basis": "path-marker:simulation",
+      "content_sha256_lf": "7132593163e61bfe2ef86f0b94cfd074cd78cb25f3bfeb26254d21bb980865a2",
+      "family": "rate-of-closure-calculation",
+      "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-SIMULATION-MOVING-ISA-VIEWPORT-CONTRACT-PY-E398775DBD9B",
+      "language": "python",
+      "maintainer": "Rate of Closure maintainers",
+      "path": "src/rate_of_closure/simulation/moving_isa_viewport_contract.py",
+      "purpose": "Viewport audit gate for the moving-ISA explainer (#6391); -O-safe.",
+      "review_status": "review-required",
+      "risk_tags": [
+        "public-api",
+        "scientific-review-required",
+        "source-provenance-unmapped",
+        "unit-contract-review"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "unmapped-pending-TOOLS-D7",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "unavailable",
+        "equation_pathway": "unmapped-pending-TOOLS-D4",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "mapped",
+        "units": "mapped",
+        "validation": "unavailable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md",
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "class",
+            "name": "ViewportAuditSnapshot",
+            "signature": null
+          },
+          {
+            "kind": "function",
+            "name": "verify_explainer_ui_contract",
+            "signature": "desktop: ViewportAuditSnapshot, mobile: ViewportAuditSnapshot"
+          }
+        ],
+        "test_paths": [
+          "tests/rate_of_closure/test_moving_isa_explainer_6391.py"
+        ],
+        "unit_mentions": [
+          "rad"
+        ],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "provisional",
       "bytes_lf": 9905,
       "classification": "calculation",
       "classification_basis": "path-marker:simulation",
