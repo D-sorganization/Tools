@@ -202,6 +202,31 @@ def test_ac07_rejects_bool_nonfinite_wrong_type(bad_val: object) -> None:
         )
 
 
+@pytest.mark.parametrize(
+    "bad_tol",
+    [
+        True,
+        float("nan"),
+        float("inf"),
+        float("-inf"),
+        "1e-9",
+        None,
+        10**400,
+        0.0,
+        -1.0,
+        1.0,
+    ],
+)
+def test_ac07_classify_rejects_invalid_tol(bad_tol: object) -> None:
+    with pytest.raises(MovingIsaContractError):
+        classify_endpoint_curve(
+            (0.0, 0.0, 1.0),
+            (1.0, 0.0, 0.0),
+            (0.1, 0.0, 0.0),
+            tol=bad_tol,  # type: ignore[arg-type]
+        )
+
+
 @pytest.mark.parametrize("bad_steps", [0, -1, True, 1.5, 10_001])
 def test_ac07_rejects_out_of_range_steps_and_negative_scale(bad_steps: object) -> None:
     with pytest.raises(MovingIsaContractError):
