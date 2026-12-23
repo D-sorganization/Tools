@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import subprocess
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -46,6 +47,25 @@ def _contract_module(
     return "\n".join(lines) + "\n"
 
 
+def _write_python3_shim(workdir: Path) -> Path:
+    """Return a shim dir whose ``python3`` is this interpreter (Refs #6478).
+
+    Windows Git Bash may lack ``python3`` or hit the Microsoft Store stub;
+    the workflow run block stays verbatim and the harness supplies the
+    interpreter once, instead of branching per test or per OS.
+    """
+    shim_dir = workdir / ".python3-shim"
+    shim_dir.mkdir(exist_ok=True)
+    executable = sys.executable.replace("\\", "/")
+    shim = shim_dir / "python3"
+    shim.write_text(
+        f'#!/bin/sh\nexec "{executable}" "$@"\n', encoding="utf-8", newline="\n"
+    )
+    if os.name == "posix":
+        shim.chmod(0o755)
+    return shim_dir
+
+
 def _run_step_script(workdir: Path) -> subprocess.CompletedProcess[str]:
     """Execute the workflow's run block in bash against ``workdir``.
 
@@ -53,12 +73,31 @@ def _run_step_script(workdir: Path) -> subprocess.CompletedProcess[str]:
     calls resolve ``shared_scripts`` from it, so each test controls what the
     base ships. ``PYTHONPATH`` is dropped so the Tools checkout itself
     cannot satisfy the import.
+
+    Preconditions: ``workdir`` is a ``Path`` to an existing directory.
+    The script is invoked by relative name with ``cwd=workdir`` because
+    Windows absolute paths are mangled by Git Bash/WSL argv handling.
     """
+    if not isinstance(workdir, Path):
+        raise TypeError(f"workdir must be Path, got {type(workdir).__name__}")
+    if not workdir.is_dir():
+        raise FileNotFoundError(
+            f"workdir does not exist or is not a directory: {workdir}"
+        )
     script = workdir / "step.sh"
-    script.write_text(_run_step()["run"], encoding="utf-8")
+    script.write_text(_run_step()["run"], encoding="utf-8", newline="\n")
     env = {key: value for key, value in os.environ.items() if key != "PYTHONPATH"}
+    env["GITHUB_OUTPUT"] = str(workdir / "github_output.txt")
+    env["GITHUB_STEP_SUMMARY"] = str(workdir / "github_step_summary.md")
+    if not env["GITHUB_OUTPUT"] or not env["GITHUB_STEP_SUMMARY"]:
+        raise RuntimeError("GITHUB_OUTPUT/GITHUB_STEP_SUMMARY not set by harness")
+    shim_dir = _write_python3_shim(workdir)
+    path_entries = [str(shim_dir).replace("\\", "/")]
+    if env.get("PATH"):
+        path_entries.append(env["PATH"])
+    env["PATH"] = os.pathsep.join(path_entries)
     return subprocess.run(
-        ["bash", "-e", str(script)],
+        ["bash", "-e", script.name],
         cwd=workdir,
         env=env,
         capture_output=True,
@@ -199,6 +238,24 @@ def test_truncated_contract_readback_is_its_own_state(tmp_path: Path) -> None:
     assert "PR_BODY_LINT=ERROR reason=base_contract_readback" in result.stdout
     assert "base_contract_absent" not in result.stdout
     assert "base_contract_version" not in result.stdout
+
+
+def test_step_script_path_is_bash_portable(tmp_path: Path) -> None:
+    """Windows Git Bash mangles an absolute ``D:\\...`` argv path (Refs #6478)."""
+    _write_fake_module(tmp_path, _contract_module())
+    result = _run_step_script(tmp_path)
+    assert result.returncode == 0, result.stderr
+
+
+def test_step_script_uses_lf_line_endings(tmp_path: Path) -> None:
+    _run_step_script(tmp_path)
+    raw = (tmp_path / "step.sh").read_bytes()
+    assert b"\r\n" not in raw
+
+
+def test_run_step_script_rejects_non_path_workdir() -> None:
+    with pytest.raises(TypeError):
+        _run_step_script("not-a-path")  # type: ignore[arg-type]
 
 
 def test_base_contract_is_verified_not_probed() -> None:
