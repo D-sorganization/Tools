@@ -605,6 +605,15 @@ def test_bool_empty_wrong_type_and_zero_assert_ast(
         ("linux", "fleet-centos-linux-01"),
         ("windows", "fleet-virtualized-win-01"),
         ("windows", "fleet-dockerized-win-01"),
+        ("windows", "fleet-win-hyperv-01"),
+        ("windows", "fleet-win-hypervisor-01"),
+        ("windows", "fleet-win-hyper-v-01"),
+        ("windows", "fleet-win-esxi-01"),
+        ("windows", "fleet-win-openstack-01"),
+        ("linux", "fleet-linux-lxc-01"),
+        ("linux", "fleet-linux-incus-01"),
+        ("linux", "fleet-linux-xen-01"),
+        ("macos", "fleet-mac-rosetta-01"),
     ],
 )
 def test_runner_label_evasion_and_case_and_host_rejected(
