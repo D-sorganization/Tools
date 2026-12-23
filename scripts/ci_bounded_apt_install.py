@@ -45,24 +45,36 @@ class InstallResult:
     detail: str
 
 
+_SIGNAL_GUARD_SIGNALS = (signal.SIGTERM, signal.SIGINT)
+
+
 @contextlib.contextmanager
-def _guard_command_process(
-    proc: subprocess.Popen[str], *, kill_grace_sec: float
-) -> Iterator[None]:
-    """Terminate ``proc``'s process group if the helper receives SIGTERM/SIGINT."""
+def _guard_spawned_process(
+    *, kill_grace_sec: float
+) -> Iterator[Callable[[subprocess.Popen[str]], None]]:
+    """Install SIGTERM/SIGINT guards before the child exists.
+
+    Yields a binder that must receive the spawned process before the caller
+    unblocks signals. A signal delivered while the spawn is still in flight is
+    therefore queued rather than killing the helper under the default
+    disposition, which would orphan the apt child (CI #6502).
+    """
+
+    spawned: list[subprocess.Popen[str]] = []
 
     def _handle_signal(signum: int, _frame: FrameType | None) -> None:
-        _terminate_process_group(proc, kill_grace_sec=kill_grace_sec)
+        if spawned:
+            _terminate_process_group(spawned[0], kill_grace_sec=kill_grace_sec)
         raise SystemExit(128 + signum)
 
     previous: dict[signal.Signals, Any] = {}
-    for signum in (signal.SIGTERM, signal.SIGINT):
+    for signum in _SIGNAL_GUARD_SIGNALS:
         previous[signum] = signal.signal(signum, _handle_signal)
     try:
-        yield
+        yield spawned.append
     finally:
-        for signum in previous:
-            signal.signal(signum, previous[signum])
+        for signum, handler in previous.items():
+            signal.signal(signum, handler)
 
 
 def _terminate_process_group(
@@ -97,6 +109,31 @@ def _terminate_process_group(
     )
 
 
+def _spawn_with_signals_blocked(
+    cmd: Sequence[str], bind: Callable[[subprocess.Popen[str]], None]
+) -> subprocess.Popen[str]:
+    """Spawn ``cmd``'s own process group while SIGTERM/SIGINT are blocked.
+
+    The guard is installed by the caller and the spawned process is bound here
+    before the previous mask is restored, so a signal that races the spawn is
+    delivered only once the guard can reap the child's process group.
+    """
+    previous_mask = signal.pthread_sigmask(signal.SIG_BLOCK, _SIGNAL_GUARD_SIGNALS)
+    try:
+        proc = subprocess.Popen(
+            list(cmd),
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            start_new_session=True,
+        )
+        bind(proc)
+    finally:
+        signal.pthread_sigmask(signal.SIG_SETMASK, previous_mask)
+    return proc
+
+
 def run_bounded_command(
     cmd: Sequence[str],
     *,
@@ -108,25 +145,18 @@ def run_bounded_command(
         raise CiAptInstallError(
             f"Command timed out before start (budget {timeout_sec:.2f}s): {' '.join(cmd)}"
         )
-    proc = subprocess.Popen(
-        list(cmd),
-        stdin=subprocess.DEVNULL,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-        text=True,
-        start_new_session=True,
-    )
-    try:
-        with _guard_command_process(proc, kill_grace_sec=kill_grace_sec):
+    with _guard_spawned_process(kill_grace_sec=kill_grace_sec) as bind:
+        proc = _spawn_with_signals_blocked(cmd, bind)
+        try:
             stdout, stderr = proc.communicate(timeout=timeout_sec)
-    except subprocess.TimeoutExpired as exc:
-        _terminate_process_group(proc, kill_grace_sec=kill_grace_sec)
-        raise CiAptInstallError(
-            f"Command timed out after {timeout_sec:.1f}s: {' '.join(cmd)}"
-        ) from exc
-    except BaseException:
-        _terminate_process_group(proc, kill_grace_sec=kill_grace_sec)
-        raise
+        except subprocess.TimeoutExpired as exc:
+            _terminate_process_group(proc, kill_grace_sec=kill_grace_sec)
+            raise CiAptInstallError(
+                f"Command timed out after {timeout_sec:.1f}s: {' '.join(cmd)}"
+            ) from exc
+        except BaseException:
+            _terminate_process_group(proc, kill_grace_sec=kill_grace_sec)
+            raise
     return subprocess.CompletedProcess(
         args=list(cmd),
         returncode=proc.returncode if proc.returncode is not None else 1,
