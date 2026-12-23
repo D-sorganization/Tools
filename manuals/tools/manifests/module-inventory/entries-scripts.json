@@ -6103,10 +6103,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 12679,
+      "bytes_lf": 13878,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "e76a7108f8626dcdd871d3944ff4de95765c61dbdd810fe1676207a5ba25d6d8",
+      "content_sha256_lf": "8f0a634b7db71dc530062c815e2bd0dc5a58546c248ae569baaffc8d70fa237d",
       "family": "repository-tooling-non-calculation",
       "id": "TOOLS-MODULE-SCRIPTS-CI-BOUNDED-APT-INSTALL-PY-C96A938B7C81",
       "language": "python",
@@ -6173,6 +6173,11 @@
           {
             "kind": "constant",
             "name": "LOCK_FILES",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_SIGNAL_GUARD_SIGNALS",
             "signature": null
           },
           {
