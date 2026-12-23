@@ -5938,6 +5938,7 @@
           }
         ],
         "test_paths": [
+          "tests/scripts/test_qualify_ai_backend_wheel.py",
           "tests/unit/rust/test_ai_backend_native_matrix_5684.py"
         ],
         "unit_mentions": [
@@ -9330,10 +9331,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 27291,
+      "bytes_lf": 28887,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "f392a3ebf779447283db6ecd2cfb75acaa118ede7934e67a3cfeb2928b1ec0a9",
+      "content_sha256_lf": "32eb49c34e8824f1f4fb0689bfc3659a1449a6518cfd8e0d85e01c24355c1b33",
       "family": "repository-tooling-non-calculation",
       "id": "TOOLS-MODULE-SCRIPTS-QUALIFY-AI-BACKEND-WHEEL-PY-DE55E8688E53",
       "language": "python",
@@ -9409,6 +9410,11 @@
           },
           {
             "kind": "constant",
+            "name": "OS_REPORTED_MACHINES",
+            "signature": null
+          },
+          {
+            "kind": "constant",
             "name": "REPO_ROOT",
             "signature": null
           },
@@ -9439,6 +9445,11 @@
           },
           {
             "kind": "constant",
+            "name": "_CASED_MACHINE_NAMES",
+            "signature": null
+          },
+          {
+            "kind": "constant",
             "name": "_IDENTITY_PROBE",
             "signature": null
           },
@@ -9461,6 +9472,11 @@
             "kind": "function",
             "name": "interpreter_candidates",
             "signature": "version: str"
+          },
+          {
+            "kind": "function",
+            "name": "machine_is_reported_by",
+            "signature": "machine: Any, system: str"
           },
           {
             "kind": "function",

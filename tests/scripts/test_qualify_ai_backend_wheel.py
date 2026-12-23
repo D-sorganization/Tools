@@ -84,14 +84,16 @@ def _mac_wheel(version: str) -> str:
     return f"ai_backend-2.1.0-{tag}-{tag}-macosx_11_0_arm64.whl"
 
 
-def _mac_record(module: Any, version: str = "3.12", **fact_overrides: Any) -> Any:
+def _mac_record(
+    module: Any, version: str = "3.12", machine: str = "arm64", **fact_overrides: Any
+) -> Any:
     """A trusted-looking macOS arm64 record for ``version``."""
     tag = f"cp{version.replace('.', '')}"
     facts = _facts(
         module,
         runner_os="Darwin",
         runner_arch="ARM64",
-        machine="arm64",
+        machine=machine,
         wheel_file=_mac_wheel(version),
         wheel_tags=[f"{tag}-{tag}-macosx_11_0_arm64"],
         compatible_tags=[f"{tag}-{tag}-macosx_11_0_arm64"],
@@ -716,6 +718,98 @@ def test_trusted_records_keep_a_matching_native_wheel() -> None:
     module = _load()
     records = _windows(module, versions=module.DOCUMENTED_PYTHONS)
     assert len(module._trusted_native_records(records)) == len(records)
+
+
+def _native_record(module: Any, system: str, version: str = "3.12") -> dict[str, Any]:
+    """One record that qualifies on ``system`` before any fact is edited."""
+    if system == "Windows":
+        return _record(module, version=version, wheel_file=_win_wheel(version))
+    if system == "Darwin":
+        return _mac_record(module, version=version)
+    tag = f"cp{version.replace('.', '')}"
+    wheel = f"ai_backend-2.1.0-{tag}-{tag}-manylinux_2_28_x86_64.whl"
+    return _record(
+        module,
+        version=version,
+        runner_os="Linux",
+        runner_arch="X64",
+        machine="x86_64",
+        wheel_file=wheel,
+        wheel_tags=[tag, "manylinux_2_28_x86_64"],
+        compatible_tags=[f"{tag}-{tag}-manylinux_2_28_x86_64"],
+    )
+
+
+@pytest.mark.parametrize(
+    ("system", "machine"),
+    [
+        ("Windows", "x86_64"),
+        ("Windows", "aarch64"),
+        ("Darwin", "aarch64"),
+        ("Darwin", "AMD64"),
+        ("Linux", "AMD64"),
+        ("Linux", "ARM64"),
+    ],
+)
+def test_trusted_records_reject_a_machine_the_claimed_os_cannot_report(
+    system: str, machine: str
+) -> None:
+    """A Linux host renamed to Windows keeps its `x86_64` machine name (#5684)."""
+    module = _load()
+    record = _native_record(module, system)
+    assert len(module._trusted_native_records([record])) == 1, "positive control"
+    record["machine"] = machine
+    assert module._trusted_native_records([record]) == []
+
+
+@pytest.mark.parametrize("machine", [None, 12345, True, "", "   "])
+def test_trusted_records_reject_a_machine_fact_that_is_not_a_name(machine: Any) -> None:
+    """DbC boundary: a blank or non-string machine proves nothing."""
+    module = _load()
+    record = _native_record(module, "Windows")
+    record["machine"] = machine
+    assert module._trusted_native_records([record]) == []
+
+
+def test_evidence_record_refuses_a_machine_the_claimed_os_cannot_report() -> None:
+    """The producer must refuse to file the record, not just the consumer."""
+    module = _load()
+    with pytest.raises(module.NativeMismatchError):
+        _record(module, machine="x86_64")
+    with pytest.raises(module.NativeMismatchError):
+        _mac_record(module, machine="aarch64")
+
+
+@pytest.mark.parametrize("machine", [None, 12345, True, "", "   "])
+def test_evidence_record_rejects_a_machine_fact_that_is_not_a_name(
+    machine: Any,
+) -> None:
+    module = _load()
+    with pytest.raises(module.NativeMismatchError):
+        _record(module, machine=machine)
+
+
+def test_reported_machine_names_agree_with_the_matrix_validator() -> None:
+    """Both #5684 gates must state the same OS-to-machine-name contract."""
+    from scripts.ci.validate_ai_backend_native_matrix import _RUNNER_ARCH
+
+    module = _load()
+    validator_key = {"Linux": "linux", "Windows": "windows", "Darwin": "macos"}
+    assert set(module.OS_REPORTED_MACHINES) == set(validator_key)
+    for system, names in module.OS_REPORTED_MACHINES.items():
+        admitted = {name.casefold() for name in _RUNNER_ARCH[validator_key[system]]}
+        assert {name.casefold() for name in names} == admitted, system
+
+
+def test_committed_native_wheel_evidence_still_qualifies_only_windows() -> None:
+    """Guard the claim main publishes: Windows qualified, macOS still OPEN."""
+    module = _load()
+    payload = json.loads(module.NATIVE_WHEEL_EVIDENCE.read_text(encoding="utf-8"))
+    trusted = module._trusted_native_records(payload["records"])
+    assert len(trusted) == len(module.DOCUMENTED_PYTHONS)
+    verdicts = module.platform_verdicts(trusted)
+    assert verdicts["Windows"] == "QUALIFIED"
+    assert verdicts["Darwin"].startswith("OPEN")
 
 
 def test_main_retains_other_platforms_records_when_a_host_writes_evidence(
