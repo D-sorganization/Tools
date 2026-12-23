@@ -2715,6 +2715,7 @@
           "tests/rate_of_closure/test_model.py",
           "tests/rate_of_closure/test_morris_metric_validation.py",
           "tests/rate_of_closure/test_morris_ui_contract.py",
+          "tests/rate_of_closure/test_moving_isa_explainer_6391.py",
           "tests/rate_of_closure/test_regional_ground_authority_status_wire.py",
           "tests/rate_of_closure/test_screw_analysis.py",
           "tests/rate_of_closure/test_screw_analysis_contracts_6391.py",

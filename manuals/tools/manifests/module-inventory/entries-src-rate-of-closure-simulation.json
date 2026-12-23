@@ -2120,6 +2120,212 @@
     },
     {
       "authority_status": "provisional",
+      "bytes_lf": 13154,
+      "classification": "calculation",
+      "classification_basis": "path-marker:simulation",
+      "content_sha256_lf": "83f28eb26c682bdd6de4418973b7b00711eee91a05fe393a6f43366dfdaa141b",
+      "family": "rate-of-closure-calculation",
+      "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-SIMULATION-MOVING-ISA-EXPLAINER-CONTRACT-PY-3B8F76EB0C16",
+      "language": "python",
+      "maintainer": "Rate of Closure maintainers",
+      "path": "src/rate_of_closure/simulation/moving_isa_explainer_contract.py",
+      "purpose": "Moving-ISA explainer contract: COM-relative screw axis, axodes, UI gate.",
+      "review_status": "review-required",
+      "risk_tags": [
+        "public-api",
+        "scientific-review-required",
+        "source-provenance-unmapped",
+        "unit-contract-review"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "unmapped-pending-TOOLS-D7",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "unavailable",
+        "equation_pathway": "unmapped-pending-TOOLS-D4",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "mapped",
+        "units": "mapped",
+        "validation": "unavailable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md",
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "class",
+            "name": "ExplainerTrajectoryBundle",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "KinematicsTaxonomy",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "MovingAxisKinematics",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "MovingIsaContractError",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "MovingIsaResult",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "ThrowPreset",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "AMBER_THREAD_LABEL",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "COM_REFERENCE_LABEL",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "LEAD_UNIT",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "PITCH_UNIT",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_DEFAULT_EPS",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_F",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_MAX_STEPS",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_PRESETS",
+            "signature": null
+          },
+          {
+            "kind": "function",
+            "name": "classify_endpoint_curve",
+            "signature": "omega_rad_s: Sequence[float], v_cm_m_s: Sequence[float], r0_from_cm_m: Sequence[float], *, tol: float=1e-09"
+          },
+          {
+            "kind": "function",
+            "name": "evaluate_moving_isa_explainer",
+            "signature": "omega_rad_s: Sequence[float], v_cm_m_s: Sequence[float], *, length_scale_m: float=1.0, eps_omega_abs: float=_DEFAULT_EPS, eps_v_abs: float=_DEFAULT_EPS, eps_rel: float=_DEFAULT_EPS"
+          },
+          {
+            "kind": "function",
+            "name": "get_throw_preset",
+            "signature": "name: str"
+          },
+          {
+            "kind": "function",
+            "name": "sample_explainer_trajectories",
+            "signature": "omega_rad_s: Sequence[float], v_cm_m_s: Sequence[float], r0_from_cm_m: Sequence[float], *, dt_s: float, n_steps: int, r_cm0_m: Sequence[float]=(0.0, 0.0, 0.0)"
+          }
+        ],
+        "test_paths": [
+          "tests/rate_of_closure/test_moving_isa_explainer_6391.py"
+        ],
+        "unit_mentions": [
+          "rad"
+        ],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "provisional",
+      "bytes_lf": 2620,
+      "classification": "calculation",
+      "classification_basis": "path-marker:simulation",
+      "content_sha256_lf": "7132593163e61bfe2ef86f0b94cfd074cd78cb25f3bfeb26254d21bb980865a2",
+      "family": "rate-of-closure-calculation",
+      "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-SIMULATION-MOVING-ISA-VIEWPORT-CONTRACT-PY-E398775DBD9B",
+      "language": "python",
+      "maintainer": "Rate of Closure maintainers",
+      "path": "src/rate_of_closure/simulation/moving_isa_viewport_contract.py",
+      "purpose": "Viewport audit gate for the moving-ISA explainer (#6391); -O-safe.",
+      "review_status": "review-required",
+      "risk_tags": [
+        "public-api",
+        "scientific-review-required",
+        "source-provenance-unmapped",
+        "unit-contract-review"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "unmapped-pending-TOOLS-D7",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "unavailable",
+        "equation_pathway": "unmapped-pending-TOOLS-D4",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "mapped",
+        "units": "mapped",
+        "validation": "unavailable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md",
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "class",
+            "name": "ViewportAuditSnapshot",
+            "signature": null
+          },
+          {
+            "kind": "function",
+            "name": "verify_explainer_ui_contract",
+            "signature": "desktop: ViewportAuditSnapshot, mobile: ViewportAuditSnapshot"
+          }
+        ],
+        "test_paths": [
+          "tests/rate_of_closure/test_moving_isa_explainer_6391.py"
+        ],
+        "unit_mentions": [
+          "rad"
+        ],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "provisional",
       "bytes_lf": 9905,
       "classification": "calculation",
       "classification_basis": "path-marker:simulation",
