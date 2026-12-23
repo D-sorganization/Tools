@@ -1794,6 +1794,237 @@
     },
     {
       "authority_status": "not-applicable",
+      "bytes_lf": 10651,
+      "classification": "non-calculation",
+      "classification_basis": "no-conservative-calculation-signal",
+      "content_sha256_lf": "bee3b268adbc27212ccd841b36f8d5b8834052a4f955a6ce9a0f2c79e28c038a",
+      "family": "repository-tooling-non-calculation",
+      "id": "TOOLS-MODULE-SHARED-SCRIPTS-PR-CLOSING-REF-PY-83ECF7182956",
+      "language": "python",
+      "maintainer": "Repository tooling maintainers",
+      "path": "shared_scripts/pr_closing_ref.py",
+      "purpose": "Report-only PR closing-reference lint (RM #2427).",
+      "review_status": "inventory-baseline",
+      "risk_tags": [
+        "public-api"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "not-applicable",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "not-applicable",
+        "equation_pathway": "not-applicable",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "mapped",
+        "units": "mapped",
+        "validation": "not-applicable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "class",
+            "name": "Finding",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "FindingCode",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "LintReport",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "Outcome",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "SkipReason",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "CONTRACT_LINE",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "CONTRACT_VERSION",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "EXIT_CODES",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "RM_SOURCE_SHA",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "STATUS_PREFIX",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_ANNOTATION_LEVEL",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_CLOSES_LINK_CODES",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_CLOSES_LINK_MESSAGES",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_CLOSING",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_SKIP_LABELS",
+            "signature": null
+          },
+          {
+            "kind": "function",
+            "name": "emit",
+            "signature": "report: LintReport"
+          },
+          {
+            "kind": "function",
+            "name": "escape_annotation",
+            "signature": "message: str"
+          },
+          {
+            "kind": "function",
+            "name": "lint_payload",
+            "signature": "payload: Mapping[str, Any]"
+          },
+          {
+            "kind": "function",
+            "name": "main",
+            "signature": "argv: list[str] | None=None"
+          },
+          {
+            "kind": "function",
+            "name": "parse_closing_references",
+            "signature": "body: str"
+          },
+          {
+            "kind": "function",
+            "name": "validate_closing_reference",
+            "signature": "body: str, *, repo: str, pr_number: int"
+          }
+        ],
+        "test_paths": [
+          "tests/ops/test_pr_body_lint_workflow.py",
+          "tests/test_pr_closes_link.py",
+          "tests/unit/test_pr_closing_ref.py"
+        ],
+        "unit_mentions": [
+          "N"
+        ],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "not-applicable",
+      "bytes_lf": 4944,
+      "classification": "non-calculation",
+      "classification_basis": "no-conservative-calculation-signal",
+      "content_sha256_lf": "eeaa0dc0871cacca17e6e75c8c1c67b7acc98ce6e4f8ce438688030b283f3430",
+      "family": "repository-tooling-non-calculation",
+      "id": "TOOLS-MODULE-SHARED-SCRIPTS-PR-EVENT-PAYLOAD-PY-837FF17BFDEC",
+      "language": "python",
+      "maintainer": "Repository tooling maintainers",
+      "path": "shared_scripts/pr_event_payload.py",
+      "purpose": "Event-payload reading and validation for ``shared_scripts.pr_closing_ref``.",
+      "review_status": "inventory-baseline",
+      "risk_tags": [
+        "public-api"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "not-applicable",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "not-applicable",
+        "equation_pathway": "not-applicable",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "not-applicable",
+        "units": "not-applicable",
+        "validation": "not-applicable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "class",
+            "name": "ErrorReason",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "EventError",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "PullRequest",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "MAX_ISSUE_NUMBER",
+            "signature": null
+          },
+          {
+            "kind": "function",
+            "name": "pull_request_from_event",
+            "signature": "payload: Mapping[str, Any]"
+          },
+          {
+            "kind": "function",
+            "name": "read_event_payload",
+            "signature": "path: str | None"
+          }
+        ],
+        "test_paths": [],
+        "unit_mentions": [],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "not-applicable",
       "bytes_lf": 21333,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",

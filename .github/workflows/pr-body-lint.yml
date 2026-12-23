@@ -1,31 +1,152 @@
 name: PR Body Lint
 
-# Caller for the fleet reusable PR body linter (RM #2427).
-# pull_request_target runs the trusted default-branch workflow copy and must
-# not check out or execute PR head code in this file.
+# Report-only PR body lint (RM #2427), vendored in shared_scripts/. The old
+# public-to-internal reusable call died before any job; pull_request_target is
+# restricted on public repos, so this runs on pull_request with read-only
+# contents and no secrets. The workflow file itself is always the PR revision
+# under `pull_request`, so the checked-out tree is pinned to the trusted BASE
+# commit: the lint modules that execute are the base-branch copies, never PR
+# head code. PR metadata reaches the module only through the event payload
+# file (GITHUB_EVENT_PATH), never through env:, because every env: value is
+# echoed in the step preamble of the run log.
+#
+# Report-only means "not a required check", not "always green": there is no
+# continue-on-error. The module's exit code is the contract (0 = OK or typed
+# skip, 1 = policy warning, 2 = tool error) and it is kept as-is.
 
 on:
-  pull_request_target:
+  pull_request:
     types:
       - opened
       - edited
+      - synchronize
+      - reopened
+      # label events so adding or removing the closes-waiver label re-lints
+      # instead of leaving the previous verdict in place
+      - labeled
+      - unlabeled
+      - ready_for_review
+  merge_group:
 
 permissions:
   contents: read
-  issues: read
-  pull-requests: read
 
 concurrency:
-  group: pr-body-lint-${{ github.event.pull_request.number }}
+  group: pr-body-lint-${{ github.event_name }}-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: true
 
 jobs:
   lint:
-    uses: D-sorganization/Repository_Management/.github/workflows/reusable-pr-body-lint.yml@da0a8ad9350a6fc988f7278e6165433bcfed62e2
-    with:
-      # Report-only rollout (Tools #6443): warn, never block, until baseline
-      # is measured. Flipping to required is a separate owner-gated step.
-      enforce_closes: false
-      pr_number: ${{ github.event.pull_request.number }}
-      repo_owner: ${{ github.event.repository.owner.login }}
-      repo_name: ${{ github.event.repository.name }}
+    name: PR Body Lint
+    # Fork PRs are skipped: their head code never reaches the fleet runner, and
+    # a fork author could otherwise edit this workflow in their own revision.
+    if: >-
+      (!github.event.pull_request ||
+      github.event.pull_request.head.repo.full_name == github.repository) &&
+      github.event_name == 'pull_request'
+    runs-on: d-sorg-fleet
+    timeout-minutes: 5
+    steps:
+      - name: Checkout trusted base
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v4.2.2
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+      - name: Report closing reference validation
+        run: |
+          # The workflow file is the PR revision while the tree is the trusted
+          # base, so verify the base copy's contract version before running
+          # it. Existence is not capability: probe the module itself and
+          # compare the exact fixed line.
+          expected="PR_BODY_LINT_CONTRACT=2"
+          # Probe output is base-branch code output, so it is never echoed:
+          # every outcome below is a fixed status line and fixed notice.
+          #
+          # Discovery has three outcomes, kept apart by exit code: 0 = the
+          # module is present and loadable, 10 = genuinely absent, anything
+          # else (a discovery or import exception, a missing interpreter) =
+          # the probe itself failed. A failed probe must never read as an
+          # absent base, and only a loadable module may reach the contract
+          # readback below.
+          probe_status=0
+          python3 - <<'PR_BODY_LINT_PROBE' >/dev/null 2>&1 || probe_status=$?
+          import importlib
+          import importlib.util
+          import sys
+
+          MODULE = "shared_scripts.pr_closing_ref"
+          try:
+              spec = importlib.util.find_spec(MODULE)
+          except ModuleNotFoundError as exc:
+              # A dotted name whose parent package does not exist reports a
+              # missing import instead of None; that is genuine absence.
+              # Any other missing name is a broken base, not an absent one.
+              sys.exit(10 if exc.name in {"shared_scripts", MODULE} else 20)
+          except Exception:
+              sys.exit(20)
+          if spec is None:
+              sys.exit(10)
+          try:
+              importlib.import_module(MODULE)
+          except Exception:
+              sys.exit(20)
+          PR_BODY_LINT_PROBE
+          case "$probe_status" in
+            0) : ;;
+            10)
+              # The base predates the module: an unsupported prerequisite,
+              # not a tooling failure.
+              echo "PR_BODY_LINT=SKIP reason=base_contract_absent"
+              echo "::notice::the trusted base does not ship the pr-body-lint module; report-only skip"
+              exit 0
+              ;;
+            *)
+              # Discovery or import inside the probe raised: a tooling
+              # failure, never an unsupported base.
+              echo "PR_BODY_LINT=ERROR reason=base_contract_discovery"
+              echo "::error::the trusted base pr-body-lint discovery probe failed; see the run log"
+              exit 2
+              ;;
+          esac
+          status=0
+          contract=""
+          if contract="$(python3 -m shared_scripts.pr_closing_ref --contract-version 2>/dev/null)"; then
+            status=0
+          else
+            status=$?
+          fi
+          if [ "$status" -ne 0 ]; then
+            # An importable module that cannot report its own contract is a
+            # tooling failure and must not read as an unsupported base.
+            echo "PR_BODY_LINT=ERROR reason=base_contract_probe"
+            echo "::error::the trusted base pr-body-lint contract probe failed; see the run log"
+            exit 2
+          fi
+          if ! [[ "$contract" =~ ^PR_BODY_LINT_CONTRACT=[0-9]+$ ]]; then
+            # Exit 0 with no line, a truncated line or extra text: the
+            # contract could not be read. That is a tooling failure, not an
+            # older base and never an absent one.
+            echo "PR_BODY_LINT=ERROR reason=base_contract_readback"
+            echo "::error::the trusted base pr-body-lint contract readback was empty or malformed; see the run log"
+            exit 2
+          fi
+          if [ "$contract" != "$expected" ]; then
+            # The base can run the probe but reports another contract: it is
+            # older or different, and must not read as a silent pass.
+            echo "PR_BODY_LINT=SKIP reason=base_contract_version"
+            echo "::notice::the trusted base pr-body-lint contract is older or different than 2; report-only skip"
+            exit 0
+          fi
+          # Exit codes are the contract: 0 = OK or typed skip, 1 = policy
+          # warning, 2 = tool error. Nothing here maps them to success.
+          python3 -m shared_scripts.pr_closing_ref
+  merge-group-noop:
+    name: PR Body Lint (merge_group no-op)
+    if: >-
+      (!github.event.pull_request ||
+      github.event.pull_request.head.repo.full_name == github.repository) &&
+      github.event_name == 'merge_group'
+    runs-on: d-sorg-fleet
+    timeout-minutes: 1
+    steps:
+      - run: echo "merge_group no-op success"

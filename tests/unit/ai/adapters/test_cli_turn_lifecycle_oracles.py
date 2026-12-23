@@ -37,6 +37,7 @@ from shared.python.lifecycle import LifecycleSnapshot, LifecycleStatus
 from tests.unit.ai.adapters.test_cli_subprocess_runner_oracles import (
     _wait_proc_dead,
     install_fake_cli,
+    wait_for_pid_lines,
 )
 
 pytestmark = pytest.mark.unit
@@ -179,7 +180,7 @@ def test_oracle_02_cancel_live_cli_kills_tree_within_2s(
     assert elapsed < 2.0
     assert adapter.last_turn_lifecycle is not None
     assert adapter.last_turn_lifecycle.status is LifecycleStatus.CANCELLED
-    parent_pid, child_pid = (int(line) for line in pid_file.read_text().splitlines())
+    parent_pid, child_pid = wait_for_pid_lines(pid_file)
     # Signal delivery and reaping are not instantaneous. The oracle allows the
     # tree until two seconds after cancel(), matching oracle 1's poll.
     remaining_sec = 2.0 - elapsed
@@ -252,12 +253,7 @@ def test_oracle_05_parent_exit_kills_child(
         stderr=subprocess.DEVNULL,
     )
     try:
-        deadline = time.monotonic() + 8.0
-        while time.monotonic() < deadline and not pid_file.exists():
-            time.sleep(0.05)
-        assert pid_file.exists(), "fake CLI did not start in time"
-        lines = pid_file.read_text(encoding="utf-8").splitlines()
-        fake_pid, grandchild_pid = (int(line) for line in lines[:2])
+        fake_pid, grandchild_pid = wait_for_pid_lines(pid_file)
         helper.kill()
         helper.wait(timeout=5.0)
         assert _wait_proc_dead(fake_pid, timeout_sec=2.5)
