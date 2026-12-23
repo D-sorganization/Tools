@@ -14,10 +14,10 @@ must not copy the lab or host their own build.
 
 ## Status: Not Live Yet
 
-The lab is not live. The pure kernel and v1 panel are step 3-4 (#6393, pull request
-#6416) and are not merged, and the mirror only shows them after the next sync. The
-contract therefore sets `lab_live` to `false`, lists both blockers, and carries no deep
-link: a route is added only after the panel merges. Do not add the downstream links
+The lab is not live. The pure kernel and v1 panel (#6393) are on `main`, but the mirror
+only shows them after its next sync. The contract therefore sets `lab_live` to `false`,
+lists the mirror sync as the one blocker, and carries no deep link, because the panel
+has no route of its own. Do not add the downstream links
 before the mirror shows the lab, or readers land on an explorer without it.
 
 ## Downstream Docs to Link

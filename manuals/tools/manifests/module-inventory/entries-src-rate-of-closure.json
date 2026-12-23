@@ -4049,10 +4049,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 16012,
+      "bytes_lf": 16016,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "10bd3935ed43ca54c039ba8f0754afc8c5730095abe74dcc82b4e5fe0126bad6",
+      "content_sha256_lf": "6c78497ad25125137525bff45116e3fa8b590d2402a48eabfb54830017bbd61e",
       "family": "rate-of-closure-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-SCREW-AXIS-KERNEL-REF-PY-149FF4FFDAA9",
       "language": "python",
@@ -4207,7 +4207,8 @@
           "tests/rate_of_closure/test_screw_axis_fixed_screw_path_6393.py",
           "tests/rate_of_closure/test_screw_axis_kernel_fixture.py",
           "tests/rate_of_closure/test_screw_axis_lab_replay_6393.py",
-          "tests/rate_of_closure/test_screw_axis_numeric_seams_6393.py"
+          "tests/rate_of_closure/test_screw_axis_numeric_seams_6393.py",
+          "tests/rate_of_closure/test_screw_tracer_path_parity_6391.py"
         ],
         "unit_mentions": [
           "ms",

@@ -3,8 +3,8 @@
 ``analyze_com_twist_checked`` and its helpers mirror the TypeScript kernel
 ``src/rate_of_closure/web/src/model/screwAxisKernel.ts``. The tracer
 classification ``analyze_body_point_path`` is the Python reference for the
-curtate/cycloid/prolate branch of the v1 Lab; its web mirror ships with the Lab
-UI step, which is deferred because it needs visual acceptance.
+curtate/cycloid/prolate branch of the v1 Lab; its web mirror is
+``screwBodyPointPath.ts``, held to the same ``screw_axis_tracer_v1.json`` fixture.
 
 ``fixed_screw_point_path`` states the point path of a fixed screw in closed form,
 so the documentation's claim about that motion is checked by arithmetic and not

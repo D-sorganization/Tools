@@ -1,0 +1,23 @@
+{
+  "schema": "rate-of-closure/screw-axis-tracer/v1",
+  "issue": 6391,
+  "generated_by": "rate_of_closure.screw_axis_kernel_ref.analyze_body_point_path",
+  "tolerance": {
+    "absolute": 1e-12
+  },
+  "cases": [
+    {"id": "football-0.5d", "omega_rad_s": [0.0, 0.0, 1.0], "v_cm_m_s": [0.0443, 0.0, 0.3153983103020038], "tracer_radius_m": 0.02215, "expected": {"curve": "curtate", "radial_ratio": 0.5, "axial_rise_per_rad_m": 0.3153983103020038, "instantaneous_motion": "screw"}},
+    {"id": "football-1d", "omega_rad_s": [0.0, 0.0, 1.0], "v_cm_m_s": [0.0443, 0.0, 0.3153983103020038], "tracer_radius_m": 0.0443, "expected": {"curve": "cycloid", "radial_ratio": 1.0, "axial_rise_per_rad_m": 0.3153983103020038, "instantaneous_motion": "screw"}},
+    {"id": "football-1.5d", "omega_rad_s": [0.0, 0.0, 1.0], "v_cm_m_s": [0.0443, 0.0, 0.3153983103020038], "tracer_radius_m": 0.06645, "expected": {"curve": "prolate", "radial_ratio": 1.5, "axial_rise_per_rad_m": 0.3153983103020038, "instantaneous_motion": "screw"}},
+    {"id": "oblique-left-handed-prolate", "omega_rad_s": [1.0, -2.0, 0.5], "v_cm_m_s": [0.3, 0.7, -1.1], "tracer_radius_m": 2.0, "expected": {"curve": "prolate", "radial_ratio": 4.064093248509963, "axial_rise_per_rad_m": -0.31428571428571433, "instantaneous_motion": "screw"}},
+    {"id": "on-translating-axis", "omega_rad_s": [0.0, 0.0, 2.0], "v_cm_m_s": [0.4, 0.0, 1.0], "tracer_radius_m": 0.0, "expected": {"curve": "straight-line", "radial_ratio": 0.0, "axial_rise_per_rad_m": 0.5, "instantaneous_motion": "screw"}},
+    {"id": "inside-relative-band", "omega_rad_s": [0.0, 0.0, 2.0], "v_cm_m_s": [0.4, 0.0, 1.0], "tracer_radius_m": 1e-10, "expected": {"curve": "straight-line", "radial_ratio": 5e-10, "axial_rise_per_rad_m": 0.5, "instantaneous_motion": "screw"}},
+    {"id": "just-outside-relative-band", "omega_rad_s": [0.0, 0.0, 2.0], "v_cm_m_s": [0.4, 0.0, 1.0], "tracer_radius_m": 1e-09, "expected": {"curve": "curtate", "radial_ratio": 5e-09, "axial_rise_per_rad_m": 0.5, "instantaneous_motion": "screw"}},
+    {"id": "fixed-axis-helix", "omega_rad_s": [0.0, 0.0, 2.0], "v_cm_m_s": [0.0, 0.0, 1.0], "tracer_radius_m": 0.3, "expected": {"curve": "helix", "radial_ratio": null, "axial_rise_per_rad_m": 0.5, "instantaneous_motion": "screw"}},
+    {"id": "fixed-axis-circle", "omega_rad_s": [0.0, 3.0, 0.0], "v_cm_m_s": [0.0, 0.0, 0.0], "tracer_radius_m": 0.3, "expected": {"curve": "helix", "radial_ratio": null, "axial_rise_per_rad_m": 0.0, "instantaneous_motion": "pure-rotation"}},
+    {"id": "on-climbing-fixed-axis", "omega_rad_s": [0.0, 0.0, 2.0], "v_cm_m_s": [0.0, 0.0, 1.0], "tracer_radius_m": 0.0, "expected": {"curve": "straight-line", "radial_ratio": null, "axial_rise_per_rad_m": 0.5, "instantaneous_motion": "screw"}},
+    {"id": "on-spinning-fixed-axis", "omega_rad_s": [0.0, 3.0, 0.0], "v_cm_m_s": [0.0, 0.0, 0.0], "tracer_radius_m": 0.0, "expected": {"curve": "point", "radial_ratio": null, "axial_rise_per_rad_m": 0.0, "instantaneous_motion": "pure-rotation"}},
+    {"id": "pure-translation", "omega_rad_s": [0.0, 0.0, 0.0], "v_cm_m_s": [1.0, 2.0, 0.0], "tracer_radius_m": 0.3, "expected": {"curve": "straight-line", "radial_ratio": null, "axial_rise_per_rad_m": null, "instantaneous_motion": "pure-translation"}},
+    {"id": "at-rest", "omega_rad_s": [0.0, 0.0, 0.0], "v_cm_m_s": [0.0, 0.0, 0.0], "tracer_radius_m": 0.3, "expected": {"curve": "point", "radial_ratio": null, "axial_rise_per_rad_m": null, "instantaneous_motion": "at-rest"}}
+  ]
+}
