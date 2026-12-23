@@ -114,6 +114,15 @@ _NON_NATIVE_LABEL_TOKENS = frozenset(
         "tart",
         "cross",
         "emul",
+        "hyper",
+        "hyperv",
+        "hypervisor",
+        "esxi",
+        "openstack",
+        "lxc",
+        "incus",
+        "xen",
+        "rosetta",
     }
 )
 _NON_NATIVE_LABEL_SUBSTRINGS: tuple[str, ...] = tuple(
