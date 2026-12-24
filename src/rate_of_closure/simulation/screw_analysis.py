@@ -22,6 +22,7 @@ from rate_of_closure._contracts import PreconditionError
 from rate_of_closure.simulation._screw_inputs import (
     _as_float_array,
     _finite_real,
+    _unit_direction,
     _vector3,
     ensure,
     require,
@@ -200,15 +201,6 @@ def analyze_twist(twist: np.ndarray, reference_point_m: np.ndarray) -> ScrewMoti
     )
 
 
-def _unit_direction(value: np.ndarray, name: str) -> np.ndarray:
-    """Return a validated unit direction for a signed projection."""
-    direction = _vector3(value, name)
-    magnitude = float(np.linalg.norm(direction))
-    require(magnitude > _MOTION_EPS, f"{name} must be nonzero", direction)
-    unit: np.ndarray = direction / magnitude
-    return unit
-
-
 def _require_finite_motion(motion: object) -> ScrewMotion:
     """Return ``motion`` after proving it is a finite ScrewMotion record."""
     require(isinstance(motion, ScrewMotion), "motion must be a ScrewMotion")
@@ -261,13 +253,13 @@ def project_motion(
             "projection names must be nonempty strings",
             name,
         )
-        direction = _unit_direction(raw_direction, f"direction[{name}]")
-        result[name] = MotionProjection(
-            direction,
-            float(motion.reference_velocity_m_s @ direction),
-            float(motion.orbital_velocity_m_s @ direction),
-            float(motion.axial_velocity_m_s @ direction),
-        )
+        direction = _unit_direction(raw_direction, f"direction[{name}]", _MOTION_EPS)
+        with np.errstate(over="ignore", invalid="ignore"):
+            total = float(motion.reference_velocity_m_s @ direction)
+            orbital = float(motion.orbital_velocity_m_s @ direction)
+            axial = float(motion.axial_velocity_m_s @ direction)
+        ensure(all(map(math.isfinite, (total, orbital, axial))), "nonfinite projection")
+        result[name] = MotionProjection(direction, total, orbital, axial)
     return result
 
 
