@@ -10,6 +10,9 @@ import yaml
 REPO_ROOT = Path(__file__).resolve().parents[2]
 WORKFLOW_PATH = REPO_ROOT / ".github" / "workflows" / "release.yml"
 
+# The jobs that resolve an interpreter through actions/setup-python.
+PYTHON_JOBS = ("analyse-commits", "validate", "bump-version", "wheel-artifact")
+
 
 def _workflow() -> dict[str, Any]:
     return yaml.safe_load(WORKFLOW_PATH.read_text(encoding="utf-8"))
@@ -80,6 +83,26 @@ def test_release_python_jobs_resolve_the_persistent_tool_cache() -> None:
 
     for scope in scopes:
         assert "AGENT_TOOLSDIRECTORY" not in scope.get("env", {})
+
+
+def test_release_python_jobs_pin_one_supported_interpreter() -> None:
+    """All four jobs that set up Python keep the same pin and no redirect.
+
+    ``setup-python`` resolves ``$RUNNER_TOOL_CACHE`` on these slots, which is
+    where the seeded 3.12.16 lives; a per-step ``AGENT_TOOLSDIRECTORY`` is what
+    sent it to an empty ``runner.temp`` directory in run 51637615332.
+    """
+    jobs = _workflow()["jobs"]
+
+    for job_name in PYTHON_JOBS:
+        steps = jobs[job_name]["steps"]
+        setup_indexes = _setup_python_indexes(steps)
+        assert len(setup_indexes) == 1, f"{job_name} must set up Python exactly once"
+        setup = steps[setup_indexes[0]]
+
+        assert setup["with"]["python-version"] == "3.12"
+        assert "AGENT_TOOLSDIRECTORY" not in setup.get("env", {})
+        assert "RUNNER_TOOL_CACHE" not in setup.get("env", {})
 
 
 def test_release_installs_stay_out_of_the_persistent_interpreter() -> None:
