@@ -16,6 +16,8 @@ import { SpatialTargetSolverPanel } from "./SpatialTargetSolverPanel";
 import { SimulationLaunchNumbers } from "./SimulationLaunchNumbers";
 import { ContactPolicyControl } from "./ContactPolicyControl";
 import { SimulationStatusHeader } from "./SimulationStatusHeader";
+import { decodePlaneTiltsUrlV1, PLANE_TILTS_HASH } from "../model/planeTiltsShare";
+import { PlaneTiltsFlight } from "./PlaneTiltsFlight";
 import { PlaneTiltControls } from "./PlaneTiltControls";
 import { TorqueProfilePanel } from "./TorqueProfilePanel";
 import { JointLockControls } from "./JointLockControls";
@@ -90,7 +92,9 @@ export function SimulationPanel({
     initialBallPreference.warning,
   );
   const [importError, setImportError] = useState<string | null>(null);
-  const [sourceKind, setSourceKind] = useState<WebSourceKind>("manual");
+  const [shared] = useState(() => window.location.hash === PLANE_TILTS_HASH
+    ? decodePlaneTiltsUrlV1(window.location.search) : null);
+  const [sourceKind, setSourceKind] = useState<WebSourceKind>(shared ? "double_pendulum" : "manual");
   const [manualDelivery, setManualDelivery] = useState<ManualDelivery>(
     DEFAULT_MANUAL_DELIVERY,
   );
@@ -102,7 +106,10 @@ export function SimulationPanel({
     useState<DoublePendulumRunConfig>(PASSIVE_DOUBLE_PENDULUM_RUN);
   const [doublePendulumInitialState, setDoublePendulumInitialState] =
     useState<PendulumState>([-Math.PI / 2, 0, 0, 0]);
-  const [tilts, setTilts] = useState({ yaw: 0, side: -45, forward: 0 });
+  const [tilts, setTilts] = useState({
+    yaw: shared?.state.yawDeg ?? 0, side: shared?.state.sideTiltDeg ?? -45,
+    forward: shared?.state.forwardTiltDeg ?? 0,
+  });
   const [tauMs, setTauMs] = useState<number | null>(null);
   const [run, setRun] = useState<SimulationRunTs | null>(null);
   const [lastRunSignature, setLastRunSignature] = useState<string | null>(null);
@@ -230,6 +237,9 @@ export function SimulationPanel({
           run?.impactOutcome.status === "miss"
         }
       />
+      {sourceKind === "double_pendulum" && (
+        <PlaneTiltsFlight shared={shared} tilts={tilts} />
+      )}
       <section aria-label="Simulation setup" className="order-3 space-y-4 lg:order-none">
         <div className="rounded-xl border border-slate-800/80 bg-slate-900/60 p-5 shadow-lg shadow-black/20 backdrop-blur">
           <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-400">

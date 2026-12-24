@@ -1,6 +1,10 @@
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { cleanup, fireEvent, render, renderHook, screen, within } from "@testing-library/react";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
+import { useAppWorkspace } from "../hooks/useAppWorkspace";
+import { traceBallisticFlight } from "../model/planeTiltsAutoCenter";
+import { decodePlaneTiltsUrlV1, encodePlaneTiltsUrlV1, DEFAULT_PLANE_TILTS_STATE } from "../model/planeTiltsShare";
+import { installSimulationPanelTestEnvironment, renderSimulationPanel } from "./simulationPanelTestSupport";
 import { PlaneTiltsVisuals } from "./PlaneTiltsVisuals";
 
 describe("PlaneTiltsVisuals", () => {
@@ -20,5 +24,97 @@ describe("PlaneTiltsVisuals", () => {
     expect(screen.getByText(/gs3dx_driver_head\.stl/)).toBeInTheDocument();
     expect(screen.queryByText(/460cc/)).not.toBeInTheDocument();
     expect(screen.queryByText(/driver_460cc_v[23]/i)).not.toBeInTheDocument();
+  });
+});
+
+describe("Plane Tilts flight links", () => {
+  const example = {
+    ...DEFAULT_PLANE_TILTS_STATE, yawDeg: 11, sideTiltDeg: -32.5, forwardTiltDeg: 4,
+    azimuthRad: 0.05, spinRadS: 245.25, clubMeshId: "iron-7" as const,
+  };
+  const query = encodePlaneTiltsUrlV1(example);
+  const open = (search = query) => {
+    history.replaceState(null, "", `/tools/lab/?${search}#plane-tilts`);
+    renderSimulationPanel();
+    return within(screen.getByRole("region", { name: "Plane Tilts flight" }));
+  };
+  beforeAll(installSimulationPanelTestEnvironment);
+  afterEach(() => {
+    cleanup();
+    history.replaceState(null, "", "/");
+    localStorage.clear();
+    Reflect.deleteProperty(navigator, "clipboard");
+  });
+
+  it("opens Simulation for a shared setup and leaves unrelated queries alone", () => {
+    history.replaceState(null, "", "/?v=1");
+    expect(renderHook(useAppWorkspace).result.current.viewState.active).toBe("explorer");
+    history.replaceState(null, "", `/?${query}#plane-tilts`);
+    expect(renderHook(useAppWorkspace).result.current.viewState.active).toBe("simulation");
+  });
+
+  it("restores every field and shares the current orientation and solved tilt at full precision", async () => {
+    const panel = open();
+    expect(screen.getByLabelText("Swing Source")).toHaveValue("double_pendulum");
+    expect(screen.getByLabelText("Plane Side Tilt deg")).toHaveValue("-32.5");
+    expect(panel.getByLabelText("Visual club")).toHaveValue("iron-7");
+    const link = () => panel.getByRole<HTMLAnchorElement>("link", { name: "Open setup" }).href;
+    expect(new URL(link()).search).toBe(`?${query}`);
+    expect(panel.getByRole("img", { name: /Flight profile/ })).toBeInTheDocument();
+    const yaw = screen.getByLabelText("Plane Yaw deg");
+    fireEvent.change(yaw, { target: { value: "-14.25" } });
+    fireEvent.blur(yaw);
+    fireEvent.click(panel.getByRole("button", { name: "Auto-Center" }));
+    const saved = decodePlaneTiltsUrlV1(link()).state;
+    expect(saved).toEqual({ ...example, yawDeg: -14.25, spinAxisTiltRad: expect.any(Number) });
+    const trace = traceBallisticFlight(saved);
+    expect(trace.landed).toBe(true);
+    expect(Math.abs(trace.endpoint.yM)).toBeLessThanOrEqual(1e-6);
+    expect(panel.getByRole("figure")).not.toHaveTextContent("-0.000 m lateral");
+    expect(new URL(link()).pathname).toBe("/tools/lab/");
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
+    fireEvent.click(panel.getByRole("button", { name: "Copy link" }));
+    expect(await panel.findByText("Link copied")).toBeInTheDocument();
+    expect(writeText).toHaveBeenCalledWith(link());
+  });
+
+  it("reports corrupt links and blocks invalid edits without retaining stale output", () => {
+    const panel = open(query + "&yaw=9");
+    expect(panel.getByRole("alert")).toHaveTextContent("SHARE_DUPLICATE_FIELD");
+    expect(screen.getByLabelText("Plane Side Tilt deg")).toHaveValue("0");
+    const speed = panel.getByLabelText("Ball speed (m/s)");
+    fireEvent.change(speed, { target: { value: "0" } });
+    fireEvent.blur(speed);
+    expect(panel.queryByRole("link")).toBeNull();
+    expect(panel.queryByRole("img")).toBeNull();
+    expect(panel.getByText("Auto-Center")).toBeDisabled();
+  });
+
+  it("reveals the shared panel, labels its visual asset and preserves a centered spinless launch", () => {
+    const scroll = vi.fn();
+    Object.defineProperty(HTMLElement.prototype, "scrollIntoView", { configurable: true, value: scroll });
+    try {
+      const panel = open(encodePlaneTiltsUrlV1({ ...example, spinRadS: 0, azimuthRad: 0 }));
+      expect(scroll.mock.contexts).toContain(screen.getByRole("region", { name: "Plane Tilts flight" }));
+      expect(panel.getByText(/7-Iron.*visual/i)).toBeInTheDocument();
+      fireEvent.click(panel.getByText("Auto-Center"));
+      expect(panel.getByLabelText("Axis tilt (rad)")).toHaveValue("0");
+    } finally {
+      Reflect.deleteProperty(HTMLElement.prototype, "scrollIntoView");
+    }
+  });
+
+  it("distinguishes a time-limited trace from a landing", () => {
+    const panel = open(encodePlaneTiltsUrlV1({ ...example, ballSpeedMps: 150, launchAngleRad: 1.2 }));
+    expect(panel.getByRole("figure")).toHaveTextContent("Time limit reached in flight");
+    expect(panel.getByRole("figure")).not.toHaveTextContent("Landing");
+  });
+
+  it("keeps the launch intact when the solver cannot bracket the target", () => {
+    const panel = open(encodePlaneTiltsUrlV1({ ...example, spinRadS: 0, spinAxisTiltRad: 0.14 }));
+    fireEvent.click(panel.getByText("Auto-Center"));
+    expect(panel.getByRole("alert")).toHaveTextContent("AUTO_CENTER_UNBRACKETED");
+    expect(panel.getByLabelText("Axis tilt (rad)")).toHaveValue("0.14");
   });
 });

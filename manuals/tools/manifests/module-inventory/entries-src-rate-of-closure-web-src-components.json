@@ -3505,10 +3505,66 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 1023,
+      "bytes_lf": 6878,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "3ffaee4dcad3e0888472d5973fb87cbc2dc4b81908d65186198fbc389491810b",
+      "content_sha256_lf": "5d9d4287fe59c5fa5f8684cbb256cc090542c2a8eb903fd5a5e02b6fd2ac387a",
+      "family": "rate-of-closure-non-calculation",
+      "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-COMPONENTS-PLANETILTSFLIGHT-TSX-84A09F673F60",
+      "language": "typescript-react",
+      "maintainer": "Rate of Closure maintainers",
+      "path": "src/rate_of_closure/web/src/components/PlaneTiltsFlight.tsx",
+      "purpose": null,
+      "review_status": "inventory-baseline",
+      "risk_tags": [
+        "public-api"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "not-applicable",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "not-applicable",
+        "equation_pathway": "not-applicable",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "not-applicable",
+        "units": "mapped",
+        "validation": "not-applicable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md",
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "export",
+            "name": "PlaneTiltsFlight",
+            "signature": null
+          }
+        ],
+        "test_paths": [],
+        "unit_mentions": [
+          "m/s",
+          "rad",
+          "rad/s",
+          "s"
+        ],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "not-applicable",
+      "bytes_lf": 6241,
+      "classification": "non-calculation",
+      "classification_basis": "no-conservative-calculation-signal",
+      "content_sha256_lf": "412d2ead19155ab80119aff48c626ca544784685907dcc48e8bc8b2fb2b36006",
       "family": "rate-of-closure-non-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-COMPONENTS-PLANETILTSVISUALS-TEST-TSX-4ECE9DB3791C",
       "language": "typescript-react",
@@ -3527,7 +3583,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "not-applicable",
-        "units": "not-applicable",
+        "units": "mapped",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -3541,7 +3597,11 @@
         "public_routes": [],
         "public_surfaces": [],
         "test_paths": [],
-        "unit_mentions": [],
+        "unit_mentions": [
+          "deg",
+          "m/s",
+          "rad"
+        ],
         "validation_paths": []
       }
     },
@@ -5079,10 +5139,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 15274,
+      "bytes_lf": 15788,
       "classification": "calculation",
       "classification_basis": "path-marker:simulation",
-      "content_sha256_lf": "8deb0404da89a97e3136dc8830bfd5fcdf5d91b99293fc60057cf7824f7255a9",
+      "content_sha256_lf": "505d4128161e3de12d461f9389740b9a39cbf470c06fb8e20485badec3a78b23",
       "family": "rate-of-closure-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-COMPONENTS-SIMULATIONPANEL-TSX-DDB1BEFA1361",
       "language": "typescript-react",

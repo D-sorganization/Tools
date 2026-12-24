@@ -23,6 +23,7 @@ import {
   loadVisualLayout,
   saveVisualLayout,
 } from "../model/visualLayoutPreferences";
+import { PLANE_TILTS_HASH } from "../model/planeTiltsShare";
 import { primaryViewForCommand } from "../model/workspaceCommands";
 
 function usePersistedTheme(): [AppTheme, React.Dispatch<React.SetStateAction<AppTheme>>] {
@@ -68,7 +69,12 @@ interface AppWorkspaceState {
 }
 
 export function useAppWorkspace(): AppWorkspaceState {
-  const [viewState, setViewState] = useState(loadPrimaryViewState);
+  const [viewState, setViewState] = useState<PrimaryViewState>(() => {
+    const saved = loadPrimaryViewState();
+    return window.location.hash === PLANE_TILTS_HASH
+      ? { ...setPrimaryViewVisibility(saved, "simulation", true), active: "simulation" }
+      : saved;
+  });
   const [visualLayout, setVisualLayout] = useState(loadVisualLayout);
   const [theme, setTheme] = usePersistedTheme();
   const [shortcutHelpOpen, setShortcutHelpOpen] = useState(false);
