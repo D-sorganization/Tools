@@ -9331,10 +9331,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 36711,
+      "bytes_lf": 39200,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "e4349b2098a55c17a9bac4b68ce336a830a171aadab9c278c9b6136ded6b8ebc",
+      "content_sha256_lf": "b9013e00662f8ff21179c271f097223304adfb4d4278521d3f72be785c6301ab",
       "family": "repository-tooling-non-calculation",
       "id": "TOOLS-MODULE-SCRIPTS-QUALIFY-AI-BACKEND-WHEEL-PY-DE55E8688E53",
       "language": "python",
@@ -9381,6 +9381,11 @@
           {
             "kind": "constant",
             "name": "CRATE_DIR",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "CRATE_PYPROJECT",
             "signature": null
           },
           {
@@ -9465,7 +9470,22 @@
           },
           {
             "kind": "constant",
+            "name": "_PROJECT_TABLE_RE",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_PROJECT_VERSION_RE",
+            "signature": null
+          },
+          {
+            "kind": "constant",
             "name": "_RELEASE_PREFIX_RE",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_RELEASE_RE",
             "signature": null
           },
           {
@@ -9482,6 +9502,11 @@
             "kind": "function",
             "name": "arch_names_describe_one_family",
             "signature": "runner_arch: Any, machine: Any"
+          },
+          {
+            "kind": "function",
+            "name": "crate_release",
+            "signature": ""
           },
           {
             "kind": "function",
@@ -9550,6 +9575,11 @@
           },
           {
             "kind": "function",
+            "name": "wheel_is_current_release",
+            "signature": "wheel_file: Any"
+          },
+          {
+            "kind": "function",
             "name": "wheel_is_native",
             "signature": "wheel_file: str, system: str"
           },
@@ -9567,6 +9597,11 @@
             "kind": "function",
             "name": "wheel_python_abi_tag",
             "signature": "wheel_file: str"
+          },
+          {
+            "kind": "function",
+            "name": "wheel_version",
+            "signature": "wheel_file: Any"
           }
         ],
         "test_paths": [
