@@ -62,3 +62,46 @@ def test_release_analysis_selects_supported_python_before_tomllib() -> None:
         "actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1"
     )
     assert setup["with"]["python-version"] == "3.12"
+
+
+def _setup_python_indexes(steps: list[dict[str, Any]]) -> list[int]:
+    return [
+        index
+        for index, step in enumerate(steps)
+        if str(step.get("uses", "")).startswith("actions/setup-python@")
+    ]
+
+
+def test_release_python_jobs_resolve_the_persistent_tool_cache() -> None:
+    """``runner.temp`` is emptied per job, so a cache there can never hit."""
+    workflow = _workflow()
+    scopes = [workflow, *workflow["jobs"].values()]
+    scopes += [step for job in workflow["jobs"].values() for step in job["steps"]]
+
+    for scope in scopes:
+        assert "AGENT_TOOLSDIRECTORY" not in scope.get("env", {})
+
+
+def test_release_installs_stay_out_of_the_persistent_interpreter() -> None:
+    """Installs after setup-python go to a job-local venv (#6482)."""
+    installing_jobs = []
+    for name, job in _workflow()["jobs"].items():
+        steps = job["steps"]
+        setup = _setup_python_indexes(steps)
+        installs = [
+            index
+            for index, step in enumerate(steps)
+            if "pip install" in step.get("run", "")
+        ]
+        if not setup or not installs:
+            continue
+        installing_jobs.append(name)
+        venv = next(
+            index
+            for index, step in enumerate(steps)
+            if 'python3 -m venv "$RUNNER_TEMP/release-venv"' in step.get("run", "")
+        )
+        assert setup[0] < venv < installs[0], name
+        assert '"$RUNNER_TEMP/release-venv/bin" >> "$GITHUB_PATH"' in steps[venv]["run"]
+
+    assert installing_jobs == ["validate", "wheel-artifact"]

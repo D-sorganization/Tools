@@ -98,6 +98,12 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
+      # The persistent interpreter is shared by later jobs on the slot, so
+      # installs go to a job-local venv (#6482).
+      - name: Create job-local virtual environment
+        run: |
+          python3 -m venv "$RUNNER_TEMP/release-venv"
+          echo "$RUNNER_TEMP/release-venv/bin" >> "$GITHUB_PATH"
 
       # Explicit cache: the built-in `cache: pip` on setup-python only checks
       # default lockfile locations. Hash both pyproject.toml and requirements*
@@ -381,6 +387,12 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
+      # The persistent interpreter is shared by later jobs on the slot, so
+      # installs go to a job-local venv (#6482).
+      - name: Create job-local virtual environment
+        run: |
+          python3 -m venv "$RUNNER_TEMP/release-venv"
+          echo "$RUNNER_TEMP/release-venv/bin" >> "$GITHUB_PATH"
       - name: Build wheel
         run: |
           python3 -m pip install --upgrade pip build
