@@ -15,7 +15,8 @@ Windows label is the fake pass #5684 warns about), a record whose interpreter is
 not a release of the Python row it is filed under is refused by the producer and
 dropped by the consumer, the two recorded architecture names must resolve to one
 CPU family and the recorded tag lists must be tag lists of the wheel named, a
-record that omits any provenance field carries no auditable evidence, and a
+record whose interpreter path the claiming OS cannot print is dropped the same
+way, a record that omits any provenance field carries no auditable evidence, and a
 system stays ``OPEN`` until every documented Python version has a passing native
 build. An interpreter only counts once it has actually built a clean venv,
 because a launcher can report a version it cannot serve.
@@ -125,6 +126,34 @@ def machine_is_reported_by(machine: Any, system: str) -> bool:
         return False
     name = machine.strip().casefold()
     return bool(name) and name in _CASED_MACHINE_NAMES.get(system, frozenset())
+
+
+_WINDOWS_EXECUTABLE_SUFFIX = ".exe"
+
+
+def interpreter_path_is_native_to(executable: Any, system: str) -> bool:
+    """True when ``system`` can print ``executable`` as an interpreter path.
+
+    A Windows ``sys.executable`` always names an ``.exe`` file and is never
+    rooted at ``/``; a POSIX one never carries the ``.exe`` suffix. The public
+    artifact redacts workstation paths to relative venv spellings, so only the
+    final component and a POSIX root are compared -- enough to reject a Linux
+    launcher filed as the interpreter of a native Windows build, the same
+    renamed-host fake pass #5684 exists to prevent.
+    Postcondition: a non-string, a blank value or an undocumented system is
+    never a match, so a record without a usable interpreter path fails closed.
+    """
+    if not isinstance(executable, str):
+        return False
+    path = executable.strip()
+    basename = re.split(r"[/\\]", path)[-1].casefold()
+    if system == "Windows":
+        return basename.endswith(_WINDOWS_EXECUTABLE_SUFFIX) and not path.startswith(
+            "/"
+        )
+    if system in ("Linux", "Darwin"):
+        return bool(basename) and not basename.endswith(_WINDOWS_EXECUTABLE_SUFFIX)
+    return False
 
 
 # ``sys.version`` (what the CI evidence step stores) and ``sys.version.split()``
@@ -390,6 +419,11 @@ def evidence_record(
         raise NativeMismatchError(
             f"interpreter {facts['python_version']!r} is not a Python "
             f"{python_requested} release, so it cannot qualify that row"
+        )
+    if not interpreter_path_is_native_to(facts["python_executable"], system):
+        raise NativeMismatchError(
+            f"interpreter path {facts['python_executable']!r} is not one "
+            f"{system} can print, so this is not native {system} evidence"
         )
     if not tags_describe_wheel(
         facts["wheel_tags"], facts["compatible_tags"], wheel_file
@@ -756,6 +790,8 @@ def _trusted_native_records(records: list[Any]) -> list[dict[str, Any]]:
         ):
             continue
         if not interpreter_reports_series(record.get("python_version"), version):
+            continue
+        if not interpreter_path_is_native_to(record.get("python_executable"), system):
             continue
         if not isinstance(oracles, dict):
             continue
