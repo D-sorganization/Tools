@@ -92,6 +92,90 @@ def test_legacy_alias_with_architecture_yields_its_floor(
     assert floor_module.wheel_glibc_floor(wheel) == floor
 
 
+def _cli_exit(floor_module: Any, tag: str) -> int:
+    """Exit code under a 2.38 ceiling, which no floor used here exceeds."""
+    wheel = f"ai_backend-2.1.0-cp313-cp313-{tag}.whl"
+    return floor_module.main(["--wheel", wheel, "--max-glibc", "2.38"])
+
+
+@pytest.mark.parametrize(
+    "tag",
+    ["manylinux_2_28_x86_64", "manylinux_2_28_aarch64", "manylinux2014_aarch64"],
+)
+def test_well_formed_tag_is_admitted(floor_module: Any, tag: str) -> None:
+    """Honest control: the refusals below must not reject real tags."""
+    assert _cli_exit(floor_module, tag) == 0
+
+
+@pytest.mark.parametrize(
+    "tag",
+    [
+        "manylinux1",
+        "manylinux2010",
+        "manylinux2014",
+        "manylinux_2_28",
+    ],
+)
+def test_tag_without_an_architecture_is_refused(floor_module: Any, tag: str) -> None:
+    """No host reports a manylinux tag that names no architecture."""
+    assert _cli_exit(floor_module, tag) == 1
+
+
+@pytest.mark.parametrize(
+    "tag",
+    [
+        "manylinux2014_x86_64 ",
+        "manylinux_2_28_x86_64 ",
+    ],
+)
+def test_tag_with_a_trailing_space_is_refused(floor_module: Any, tag: str) -> None:
+    """The space is part of the tag, so pip would match no host."""
+    assert _cli_exit(floor_module, tag) == 1
+
+
+@pytest.mark.parametrize(
+    "tag",
+    [
+        "manylinux2028_x86_64",
+        "manylinux2_x86_64",
+    ],
+)
+def test_unknown_alias_is_refused(floor_module: Any, tag: str) -> None:
+    """Only the three aliases that were ever defined name a floor."""
+    assert _cli_exit(floor_module, tag) == 1
+
+
+@pytest.mark.parametrize(
+    "tag",
+    [
+        "manylinux2014_garbage",
+        "manylinux2014_",
+        "manylinux1_99_x86_64",
+        "manylinux1_aarch64",
+        "manylinux_2_28_garbage",
+        "manylinux_2_28_x86_64_extra",
+        "manylinux_2_028_x86_64",
+        "manylinux_2_\u0662\u0668_x86_64",
+        "xmanylinux_2_28_x86_64",
+    ],
+)
+def test_malformed_tag_is_refused(floor_module: Any, tag: str) -> None:
+    """A readable floor inside a tag no host reports proves nothing."""
+    assert _cli_exit(floor_module, tag) == 1
+
+
+@pytest.mark.parametrize(
+    "tag",
+    [
+        "MANYLINUX2014_X86_64",
+        "MANYLINUX_2_28_X86_64",
+    ],
+)
+def test_upper_case_tag_is_refused(floor_module: Any, tag: str) -> None:
+    """Hosts report lower-case tags and the oracle does not fold case."""
+    assert _cli_exit(floor_module, tag) == 1
+
+
 def test_native_linux_tag_has_no_glibc_floor(floor_module: Any) -> None:
     """A ``linux_x86_64`` wheel is portable to no older glibc at all."""
     with pytest.raises(floor_module.WheelFloorError):

@@ -14,7 +14,7 @@ manylinux_2_28``. This oracle reads the produced artifact and refuses any floor
 above the pinned ceiling, so the job fails at build time on the runner that
 caused it instead of on whichever host later draws the qualify job.
 
-Exit codes: ``0`` admissible, ``1`` floor above the ceiling (or no readable
+Exit codes: ``0`` admissible, ``1`` floor above the ceiling (or no well-formed
 manylinux tag), ``2`` usage error.
 """
 
@@ -32,12 +32,16 @@ LOGGER = logging.getLogger("check_wheel_manylinux_floor")
 GlbcVersion = tuple[int, int]
 
 # PEP 600 versioned tags carry their own glibc floor. The three pre-PEP 600
-# manylinux aliases still appear on older wheels and name the same floors.
-MANYLINUX_TAG_RE = re.compile(r"^manylinux_(\d+)_(\d+)(?:_|$)")
+# aliases still appear on older wheels. Both forms match as a whole tag: a host
+# reports the architecture too, so a tag without a known one installs nowhere.
+MANYLINUX_TAG_RE = re.compile(
+    r"manylinux_(0|[1-9][0-9]*)_(0|[1-9][0-9]*)_(?:x86_64|aarch64)"
+)
 LEGACY_MANYLINUX_FLOORS: dict[str, GlbcVersion] = {
-    "manylinux1": (2, 5),
-    "manylinux2010": (2, 12),
-    "manylinux2014": (2, 17),
+    "manylinux1_x86_64": (2, 5),
+    "manylinux2010_x86_64": (2, 12),
+    "manylinux2014_x86_64": (2, 17),
+    "manylinux2014_aarch64": (2, 17),
 }
 GLIBC_ARG_RE = re.compile(r"^(\d+)\.(\d+)$")
 
@@ -47,11 +51,11 @@ class WheelFloorError(ValueError):
 
 
 def _manylinux_floor(tag: str) -> GlbcVersion | None:
-    """The glibc floor a single ``manylinux`` platform tag states, else ``None``."""
-    legacy = LEGACY_MANYLINUX_FLOORS.get(tag.partition("_")[0])
+    """The glibc floor a well-formed ``manylinux`` tag states, else ``None``."""
+    legacy = LEGACY_MANYLINUX_FLOORS.get(tag)
     if legacy is not None:
         return legacy
-    match = MANYLINUX_TAG_RE.match(tag)
+    match = MANYLINUX_TAG_RE.fullmatch(tag)
     if match is None:
         return None
     return int(match.group(1)), int(match.group(2))
