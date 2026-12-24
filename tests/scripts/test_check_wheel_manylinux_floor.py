@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import importlib.util
 import logging
+import re
 import sys
 from pathlib import Path
 from typing import Any
@@ -192,7 +193,7 @@ def test_build_installs_maturin_with_the_zig_extra() -> None:
 def test_build_pins_the_manylinux_floor_through_zig() -> None:
     step = _step("build-wheels", "build wheel")
     run = step["run"]
-    assert "maturin build" in run
+    assert "python -m maturin build" in run
     assert "--zig" in run.split()
     assert ["--compatibility", "manylinux_2_28"] == run.split()[
         run.split().index("--compatibility") : run.split().index("--compatibility") + 2
@@ -232,3 +233,22 @@ def test_qualify_job_keeps_its_own_runner_assignment() -> None:
         == (_workflow()["jobs"]["build-wheels"]["runs-on"])
     )
     assert _workflow()["jobs"]["linux-wheel-qualify"]["needs"] == "build-wheels"
+
+
+# ── console scripts must not be resolved through PATH ───────────────────────
+
+
+def test_tools_run_through_the_selected_interpreter() -> None:
+    """A seeded tool cache keeps another runner slot's shebangs in ``bin/``.
+
+    Bare ``pip`` then installed into that slot and bare ``maturin`` exited 127,
+    so every step must go through ``python -m``.
+    """
+    bare = re.compile(r"^\s*(?:pip|maturin|auditwheel)\s", re.MULTILINE)
+    offenders = [
+        f"{job}: {step.get('name')}"
+        for job, spec in _workflow()["jobs"].items()
+        for step in spec["steps"]
+        if job != "linux-wheel-qualify" and bare.search(step.get("run", ""))
+    ]
+    assert offenders == []

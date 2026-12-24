@@ -305,11 +305,14 @@ def test_wheel_smoke_requires_exactly_one_match_before_install(
         assert not pip_log.exists()
         assert not python_log.exists()
     else:
-        assert pip_log.read_text(encoding="utf-8").splitlines() == [
+        # A bare ``pip`` may carry another runner slot's shebang.
+        assert not pip_log.exists()
+        assert python_log.read_text(encoding="utf-8").splitlines()[:4] == [
+            "<-m>",
+            "<pip>",
             "<install>",
             f"<{wheel_dir.relative_to(tmp_path).as_posix()}/{expected_install}>",
         ]
-        assert python_log.exists()
 
 
 @pytest.mark.unit
