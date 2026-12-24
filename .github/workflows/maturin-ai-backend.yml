@@ -7,6 +7,14 @@
 # Windows/macOS qualification remains open in issue #5684; the Linux build
 # matrix does not claim those platforms are qualified.
 #
+# The Linux platform tag is pinned to manylinux_2_28 (`maturin --zig
+# --compatibility manylinux_2_28`) rather than inherited from the build host.
+# A host's glibc decides the tag — and, through the bundled SQLite C source,
+# whether __isoc23_sscanf/__isoc23_strtol@GLIBC_2.38 are referenced at all — so
+# an unpinned build made the same commit qualify on a glibc 2.43 runner and be
+# refused by pip on the glibc 2.35/2.36 runners. The build job now fails at the
+# offending runner instead of on the host that later draws the qualify job.
+#
 # Triggered on:
 #   - push to main (when ai_backend sources change)
 #   - pull_request touching ai_backend sources
@@ -33,6 +41,8 @@ on:
       - "tests/unit/rust/test_ai_backend_workspace.py"
       - "scripts/qualify_ai_backend_wheel.py"
       - "tests/scripts/test_qualify_ai_backend_wheel.py"
+      - "scripts/check_wheel_manylinux_floor.py"
+      - "tests/scripts/test_check_wheel_manylinux_floor.py"
       - "rust_core/ai_backend/native-wheel-evidence.json"
   pull_request:
     paths:
@@ -45,6 +55,8 @@ on:
       - "tests/unit/rust/test_ai_backend_workspace.py"
       - "scripts/qualify_ai_backend_wheel.py"
       - "tests/scripts/test_qualify_ai_backend_wheel.py"
+      - "scripts/check_wheel_manylinux_floor.py"
+      - "tests/scripts/test_check_wheel_manylinux_floor.py"
       - "rust_core/ai_backend/native-wheel-evidence.json"
   workflow_dispatch:
     inputs:
@@ -127,13 +139,28 @@ jobs:
             .cargo-home/registry
             .cargo-home/git
             rust_core/ai_backend/target
-          key: maturin-${{ runner.os }}-${{ runner.arch }}-py${{ matrix.python-version }}-${{ hashFiles('rust_core/ai_backend/Cargo.toml', 'Cargo.toml', 'rust-toolchain.toml') }}
+          # `zig` names the pinned manylinux toolchain: cargo does not fingerprint
+          # a linker change, so a cache filled by native builds must not be
+          # restored into a zig build (and vice versa).
+          key: maturin-${{ runner.os }}-${{ runner.arch }}-py${{ matrix.python-version }}-zig-${{ hashFiles('rust_core/ai_backend/Cargo.toml', 'Cargo.toml', 'rust-toolchain.toml') }}
           restore-keys: |
-            maturin-${{ runner.os }}-${{ runner.arch }}-py${{ matrix.python-version }}-
-            maturin-${{ runner.os }}-${{ runner.arch }}-
+            maturin-${{ runner.os }}-${{ runner.arch }}-py${{ matrix.python-version }}-zig-
 
       - name: Install maturin
-        run: pip install maturin
+        shell: bash
+        # Always `python -m <tool>`: a tool cache seeded from another runner slot
+        # keeps that slot's console-script shebangs, so bare `pip` installed
+        # maturin there and bare `maturin` exited 127 on this one.
+        run: |
+          set -euo pipefail
+          python -m pip install --upgrade pip "maturin[zig]"
+          # `maturin --zig` requires a `zig` binary on PATH, and the ziglang
+          # wheel ships one inside its package rather than as a console script.
+          ZIG_PACKAGED=$(python -c 'import pathlib, ziglang; print(pathlib.Path(ziglang.__file__).parent / "zig")')
+          mkdir -p "$RUNNER_TEMP/zig-bin"
+          ln -sf "$ZIG_PACKAGED" "$RUNNER_TEMP/zig-bin/zig"
+          echo "$RUNNER_TEMP/zig-bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/zig-bin/zig" version
 
       - name: Clippy - ai_backend (python feature)
         working-directory: rust_core/ai_backend
@@ -141,7 +168,13 @@ jobs:
 
       - name: Build wheel
         working-directory: rust_core/ai_backend
-        run: maturin build --release --features python,extension-module --out ../../dist/${{ runner.os }}/${{ runner.arch }}/py${{ matrix.python-version }}
+        # `--zig --compatibility manylinux_2_28` pins the platform tag to the
+        # fleet floor. Without it maturin tags the wheel with the *build*
+        # runner's glibc, and the bundled SQLite C source picks up
+        # __isoc23_sscanf/__isoc23_strtol@GLIBC_2.38 on a glibc 2.38+ host, so
+        # the same commit produced manylinux_2_38 and was then refused by pip
+        # on the glibc 2.35/2.36 fleet runners.
+        run: python -m maturin build --release --features python,extension-module --zig --compatibility manylinux_2_28 --out ../../dist/${{ runner.os }}/${{ runner.arch }}/py${{ matrix.python-version }}
 
       - name: Assert wheel manylinux policy (oracle 3)
         shell: bash
@@ -149,25 +182,27 @@ jobs:
           set -euo pipefail
           python -m pip install --upgrade pip auditwheel
           shopt -s nullglob
-          WHEELS=(dist/${{ runner.os }}/${{ runner.arch }}/py${{ matrix.python-version }}/*.whl)
+          WHEEL_DIR="dist/${{ runner.os }}/${{ runner.arch }}/py${{ matrix.python-version }}"
+          WHEELS=("$WHEEL_DIR"/*.whl)
           if (( ${#WHEELS[@]} != 1 )); then
             printf 'Expected exactly one wheel, found %s\n' "${#WHEELS[@]}" >&2
             exit 1
           fi
           WHEEL="${WHEELS[0]}"
-          auditwheel show "$WHEEL" | tee /tmp/auditwheel-show.txt
+          python -m auditwheel show "$WHEEL" | tee /tmp/auditwheel-show.txt
           if ! grep -qi manylinux /tmp/auditwheel-show.txt; then
-            repair_dir="dist/${{ runner.os }}/${{ runner.arch }}/py${{ matrix.python-version }}/repaired"
+            repair_dir="$WHEEL_DIR/repaired"
             mkdir -p "$repair_dir"
-            auditwheel repair -w "$repair_dir" "$WHEEL"
+            # Repair at the pinned policy, never auditwheel's default: the
+            # default is this runner's glibc, which is what made the tag
+            # depend on which host drew the build job.
+            python -m auditwheel repair --plat manylinux_2_28_x86_64 -w "$repair_dir" "$WHEEL"
             REPAIRED=$(ls "$repair_dir"/*.whl | head -1)
-            auditwheel show "$REPAIRED" | tee /tmp/auditwheel-repaired.txt
-            if ! grep -qi manylinux /tmp/auditwheel-repaired.txt; then
-              echo "Repaired wheel still lacks a manylinux policy tag" >&2
-              exit 1
-            fi
+            python -m auditwheel show "$REPAIRED" | tee /tmp/auditwheel-repaired.txt
             mv "$REPAIRED" "$WHEEL"
           fi
+          python scripts/check_wheel_manylinux_floor.py \
+            --wheel "$(basename "$WHEEL")" --max-glibc 2.28
 
       - name: Record native wheel evidence
         shell: bash
@@ -226,7 +261,7 @@ jobs:
             exit 1
           fi
           WHEEL="${WHEELS[0]}"
-          pip install "$WHEEL"
+          python -m pip install "$WHEEL"
           python -c "import ai_backend; print('ai_backend import OK:', dir(ai_backend))"
 
       - name: Upload wheel artifact
@@ -393,7 +428,7 @@ jobs:
       # ONNX runtime (ORT_DYLIB_PATH) and is intentionally excluded here.
       - name: Build ai_backend wheel (python feature only)
         working-directory: rust_core/ai_backend
-        run: maturin build --release --features python,extension-module --out ../../dist/adapter-gate
+        run: python -m maturin build --release --features python,extension-module --out ../../dist/adapter-gate
 
       - name: Install the built wheel
         shell: bash
@@ -463,11 +498,11 @@ jobs:
           components: rustfmt, clippy
 
       - name: Install maturin
-        run: pip install maturin
+        run: python -m pip install maturin
 
       - name: Install ONNX Runtime (sets ORT_DYLIB_PATH)
         run: |
-          pip install onnxruntime
+          python -m pip install onnxruntime
           ORT_LIB=$(python -c "import onnxruntime, pathlib; print(next(pathlib.Path(onnxruntime.__file__).parent.rglob('libonnxruntime*.so*'), ''))")
           echo "ORT_DYLIB_PATH=$ORT_LIB" >> "$GITHUB_ENV"
           echo "Located onnxruntime shared library: $ORT_LIB"
@@ -475,7 +510,7 @@ jobs:
       - name: Build wheel (local-embeddings)
         working-directory: rust_core/ai_backend
         run: |
-          maturin build \
+          python -m maturin build \
             --release \
             --features "python,extension-module,local-embeddings" \
             --out ../../dist/local-embeddings/py${{ matrix.python-version }}
