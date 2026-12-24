@@ -6,13 +6,15 @@ the org has no authorised native Windows/macOS runner, so those wheels are
 unqualified. The issue forbids inventing capacity, so this harness collects the
 evidence on a real workstation instead.
 
-Three rules are enforced by code, not prose: a wheel whose platform tags are foreign
-to the host raises :class:`NativeMismatchError` (a ``manylinux`` wheel filed under a
-Windows label is the fake pass #5684 warns about), a record whose interpreter is not
-a release of the Python row it is filed under is refused by the producer and dropped
-by the consumer, and a system stays ``OPEN`` until every documented Python version has
-a passing native build. An interpreter only counts once it has actually built a clean
-venv, because a launcher can report a version it cannot serve.
+Four rules are enforced by code, not prose: a wheel that is not a build of the
+``ai_backend`` crate is refused outright (another project's ``win_amd64`` wheel is
+not this one's native evidence), a wheel whose platform tags are foreign to the
+host raises :class:`NativeMismatchError` (a ``manylinux`` wheel filed under a
+Windows label is the fake pass #5684 warns about), a record whose interpreter is
+not a release of the Python row it is filed under is refused by the producer and
+dropped by the consumer, and a system stays ``OPEN`` until every documented Python
+version has a passing native build. An interpreter only counts once it has actually
+built a clean venv, because a launcher can report a version it cannot serve.
 
 Evidence written on one host retains the other platforms' records from
 ``--retain-from`` (default: the committed crate evidence), while the host's own
@@ -63,6 +65,13 @@ WHEEL_OS_TAG_PREFIXES: dict[str, tuple[str, ...]] = {
     "Windows": ("win",),
     "Darwin": ("macosx", "darwin"),
 }
+# The distribution whose wheels count. Platform and interpreter tags say *where*
+# a wheel ran; only the name says *what* ran, and #5684 qualifies ``ai_backend``.
+QUALIFIED_DISTRIBUTION = "ai_backend"
+# PEP 427 escapes runs of ``-``, ``_`` and ``.`` in the distribution name to a
+# single ``_`` and PEP 503 compares case-insensitively, so one canonical form is
+# compared rather than the literal crate spelling.
+_DISTRIBUTION_SEPARATORS = re.compile(r"[-_.]+")
 # pip's own refusal wording. It is the only output that proves an interpreter
 # rejected a wheel on its platform tags rather than failing before the check.
 INCOMPATIBLE_WHEEL_MARKERS = ("is not a supported wheel on this platform",)
@@ -164,11 +173,17 @@ print(json.dumps({"runner_os": platform.system(), "runner_arch": platform.machin
 
 
 class NativeMismatchError(RuntimeError):
-    """The wheel is not native to the system claiming to have built it."""
+    """The wheel is not native ``ai_backend`` evidence for the system claiming it."""
 
 
-def _pep427_fields(wheel_file: str) -> list[str]:
-    """The five PEP 427 basename fields; a non-wheel raises ValueError."""
+def _pep427_fields(wheel_file: Any) -> list[str]:
+    """The five PEP 427 basename fields; a non-wheel raises ValueError.
+
+    Every wheel reader in this module funnels through here, so the type check
+    lives once at the boundary instead of in each caller.
+    """
+    if not isinstance(wheel_file, str):
+        raise ValueError(f"{wheel_file!r} is not a wheel basename (expected a string)")
     stem = Path(wheel_file).name
     fields = stem.removesuffix(".whl").split("-") if stem.endswith(".whl") else []
     if len(fields) != 5:
@@ -187,6 +202,28 @@ def wheel_python_abi_tag(wheel_file: str) -> str:
     """The ``python-abi`` pair a PEP 427 basename declares, e.g. ``cp313-cp313``."""
     interp_tag, abi_tag = _pep427_fields(wheel_file)[2:4]
     return f"{interp_tag}-{abi_tag}"
+
+
+def _canonical_distribution(name: Any) -> str:
+    """PEP 503 canonical form of a distribution name; a non-string is no name."""
+    if not isinstance(name, str):
+        return ""
+    return _DISTRIBUTION_SEPARATORS.sub("_", name.strip()).lower()
+
+
+def wheel_is_under_qualification(wheel_file: Any) -> bool:
+    """True when ``wheel_file`` is a build of the distribution #5684 qualifies.
+
+    Precondition: ``wheel_file`` is a PEP 427 basename; anything else (a non-string,
+    a blank, a path that is not a wheel) raises :class:`ValueError`, so a malformed
+    record cannot quietly read as "not the crate" or as "the crate".
+    Postcondition: only the distribution half is compared, so ``ai_backend_utils``
+    is not ``ai_backend`` and ``AI_Backend`` is.
+    """
+    declared = _pep427_fields(wheel_file)[0]
+    return _canonical_distribution(declared) == _canonical_distribution(
+        QUALIFIED_DISTRIBUTION
+    )
 
 
 def native_platform_prefixes(system: str) -> tuple[str, ...]:
@@ -218,16 +255,22 @@ def evidence_record(
     """Compose one record from a clean-venv probe, rejecting a foreign wheel.
 
     Precondition: ``facts`` carries every ``CI_COMPATIBLE_EVIDENCE_KEYS`` entry.
-    Raises :class:`NativeMismatchError` when the wheel is not native to the OS in
-    ``facts``, when that OS cannot report the recorded machine name, or when the
-    recorded interpreter is not a release of ``python_requested`` -- a renamed
-    Linux wheel must never be filed as a Windows build, and a 3.12 run must never
-    be filed as the 3.13 row.
+    Raises :class:`NativeMismatchError` when the wheel is not a build of
+    :data:`QUALIFIED_DISTRIBUTION`, when it is not native to the OS in ``facts``,
+    when that OS cannot report the recorded machine name, or when the recorded
+    interpreter is not a release of ``python_requested`` -- another project's
+    wheel must never stand in for this one, a renamed Linux wheel must never be
+    filed as a Windows build, and a 3.12 run must never be filed as the 3.13 row.
     """
     absent = CI_COMPATIBLE_EVIDENCE_KEYS - set(facts)
     if absent:
         raise ValueError(f"probe facts lack {', '.join(sorted(absent))}")
     system, wheel_file = str(facts["runner_os"]), str(facts["wheel_file"])
+    if not wheel_is_under_qualification(wheel_file):
+        raise NativeMismatchError(
+            f"{wheel_file} is not a build of {QUALIFIED_DISTRIBUTION}, so it is "
+            "not evidence about the distribution this matrix qualifies"
+        )
     if not wheel_is_native(wheel_file, system):
         foreign = ".".join(wheel_platform_tags(wheel_file))
         raise NativeMismatchError(
@@ -605,11 +648,12 @@ def _trusted_native_records(records: list[Any]) -> list[dict[str, Any]]:
         if not _wheel_matches_python(wheel, version):
             continue
         try:
+            subject = wheel_is_under_qualification(wheel)
             native = wheel_is_native(wheel, system)
             host_ok = _record_matches_host(record, wheel)
         except ValueError:
             continue
-        if native and host_ok:
+        if subject and native and host_ok:
             trusted.append({**record, "qualified": True, "failed_oracles": []})
     return trusted
 

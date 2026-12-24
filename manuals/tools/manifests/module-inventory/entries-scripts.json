@@ -9331,10 +9331,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 31284,
+      "bytes_lf": 33543,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "032c0c676991b5ad755298379b0838b8c04ec941df05f98b1366c523c0a9c6fb",
+      "content_sha256_lf": "d343dd89958acf03b450197c77899ec6eb98d48b7bc1fb39949c25ab52aab23c",
       "family": "repository-tooling-non-calculation",
       "id": "TOOLS-MODULE-SCRIPTS-QUALIFY-AI-BACKEND-WHEEL-PY-DE55E8688E53",
       "language": "python",
@@ -9415,6 +9415,11 @@
           },
           {
             "kind": "constant",
+            "name": "QUALIFIED_DISTRIBUTION",
+            "signature": null
+          },
+          {
+            "kind": "constant",
             "name": "REPO_ROOT",
             "signature": null
           },
@@ -9446,6 +9451,11 @@
           {
             "kind": "constant",
             "name": "_CASED_MACHINE_NAMES",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_DISTRIBUTION_SEPARATORS",
             "signature": null
           },
           {
@@ -9532,6 +9542,11 @@
             "kind": "function",
             "name": "wheel_is_native",
             "signature": "wheel_file: str, system: str"
+          },
+          {
+            "kind": "function",
+            "name": "wheel_is_under_qualification",
+            "signature": "wheel_file: Any"
           },
           {
             "kind": "function",
