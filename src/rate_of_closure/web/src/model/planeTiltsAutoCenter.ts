@@ -9,7 +9,8 @@
  * curves the ball toward +y, the same side as a positive azimuth.
  */
 
-import { simulateFlightWithOptions, type Launch } from "./flight";
+import type { Launch } from "./flight";
+import { integrateFlightTrajectory } from "./flightIntegrator";
 
 const RAD_S_TO_RPM = 60 / (2 * Math.PI);
 const HALF_PI = Math.PI / 2;
@@ -19,7 +20,7 @@ const MAX_TIME_CEILING_S = 30;
 const DEFAULT_STEP_S = 0.001;
 const DEFAULT_MAX_TIME_S = 10;
 const SAMPLE_EVERY_STEPS = 10;
-/** Interpolated contact leaves float residue; anything this close is ground. */
+/** Offset the launch gap only. The integrator determines contact. */
 const GROUND_SNAP_M = 1e-9;
 /**
  * The integrator only reports contact when the gap goes from positive to
@@ -90,15 +91,15 @@ function tiltedLaunch(input: BallisticLaunchInput): Launch {
 
 /**
  * `+ 0` folds -0 into 0 so serialized traces never carry signed zeros. Any
- * height within the snap tolerance of the ground (including the small negative
- * overshoot the offset ground gap allows before contact fires) is ground.
+ * negative overshoot allowed by the offset gap is clipped at the ground.
+ * Positive heights must survive even when smaller than the gap offset.
  */
 function tracePoint(tS: number, position: readonly number[]): TracePoint {
   return Object.freeze({
     tS: tS + 0,
     xM: position[0] + 0,
     yM: position[1] + 0,
-    zM: position[2] <= GROUND_SNAP_M ? 0 : position[2],
+    zM: Math.max(0, position[2]),
   });
 }
 
@@ -109,27 +110,26 @@ function tracePoint(tS: number, position: readonly number[]): TracePoint {
  *   spinRadS >= 0; |spinAxisTiltRad| <= pi/2; 0 < stepS <= 0.05;
  *   stepS <= maxTimeS <= 30. All finite.
  * @post points.length >= 2 with strictly increasing tS and finite
- *   coordinates; every zM >= 0 (heights within GROUND_SNAP_M of the ground,
- *   including a sub-nanometre overshoot below it, are reported as 0, never -0);
- *   when `landed`, endpoint.zM === 0.
- *   A launch that never rises (flat or descending) lands on its first step.
+ *   coordinates; every zM >= 0. Only an interpolated ground crossing
+ *   sets landed, and its endpoint has zM === 0.
  */
 export function traceBallisticFlight(input: BallisticLaunchInput): BallisticTrace {
   const stepS = input.stepS ?? DEFAULT_STEP_S;
   const maxTimeS = input.maxTimeS ?? DEFAULT_MAX_TIME_S;
   validateLaunchInput(input, stepS, maxTimeS);
-  const flight = simulateFlightWithOptions(tiltedLaunch(input), {
+  const flight = integrateFlightTrajectory(tiltedLaunch(input), {
     maxTimeS, stepS, sampleEvery: SAMPLE_EVERY_STEPS, terminalGapM: groundGapM,
   });
   const lastIndex = flight.trajectory.length - 1;
-  const landed = flight.trajectory[lastIndex].position[2] <= GROUND_SNAP_M;
+  const landed = flight.terminalContact;
   const points = Object.freeze(
     flight.trajectory.map((sample) => tracePoint(sample.time, sample.position)),
   );
   return Object.freeze({ points, endpoint: points[lastIndex], landed });
 }
 
-export type AutoCenterErrorCode = "AUTO_CENTER_UNBRACKETED" | "AUTO_CENTER_NOT_CONVERGED";
+export type AutoCenterErrorCode =
+  | "AUTO_CENTER_UNBRACKETED" | "AUTO_CENTER_NOT_CONVERGED" | "AUTO_CENTER_NO_LANDING";
 
 /** Fail-closed solver outcome; never an unconverged tilt. */
 export class AutoCenterError extends RangeError {
@@ -191,7 +191,8 @@ function result(sample: Sample, target: number, iterations: number): AutoCenterR
  *   integer in [1, 100] (default 50); 0 < residualTolM <= 1e-3 (default
  *   1e-6); targetLateralM finite (default 0); the landing offset minus the
  *   target changes sign (or vanishes) across the bracket, else throws
- *   AUTO_CENTER_UNBRACKETED.
+ *   AUTO_CENTER_UNBRACKETED. Any trial without ground contact throws
+ *   AUTO_CENTER_NO_LANDING before its lateral position can enter the solve.
  * @post optimalTiltRad lies in the bracket and
  *   |lateralDispersionM - targetLateralM| <= residualTolM, else throws
  *   AUTO_CENTER_NOT_CONVERGED.
@@ -201,10 +202,13 @@ export function solveAutoCenterTilt(request: AutoCenterRequest): AutoCenterResul
   const tol = request.residualTolM ?? DEFAULT_RESIDUAL_TOL_M;
   const target = request.targetLateralM ?? 0;
   validateRequest(request, maxIterations, tol);
-  const evaluate = (tilt: number): Sample => ({
-    tilt,
-    residual: traceBallisticFlight({ ...request.launch, spinAxisTiltRad: tilt }).endpoint.yM - target,
-  });
+  const evaluate = (tilt: number): Sample => {
+    const trace = traceBallisticFlight({ ...request.launch, spinAxisTiltRad: tilt });
+    if (!trace.landed) {
+      throw new AutoCenterError("AUTO_CENTER_NO_LANDING", "flight time limit reached before landing");
+    }
+    return { tilt, residual: trace.endpoint.yM - target };
+  };
   let low = evaluate(request.tiltBracketRad[0]);
   let high = evaluate(request.tiltBracketRad[1]);
   for (const endpoint of [low, high]) {

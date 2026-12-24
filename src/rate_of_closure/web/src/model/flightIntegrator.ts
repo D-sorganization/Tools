@@ -201,10 +201,9 @@ const sample = (state: IntegratorState, omega: Vec3): AngularFlightPoint => ({
   angularVelocityRadS: omega,
 });
 
-const integrate = (
-  launch: Launch,
-  context: IntegratorContext,
-): readonly [IntegratorState, AngularFlightPoint[]] => {
+/** Retain the actual crossing event separately from rounded sample coordinates. */
+export function integrateFlightTrajectory(launch: Launch, options: FlightSimulationOptions) {
+  const context = createContext(launch, options);
   let state = initialState(launch);
   const trajectory = [sample(state, context.omega)];
   while (state.step < context.stepLimit) {
@@ -215,9 +214,8 @@ const integrate = (
     const next = rk4Step(state, context, stepS);
     const contact = interpolatedContact(state, next, context);
     if (contact) {
-      state = contact;
-      trajectory.push(sample(state, context.omega));
-      break;
+      trajectory.push(sample(contact, context.omega));
+      return { state: contact, trajectory, terminalContact: true };
     }
     state = next;
     if (state.step % context.sampleEvery === 0) {
@@ -227,8 +225,8 @@ const integrate = (
   if (trajectory[trajectory.length - 1]?.time !== state.time) {
     trajectory.push(sample(state, context.omega));
   }
-  return [state, trajectory];
-};
+  return { state, trajectory, terminalContact: false };
+}
 
 const degrees = (radians: number): number => radians * 180 / Math.PI;
 
@@ -237,8 +235,7 @@ export function integrateFlight(
   launch: Launch,
   options: FlightSimulationOptions,
 ): FlightResult {
-  const context = createContext(launch, options);
-  const [state, trajectory] = integrate(launch, context);
+  const { state, trajectory } = integrateFlightTrajectory(launch, options);
   const horizontalSpeed = Math.hypot(state.velocity[0], state.velocity[1]);
   return {
     trajectory,

@@ -104,6 +104,34 @@ describe("traceBallisticFlight", () => {
 });
 
 describe("solveAutoCenterTilt", () => {
+  it("rejects a midair endpoint even when its lateral position matches the target exactly", () => {
+    const launch = { ...LAUNCH, azimuthRad: 0, maxTimeS: 0.01 };
+    const trace = traceBallisticFlight(launch);
+    expect(trace.landed).toBe(false);
+    expect(trace.endpoint.yM).toBe(0);
+    expect(() => solveAutoCenterTilt({ launch, tiltBracketRad: [0, 0.4] }))
+      .toThrow(expect.objectContaining({ code: "AUTO_CENTER_NO_LANDING" }));
+  });
+
+  it("rejects an airborne interior probe between two landed bracket endpoints", () => {
+    const launch = { ...LAUNCH, azimuthRad: 0, maxTimeS: 5 };
+    const bracket = [-Math.PI / 2, Math.PI / 2] as const;
+    for (const spinAxisTiltRad of bracket) {
+      expect(traceBallisticFlight({ ...launch, spinAxisTiltRad }).landed).toBe(true);
+    }
+    expect(traceBallisticFlight(launch).landed).toBe(false);
+    expect(() => solveAutoCenterTilt({ launch, tiltBracketRad: bracket }))
+      .toThrow(expect.objectContaining({ code: "AUTO_CENTER_NO_LANDING" }));
+  });
+
+  it("distinguishes a rising sample inside the display snap tolerance from contact", () => {
+    const launch = { ...LAUNCH, stepS: 1e-11, maxTimeS: 1e-11 };
+    const trace = traceBallisticFlight(launch);
+    expect(trace.endpoint.tS).toBe(launch.maxTimeS);
+    expect(trace.landed).toBe(false);
+    expect(trace.endpoint.zM).toBeGreaterThan(0);
+  });
+
   it("finds the spin-axis tilt that cancels the start line within tolerance", () => {
     const result = solveAutoCenterTilt({ launch: LAUNCH, tiltBracketRad: [-0.4, 0.4] });
     expect(result.converged).toBe(true);
