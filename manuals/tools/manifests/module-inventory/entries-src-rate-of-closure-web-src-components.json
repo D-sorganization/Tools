@@ -3561,10 +3561,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 6241,
+      "bytes_lf": 6848,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "412d2ead19155ab80119aff48c626ca544784685907dcc48e8bc8b2fb2b36006",
+      "content_sha256_lf": "06967b3525a649c4b3f1105c3f4494c8b2288065f750db5ffa2024c433cec3e7",
       "family": "rate-of-closure-non-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-COMPONENTS-PLANETILTSVISUALS-TEST-TSX-4ECE9DB3791C",
       "language": "typescript-react",

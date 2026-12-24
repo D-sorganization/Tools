@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, renderHook, screen, within } from "@testing
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { useAppWorkspace } from "../hooks/useAppWorkspace";
+import { DEFAULT_PRIMARY_VIEW_STATE, PRIMARY_VIEW_STORAGE_KEY } from "../model/viewPreferences";
 import { traceBallisticFlight } from "../model/planeTiltsAutoCenter";
 import { decodePlaneTiltsUrlV1, encodePlaneTiltsUrlV1, DEFAULT_PLANE_TILTS_STATE } from "../model/planeTiltsShare";
 import { installSimulationPanelTestEnvironment, renderSimulationPanel } from "./simulationPanelTestSupport";
@@ -51,6 +52,15 @@ describe("Plane Tilts flight links", () => {
     expect(renderHook(useAppWorkspace).result.current.viewState.active).toBe("explorer");
     history.replaceState(null, "", `/?${query}#plane-tilts`);
     expect(renderHook(useAppWorkspace).result.current.viewState.active).toBe("simulation");
+  });
+
+  it("reveals a hidden Simulation tab without overwriting saved navigation on arrival", () => {
+    const saved = JSON.stringify({ ...DEFAULT_PRIMARY_VIEW_STATE, visible: ["explorer"] });
+    localStorage.setItem(PRIMARY_VIEW_STORAGE_KEY, saved);
+    history.replaceState(null, "", `/?${query}#plane-tilts`);
+    const { result } = renderHook(useAppWorkspace);
+    expect(result.current.viewState.visible).toContain("simulation");
+    expect(localStorage.getItem(PRIMARY_VIEW_STORAGE_KEY)).toBe(saved);
   });
 
   it("restores every field and shares the current orientation and solved tilt at full precision", async () => {
