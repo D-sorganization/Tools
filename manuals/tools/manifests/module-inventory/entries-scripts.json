@@ -5258,6 +5258,93 @@
     },
     {
       "authority_status": "not-applicable",
+      "bytes_lf": 5769,
+      "classification": "non-calculation",
+      "classification_basis": "no-conservative-calculation-signal",
+      "content_sha256_lf": "635b56c673bc994746c981aafe56d7833c7bc477652070b0ec78891c1cf964e8",
+      "family": "repository-tooling-non-calculation",
+      "id": "TOOLS-MODULE-SCRIPTS-CHECK-WHEEL-MANYLINUX-FLOOR-PY-89CCD76D4A56",
+      "language": "python",
+      "maintainer": "Repository tooling maintainers",
+      "path": "scripts/check_wheel_manylinux_floor.py",
+      "purpose": "Refuse a Linux ai_backend wheel whose manylinux floor exceeds the fleet ceiling.",
+      "review_status": "inventory-baseline",
+      "risk_tags": [
+        "public-api"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "not-applicable",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "not-applicable",
+        "equation_pathway": "not-applicable",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "mapped",
+        "units": "not-applicable",
+        "validation": "not-applicable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "class",
+            "name": "WheelFloorError",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "GLIBC_ARG_RE",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "LEGACY_MANYLINUX_FLOORS",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "LOGGER",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "MANYLINUX_TAG_RE",
+            "signature": null
+          },
+          {
+            "kind": "function",
+            "name": "assert_installs_on_glibc",
+            "signature": "wheel_file: Any, ceiling: GlbcVersion"
+          },
+          {
+            "kind": "function",
+            "name": "main",
+            "signature": "argv: list[str] | None=None"
+          },
+          {
+            "kind": "function",
+            "name": "wheel_glibc_floor",
+            "signature": "wheel_file: Any"
+          }
+        ],
+        "test_paths": [
+          "tests/scripts/test_check_wheel_manylinux_floor.py"
+        ],
+        "unit_mentions": [],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "not-applicable",
       "bytes_lf": 4570,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
