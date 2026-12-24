@@ -957,6 +957,85 @@ def test_wheel_under_qualification_rejects_a_name_that_is_not_a_wheel(
         module.wheel_is_under_qualification(wheel)
 
 
+# --- #5684: the same discipline for the wheel's release half ---
+
+
+def _pyproject_release() -> str:
+    """The ``[project]`` version maturin stamps into the wheel basename."""
+    text = (REPO_ROOT / "rust_core" / "ai_backend" / "pyproject.toml").read_text(
+        encoding="utf-8"
+    )
+    table = re.search(r"^\[project\]\s*$(.*?)^\[", text, re.MULTILINE | re.DOTALL)
+    assert table is not None
+    declared = re.search(
+        r"""^version\s*=\s*["']([^"']+)["']""", table.group(1), re.MULTILINE
+    )
+    assert declared is not None
+    return declared.group(1)
+
+
+def test_crate_release_is_the_pyproject_version_the_wheel_carries() -> None:
+    module = _load()
+    assert module.crate_release() == _pyproject_release()
+    assert module.wheel_version(WIN_WHEEL) == module.crate_release()
+    assert module.wheel_is_current_release(WIN_WHEEL) is True
+
+
+@pytest.mark.parametrize(
+    "release", ["9.9.9", "2.1", "2.1.0rc1", "2.1.0+local", "0.1.0"]
+)
+def test_evidence_record_refuses_a_wheel_from_another_release(release: str) -> None:
+    """A stale or foreign ai_backend build is not this release's evidence."""
+    module = _load()
+    with pytest.raises(module.NativeMismatchError):
+        _record(
+            module,
+            wheel_file=f"ai_backend-{release}-cp312-cp312-win_amd64.whl",
+        )
+
+
+@pytest.mark.parametrize(
+    "wheel", [None, 12345, True, float("nan"), float("inf"), "", "x.zip"]
+)
+def test_wheel_version_rejects_a_name_that_is_not_a_wheel(wheel: Any) -> None:
+    """DbC boundary: bool/NaN/inf/wrong-type names raise, never read as a release."""
+    module = _load()
+    with pytest.raises(ValueError):
+        module.wheel_version(wheel)
+    with pytest.raises(ValueError):
+        module.wheel_is_current_release(wheel)
+
+
+def test_trusted_records_reject_a_forged_release(record_version: str = "9.9.9") -> None:
+    """The consumer recomputes: a forged release cannot flip the verdict."""
+    module = _load()
+    record = _native_record(module, "Windows")
+    assert len(module._trusted_native_records([record])) == 1, "positive control"
+    record["wheel_file"] = record["wheel_file"].replace(
+        module.crate_release(), record_version, 1
+    )
+    assert module._trusted_native_records([record]) == []
+
+
+def test_summary_stays_open_when_native_evidence_is_another_release(
+    tmp_path: Path,
+) -> None:
+    """Forged evidence for every Python row still renders OPEN, not QUALIFIED."""
+    module = _load()
+    forged = []
+    for version in module.DOCUMENTED_PYTHONS:
+        record = _record(module, version=version, wheel_file=_win_wheel(version))
+        record["wheel_file"] = record["wheel_file"].replace(
+            module.crate_release(), "9.9.9", 1
+        )
+        forged.append(record)
+    path = tmp_path / "other-release.json"
+    path.write_text(json.dumps(_evidence(forged)), encoding="utf-8")
+    assert module._trusted_native_records(forged) == []
+    summary = module.render_wheel_summary("success", "success", path)
+    _open_row(summary, "Native Windows Python matrix")
+
+
 def test_summary_stays_open_when_native_evidence_describes_another_project(
     tmp_path: Path,
 ) -> None:

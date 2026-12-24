@@ -6,9 +6,10 @@ the org has no authorised native Windows/macOS runner, so those wheels are
 unqualified. The issue forbids inventing capacity, so this harness collects the
 evidence on a real workstation instead.
 
-Six rules are enforced by code, not prose: a wheel that is not a build of the
+These rules are enforced by code, not prose: a wheel that is not a build of the
 ``ai_backend`` crate is refused outright (another project's ``win_amd64`` wheel is
-not this one's native evidence), a wheel whose platform tags are foreign to the
+not this one's native evidence), a wheel of any other release than the crate's
+pyproject version is refused the same way, a wheel whose platform tags are foreign to the
 host raises :class:`NativeMismatchError` (a ``manylinux`` wheel filed under a
 Windows label is the fake pass #5684 warns about), a record whose interpreter is
 not a release of the Python row it is filed under is refused by the producer and
@@ -34,6 +35,7 @@ Windows build can never be filed under another platform's name.
 from __future__ import annotations
 
 import argparse
+import functools
 import itertools
 import json
 import os
@@ -244,6 +246,52 @@ def wheel_is_under_qualification(wheel_file: Any) -> bool:
     )
 
 
+CRATE_PYPROJECT = CRATE_DIR / "pyproject.toml"
+# Maturin stamps the [project] version into the wheel basename; the Cargo
+# workspace version is a different release line, so this file is the source.
+_PROJECT_TABLE_RE = re.compile(r"^\[project\]\s*$(.*?)^\[", re.MULTILINE | re.DOTALL)
+_PROJECT_VERSION_RE = re.compile(r"""^version\s*=\s*["']([^"']+)["']""", re.MULTILINE)
+_RELEASE_RE = re.compile(r"^\d+\.\d+\.\d+$")
+
+
+@functools.lru_cache(maxsize=1)
+def crate_release() -> str:
+    """The release maturin stamps into ``ai_backend`` wheels.
+
+    Parsed with a regex, not tomllib: Python 3.10 is in this harness's matrix
+    and tomllib is 3.11+ only. Raises :class:`ValueError` when the pyproject
+    declares no plain ``major.minor.patch`` release, so a malformed manifest
+    fails closed instead of qualifying whatever release a record claims.
+    """
+    text = CRATE_PYPROJECT.read_text(encoding="utf-8")
+    table = _PROJECT_TABLE_RE.search(text)
+    declared = _PROJECT_VERSION_RE.search(table.group(1)) if table else None
+    release = declared.group(1).strip() if declared else ""
+    if not _RELEASE_RE.match(release):
+        raise ValueError(
+            f"{CRATE_PYPROJECT} declares no major.minor.patch [project] version"
+        )
+    return release
+
+
+def wheel_version(wheel_file: Any) -> str:
+    """The version half of a PEP 427 basename; a non-wheel raises ValueError."""
+    return _pep427_fields(wheel_file)[1]
+
+
+def wheel_is_current_release(wheel_file: Any) -> bool:
+    """True when ``wheel_file`` declares exactly :func:`crate_release`.
+
+    Precondition: ``wheel_file`` is a PEP 427 basename; anything else raises
+    :class:`ValueError` via :func:`_pep427_fields`, so a bool/NaN/inf/wrong-type
+    name can never read as the current release. PEP 427 escapes runs of
+    non-alphanumeric separators in the version to ``_``, so both halves are
+    escaped before comparing; ``2.1.0rc1`` and ``2.1.0+local`` are not ``2.1.0``.
+    """
+    declared = re.sub(r"[-+]", "_", wheel_version(wheel_file))
+    return declared == re.sub(r"[-+]", "_", crate_release())
+
+
 def _tag_names_wheel(tag: Any, abi_pair: str, platforms: set[str]) -> bool:
     """True when ``tag`` is the wheel's own ``python-abi-platform`` spelling."""
     if not isinstance(tag, str):
@@ -318,6 +366,11 @@ def evidence_record(
         raise NativeMismatchError(
             f"{wheel_file} is not a build of {QUALIFIED_DISTRIBUTION}, so it is "
             "not evidence about the distribution this matrix qualifies"
+        )
+    if not wheel_is_current_release(wheel_file):
+        raise NativeMismatchError(
+            f"{wheel_file} is not the {QUALIFIED_DISTRIBUTION} {crate_release()} "
+            "wheel, so it cannot qualify this release"
         )
     if not wheel_is_native(wheel_file, system):
         foreign = ".".join(wheel_platform_tags(wheel_file))
@@ -711,7 +764,9 @@ def _trusted_native_records(records: list[Any]) -> list[dict[str, Any]]:
         if not _wheel_matches_python(wheel, version):
             continue
         try:
-            subject = wheel_is_under_qualification(wheel)
+            subject = wheel_is_under_qualification(wheel) and wheel_is_current_release(
+                wheel
+            )
             native = wheel_is_native(wheel, system)
             host_ok = _record_matches_host(record, wheel)
             tags_ok = tags_describe_wheel(
