@@ -14,10 +14,11 @@ export function finiteVector(
   value: readonly number[], name: string, length?: number,
 ): number[] {
   const expected = length ?? value.length;
-  if (value.length !== expected || value.some((entry) => !Number.isFinite(entry))) {
+  const components = [...value];
+  if (components.length !== expected || !components.every(Number.isFinite)) {
     throw new RangeError(`${name} must contain ${expected} finite components`);
   }
-  return [...value];
+  return components;
 }
 
 export function finiteVec3(value: readonly number[], name: string): Vec3 {

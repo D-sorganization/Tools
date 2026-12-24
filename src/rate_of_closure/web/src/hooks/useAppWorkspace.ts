@@ -23,6 +23,7 @@ import {
   loadVisualLayout,
   saveVisualLayout,
 } from "../model/visualLayoutPreferences";
+import { PLANE_TILTS_HASH } from "../model/planeTiltsShare";
 import { primaryViewForCommand } from "../model/workspaceCommands";
 
 function usePersistedTheme(): [AppTheme, React.Dispatch<React.SetStateAction<AppTheme>>] {
@@ -68,11 +69,22 @@ interface AppWorkspaceState {
 }
 
 export function useAppWorkspace(): AppWorkspaceState {
-  const [viewState, setViewState] = useState(loadPrimaryViewState);
+  const [initialView] = useState<PrimaryViewState>(() => {
+    const saved = loadPrimaryViewState();
+    return window.location.hash === PLANE_TILTS_HASH
+      ? { ...setPrimaryViewVisibility(saved, "simulation", true), active: "simulation" }
+      : saved;
+  });
+  const [viewState, setViewState] = useState(initialView);
   const [visualLayout, setVisualLayout] = useState(loadVisualLayout);
   const [theme, setTheme] = usePersistedTheme();
   const [shortcutHelpOpen, setShortcutHelpOpen] = useState(false);
-  useEffect(() => { savePrimaryViewState(viewState); }, [viewState]);
+  useEffect(() => {
+    // A shared link may reveal a hidden tab. Only persist subsequent navigation.
+    if (viewState !== initialView || window.location.hash !== PLANE_TILTS_HASH) {
+      savePrimaryViewState(viewState);
+    }
+  }, [initialView, viewState]);
   useEffect(() => { saveVisualLayout(visualLayout); }, [visualLayout]);
 
   const setModuleHelpOpen = useCallback((moduleHelpOpen: boolean) => {

@@ -384,6 +384,7 @@
           "tests/rate_of_closure/test_python_compatibility.py",
           "tests/rate_of_closure/test_variation_module_importability.py",
           "tests/rotation_converter/test_rigid_transform.py",
+          "tests/scripts/test_check_wheel_manylinux_floor.py",
           "tests/scripts/test_generate_tools_json.py",
           "tests/shared/python/chat/test_terminal_runtime.py",
           "tests/shared/python/golf_club/test_pre_impact_bundle.py",
