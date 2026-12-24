@@ -14,3 +14,8 @@ event map. Nonfinite rotation errors fail the proper-rotation check.
 All 115 focused web tests and 494 Python Plane Tilts tests passed.
 The original fixture hash, output digest and physical cutoffs remain
 unchanged.
+
+PR #6521 resolves the inventory index conflict with #6519. On the
+combined tree at abf048a11, 231 Vitest cases across 20 files passed,
+including both laboratories, the full outcome map and both pinned
+parity checks. The strict inventory check also passed.
