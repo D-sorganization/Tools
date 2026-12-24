@@ -8798,6 +8798,55 @@
     },
     {
       "authority_status": "provisional",
+      "bytes_lf": 2722,
+      "classification": "calculation",
+      "classification_basis": "path-marker:impact",
+      "content_sha256_lf": "a94a94b2f5547829fc20d09a7adc17353d0da9be925cb769a2ddf0f91f3843b0",
+      "family": "rate-of-closure-calculation",
+      "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-IMPACTEVENTSECTION-TEST-TS-80EC95F9AFB5",
+      "language": "typescript",
+      "maintainer": "Rate of Closure maintainers",
+      "path": "src/rate_of_closure/web/src/model/impactEventSection.test.ts",
+      "purpose": null,
+      "review_status": "review-required",
+      "risk_tags": [
+        "scientific-review-required",
+        "source-provenance-unmapped",
+        "test-evidence-unmapped",
+        "unit-contract-review"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "unmapped-pending-TOOLS-D7",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "unavailable",
+        "equation_pathway": "unmapped-pending-TOOLS-D4",
+        "public_surfaces": "unavailable",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "unavailable",
+        "units": "mapped",
+        "validation": "unavailable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [],
+        "test_paths": [],
+        "unit_mentions": [
+          "g"
+        ],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "provisional",
       "bytes_lf": 3947,
       "classification": "calculation",
       "classification_basis": "path-marker:impact",
@@ -9032,10 +9081,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 7458,
+      "bytes_lf": 8976,
       "classification": "calculation",
       "classification_basis": "path-marker:impact",
-      "content_sha256_lf": "f77d24b6a5ba0dcfd21121b08140a58e1b309d5ef4335af1e008c09b105f58f5",
+      "content_sha256_lf": "ec9f7c22c2e98ac610683d26eedaab1f679b318ae363eec435c922b2a15705a8",
       "family": "rate-of-closure-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-IMPACTMAPJACOBIANS-TS-D8291E056151",
       "language": "typescript",
@@ -9122,10 +9171,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 4538,
+      "bytes_lf": 4564,
       "classification": "calculation",
       "classification_basis": "path-marker:impact",
-      "content_sha256_lf": "57b011f53f2c0e2bf9fb2002e9c47423abbcfff59d0d020f62219736b826f515",
+      "content_sha256_lf": "2ff7d152cb7a21c224cf2d4fd1dcca539bff1c83010be9ecc6259cf3345e4739",
       "family": "rate-of-closure-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-IMPACTMAPMATH-TS-90FFF13506CC",
       "language": "typescript",

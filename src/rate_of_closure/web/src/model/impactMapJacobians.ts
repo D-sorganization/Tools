@@ -34,49 +34,71 @@ function vectorPair(
 ): [number[], number[]] {
   const gradient = finiteVector(gradG, "gradG");
   const direction = finiteVector(flow, "flow");
-  if (gradient.length !== direction.length) {
-    throw new RangeError("gradG and flow must have the same length");
+  if (!gradient.length || gradient.length !== direction.length) {
+    throw new RangeError("gradG and flow must have the same nonzero length");
   }
   return [gradient, direction];
 }
 
-function denominator(gradG: readonly number[], flow: readonly number[], gT: number): number {
-  const value = dot(gradG, flow) + gT;
-  const magnitude = norm(gradG) * norm(flow) + Math.abs(gT);
-  if (Math.abs(value) <= EPSILON * Math.max(magnitude, 1)) {
+function maxMagnitude(vector: readonly number[]): number {
+  return vector.reduce((largest, entry) => Math.max(largest, Math.abs(entry)), 0);
+}
+
+/** Carry the flow scale separately so projection never needs a physical time shift. */
+function sectionFactors(gradG: readonly number[], flow: readonly number[], gT: number) {
+  if (!Number.isFinite(gT)) throw new RangeError("event rate must be finite");
+  const [gradient, direction] = vectorPair(gradG, flow);
+  // Divide every term, including the absolute rejection floor, by the same
+  // scale product. Keeping the factors separate avoids forming that product.
+  // Scale the larger vector first. The second divisor also bounds the
+  // explicit rate and floor, even when one vector is zero or subnormal.
+  const gradientMax = maxMagnitude(gradient);
+  const flowMax = maxMagnitude(direction);
+  const larger = Math.max(1, gradientMax, flowMax);
+  const other = Math.max(Math.min(gradientMax, flowMax), Math.max(1, Math.abs(gT)) / larger);
+  const [gradientScale, flowScale] = gradientMax >= flowMax ? [larger, other] : [other, larger];
+  const normal = gradient.map((entry) => entry / gradientScale);
+  const velocity = direction.map((entry) => entry / flowScale);
+  const rate = gT / larger / other;
+  const floor = 1 / larger / other;
+  const denominator = dot(normal, velocity) + rate;
+  const magnitude = norm(normal) * norm(velocity) + Math.abs(rate);
+  if (Math.abs(denominator) <= EPSILON * Math.max(magnitude, floor)) {
     throw new RangeError(
       "event is not transversal to the flow (g_x f + g_t = 0); " +
         "the event time is undefined",
     );
   }
-  return value;
+  const shift = normal.map((entry) => -entry / denominator);
+  return { velocity, shift, flowScale };
 }
 
 /** `|g_x f| / (|g_x||f|)` in [0, 1]; 1 is a head-on crossing. */
 export function transversality(gradG: readonly number[], flow: readonly number[]): number {
   const [gradient, direction] = vectorPair(gradG, flow);
-  const magnitude = norm(gradient) * norm(direction);
-  if (magnitude <= 0) throw new RangeError("gradG and flow must be nonzero");
-  return Math.abs(dot(gradient, direction)) / magnitude;
+  const gradientScale = maxMagnitude(gradient);
+  const flowScale = maxMagnitude(direction);
+  if (!gradientScale || !flowScale) throw new RangeError("gradG and flow must be nonzero");
+  const normal = gradient.map((entry) => entry / gradientScale);
+  const velocity = direction.map((entry) => entry / flowScale);
+  return Math.min(1, Math.abs(dot(normal, velocity)) / (norm(normal) * norm(velocity)));
 }
 
 /** Row `r` with `dt* = r @ dx` (the event-time shift per unit dx). */
 export function eventTimeShiftRow(
   gradG: readonly number[], flow: readonly number[], gT = 0,
 ): number[] {
-  const [gradient, direction] = vectorPair(gradG, flow);
-  const denom = denominator(gradient, direction, gT);
-  return gradient.map((entry) => -entry / denom);
+  const { shift, flowScale } = sectionFactors(gradG, flow, gT);
+  return finiteVector(shift.map((entry) => entry / flowScale), "event time shift");
 }
 
 /** Projection `Pi = I + f r` of a state perturbation onto the event section. */
 export function eventProjection(
   gradG: readonly number[], flow: readonly number[], gT = 0,
 ): Matrix {
-  const [gradient, direction] = vectorPair(gradG, flow);
-  const shift = eventTimeShiftRow(gradient, direction, gT);
-  return identity(direction.length).map((row, i) =>
-    row.map((entry, j) => entry + direction[i] * shift[j]),
+  const { velocity, shift } = sectionFactors(gradG, flow, gT);
+  return identity(velocity.length).map((row, i) =>
+    finiteVector(row.map((entry, j) => entry + velocity[i] * shift[j]), "event projection"),
   );
 }
 
