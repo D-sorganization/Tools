@@ -543,8 +543,8 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-rate-of-closure-web-src-hooks.json"
     },
     {
-      "content_sha256_lf": "cccca29e30f0ef695352bf4ef82824b326975867341a6b7c2f7fb0e361838f1a",
-      "entry_count": 434,
+      "content_sha256_lf": "b7c89b7c18ab8ebd321f7be0d3024bfd05ecfcbeb9dddad731755392e3288576",
+      "entry_count": 435,
       "package": "src/rate_of_closure/web/src/model",
       "path": "manuals/tools/manifests/module-inventory/entries-src-rate-of-closure-web-src-model.json"
     },
