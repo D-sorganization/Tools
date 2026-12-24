@@ -24,6 +24,9 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = REPO_ROOT / "scripts" / "qualify_ai_backend_wheel.py"
 WORKFLOW = REPO_ROOT / ".github" / "workflows" / "maturin-ai-backend.yml"
 WIN_WHEEL = "ai_backend-2.1.0-cp312-cp312-win_amd64.whl"
+# Both producers store ``str(packaging.tags.Tag)``, so the fixtures must spell
+# tags the same way or they certify a shape no real record ever has.
+WIN_TAG = "cp312-cp312-win_amd64"
 
 pytestmark = [pytest.mark.unit, pytest.mark.headless_safe]
 
@@ -50,8 +53,8 @@ def _facts(module: Any, **overrides: Any) -> dict[str, Any]:
         "python_executable": "C:/Python312/python.exe",
         "python_version": "3.12.10",
         "wheel_file": WIN_WHEEL,
-        "wheel_tags": ["cp312", "win_amd64"],
-        "compatible_tags": ["cp312-cp312-win_amd64"],
+        "wheel_tags": [WIN_TAG],
+        "compatible_tags": [WIN_TAG],
     }
     facts.update(overrides)
     assert set(facts) >= module.CI_COMPATIBLE_EVIDENCE_KEYS
@@ -73,7 +76,7 @@ def _record(
     tag = f"cp{version.replace('.', '')}"
     facts = {
         "python_version": f"{version}.10",
-        "wheel_tags": [tag, "win_amd64"],
+        "wheel_tags": [f"{tag}-{tag}-win_amd64"],
         "compatible_tags": [f"{tag}-{tag}-win_amd64"],
         **fact_overrides,
     }
@@ -686,10 +689,11 @@ def test_summary_retains_partial_borrowed_and_foreign_wheels(tmp_path: Path) -> 
     assert "3.10" in windows
     _open_row(partial_text, "Native macOS Python matrix")
 
-    borrowed = [
-        _record(module, version=version, wheel_file=_win_wheel("3.12"))
-        for version in module.DOCUMENTED_PYTHONS
-    ]
+    borrowed = []
+    for version in module.DOCUMENTED_PYTHONS:
+        record = _record(module, version=version, wheel_file=_win_wheel(version))
+        record["wheel_file"] = _win_wheel("3.12")
+        borrowed.append(record)
     borrowed_path = tmp_path / "borrowed.json"
     borrowed_path.write_text(json.dumps(_evidence(borrowed)), encoding="utf-8")
     borrowed_text = module.render_wheel_summary("success", "success", borrowed_path)
@@ -718,7 +722,8 @@ def test_summary_retains_partial_borrowed_and_foreign_wheels(tmp_path: Path) -> 
 def test_trusted_records_reject_compatible_tags_from_another_platform() -> None:
     """A hand-edited record cannot borrow a macOS tag for a Windows wheel."""
     module = _load()
-    record = _record(module, compatible_tags=["cp312-cp312-macosx_11_0_arm64"])
+    record = _record(module)
+    record["compatible_tags"] = ["cp312-cp312-macosx_11_0_arm64"]
     assert module._trusted_native_records([record]) == []
 
 
@@ -751,7 +756,7 @@ def _native_record(module: Any, system: str, version: str = "3.12") -> dict[str,
         runner_arch="X64",
         machine="x86_64",
         wheel_file=wheel,
-        wheel_tags=[tag, "manylinux_2_28_x86_64"],
+        wheel_tags=[f"{tag}-{tag}-manylinux_2_28_x86_64"],
         compatible_tags=[f"{tag}-{tag}-manylinux_2_28_x86_64"],
     )
 
@@ -891,12 +896,8 @@ def test_evidence_record_rejects_a_python_version_fact_that_is_not_a_release(
 def test_trusted_records_reject_compatible_tags_for_another_interpreter() -> None:
     """A cp313 wheel whose only compatible tag is cp312 never ran on 3.13."""
     module = _load()
-    record = _record(
-        module,
-        version="3.13",
-        wheel_file=_win_wheel("3.13"),
-        compatible_tags=["cp312-cp312-win_amd64"],
-    )
+    record = _record(module, version="3.13", wheel_file=_win_wheel("3.13"))
+    record["compatible_tags"] = ["cp312-cp312-win_amd64"]
     assert module._trusted_native_records([record]) == []
 
 
@@ -1239,7 +1240,7 @@ def _two_candidate_setup(
         module,
         wheel_file=wheel.name,
         python_version="3.13.3",
-        wheel_tags=["cp313", "win_amd64"],
+        wheel_tags=["cp313-cp313-win_amd64"],
         compatible_tags=["cp313-cp313-win_amd64"],
     )
     pairs = [(f"{path} -m venv", answer) for path, answer in answers.items()]
@@ -1374,3 +1375,169 @@ def test_qualify_interpreter_gives_up_only_after_every_candidate(
     assert len(gaps) == 1 and "clean virtualenv" in gaps[0]
     assert len(_venv_attempts(runner)) == 2
     assert not [cmd for cmd in runner.cmds if "-m maturin" in cmd]
+
+
+# --- #5684 slice 3: fields the gate never read (runner_arch, wheel_tags) ---
+
+PROVENANCE_FIELDS = (
+    "runner_os",
+    "runner_arch",
+    "machine",
+    "python_executable",
+    "python_version",
+    "wheel_file",
+    "wheel_tags",
+    "compatible_tags",
+)
+
+
+@pytest.mark.parametrize("field", PROVENANCE_FIELDS)
+def test_trusted_records_reject_a_record_missing_a_provenance_field(
+    field: str,
+) -> None:
+    """#5684 asks the record to *state* the OS/arch/interpreter and its wheel tags.
+
+    The consumer only read the fields it checked, so a hand-written record could
+    qualify the matrix while omitting the evidence nobody cross-checks -- an
+    unevidenced field is unauditable, so it must not count as evidence.
+    """
+    module = _load()
+    assert set(PROVENANCE_FIELDS) == set(module.CI_COMPATIBLE_EVIDENCE_KEYS)
+    record = _native_record(module, "Windows")
+    assert len(module._trusted_native_records([record])) == 1, "positive control"
+    del record[field]
+    assert module._trusted_native_records([record]) == []
+
+
+@pytest.mark.parametrize(
+    "runner_arch",
+    ["ARM64", "arm64", "aarch64", "unknown", "", None, 12345, True, float("nan")],
+)
+def test_trusted_records_reject_a_runner_arch_contradicting_the_machine(
+    runner_arch: Any,
+) -> None:
+    """One record cannot name two CPUs.
+
+    ``machine`` is bound to the wheel's architecture, but ``runner_arch`` -- the
+    field the CI evidence step fills from ``runner.arch`` and the issue names in
+    "record actual OS/architecture" -- was never compared to anything, so an
+    otherwise self-consistent Windows matrix could claim ARM64 runners.
+    """
+    module = _load()
+    record = _native_record(module, "Windows")
+    record["runner_arch"] = runner_arch
+    assert module._trusted_native_records([record]) == []
+
+
+@pytest.mark.parametrize("runner_arch", ["AMD64", "X64", "x86_64", "  X64 "])
+def test_trusted_records_keep_runner_arch_spellings_of_the_machines_family(
+    runner_arch: str,
+) -> None:
+    """No false positive: CI writes ``X64`` while the OS prints ``AMD64`` (#6506)."""
+    module = _load()
+    record = _native_record(module, "Windows")
+    record["runner_arch"] = runner_arch
+    assert len(module._trusted_native_records([record])) == 1, runner_arch
+
+
+@pytest.mark.parametrize(
+    "wheel_tags",
+    [
+        [],
+        "cp312-cp312-win_amd64",
+        [None],
+        [123],
+        [True],
+        ["cp312"],
+        ["win_amd64"],
+        ["cp312-cp312-manylinux_2_28_x86_64"],
+        ["cp313-cp313-win_amd64"],
+        ["cp312-abi3-win_amd64"],
+        ["cp312-cp312-win_amd64", "cp312-cp312-macosx_11_0_arm64"],
+    ],
+)
+def test_trusted_records_reject_wheel_tags_that_are_not_the_wheels_own(
+    wheel_tags: Any,
+) -> None:
+    """The recorded tag set must describe the wheel the record names.
+
+    ``wheel_tags`` was the remaining unread field: every other check derived from
+    ``wheel_file``, so a record filing an all-manylinux tag set beside a
+    ``win_amd64`` wheel still printed QUALIFIED.
+    """
+    module = _load()
+    record = _native_record(module, "Windows")
+    record["wheel_tags"] = wheel_tags
+    assert module._trusted_native_records([record]) == []
+
+
+def test_trusted_records_reject_a_compatible_tag_the_record_never_listed() -> None:
+    """Both tag lists come from one probe; a split between them is a hand edit.
+
+    ``win32`` is a tag this wheel really has, so every old check passes -- only
+    the recorded ``wheel_tags`` list fails to mention it, which is exactly what
+    the probe can never produce (it files every tag of the wheel).
+    """
+    module = _load()
+    record = _native_record(module, "Windows")
+    record["wheel_file"] = "ai_backend-2.1.0-cp312-cp312-win_amd64.win32.whl"
+    record["wheel_tags"] = ["cp312-cp312-win_amd64"]
+    record["compatible_tags"] = ["cp312-cp312-win32"]
+    assert module._trusted_native_records([record]) == []
+
+
+def test_trusted_records_keep_every_tag_of_a_real_multi_platform_wheel() -> None:
+    """No false positive: the probe lists all of the wheel's tags."""
+    module = _load()
+    record = _native_record(module, "Windows")
+    record["wheel_file"] = "ai_backend-2.1.0-cp312-cp312-win_amd64.win32.whl"
+    record["wheel_tags"] = ["cp312-cp312-win32", "cp312-cp312-win_amd64"]
+    record["compatible_tags"] = ["cp312-cp312-win_amd64"]
+    assert len(module._trusted_native_records([record])) == 1
+
+
+def test_evidence_record_refuses_a_runner_arch_contradicting_the_host() -> None:
+    """The producer must refuse to file a two-CPU record, not just the consumer."""
+    module = _load()
+    with pytest.raises(module.NativeMismatchError):
+        _record(module, runner_arch="ARM64")
+    with pytest.raises(module.NativeMismatchError):
+        _mac_record(module, runner_arch="X64")
+
+
+def test_evidence_record_refuses_tags_that_do_not_describe_the_wheel() -> None:
+    """The producer files from one probe; incoherent lists never leave it."""
+    module = _load()
+    with pytest.raises(module.NativeMismatchError):
+        _record(module, wheel_tags=["cp312-cp312-manylinux_2_28_x86_64"])
+    with pytest.raises(module.NativeMismatchError):
+        _record(module, wheel_tags=["win_amd64"])
+    with pytest.raises(module.NativeMismatchError):
+        _record(
+            module,
+            wheel_tags=["cp312-cp312-win_amd64"],
+            compatible_tags=["cp312-cp312-win32"],
+        )
+
+
+def test_arch_and_tag_rules_reject_the_forgery_without_strafing_the_committed_matrix(
+    tmp_path: Path,
+) -> None:
+    """The published verdict is what the forgeries must not flip (#5684)."""
+    module = _load()
+    for forgery in (
+        {"runner_arch": "ARM64"},
+        {"wheel_tags": ["cp312-cp312-manylinux_2_28_x86_64"]},
+    ):
+        forged = [
+            dict(record, **forgery)
+            for record in _windows(module, versions=module.DOCUMENTED_PYTHONS)
+        ]
+        path = tmp_path / "forged.json"
+        path.write_text(json.dumps(_evidence(forged)), encoding="utf-8")
+        summary = module.render_wheel_summary("success", "success", path)
+        _open_row(summary, "Native Windows Python matrix")
+
+    text = module.render_wheel_summary("success", "success")
+    windows = _summary_row(text, "Native Windows Python matrix")
+    assert "QUALIFIED" in windows and "OPEN" not in windows

@@ -6,15 +6,18 @@ the org has no authorised native Windows/macOS runner, so those wheels are
 unqualified. The issue forbids inventing capacity, so this harness collects the
 evidence on a real workstation instead.
 
-Four rules are enforced by code, not prose: a wheel that is not a build of the
+Six rules are enforced by code, not prose: a wheel that is not a build of the
 ``ai_backend`` crate is refused outright (another project's ``win_amd64`` wheel is
 not this one's native evidence), a wheel whose platform tags are foreign to the
 host raises :class:`NativeMismatchError` (a ``manylinux`` wheel filed under a
 Windows label is the fake pass #5684 warns about), a record whose interpreter is
 not a release of the Python row it is filed under is refused by the producer and
-dropped by the consumer, and a system stays ``OPEN`` until every documented Python
-version has a passing native build. An interpreter only counts once it has actually
-built a clean venv, because a launcher can report a version it cannot serve.
+dropped by the consumer, the two recorded architecture names must resolve to one
+CPU family and the recorded tag lists must be tag lists of the wheel named, a
+record that omits any provenance field carries no auditable evidence, and a
+system stays ``OPEN`` until every documented Python version has a passing native
+build. An interpreter only counts once it has actually built a clean venv,
+because a launcher can report a version it cannot serve.
 
 Evidence written on one host retains the other platforms' records from
 ``--retain-from`` (default: the committed crate evidence), while the host's own
@@ -149,6 +152,21 @@ def interpreter_reports_series(recorded: Any, requested: str) -> bool:
     return match.group(1, 2) == wanted.group(1, 2)
 
 
+def arch_names_describe_one_family(runner_arch: Any, machine: Any) -> bool:
+    """True when both recorded architecture names resolve to the same CPU family.
+
+    ``runner_arch`` arrives in the CI runner vocabulary (``X64``) and ``machine``
+    in the OS vocabulary (``AMD64``), so families -- not spellings -- are
+    compared. Postcondition: a non-string, blank or unknown name never agrees
+    with anything, so one record cannot name two hosts or invent an
+    architecture nobody printed (#5684).
+    """
+    if not isinstance(runner_arch, str) or not isinstance(machine, str):
+        return False
+    family = _architecture_family(runner_arch)
+    return family is not None and family == _architecture_family(machine)
+
+
 # Asked of every candidate path: the launcher's answer is not proof of release.
 _VERSION_PROBE = "import sys; print('%d.%d' % sys.version_info[:2])"
 # Key names the workflow's "Record native wheel evidence" step writes, so local and
@@ -226,6 +244,34 @@ def wheel_is_under_qualification(wheel_file: Any) -> bool:
     )
 
 
+def _tag_names_wheel(tag: Any, abi_pair: str, platforms: set[str]) -> bool:
+    """True when ``tag`` is the wheel's own ``python-abi-platform`` spelling."""
+    if not isinstance(tag, str):
+        return False
+    return tag.startswith(f"{abi_pair}-") and tag.rsplit("-", 1)[-1] in platforms
+
+
+def tags_describe_wheel(wheel_tags: Any, compatible_tags: Any, wheel_file: str) -> bool:
+    """True when both recorded tag lists describe the wheel the record names.
+
+    Precondition: ``wheel_file`` is a PEP 427 basename; a non-wheel raises
+    ValueError. Postcondition: ``wheel_tags`` must be a non-empty list whose
+    every entry is one of that wheel's own tags, and every compatible tag must
+    be among them. Both lists come from the same probe run, which files every
+    tag of the wheel it parsed, so a record that splits them was edited after
+    collection (#5684).
+    """
+    abi_pair = wheel_python_abi_tag(wheel_file)
+    platforms = set(wheel_platform_tags(wheel_file))
+    if not isinstance(wheel_tags, list) or not wheel_tags:
+        return False
+    if not all(_tag_names_wheel(tag, abi_pair, platforms) for tag in wheel_tags):
+        return False
+    if not isinstance(compatible_tags, list) or not compatible_tags:
+        return False
+    return set(compatible_tags) <= set(wheel_tags)
+
+
 def native_platform_prefixes(system: str) -> tuple[str, ...]:
     """Wheel platform-tag prefixes that count as native for ``system``."""
     try:
@@ -257,10 +303,12 @@ def evidence_record(
     Precondition: ``facts`` carries every ``CI_COMPATIBLE_EVIDENCE_KEYS`` entry.
     Raises :class:`NativeMismatchError` when the wheel is not a build of
     :data:`QUALIFIED_DISTRIBUTION`, when it is not native to the OS in ``facts``,
-    when that OS cannot report the recorded machine name, or when the recorded
-    interpreter is not a release of ``python_requested`` -- another project's
-    wheel must never stand in for this one, a renamed Linux wheel must never be
-    filed as a Windows build, and a 3.12 run must never be filed as the 3.13 row.
+    when that OS cannot report the recorded machine name, when the two recorded
+    architecture names disagree, when the recorded interpreter is not a release
+    of ``python_requested``, or when the tag lists do not describe ``wheel_file``
+    -- another project's wheel must never stand in for this one, a renamed Linux
+    wheel must never be filed as a Windows build, and a 3.12 run must never be
+    filed as the 3.13 row.
     """
     absent = CI_COMPATIBLE_EVIDENCE_KEYS - set(facts)
     if absent:
@@ -280,10 +328,22 @@ def evidence_record(
         raise NativeMismatchError(
             f"{facts['machine']!r} is not a machine name {system} reports"
         )
+    if not arch_names_describe_one_family(facts["runner_arch"], facts["machine"]):
+        raise NativeMismatchError(
+            f"runner architecture {facts['runner_arch']!r} and host machine "
+            f"{facts['machine']!r} do not name one CPU family"
+        )
     if not interpreter_reports_series(facts["python_version"], python_requested):
         raise NativeMismatchError(
             f"interpreter {facts['python_version']!r} is not a Python "
             f"{python_requested} release, so it cannot qualify that row"
+        )
+    if not tags_describe_wheel(
+        facts["wheel_tags"], facts["compatible_tags"], wheel_file
+    ):
+        raise NativeMismatchError(
+            f"{wheel_file}: the recorded wheel/compatible tags are not tag lists "
+            "of the wheel this record names"
         )
     failed = [oid for oid in ORACLE_IDS if oracles.get(oid) != "PASS"]
     extra = {
@@ -613,10 +673,7 @@ def _record_matches_host(record: dict[str, Any], wheel_file: str) -> bool:
     wheel_platforms = set(wheel_platform_tags(wheel_file))
     abi_pair = wheel_python_abi_tag(wheel_file)
     for tag in compatible:
-        text = str(tag)
-        if not text.startswith(f"{abi_pair}-"):
-            return False
-        if text.rsplit("-", 1)[-1] not in wheel_platforms:
+        if not _tag_names_wheel(tag, abi_pair, wheel_platforms):
             return False
     host = _architecture_family(str(record.get("machine", "")))
     return host is not None and host in _wheel_architecture_families(wheel_file)
@@ -633,11 +690,17 @@ def _trusted_native_records(records: list[Any]) -> list[dict[str, Any]]:
         wheel = str(record.get("wheel_file", ""))
         oracles = record.get("oracles")
         runner_os = record.get("runner_os")
+        if CI_COMPATIBLE_EVIDENCE_KEYS - set(record):
+            continue
         if system not in DOCUMENTED_SYSTEMS or version not in DOCUMENTED_PYTHONS:
             continue
         if runner_os is not None and str(runner_os) != system:
             continue
         if not machine_is_reported_by(record.get("machine"), system):
+            continue
+        if not arch_names_describe_one_family(
+            record.get("runner_arch"), record.get("machine")
+        ):
             continue
         if not interpreter_reports_series(record.get("python_version"), version):
             continue
@@ -651,9 +714,12 @@ def _trusted_native_records(records: list[Any]) -> list[dict[str, Any]]:
             subject = wheel_is_under_qualification(wheel)
             native = wheel_is_native(wheel, system)
             host_ok = _record_matches_host(record, wheel)
+            tags_ok = tags_describe_wheel(
+                record.get("wheel_tags"), record.get("compatible_tags"), wheel
+            )
         except ValueError:
             continue
-        if subject and native and host_ok:
+        if subject and native and host_ok and tags_ok:
             trusted.append({**record, "qualified": True, "failed_oracles": []})
     return trusted
 

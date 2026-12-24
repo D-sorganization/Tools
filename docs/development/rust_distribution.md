@@ -134,6 +134,12 @@ distribution name in the wheel basename to `ai_backend`, so filing another
 project's `win_amd64` wheels in that public JSON cannot print a qualified
 Windows or macOS matrix for a build that never happened (#5684).
 
+A committed record must finally be internally coherent: the gate requires every
+provenance field (`runner_arch`, `wheel_tags` included) to be present, binds the
+two recorded architecture names to one CPU family, and binds both tag lists to
+the wheel the record names, so the public JSON cannot claim an ARM64 runner
+beside an AMD64 host or a tag set from another wheel (#5684).
+
 `CLAUDE.md` matches this contract (Linux fleet runner only for
 `maturin-ai-backend.yml`).
 
