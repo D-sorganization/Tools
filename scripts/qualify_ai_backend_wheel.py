@@ -129,31 +129,46 @@ def machine_is_reported_by(machine: Any, system: str) -> bool:
 
 
 _WINDOWS_EXECUTABLE_SUFFIX = ".exe"
+_WINDOWS_DRIVE_RE = re.compile(r"[A-Za-z]:")
+# ``python``, ``python3`` or ``python3.12``: the launcher names CPython installs.
+_INTERPRETER_NAME_RE = re.compile(r"python(?:3|(3\.\d+))?", re.IGNORECASE)
 
 
-def interpreter_path_is_native_to(executable: Any, system: str) -> bool:
-    """True when ``system`` can print ``executable`` as an interpreter path.
+def interpreter_path_is_native_to(
+    executable: Any, system: str, python_version: Any
+) -> bool:
+    """True when ``system`` can print ``executable`` as this Python's path.
 
-    A Windows ``sys.executable`` always names an ``.exe`` file and is never
-    rooted at ``/``; a POSIX one never carries the ``.exe`` suffix. The public
-    artifact redacts workstation paths to relative venv spellings, so only the
-    final component and a POSIX root are compared -- enough to reject a Linux
-    launcher filed as the interpreter of a native Windows build, the same
-    renamed-host fake pass #5684 exists to prevent.
-    Postcondition: a non-string, a blank value or an undocumented system is
-    never a match, so a record without a usable interpreter path fails closed.
+    The path must follow one OS layout: Windows is never rooted at ``/``, POSIX
+    has no drive or backslash, and neither mixes separators. Its final component
+    must be ``python``, ``python3`` or ``python3.12``-style, with ``.exe`` on Windows
+    only, so another program or a bare ``.exe`` is refused (#5684). Directories
+    are not interpreted, which keeps the public artifact's redacted relative
+    venv spellings admissible.
+    Postcondition: a versioned name must agree with ``python_version``; when that
+    is absent or unusable the versioned name is refused, while an unversioned
+    name states no series to contradict. A non-string, a blank value or an
+    undocumented system is never a match, so such a record fails closed.
     """
-    if not isinstance(executable, str):
+    if not isinstance(executable, str) or system not in DOCUMENTED_SYSTEMS:
         return False
     path = executable.strip()
-    basename = re.split(r"[/\\]", path)[-1].casefold()
+    if "/" in path and "\\" in path:
+        return False
+    name = re.split(r"[/\\]", path)[-1]
     if system == "Windows":
-        return basename.endswith(_WINDOWS_EXECUTABLE_SUFFIX) and not path.startswith(
-            "/"
-        )
-    if system in ("Linux", "Darwin"):
-        return bool(basename) and not basename.endswith(_WINDOWS_EXECUTABLE_SUFFIX)
-    return False
+        if path.startswith("/") or not name.lower().endswith(
+            _WINDOWS_EXECUTABLE_SUFFIX
+        ):
+            return False
+        name = name[: -len(_WINDOWS_EXECUTABLE_SUFFIX)]
+    elif "\\" in path or _WINDOWS_DRIVE_RE.match(path):
+        return False
+    match = _INTERPRETER_NAME_RE.fullmatch(name)
+    if match is None:
+        return False
+    series = match.group(1)
+    return series is None or interpreter_reports_series(python_version, series)
 
 
 # ``sys.version`` (what the CI evidence step stores) and ``sys.version.split()``
@@ -420,10 +435,13 @@ def evidence_record(
             f"interpreter {facts['python_version']!r} is not a Python "
             f"{python_requested} release, so it cannot qualify that row"
         )
-    if not interpreter_path_is_native_to(facts["python_executable"], system):
+    if not interpreter_path_is_native_to(
+        facts["python_executable"], system, facts["python_version"]
+    ):
         raise NativeMismatchError(
-            f"interpreter path {facts['python_executable']!r} is not one "
-            f"{system} can print, so this is not native {system} evidence"
+            f"interpreter path {facts['python_executable']!r} is not one Python "
+            f"{facts['python_version']!r} can print on {system}, so this is not "
+            f"native {system} evidence"
         )
     if not tags_describe_wheel(
         facts["wheel_tags"], facts["compatible_tags"], wheel_file
@@ -791,7 +809,9 @@ def _trusted_native_records(records: list[Any]) -> list[dict[str, Any]]:
             continue
         if not interpreter_reports_series(record.get("python_version"), version):
             continue
-        if not interpreter_path_is_native_to(record.get("python_executable"), system):
+        if not interpreter_path_is_native_to(
+            record.get("python_executable"), system, record.get("python_version")
+        ):
             continue
         if not isinstance(oracles, dict):
             continue
