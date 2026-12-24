@@ -64,8 +64,20 @@ def _record(
     oracles: dict[str, str] | None = None,
     **fact_overrides: Any,
 ) -> dict[str, Any]:
+    """A Windows record whose interpreter facts really are ``version``.
+
+    Every derived fact is keyed on the requested row so a fixture cannot qualify
+    a version it never ran, unless a test overrides that fact on purpose.
+    """
+    tag = f"cp{version.replace('.', '')}"
+    facts = {
+        "python_version": f"{version}.10",
+        "wheel_tags": [tag, "win_amd64"],
+        "compatible_tags": [f"{tag}-{tag}-win_amd64"],
+        **fact_overrides,
+    }
     record: dict[str, Any] = module.evidence_record(
-        _facts(module, **fact_overrides),
+        _facts(module, **facts),
         python_requested=version,
         oracles=oracles or _pass(module),
     )
@@ -91,13 +103,16 @@ def _mac_record(
     tag = f"cp{version.replace('.', '')}"
     facts = _facts(
         module,
-        runner_os="Darwin",
-        runner_arch="ARM64",
-        machine=machine,
-        wheel_file=_mac_wheel(version),
-        wheel_tags=[f"{tag}-{tag}-macosx_11_0_arm64"],
-        compatible_tags=[f"{tag}-{tag}-macosx_11_0_arm64"],
-        **fact_overrides,
+        **{
+            "runner_os": "Darwin",
+            "runner_arch": "ARM64",
+            "machine": machine,
+            "wheel_file": _mac_wheel(version),
+            "wheel_tags": [f"{tag}-{tag}-macosx_11_0_arm64"],
+            "compatible_tags": [f"{tag}-{tag}-macosx_11_0_arm64"],
+            "python_version": f"{version}.10",
+            **fact_overrides,
+        },
     )
     return module.evidence_record(
         facts, python_requested=version, oracles=_pass(module)
@@ -789,6 +804,114 @@ def test_evidence_record_rejects_a_machine_fact_that_is_not_a_name(
         _record(module, machine=machine)
 
 
+@pytest.mark.parametrize(
+    ("requested", "recorded"),
+    [
+        ("3.13", "3.12.10"),
+        ("3.10", "3.12.10"),
+        ("3.13", "3.11.15 (main, Jun 12 2025, 15:19:41) [MSC v.1943 64 bit (AMD64)]"),
+    ],
+)
+def test_trusted_records_reject_an_interpreter_from_another_release_series(
+    requested: str, recorded: str
+) -> None:
+    """#5684: a 3.12 interpreter cannot fill the 3.13 row however its wheel is named.
+
+    ``python_version`` is the only recorded fact that names the interpreter which
+    actually built and imported the wheel, yet the consumer of the committed JSON
+    compared nothing but the wheel filename, so editing one field moved real
+    coverage onto a row it was never collected for.
+    """
+    module = _load()
+    record = _native_record(module, "Windows", requested)
+    assert len(module._trusted_native_records([record])) == 1, "positive control"
+    record["python_version"] = recorded
+    assert module._trusted_native_records([record]) == []
+
+
+@pytest.mark.parametrize(
+    "recorded", [None, 3.13, True, float("nan"), "", "   ", "nan", "3.1", "three"]
+)
+def test_trusted_records_reject_a_python_version_fact_that_is_not_a_release(
+    recorded: Any,
+) -> None:
+    """DbC boundary: a blank, non-string or malformed release proves nothing."""
+    module = _load()
+    record = _native_record(module, "Windows", "3.13")
+    record["python_version"] = recorded
+    assert module._trusted_native_records([record]) == []
+
+
+@pytest.mark.parametrize(
+    "recorded",
+    [
+        "3.13",
+        "3.13.3",
+        "3.13.3 (main, Jun 12 2025, 15:19:41) [MSC v.1943 64 bit (AMD64)]",
+        "  3.13.3  ",
+    ],
+)
+def test_trusted_records_accept_every_spelling_of_the_qualifying_release(
+    recorded: str,
+) -> None:
+    """No false positive: the workflow records ``sys.version`` verbatim (#5684)."""
+    module = _load()
+    record = _native_record(module, "Windows", "3.13")
+    record["python_version"] = recorded
+    assert len(module._trusted_native_records([record])) == 1, recorded
+
+
+def test_evidence_record_refuses_an_interpreter_from_another_release_series() -> None:
+    """The producer must not file a 3.12 run under the 3.13 row either."""
+    module = _load()
+    with pytest.raises(module.NativeMismatchError):
+        _record(
+            module,
+            version="3.13",
+            wheel_file=_win_wheel("3.13"),
+            python_version="3.12.10",
+        )
+
+
+@pytest.mark.parametrize("recorded", [None, 3.13, True, float("nan"), "", "nan"])
+def test_evidence_record_rejects_a_python_version_fact_that_is_not_a_release(
+    recorded: Any,
+) -> None:
+    module = _load()
+    with pytest.raises(module.NativeMismatchError):
+        _record(
+            module,
+            version="3.13",
+            wheel_file=_win_wheel("3.13"),
+            python_version=recorded,
+        )
+
+
+def test_trusted_records_reject_compatible_tags_for_another_interpreter() -> None:
+    """A cp313 wheel whose only compatible tag is cp312 never ran on 3.13."""
+    module = _load()
+    record = _record(
+        module,
+        version="3.13",
+        wheel_file=_win_wheel("3.13"),
+        compatible_tags=["cp312-cp312-win_amd64"],
+    )
+    assert module._trusted_native_records([record]) == []
+
+
+def test_interpreter_series_rule_is_the_producers_own_version_probe() -> None:
+    """The harness already refuses a launcher that reports another series.
+
+    ``_reports_version`` gates the interpreter the producer selects, so the
+    evidence consumer must state the same rule or a hand-edited record bypasses
+    the only guard the producer has.
+    """
+    module = _load()
+    assert module.interpreter_reports_series("3.13.3", "3.13") is True
+    assert module.interpreter_reports_series("3.12.10", "3.13") is False
+    assert module.interpreter_reports_series(True, "3.13") is False
+
+
 def test_reported_machine_names_agree_with_the_matrix_validator() -> None:
     """Both #5684 gates must state the same OS-to-machine-name contract."""
     from scripts.ci.validate_ai_backend_native_matrix import _RUNNER_ARCH
@@ -995,7 +1118,17 @@ def _two_candidate_setup(
         venv_exe.parent.mkdir(parents=True, exist_ok=True)
         venv_exe.write_text("", encoding="utf-8")
 
-    facts = _facts(module, wheel_file=wheel.name)
+    # The stubbed probe answer must name the series the fixture claims: a 3.12
+    # interpreter cannot file evidence on the 3.13 row (#5684).
+    # The stubbed probe answer must name the series this fixture claims: a 3.12
+    # interpreter cannot file evidence on the 3.13 row (#5684).
+    facts = _facts(
+        module,
+        wheel_file=wheel.name,
+        python_version="3.13.3",
+        wheel_tags=["cp313", "win_amd64"],
+        compatible_tags=["cp313-cp313-win_amd64"],
+    )
     pairs = [(f"{path} -m venv", answer) for path, answer in answers.items()]
     effects = {"-m maturin": emit_wheel}
     effects |= {needle: emit_venv for needle, answer in pairs if answer.returncode == 0}

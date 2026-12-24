@@ -6,12 +6,13 @@ the org has no authorised native Windows/macOS runner, so those wheels are
 unqualified. The issue forbids inventing capacity, so this harness collects the
 evidence on a real workstation instead.
 
-Two rules are enforced by code, not prose: a wheel whose platform tags are foreign
+Three rules are enforced by code, not prose: a wheel whose platform tags are foreign
 to the host raises :class:`NativeMismatchError` (a ``manylinux`` wheel filed under a
-Windows label is the fake pass #5684 warns about), and a system stays ``OPEN`` until
-every documented Python version has a passing native build. An interpreter only
-counts once it has actually built a clean venv, because a launcher can report a
-version it cannot serve.
+Windows label is the fake pass #5684 warns about), a record whose interpreter is not
+a release of the Python row it is filed under is refused by the producer and dropped
+by the consumer, and a system stays ``OPEN`` until every documented Python version has
+a passing native build. An interpreter only counts once it has actually built a clean
+venv, because a launcher can report a version it cannot serve.
 
 Evidence written on one host retains the other platforms' records from
 ``--retain-from`` (default: the committed crate evidence), while the host's own
@@ -32,6 +33,7 @@ import itertools
 import json
 import os
 import platform
+import re
 import shutil
 import subprocess
 import sys
@@ -111,6 +113,33 @@ def machine_is_reported_by(machine: Any, system: str) -> bool:
     return bool(name) and name in _CASED_MACHINE_NAMES.get(system, frozenset())
 
 
+# ``sys.version`` (what the CI evidence step stores) and ``sys.version.split()``
+# (what the local probe stores) both open with the release, so one leading
+# ``major.minor`` pair is the whole contract, with an optional patch number.
+_RELEASE_PREFIX_RE = re.compile(r"^\s*(\d+)\.(\d+)(?:\.\d+)?")
+
+
+def interpreter_reports_series(recorded: Any, requested: str) -> bool:
+    """True when ``recorded`` names a release inside the ``requested`` series.
+
+    ``requested`` is the matrix row; ``recorded`` is what the interpreter that
+    actually built and imported the wheel called itself. Only a two-part
+    ``major.minor`` string matches, so a non-string (including ``bool`` and
+    ``float``), a blank, a bare ``3.1`` or any other series is never a match --
+    a row may not be filled by evidence from an interpreter it does not name
+    (#5684).
+    """
+    if not isinstance(recorded, str):
+        return False
+    match = _RELEASE_PREFIX_RE.match(recorded)
+    if match is None:
+        return False
+    wanted = _RELEASE_PREFIX_RE.match(requested)
+    if wanted is None:
+        return False
+    return match.group(1, 2) == wanted.group(1, 2)
+
+
 # Asked of every candidate path: the launcher's answer is not proof of release.
 _VERSION_PROBE = "import sys; print('%d.%d' % sys.version_info[:2])"
 # Key names the workflow's "Record native wheel evidence" step writes, so local and
@@ -138,15 +167,26 @@ class NativeMismatchError(RuntimeError):
     """The wheel is not native to the system claiming to have built it."""
 
 
-def wheel_platform_tags(wheel_file: str) -> tuple[str, ...]:
-    """Platform tags of a PEP 427 wheel basename; a non-wheel raises ValueError."""
+def _pep427_fields(wheel_file: str) -> list[str]:
+    """The five PEP 427 basename fields; a non-wheel raises ValueError."""
     stem = Path(wheel_file).name
     fields = stem.removesuffix(".whl").split("-") if stem.endswith(".whl") else []
     if len(fields) != 5:
         raise ValueError(
             f"{wheel_file!r} is not a PEP 427 name: name-version-python-abi-platform.whl"
         )
-    return tuple(fields[4].split("."))
+    return fields
+
+
+def wheel_platform_tags(wheel_file: str) -> tuple[str, ...]:
+    """Platform tags of a PEP 427 wheel basename; a non-wheel raises ValueError."""
+    return tuple(_pep427_fields(wheel_file)[4].split("."))
+
+
+def wheel_python_abi_tag(wheel_file: str) -> str:
+    """The ``python-abi`` pair a PEP 427 basename declares, e.g. ``cp313-cp313``."""
+    interp_tag, abi_tag = _pep427_fields(wheel_file)[2:4]
+    return f"{interp_tag}-{abi_tag}"
 
 
 def native_platform_prefixes(system: str) -> tuple[str, ...]:
@@ -179,8 +219,10 @@ def evidence_record(
 
     Precondition: ``facts`` carries every ``CI_COMPATIBLE_EVIDENCE_KEYS`` entry.
     Raises :class:`NativeMismatchError` when the wheel is not native to the OS in
-    ``facts``, or when that OS cannot report the recorded machine name -- a
-    renamed Linux wheel must never be filed as a Windows build.
+    ``facts``, when that OS cannot report the recorded machine name, or when the
+    recorded interpreter is not a release of ``python_requested`` -- a renamed
+    Linux wheel must never be filed as a Windows build, and a 3.12 run must never
+    be filed as the 3.13 row.
     """
     absent = CI_COMPATIBLE_EVIDENCE_KEYS - set(facts)
     if absent:
@@ -194,6 +236,11 @@ def evidence_record(
     if not machine_is_reported_by(facts["machine"], system):
         raise NativeMismatchError(
             f"{facts['machine']!r} is not a machine name {system} reports"
+        )
+    if not interpreter_reports_series(facts["python_version"], python_requested):
+        raise NativeMismatchError(
+            f"interpreter {facts['python_version']!r} is not a Python "
+            f"{python_requested} release, so it cannot qualify that row"
         )
     failed = [oid for oid in ORACLE_IDS if oracles.get(oid) != "PASS"]
     extra = {
@@ -513,15 +560,21 @@ def _wheel_architecture_families(wheel_file: str) -> set[str]:
 def _record_matches_host(record: dict[str, Any], wheel_file: str) -> bool:
     """Compatible tags and host architecture must describe this wheel.
 
-    A record that claims a foreign compatible tag, or a wheel the recorded host
-    cannot run, is the renamed-wheel fake pass #5684 warns about.
+    A record that claims a foreign compatible tag, a compatible tag for another
+    interpreter, or a wheel the recorded host cannot run, is the renamed-wheel
+    fake pass #5684 warns about.
     """
     compatible = record.get("compatible_tags")
     if not isinstance(compatible, list) or not compatible:
         return False
     wheel_platforms = set(wheel_platform_tags(wheel_file))
-    if any(str(tag).rsplit("-", 1)[-1] not in wheel_platforms for tag in compatible):
-        return False
+    abi_pair = wheel_python_abi_tag(wheel_file)
+    for tag in compatible:
+        text = str(tag)
+        if not text.startswith(f"{abi_pair}-"):
+            return False
+        if text.rsplit("-", 1)[-1] not in wheel_platforms:
+            return False
     host = _architecture_family(str(record.get("machine", "")))
     return host is not None and host in _wheel_architecture_families(wheel_file)
 
@@ -542,6 +595,8 @@ def _trusted_native_records(records: list[Any]) -> list[dict[str, Any]]:
         if runner_os is not None and str(runner_os) != system:
             continue
         if not machine_is_reported_by(record.get("machine"), system):
+            continue
+        if not interpreter_reports_series(record.get("python_version"), version):
             continue
         if not isinstance(oracles, dict):
             continue
