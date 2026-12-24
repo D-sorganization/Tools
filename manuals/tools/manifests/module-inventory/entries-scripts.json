@@ -9331,10 +9331,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 33543,
+      "bytes_lf": 36711,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "d343dd89958acf03b450197c77899ec6eb98d48b7bc1fb39949c25ab52aab23c",
+      "content_sha256_lf": "e4349b2098a55c17a9bac4b68ce336a830a171aadab9c278c9b6136ded6b8ebc",
       "family": "repository-tooling-non-calculation",
       "id": "TOOLS-MODULE-SCRIPTS-QUALIFY-AI-BACKEND-WHEEL-PY-DE55E8688E53",
       "language": "python",
@@ -9480,6 +9480,11 @@
           },
           {
             "kind": "function",
+            "name": "arch_names_describe_one_family",
+            "signature": "runner_arch: Any, machine: Any"
+          },
+          {
+            "kind": "function",
             "name": "evidence_record",
             "signature": "facts: dict[str, Any], *, python_requested: str, oracles: dict[str, str], notes: str=''"
           },
@@ -9537,6 +9542,11 @@
             "kind": "function",
             "name": "resolve_interpreter",
             "signature": "version: str"
+          },
+          {
+            "kind": "function",
+            "name": "tags_describe_wheel",
+            "signature": "wheel_tags: Any, compatible_tags: Any, wheel_file: str"
           },
           {
             "kind": "function",
