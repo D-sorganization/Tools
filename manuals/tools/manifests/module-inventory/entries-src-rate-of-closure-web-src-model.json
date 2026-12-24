@@ -15604,10 +15604,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 6812,
+      "bytes_lf": 6948,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "8d411169cf65af2fcd044587e9657066a0d680a3a585cc2ba4986a3b04294c05",
+      "content_sha256_lf": "1037c058af292c4657e6c25843f8da19e22cccc37489fcaca68f77c387e8dc32",
       "family": "rate-of-closure-non-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-PLANETILTSSHARE-TS-9273A8DE98BA",
       "language": "typescript",
@@ -15645,6 +15645,11 @@
           {
             "kind": "export",
             "name": "DEFAULT_PLANE_TILTS_STATE",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "PLANE_TILTS_HASH",
             "signature": null
           },
           {

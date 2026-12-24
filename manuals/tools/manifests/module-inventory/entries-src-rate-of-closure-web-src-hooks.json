@@ -45,10 +45,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 4217,
+      "bytes_lf": 4724,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "e378f4409b88080a38ef4eec04964f57d8f2a053caf9e8bc5395c78d5f3abad3",
+      "content_sha256_lf": "979350fce934a60e3aba3293bd717b1f36e17981e153cb8c0a451a2c4d6bb4cc",
       "family": "rate-of-closure-non-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-HOOKS-USEAPPWORKSPACE-TS-4E0A15DC0958",
       "language": "typescript",

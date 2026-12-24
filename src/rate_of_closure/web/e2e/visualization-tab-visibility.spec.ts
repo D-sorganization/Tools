@@ -500,3 +500,17 @@ test("candidate capture waits through a scheduled browser paint", async ({ page 
     "rgb(0, 128, 0)",
   );
 });
+
+test("a shared Plane Tilts flight opens with its profile and actions in view", async ({ page }) => {
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto("/?v=1&yaw=11&side=-32&fwd=4&spd=65&la=0.22&az=0.05&spin=260&axt=0&club=iron-7#plane-tilts");
+    const lab = page.getByRole("region", { name: "Plane Tilts flight" });
+    await expect(lab.getByRole("img", { name: /Flight profile/ })).toBeInViewport();
+    await expect(lab.getByRole("button", { name: "Copy link" })).toBeInViewport();
+    await lab.getByRole("button", { name: "Auto-Center" }).click();
+    const link = lab.getByRole("link", { name: "Open setup" });
+    await expect(link).toHaveAttribute("href", /&axt=-[\d.]+&club=iron-7#plane-tilts$/);
+    await expect(lab.getByRole("figure")).toContainText("Landing");
+  }
+});

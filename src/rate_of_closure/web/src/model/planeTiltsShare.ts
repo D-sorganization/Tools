@@ -160,3 +160,6 @@ export function decodePlaneTiltsUrlV1(input: string): PlaneTiltsShareDecodeResul
     return Object.freeze({ state: DEFAULT_PLANE_TILTS_STATE, fallbackApplied: true, errorCode });
   }
 }
+
+/** Scope the strict v1 query to the lab so other workspace links remain untouched. */
+export const PLANE_TILTS_HASH = "#plane-tilts";
