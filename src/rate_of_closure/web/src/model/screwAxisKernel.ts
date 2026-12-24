@@ -74,7 +74,10 @@ const isFiniteVec3 = (point: unknown): point is readonly number[] =>
   isFiniteNumber(point[2]);
 
 function requireFiniteVectors(vectors: readonly (readonly number[])[], name: string): void {
-  if (!Array.isArray(vectors) || !vectors.every(isFiniteVec3)) throw new RangeError(`${name} must be finite three-vectors`);
+  const message = `${name} must be finite three-vectors`;
+  if (!Array.isArray(vectors)) throw new RangeError(message);
+  // Array.every skips holes, which would also escape the derivative map.
+  for (const vector of vectors) if (!isFiniteVec3(vector)) throw new RangeError(message);
 }
 
 function validateTimes(times: readonly number[]): void {
@@ -91,33 +94,30 @@ export function gradient(values: readonly Vec3[], times: readonly number[]): Vec
   const n = times.length;
   if (values.length !== n) throw new RangeError("gradient needs one value per time sample");
   requireFiniteVectors(values, "gradient values");
-  const derivative = values.map((value, i) => {
-    if (i === 0) {
-      const d1 = times[1] - times[0];
-      const d2 = times[2] - times[1];
-      return combine([
-        [-(2 * d1 + d2) / (d1 * (d1 + d2)), value],
-        [(d1 + d2) / (d1 * d2), values[1]],
-        [-d1 / (d2 * (d1 + d2)), values[2]],
-      ]);
+  // Differentiate the same interpolating quadratic using adjacent secants.
+  // Products of three time intervals can overflow even for unit velocity.
+  const intervals = times.slice(1).map((time, i) => time - times[i]);
+  if (!intervals.every(Number.isFinite)) throw new RangeError("time intervals must be finite");
+  const slopes = intervals.map((step, i): Vec3 => {
+    const delta = sub(values[i + 1], values[i]);
+    return [delta[0] / step, delta[1] / step, delta[2] / step];
+  });
+  const derivative = times.map((_, i) => {
+    const left = Math.min(Math.max(i - 1, 0), n - 3);
+    const first = intervals[left];
+    const second = intervals[left + 1];
+    const span = first + second;
+    if (!Number.isFinite(span)) throw new RangeError("derivative span must be finite");
+    const firstFraction = first / span;
+    const secondFraction = second / span;
+    if (firstFraction === 0 || secondFraction === 0) {
+      throw new RangeError("derivative weight underflow");
     }
-    if (i === n - 1) {
-      const d1 = times[n - 2] - times[n - 3];
-      const d2 = times[n - 1] - times[n - 2];
-      return combine([
-        [d2 / (d1 * (d1 + d2)), values[n - 3]],
-        [-(d1 + d2) / (d1 * d2), values[n - 2]],
-        [(2 * d2 + d1) / (d2 * (d1 + d2)), value],
-      ]);
-    }
-    const hs = times[i] - times[i - 1];
-    const hd = times[i + 1] - times[i];
-    const scale = 1 / (hs * hd * (hd + hs));
-    return combine([
-      [hs * hs * scale, values[i + 1]],
-      [(hd * hd - hs * hs) * scale, value],
-      [-hd * hd * scale, values[i - 1]],
-    ]);
+    const before = slopes[left];
+    const after = slopes[left + 1];
+    if (i === 0) return combine([[1 + firstFraction, before], [-firstFraction, after]]);
+    if (i === n - 1) return combine([[-secondFraction, before], [1 + secondFraction, after]]);
+    return combine([[secondFraction, before], [firstFraction, after]]);
   });
   requireFiniteVectors(derivative, "gradient result");
   return derivative;
@@ -129,6 +129,10 @@ function validateJointInputs(
   jointIds: readonly string[],
 ): void {
   validateTimes(times);
+  if (!Array.isArray(jointIds)) throw new RangeError("joint IDs must be an array");
+  for (const id of jointIds) {
+    if (typeof id !== "string" || !id.trim()) throw new RangeError("joint IDs must be nonempty strings");
+  }
   if (new Set(jointIds).size !== jointIds.length) throw new RangeError("joint IDs must be unique");
   if (positions.length !== times.length) throw new RangeError("one position row per time sample");
   for (const row of positions) {
