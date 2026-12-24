@@ -9,12 +9,14 @@ against the same stored values, so a convention drift on either side fails.
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 import pytest
 
+from rate_of_closure._contracts import PostconditionError
 from rate_of_closure.simulation.screw_analysis import (
     analyze_joint_motion,
     analyze_twist,
@@ -30,6 +32,33 @@ FIXTURE: dict[str, Any] = json.loads(FIXTURE_PATH.read_text(encoding="utf-8"))
 ATOL = float(FIXTURE["tolerance"]["absolute"])
 TWISTS = FIXTURE["twist_cases"]
 JOINTS = FIXTURE["joint_cases"]
+PROJECTIONS = json.loads(
+    FIXTURE_PATH.with_name("screw_projection_v1.json").read_text(encoding="utf-8")
+)
+
+
+@pytest.mark.parametrize("case", PROJECTIONS["cases"], ids=lambda case: case["id"])
+def test_signed_projection_at_large_scales(case: dict[str, Any]) -> None:
+    """An axis and a 3-4-5 direction retain both signed velocity components."""
+    motion = analyze_twist(
+        np.array(PROJECTIONS["twist"]), np.array(PROJECTIONS["reference_m"])
+    )
+    with np.errstate(over="raise", invalid="raise"):
+        projection = project_motion(motion, {"probe": np.array(case["raw"])})["probe"]
+    np.testing.assert_array_equal(projection.direction, case["unit"])
+    assert [
+        projection.total_m_s,
+        projection.orbital_m_s,
+        projection.axial_m_s,
+    ] == case["total_orbital_axial_m_s"]
+
+
+def test_unrepresentable_signed_velocity_fails_closed() -> None:
+    """A finite input record cannot justify an infinite projection."""
+    motion = analyze_twist(np.zeros(6), np.zeros(3))
+    oversized = replace(motion, reference_velocity_m_s=np.full(3, np.finfo(float).max))
+    with pytest.raises(PostconditionError, match="projection"):
+        project_motion(oversized, {"probe": np.ones(3)})
 
 
 def _close(actual: Any, expected: Any) -> None:
