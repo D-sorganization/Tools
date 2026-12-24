@@ -45,8 +45,6 @@ jobs:
 
       - name: Set up supported Python
         uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
-        env:
-          AGENT_TOOLSDIRECTORY: ${{ runner.temp }}/_tool_cache
         with:
           python-version: "3.12"
 
@@ -98,8 +96,6 @@ jobs:
           fetch-depth: 2
 
       - uses: actions/setup-python@v6
-        env:
-          AGENT_TOOLSDIRECTORY: ${{ runner.temp }}/_tool_cache
         with:
           python-version: "3.12"
 
@@ -188,8 +184,6 @@ jobs:
           fetch-depth: 0
 
       - uses: actions/setup-python@v6
-        env:
-          AGENT_TOOLSDIRECTORY: ${{ runner.temp }}/_tool_cache
         with:
           python-version: "3.12"
 
@@ -385,8 +379,6 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v6
-        env:
-          AGENT_TOOLSDIRECTORY: ${{ runner.temp }}/_tool_cache
         with:
           python-version: "3.12"
       - name: Build wheel
