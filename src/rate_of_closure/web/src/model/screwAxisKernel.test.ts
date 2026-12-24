@@ -8,6 +8,7 @@ import {
   analyzeTwistChecked,
   assertAcyclicPayload,
   gradient,
+  jointMotionAtSample,
   jointMotionSeries,
   projectMotionChecked,
   requireSampleIndex,
@@ -55,6 +56,38 @@ describe("screw axis kernel joint series (fixes 1-2)", () => {
     const values = t.map((x): Vec3 => [x * x, 3 * x, -2 * x * x + x]);
     gradient(values, t).forEach((d, i) => close(d, [2 * t[i], 3, -4 * t[i] + 1]));
   });
+
+  // The three-point formula has finite slopes even when the cube of dt
+  // overflows or underflows float64. Powers of two keep these fixtures exact.
+  it.each([2 ** 360, 2 ** -360])("preserves constant velocity at spacing %s", (step) => {
+    for (const last of [2, 4]) {
+      const grid = [0, step, last * step];
+      const path = grid.map((time): Vec3 => [time, -2 * time, 3 * time]);
+      expect(gradient(path, grid)).toEqual(grid.map(() => [1, -2, 3]));
+    }
+  });
+
+  it.each([2 ** 360, 2 ** -360])("differentiates a scaled quadratic at spacing %s", (step) => {
+    const grid = [0, step, 4 * step];
+    const path = grid.map((time): Vec3 => [time * time, 0, 0]);
+    expect(gradient(path, grid)).toEqual(grid.map((time) => [2 * time, 0, 0]));
+  });
+
+  it("refuses a non-representable interval instead of reporting zero motion", () => {
+    const grid = [-Number.MAX_VALUE, Number.MAX_VALUE / 2, Number.MAX_VALUE];
+    expect(() => gradient([[0, 0, 0], [1, 0, 0], [2, 0, 0]], grid)).toThrow(/finite/);
+  });
+
+  it("fails closed if a nonzero interpolation weight rounds to zero", () => {
+    // The first derivative is approximately -2^-800, representable even
+    // though the weight on the second secant is smaller than 2^-1074.
+    const grid = [0, 2 ** -600, 2 ** 600];
+    expect(() => gradient([[0, 0, 0], [0, 0, 0], [2 ** 1000, 0, 0]], grid)).toThrow(/weight/);
+  });
+
+  it("rejects missing samples before evaluating the stencil", () => {
+    expect(() => gradient(new Array<Vec3>(times.length), times)).toThrow(RangeError);
+  });
 });
 
 describe("screw axis kernel contracts (fixes 3-7)", () => {
@@ -68,6 +101,17 @@ describe("screw axis kernel contracts (fixes 3-7)", () => {
 
   it("rejects duplicate joint IDs", () => {
     expect(() => jointMotionSeries(times, positions, ["a", "b", "a"])).toThrow(/unique/);
+  });
+
+  it.each([
+    { names: "abc" },
+    { names: ["shoulder", "  ", "wrist"] },
+    { names: ["shoulder", false, "wrist"] },
+    { names: Object.assign(new Array<string>(3), { 0: "shoulder", 2: "wrist" }) },
+  ])("rejects malformed joint names in series and playback ($names)", ({ names }) => {
+    const malformed = names as unknown as string[];
+    expect(() => jointMotionSeries(times, positions, malformed)).toThrow(/joint IDs/);
+    expect(() => jointMotionAtSample(times, positions, malformed, 1)).toThrow(/joint IDs/);
   });
 
   it("rejects blank projection names", () => {
