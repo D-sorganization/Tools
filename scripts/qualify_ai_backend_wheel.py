@@ -82,6 +82,35 @@ _ARCH_TOKENS = (
     ("arm64", frozenset({"arm64"})),
     ("i686", frozenset({"x86"})),
 )
+# Spellings ``platform.machine()`` actually prints per OS. The family table above
+# cannot tell a foreign host apart because x86_64 and AMD64 are the same family,
+# so a Linux wheel renamed to win_amd64 keeps qualifying unless the host name is
+# bound to the OS that claims it (#5684). The matrix validator's _RUNNER_ARCH is
+# the same contract; a test locks the two together.
+OS_REPORTED_MACHINES: dict[str, frozenset[str]] = {
+    "Linux": frozenset({"x86_64", "aarch64"}),
+    "Windows": frozenset({"AMD64", "ARM64"}),
+    "Darwin": frozenset({"arm64", "x86_64"}),
+}
+_CASED_MACHINE_NAMES = {
+    system: frozenset(name.casefold() for name in names)
+    for system, names in OS_REPORTED_MACHINES.items()
+}
+
+
+def machine_is_reported_by(machine: Any, system: str) -> bool:
+    """True when ``system`` can print ``machine`` as its own architecture name.
+
+    Postcondition: only a non-blank string naming one of that OS's reported
+    spellings qualifies; an unknown system, a non-string or a blank value is
+    never a match, so evidence with a missing host name fails closed.
+    """
+    if not isinstance(machine, str):
+        return False
+    name = machine.strip().casefold()
+    return bool(name) and name in _CASED_MACHINE_NAMES.get(system, frozenset())
+
+
 # Asked of every candidate path: the launcher's answer is not proof of release.
 _VERSION_PROBE = "import sys; print('%d.%d' % sys.version_info[:2])"
 # Key names the workflow's "Record native wheel evidence" step writes, so local and
@@ -150,7 +179,8 @@ def evidence_record(
 
     Precondition: ``facts`` carries every ``CI_COMPATIBLE_EVIDENCE_KEYS`` entry.
     Raises :class:`NativeMismatchError` when the wheel is not native to the OS in
-    ``facts`` -- a renamed Linux wheel must never be filed as a Windows build.
+    ``facts``, or when that OS cannot report the recorded machine name -- a
+    renamed Linux wheel must never be filed as a Windows build.
     """
     absent = CI_COMPATIBLE_EVIDENCE_KEYS - set(facts)
     if absent:
@@ -160,6 +190,10 @@ def evidence_record(
         foreign = ".".join(wheel_platform_tags(wheel_file))
         raise NativeMismatchError(
             f"{wheel_file} tags {foreign} are foreign to {system}"
+        )
+    if not machine_is_reported_by(facts["machine"], system):
+        raise NativeMismatchError(
+            f"{facts['machine']!r} is not a machine name {system} reports"
         )
     failed = [oid for oid in ORACLE_IDS if oracles.get(oid) != "PASS"]
     extra = {
@@ -506,6 +540,8 @@ def _trusted_native_records(records: list[Any]) -> list[dict[str, Any]]:
         if system not in DOCUMENTED_SYSTEMS or version not in DOCUMENTED_PYTHONS:
             continue
         if runner_os is not None and str(runner_os) != system:
+            continue
+        if not machine_is_reported_by(record.get("machine"), system):
             continue
         if not isinstance(oracles, dict):
             continue
