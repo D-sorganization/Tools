@@ -9331,10 +9331,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 39200,
+      "bytes_lf": 41705,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "b9013e00662f8ff21179c271f097223304adfb4d4278521d3f72be785c6301ab",
+      "content_sha256_lf": "58342fb27a5ecbcd98daf0d8f8028f09ed31a7c3f760d6a3a8e027fcb6f5344d",
       "family": "repository-tooling-non-calculation",
       "id": "TOOLS-MODULE-SCRIPTS-QUALIFY-AI-BACKEND-WHEEL-PY-DE55E8688E53",
       "language": "python",
@@ -9470,6 +9470,11 @@
           },
           {
             "kind": "constant",
+            "name": "_INTERPRETER_NAME_RE",
+            "signature": null
+          },
+          {
+            "kind": "constant",
             "name": "_PROJECT_TABLE_RE",
             "signature": null
           },
@@ -9499,6 +9504,16 @@
             "signature": null
           },
           {
+            "kind": "constant",
+            "name": "_WINDOWS_DRIVE_RE",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_WINDOWS_EXECUTABLE_SUFFIX",
+            "signature": null
+          },
+          {
             "kind": "function",
             "name": "arch_names_describe_one_family",
             "signature": "runner_arch: Any, machine: Any"
@@ -9517,6 +9532,11 @@
             "kind": "function",
             "name": "interpreter_candidates",
             "signature": "version: str"
+          },
+          {
+            "kind": "function",
+            "name": "interpreter_path_is_native_to",
+            "signature": "executable: Any, system: str, python_version: Any"
           },
           {
             "kind": "function",

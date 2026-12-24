@@ -15,7 +15,8 @@ Windows label is the fake pass #5684 warns about), a record whose interpreter is
 not a release of the Python row it is filed under is refused by the producer and
 dropped by the consumer, the two recorded architecture names must resolve to one
 CPU family and the recorded tag lists must be tag lists of the wheel named, a
-record that omits any provenance field carries no auditable evidence, and a
+record whose interpreter path the claiming OS cannot print is dropped the same
+way, a record that omits any provenance field carries no auditable evidence, and a
 system stays ``OPEN`` until every documented Python version has a passing native
 build. An interpreter only counts once it has actually built a clean venv,
 because a launcher can report a version it cannot serve.
@@ -125,6 +126,49 @@ def machine_is_reported_by(machine: Any, system: str) -> bool:
         return False
     name = machine.strip().casefold()
     return bool(name) and name in _CASED_MACHINE_NAMES.get(system, frozenset())
+
+
+_WINDOWS_EXECUTABLE_SUFFIX = ".exe"
+_WINDOWS_DRIVE_RE = re.compile(r"[A-Za-z]:")
+# ``python``, ``python3`` or ``python3.12``: the launcher names CPython installs.
+_INTERPRETER_NAME_RE = re.compile(r"python(?:3|(3\.\d+))?", re.IGNORECASE)
+
+
+def interpreter_path_is_native_to(
+    executable: Any, system: str, python_version: Any
+) -> bool:
+    """True when ``system`` can print ``executable`` as this Python's path.
+
+    The path must follow one OS layout: Windows is never rooted at ``/``, POSIX
+    has no drive or backslash, and neither mixes separators. Its final component
+    must be ``python``, ``python3`` or ``python3.12``-style, with ``.exe`` on Windows
+    only, so another program or a bare ``.exe`` is refused (#5684). Directories
+    are not interpreted, which keeps the public artifact's redacted relative
+    venv spellings admissible.
+    Postcondition: a versioned name must agree with ``python_version``; when that
+    is absent or unusable the versioned name is refused, while an unversioned
+    name states no series to contradict. A non-string, a blank value or an
+    undocumented system is never a match, so such a record fails closed.
+    """
+    if not isinstance(executable, str) or system not in DOCUMENTED_SYSTEMS:
+        return False
+    path = executable.strip()
+    if "/" in path and "\\" in path:
+        return False
+    name = re.split(r"[/\\]", path)[-1]
+    if system == "Windows":
+        if path.startswith("/") or not name.lower().endswith(
+            _WINDOWS_EXECUTABLE_SUFFIX
+        ):
+            return False
+        name = name[: -len(_WINDOWS_EXECUTABLE_SUFFIX)]
+    elif "\\" in path or _WINDOWS_DRIVE_RE.match(path):
+        return False
+    match = _INTERPRETER_NAME_RE.fullmatch(name)
+    if match is None:
+        return False
+    series = match.group(1)
+    return series is None or interpreter_reports_series(python_version, series)
 
 
 # ``sys.version`` (what the CI evidence step stores) and ``sys.version.split()``
@@ -390,6 +434,14 @@ def evidence_record(
         raise NativeMismatchError(
             f"interpreter {facts['python_version']!r} is not a Python "
             f"{python_requested} release, so it cannot qualify that row"
+        )
+    if not interpreter_path_is_native_to(
+        facts["python_executable"], system, facts["python_version"]
+    ):
+        raise NativeMismatchError(
+            f"interpreter path {facts['python_executable']!r} is not one Python "
+            f"{facts['python_version']!r} can print on {system}, so this is not "
+            f"native {system} evidence"
         )
     if not tags_describe_wheel(
         facts["wheel_tags"], facts["compatible_tags"], wheel_file
@@ -756,6 +808,10 @@ def _trusted_native_records(records: list[Any]) -> list[dict[str, Any]]:
         ):
             continue
         if not interpreter_reports_series(record.get("python_version"), version):
+            continue
+        if not interpreter_path_is_native_to(
+            record.get("python_executable"), system, record.get("python_version")
+        ):
             continue
         if not isinstance(oracles, dict):
             continue

@@ -28,6 +28,15 @@ WIN_WHEEL = "ai_backend-2.1.0-cp312-cp312-win_amd64.whl"
 # tags the same way or they certify a shape no real record ever has.
 WIN_TAG = "cp312-cp312-win_amd64"
 
+# The probe files ``sys.executable``, and every OS prints that path in its own
+# layout, so a fixture's default interpreter path follows the OS it claims. The
+# launcher is unversioned so one default serves fixtures of every matrix row.
+NATIVE_INTERPRETER_PATHS = {
+    "Windows": "C:/Python312/python.exe",
+    "Linux": "/opt/hostedtoolcache/Python/3.12.10/x64/bin/python",
+    "Darwin": "/Users/runner/hostedtoolcache/Python/3.12.10/x64/bin/python",
+}
+
 pytestmark = [pytest.mark.unit, pytest.mark.headless_safe]
 
 
@@ -50,13 +59,15 @@ def _facts(module: Any, **overrides: Any) -> dict[str, Any]:
         "runner_os": "Windows",
         "runner_arch": "AMD64",
         "machine": "AMD64",
-        "python_executable": "C:/Python312/python.exe",
+        "python_executable": NATIVE_INTERPRETER_PATHS["Windows"],
         "python_version": "3.12.10",
         "wheel_file": WIN_WHEEL,
         "wheel_tags": [WIN_TAG],
         "compatible_tags": [WIN_TAG],
     }
     facts.update(overrides)
+    if "python_executable" not in overrides:
+        facts["python_executable"] = NATIVE_INTERPRETER_PATHS[facts["runner_os"]]
     assert set(facts) >= module.CI_COMPATIBLE_EVIDENCE_KEYS
     return facts
 
@@ -1620,3 +1631,217 @@ def test_arch_and_tag_rules_reject_the_forgery_without_strafing_the_committed_ma
     text = module.render_wheel_summary("success", "success")
     windows = _summary_row(text, "Native Windows Python matrix")
     assert "QUALIFIED" in windows and "OPEN" not in windows
+
+
+# --- #5684 slice 12231345 follow-up: the interpreter path the gate never read ---
+
+_POSIX_INTERPRETER_PATHS = (
+    "/usr/bin/python3.13",
+    "/opt/hostedtoolcache/Python/3.12.10/x64/bin/python3.12",
+    "/Users/dev/repos/tools/.venv/bin/python",
+    "venv/bin/python",
+)
+
+_UNUSABLE_INTERPRETER_PATHS = (None, 12345, True, float("nan"), "", "   ")
+
+
+@pytest.mark.parametrize(
+    "executable", [*_POSIX_INTERPRETER_PATHS, *_UNUSABLE_INTERPRETER_PATHS]
+)
+def test_trusted_records_reject_an_interpreter_windows_cannot_print(
+    executable: Any,
+) -> None:
+    """A Linux launcher path filed as a Windows interpreter is the renamed host.
+
+    ``python_executable`` was the last CI key the consumer never read: editing
+    only that field of the committed evidence to ``/usr/bin/python3.13`` left the
+    published Windows matrix QUALIFIED, while #5684 asks the record to state the
+    interpreter that actually ran -- and no Windows build ever printed a POSIX
+    root or a venv ``bin`` directory.
+    """
+    module = _load()
+    record = _native_record(module, "Windows")
+    assert len(module._trusted_native_records([record])) == 1, "positive control"
+    record["python_executable"] = executable
+    assert module._trusted_native_records([record]) == []
+
+
+@pytest.mark.parametrize(
+    ("system", "executable"),
+    [
+        ("Darwin", "venv/Scripts/python.exe"),
+        ("Darwin", "C:/Python312/python.exe"),
+        ("Linux", "venv/Scripts/python.exe"),
+        ("Linux", "/opt/hostedtoolcache/Python/3.12.10/x64/python.exe"),
+    ],
+)
+def test_trusted_records_reject_a_windows_interpreter_under_a_posix_system(
+    system: str, executable: str
+) -> None:
+    """POSIX venvs print ``bin/python``; an ``.exe`` names the other host."""
+    module = _load()
+    record = _native_record(module, system)
+    assert len(module._trusted_native_records([record])) == 1, "positive control"
+    record["python_executable"] = executable
+    assert module._trusted_native_records([record]) == []
+
+
+@pytest.mark.parametrize(
+    ("system", "executable"),
+    [
+        ("Windows", "C:/Python312/python.exe"),
+        ("Windows", "D:\\a\\_tool\\Python\\3.12.10\\x64\\python.exe"),
+        ("Windows", "venv/Scripts/python.exe"),
+        ("Darwin", "venv/bin/python"),
+        ("Darwin", "/opt/homebrew/bin/python3.12"),
+        ("Linux", "/opt/hostedtoolcache/Python/3.12.10/x64/bin/python3.12"),
+        ("Linux", "venv/bin/python"),
+    ],
+)
+def test_trusted_records_keep_interpreter_paths_the_claimed_os_prints(
+    system: str, executable: str
+) -> None:
+    """No false positive: real workstation, CI and redacted venv spellings stay."""
+    module = _load()
+    record = _native_record(module, system)
+    record["python_executable"] = executable
+    assert len(module._trusted_native_records([record])) == 1, system
+
+
+def test_evidence_record_refuses_an_interpreter_path_the_os_cannot_print() -> None:
+    """The producer must refuse to file the record, not just the consumer."""
+    module = _load()
+    with pytest.raises(module.NativeMismatchError):
+        _record(module, python_executable="/usr/bin/python3.12")
+    with pytest.raises(module.NativeMismatchError):
+        _mac_record(module, python_executable="venv/Scripts/python.exe")
+
+
+def test_interpreter_path_rule_rejects_the_forgery_on_the_committed_matrix(
+    tmp_path: Path,
+) -> None:
+    """The published verdict is what the forgery must not flip (#5684)."""
+    module = _load()
+    forged = [
+        dict(record, python_executable="/usr/bin/python3.13")
+        for record in _windows(module, versions=module.DOCUMENTED_PYTHONS)
+    ]
+    path = tmp_path / "forged.json"
+    path.write_text(json.dumps(_evidence(forged)), encoding="utf-8")
+    summary = module.render_wheel_summary("success", "success", path)
+    _open_row(summary, "Native Windows Python matrix")
+
+    text = module.render_wheel_summary("success", "success")
+    windows = _summary_row(text, "Native Windows Python matrix")
+    assert "QUALIFIED" in windows and "OPEN" not in windows
+
+
+# --- #5684 follow-up: the path must name a Python of the recorded series ---
+
+# Every entry is forged into the committed Windows *3.10* record.
+_FORGED_WINDOWS_310_PATHS = (
+    "C:\\Windows\\System32\\cmd.exe",
+    ".exe",
+    "C:\\Python311\\python3.11.exe",
+    "python3.11.exe",
+    "/usr/bin/python3.13",
+    "C:\\Python310/Scripts\\python.exe",
+)
+
+
+@pytest.mark.parametrize("executable", _FORGED_WINDOWS_310_PATHS)
+def test_one_forged_interpreter_path_reopens_the_committed_windows_row(
+    executable: str, tmp_path: Path
+) -> None:
+    """Editing only ``records[0]["python_executable"]`` must reopen the row."""
+    module = _load()
+    evidence = json.loads(module.NATIVE_WHEEL_EVIDENCE.read_text(encoding="utf-8"))
+    path = tmp_path / "evidence.json"
+    label = "Native Windows Python matrix"
+
+    path.write_text(json.dumps(evidence), encoding="utf-8")
+    control = module.render_wheel_summary("success", "success", path)
+    assert "QUALIFIED" in _summary_row(control, label), "positive control"
+
+    assert evidence["records"][0]["python_requested"] == "3.10"
+    evidence["records"][0]["python_executable"] = executable
+    path.write_text(json.dumps(evidence), encoding="utf-8")
+    forged = module.render_wheel_summary("success", "success", path)
+    assert "missing 3.10" in _open_row(forged, label)
+
+
+@pytest.mark.parametrize(
+    ("system", "executable"),
+    [
+        ("Windows", "C:\\Program Files\\nodejs\\node.exe"),
+        ("Windows", "C:\\Python312\\pythonw.exe"),
+        ("Windows", "C:\\Python312\\python"),
+        ("Windows", "C:\\Python312\\.exe"),
+        ("Windows", "C:\\Python312\\"),
+        ("Linux", "/bin/sh"),
+        ("Linux", "/usr/bin/python3-config"),
+        ("Linux", "/usr/bin/python3.11"),
+        ("Linux", "/usr/bin/python3.1"),
+        ("Linux", "/usr/bin/"),
+        ("Linux", "C:\\Python312\\python"),
+        ("Linux", "C:/Python312/python"),
+        ("Linux", "Scripts\\python"),
+        ("Linux", "/opt/python\\bin/python3.12"),
+        ("Darwin", "/usr/bin/ruby"),
+        ("Darwin", "C:/Python312\\python"),
+    ],
+)
+def test_trusted_records_reject_a_path_that_names_no_matching_python(
+    system: str, executable: str
+) -> None:
+    """Consumer and producer both refuse another program, series or OS layout."""
+    module = _load()
+    record = _native_record(module, system)
+    assert len(module._trusted_native_records([record])) == 1, "positive control"
+    record["python_executable"] = executable
+    assert module._trusted_native_records([record]) == []
+    with pytest.raises(module.NativeMismatchError):
+        module.evidence_record(record, python_requested="3.12", oracles=_pass(module))
+
+
+@pytest.mark.parametrize(
+    ("system", "version", "executable"),
+    [
+        ("Windows", "3.10", "venv/Scripts/python.exe"),
+        (
+            "Windows",
+            "3.10",
+            "C:\\hostedtoolcache\\windows\\Python\\3.10.13\\x64\\python.exe",
+        ),
+        ("Windows", "3.11", "C:\\Python311\\python3.11.exe"),
+        ("Windows", "3.12", "C:\\Python312\\Python.EXE"),
+        ("Linux", "3.10", "venv/bin/python"),
+        ("Linux", "3.10", "/opt/hostedtoolcache/Python/3.10.13/x64/bin/python3"),
+        ("Linux", "3.10", "/usr/bin/python3.10"),
+        ("Linux", "3.12", "/usr/local/bin/python3.12"),
+        ("Darwin", "3.10", "venv/bin/python"),
+        ("Darwin", "3.12", "/usr/local/bin/python3.12"),
+    ],
+)
+def test_real_interpreter_paths_still_qualify_their_own_row(
+    system: str, version: str, executable: str
+) -> None:
+    """Rejecting a real hosted-runner path would be worse than the forgery."""
+    module = _load()
+    record = _native_record(module, system, version)
+    record["python_executable"] = executable
+    assert len(module._trusted_native_records([record])) == 1
+
+
+@pytest.mark.parametrize("python_version", [None, "", 3.12])
+def test_a_versioned_interpreter_needs_a_recorded_version_to_agree_with(
+    python_version: Any,
+) -> None:
+    """Without a usable ``python_version`` a versioned name fails closed."""
+    module = _load()
+    native = module.interpreter_path_is_native_to
+    assert not native("/usr/bin/python3.12", "Linux", python_version)
+    assert native("/usr/bin/python3", "Linux", python_version)
+    record = _native_record(module, "Linux")
+    record["python_version"] = python_version
+    assert module._trusted_native_records([record]) == []
