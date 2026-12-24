@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import re
 import sys
 from collections.abc import Callable
 from pathlib import Path
@@ -897,6 +898,118 @@ def test_trusted_records_reject_compatible_tags_for_another_interpreter() -> Non
         compatible_tags=["cp312-cp312-win_amd64"],
     )
     assert module._trusted_native_records([record]) == []
+
+
+@pytest.mark.parametrize(
+    "distribution",
+    ["numpy", "torch", "scipy", "pandas", "ai_backend_utils", "ai_backend_rs"],
+)
+def test_trusted_records_reject_a_wheel_that_is_not_the_ai_backend_crate(
+    distribution: str,
+) -> None:
+    """Evidence about somebody else's wheel cannot qualify the ai_backend matrix.
+
+    #5684 asks for ``ai_backend`` to build, install and import natively, yet the
+    consumer of the committed JSON never read the distribution half of the PEP 427
+    name: it compared only the interpreter pair and the platform tags. A record
+    filing ``numpy`` wheels therefore printed
+    ``| Native Windows Python matrix | QUALIFIED |`` with no ``ai_backend`` build
+    anywhere in it. ``ai_backend_utils`` and ``ai_backend_rs`` are the prefix
+    traps -- they start with the crate's name but are different distributions.
+    """
+    module = _load()
+    record = _native_record(module, "Windows")
+    assert len(module._trusted_native_records([record])) == 1, "positive control"
+    record["wheel_file"] = record["wheel_file"].replace("ai_backend", distribution, 1)
+    assert module._trusted_native_records([record]) == []
+
+
+def test_trusted_records_keep_a_pep427_spelling_of_the_crate_name() -> None:
+    """The rule must not reject a real build over capitalisation.
+
+    PEP 427 escapes the distribution name and the comparison is case-insensitive,
+    so ``AI_Backend`` is the same distribution ``ai_backend`` built by maturin.
+    Rejecting it would fail the honest evidence to make a fake one impossible.
+    """
+    module = _load()
+    record = _native_record(module, "Windows")
+    record["wheel_file"] = record["wheel_file"].replace("ai_backend", "AI_Backend", 1)
+    assert len(module._trusted_native_records([record])) == 1
+
+
+def test_evidence_record_refuses_to_file_a_wheel_that_is_not_the_crate() -> None:
+    """The producer must refuse, not just the consumer."""
+    module = _load()
+    with pytest.raises(module.NativeMismatchError):
+        _record(module, wheel_file="numpy-2.1.0-cp312-cp312-win_amd64.whl")
+    with pytest.raises(module.NativeMismatchError):
+        _mac_record(module, wheel_file="torch-2.1.0-cp312-cp312-macosx_11_0_arm64.whl")
+
+
+@pytest.mark.parametrize("wheel", [None, 12345, True, "", "   ", "not_a_wheel.whl"])
+def test_wheel_under_qualification_rejects_a_name_that_is_not_a_wheel(
+    wheel: Any,
+) -> None:
+    """DbC boundary: only a parseable PEP 427 basename can name the subject."""
+    module = _load()
+    with pytest.raises(ValueError):
+        module.wheel_is_under_qualification(wheel)
+
+
+def test_summary_stays_open_when_native_evidence_describes_another_project(
+    tmp_path: Path,
+) -> None:
+    """The published verdict is the thing a forged distribution must not flip."""
+    module = _load()
+    others = {
+        "3.10": "numpy",
+        "3.11": "torch",
+        "3.12": "scipy",
+        "3.13": "pandas",
+    }
+    assert set(others) == set(module.DOCUMENTED_PYTHONS)
+    forged = []
+    for version, distribution in others.items():
+        record = _record(module, version=version, wheel_file=_win_wheel(version))
+        stem = record["wheel_file"]
+        record["wheel_file"] = stem.replace("ai_backend", distribution, 1)
+        forged.append(record)
+    path = tmp_path / "other-project.json"
+    path.write_text(json.dumps(_evidence(forged)), encoding="utf-8")
+    assert module._trusted_native_records(forged) == []
+    summary = module.render_wheel_summary("success", "success", path)
+    _open_row(summary, "Native Windows Python matrix")
+
+
+def test_qualification_target_is_the_crate_under_qualification() -> None:
+    """The gate must name the same distribution the crate metadata publishes.
+
+    Two sources for one fact drift apart, so the constant is locked to
+    ``rust_core/ai_backend/pyproject.toml`` rather than trusted on its own. The
+    crate declares ``ai-backend`` while maturin writes the PEP 427 escaped
+    ``ai_backend`` into the wheel basename, so the lock escapes before comparing
+    instead of demanding the literal spelling.
+    """
+    module = _load()
+    pyproject = REPO_ROOT / "rust_core" / "ai_backend" / "pyproject.toml"
+    # Parsed with a regex, not tomllib: Python 3.10 is in this harness's matrix
+    # and tomllib is 3.11+ only, so the module must stay importable there.
+    text = pyproject.read_text(encoding="utf-8")
+    project_table = re.search(
+        r"^\[project\]\s*$(.*?)^\[", text, re.MULTILINE | re.DOTALL
+    )
+    assert project_table is not None, "ai_backend pyproject must declare [project]"
+    declared = re.search(
+        r"""^name\s*=\s*["']([^"']+)["']""",
+        project_table.group(1),
+        re.MULTILINE,
+    )
+    assert declared is not None, "ai_backend [project] must declare a name"
+    escaped = re.sub(r"[-_.]+", "_", declared.group(1)).lower()
+    assert module.QUALIFIED_DISTRIBUTION == escaped
+    assert module.wheel_is_under_qualification(
+        f"{escaped}-2.1.0-cp312-cp312-win_amd64.whl"
+    )
 
 
 def test_interpreter_series_rule_is_the_producers_own_version_probe() -> None:

@@ -129,6 +129,11 @@ the gate binds the recorded `python_version` to the requested row and to the
 wheel's `cpXY-cpXY` tags, so a release-series mismatch inside that public JSON
 cannot manufacture coverage for an interpreter that never ran (#5684).
 
+A committed record must also describe the crate itself: the gate binds the
+distribution name in the wheel basename to `ai_backend`, so filing another
+project's `win_amd64` wheels in that public JSON cannot print a qualified
+Windows or macOS matrix for a build that never happened (#5684).
+
 `CLAUDE.md` matches this contract (Linux fleet runner only for
 `maturin-ai-backend.yml`).
 
