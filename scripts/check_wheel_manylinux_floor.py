@@ -48,7 +48,7 @@ class WheelFloorError(ValueError):
 
 def _manylinux_floor(tag: str) -> GlbcVersion | None:
     """The glibc floor a single ``manylinux`` platform tag states, else ``None``."""
-    legacy = LEGACY_MANYLINUX_FLOORS.get(tag)
+    legacy = LEGACY_MANYLINUX_FLOORS.get(tag.partition("_")[0])
     if legacy is not None:
         return legacy
     match = MANYLINUX_TAG_RE.match(tag)

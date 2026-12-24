@@ -75,6 +75,22 @@ def test_manylinux_floor_reads_the_series_not_the_architecture(
     assert floor_module.wheel_glibc_floor(wheel) == (2, 35)
 
 
+@pytest.mark.parametrize(
+    ("alias", "floor"),
+    [
+        ("manylinux1", (2, 5)),
+        ("manylinux2010", (2, 12)),
+        ("manylinux2014", (2, 17)),
+    ],
+)
+def test_legacy_alias_with_architecture_yields_its_floor(
+    floor_module: Any, alias: str, floor: tuple[int, int]
+) -> None:
+    """Real wheel names carry the architecture after the alias."""
+    wheel = f"ai_backend-2.1.0-cp313-cp313-{alias}_x86_64.whl"
+    assert floor_module.wheel_glibc_floor(wheel) == floor
+
+
 def test_native_linux_tag_has_no_glibc_floor(floor_module: Any) -> None:
     """A ``linux_x86_64`` wheel is portable to no older glibc at all."""
     with pytest.raises(floor_module.WheelFloorError):
