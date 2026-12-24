@@ -124,6 +124,11 @@ empty, asserts the host really reports the requested OS, runs
 only when it is committed to `rust_core/ai_backend/native-wheel-evidence.json`.
 The workflow does not imply a runner label, hosted runner, or capacity.
 
+A committed record qualifies only the Python row its own interpreter reports:
+the gate binds the recorded `python_version` to the requested row and to the
+wheel's `cpXY-cpXY` tags, so a release-series mismatch inside that public JSON
+cannot manufacture coverage for an interpreter that never ran (#5684).
+
 `CLAUDE.md` matches this contract (Linux fleet runner only for
 `maturin-ai-backend.yml`).
 
