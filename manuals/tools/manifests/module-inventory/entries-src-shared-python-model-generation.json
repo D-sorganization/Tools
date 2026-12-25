@@ -2524,10 +2524,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 35257,
+      "bytes_lf": 37160,
       "classification": "calculation",
       "classification_basis": "path-marker:physics",
-      "content_sha256_lf": "3c4f9b20d3a999b5c626e8f07c50cc0a4516bef0ffde512bb92b7e5ea3afb0af",
+      "content_sha256_lf": "63788ab28de90cd3673491e6caa12aec7eb92dccf888cb07390f18a4e64e61da",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-MODEL-GENERATION-CORE-PHYSICS-VALIDATION-PY-F37EEE99B218",
       "language": "python",
@@ -2608,10 +2608,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 23919,
+      "bytes_lf": 24837,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "1c90e0cd5bf9647e919bda5cc59552f43917e4b0ffdf60851f52bda6a0ffcfe0",
+      "content_sha256_lf": "a7b1eb8c298e6c47739891dd5d66360e00a6745c441cdfa6cac0c149729f613f",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-MODEL-GENERATION-CORE-TYPES-PY-0AD6B3ACC2BF",
       "language": "python",
@@ -2702,6 +2702,7 @@
           }
         ],
         "test_paths": [
+          "src/shared/python/model_generation/tests/test_physics_validation_input_contract.py",
           "src/shared/python/model_generation/tests/test_unified_loader.py",
           "src/shared/python/model_generation/tests/test_urdf_roundtrip.py",
           "tests/shared/python/model_generation/inertia/test_calculator.py",
@@ -2717,16 +2718,17 @@
           "s"
         ],
         "validation_paths": [
+          "src/shared/python/model_generation/tests/test_physics_validation_input_contract.py",
           "tests/shared/python/model_generation/test_validation.py"
         ]
       }
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 16150,
+      "bytes_lf": 18510,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "5c089625af298196e5cef8d8106cab490fee6df4d0f400288a0b45c93ede9ce3",
+      "content_sha256_lf": "b4859f0171a66d2dda1126bc298e3fee1de847881bf121bd7963daad7ace98a3",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-MODEL-GENERATION-CORE-VALIDATION-PY-55DFA2BEC91C",
       "language": "python",

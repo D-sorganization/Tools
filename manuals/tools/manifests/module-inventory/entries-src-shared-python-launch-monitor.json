@@ -958,10 +958,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 7531,
+      "bytes_lf": 9357,
       "classification": "calculation",
       "classification_basis": "path-marker:statistics",
-      "content_sha256_lf": "ccd2c3b298593ae632dfdaa2ee2b84ed1f8ee581dbcd2452fe3ecb04fd6df47e",
+      "content_sha256_lf": "f6645a9fa9f8bbe179ec217ba76db250d901d43781d6180c73e398545cf2a329",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-LAUNCH-MONITOR-SCORING-STATISTICS-PY-BFA93507E687",
       "language": "python",
@@ -974,7 +974,6 @@
         "public-api",
         "scientific-review-required",
         "source-provenance-unmapped",
-        "test-evidence-unmapped",
         "unit-contract-review"
       ],
       "states": {
@@ -986,9 +985,9 @@
         "public_surfaces": "mapped",
         "publication": "blocked",
         "routes": "not-applicable",
-        "tests": "unavailable",
+        "tests": "mapped",
         "units": "unavailable",
-        "validation": "unavailable"
+        "validation": "mapped"
       },
       "traceability": {
         "adr_paths": [
@@ -1018,9 +1017,13 @@
             "signature": "rows: tuple[StrokesGainedRowV1, ...], spec: LongitudinalDimensionV1 | None"
           }
         ],
-        "test_paths": [],
+        "test_paths": [
+          "tests/shared/python/launch_monitor/test_strokes_gained_contract.py"
+        ],
         "unit_mentions": [],
-        "validation_paths": []
+        "validation_paths": [
+          "tests/shared/python/launch_monitor/test_strokes_gained_contract.py"
+        ]
       }
     },
     {
@@ -3367,9 +3370,9 @@
         "public_surfaces": "mapped",
         "publication": "blocked",
         "routes": "not-applicable",
-        "tests": "not-applicable",
+        "tests": "mapped",
         "units": "not-applicable",
-        "validation": "not-applicable"
+        "validation": "mapped"
       },
       "traceability": {
         "adr_paths": [
@@ -3509,9 +3512,13 @@
             "signature": null
           }
         ],
-        "test_paths": [],
+        "test_paths": [
+          "tests/shared/python/launch_monitor/test_strokes_gained_contract.py"
+        ],
         "unit_mentions": [],
-        "validation_paths": []
+        "validation_paths": [
+          "tests/shared/python/launch_monitor/test_strokes_gained_contract.py"
+        ]
       }
     },
     {
