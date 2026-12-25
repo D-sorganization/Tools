@@ -78,14 +78,15 @@ def open_workspace(
                 stack.callback(os.close, fd)
                 yield fd
         else:
-            flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
-            fd = os.open(root.anchor, flags | os.O_DIRECTORY)
+            flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW") | getattr(os, "O_NONBLOCK")
+            directory_flag = getattr(os, "O_DIRECTORY")
+            fd = os.open(root.anchor, flags | directory_flag)
             stack.callback(os.close, fd)
             parts = (*root.parts[1:], *relative.parts)
             for index, part in enumerate(parts):
                 is_directory = directory or index < len(parts) - 1
                 fd = os.open(
-                    part, flags | (os.O_DIRECTORY if is_directory else 0), dir_fd=fd
+                    part, flags | (directory_flag if is_directory else 0), dir_fd=fd
                 )
                 stack.callback(os.close, fd)
             yield fd
