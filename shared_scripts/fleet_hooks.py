@@ -509,7 +509,7 @@ def _raw_pip_audit_ignore_ids(step: str) -> list[str]:
     command_lines = "\n".join(
         line for line in step.splitlines() if not line.strip().startswith("#")
     )
-    return re.findall(r"--ignore-vuln\s+(\S+)", command_lines)
+    return re.findall(r"--ignore-vuln(?:\s+|=)\s*([^\s\\]+)", command_lines)
 
 
 def _extract_comment_paragraph(lines: Sequence[str], anchor: int) -> tuple[str, ...]:
@@ -541,6 +541,14 @@ def _find_dated_ignore_line(
     return None
 
 
+def _validate_ignore_args(today: date | None, max_window_days: int) -> None:
+    """Reject non-integer windows (bool/float/str/NaN/inf) and non-date today."""
+    if type(max_window_days) is not int or max_window_days < 0:
+        raise ValueError("max_window_days must be a non-negative integer")
+    if today is not None and type(today) is not date:
+        raise ValueError("today must be a datetime.date or None")
+
+
 def _parse_ignore_entry(
     step: str, vuln: str, *, today: date | None, max_window_days: int
 ) -> PipAuditIgnore:
@@ -566,6 +574,11 @@ def _parse_ignore_entry(
         raise PipAuditIgnoreError(
             f"{vuln}: window {added} to {expires} is not within {max_window_days} days"
         )
+    if today is not None and added > today:
+        raise PipAuditIgnoreError(
+            f"{vuln}: ignore added {added} is in the future (today {today}); "
+            "not yet active"
+        )
     if today is not None and today > expires:
         raise PipAuditIgnoreError(f"{vuln}: ignore expired on {expires}; remove it")
     block = _extract_comment_paragraph(lines, anchor)
@@ -585,13 +598,14 @@ def parse_pip_audit_ignores(
 ) -> list[PipAuditIgnore]:
     """Parse and validate every ``--ignore-vuln`` entry in *step*.
 
-    Preconditions: ``step`` is a string and ``max_window_days >= 0``.
+    Preconditions: ``step`` is a string, ``max_window_days`` is an
+    ``int`` >= 0 (bool/float/str/NaN/inf rejected), and ``today`` is a
+    ``datetime.date`` or None.
     Postconditions: returns one validated entry per declared flag in order.
     """
     if not isinstance(step, str):
         raise ValueError("step must be a string")
-    if max_window_days < 0:
-        raise ValueError("max_window_days must be non-negative")
+    _validate_ignore_args(today, max_window_days)
     raw_ids = _raw_pip_audit_ignore_ids(step)
     if len(raw_ids) != len(set(raw_ids)):
         raise PipAuditIgnoreError("duplicate --ignore-vuln entries")
@@ -610,6 +624,9 @@ def pip_audit_ignore_violations(
     max_window_days: int = MAX_PIP_AUDIT_IGNORE_WINDOW_DAYS,
 ) -> list[str]:
     """Return one message per invalid, undated, or expired ignore in *step*."""
+    if not isinstance(step, str):
+        raise ValueError("step must be a string")
+    _validate_ignore_args(today, max_window_days)
     raw_ids = _raw_pip_audit_ignore_ids(step)
     violations = (
         ["duplicate --ignore-vuln entries"] if len(raw_ids) != len(set(raw_ids)) else []
