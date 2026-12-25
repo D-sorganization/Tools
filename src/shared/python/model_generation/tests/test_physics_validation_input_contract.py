@@ -521,3 +521,21 @@ class TestRealLinkPhysicsValidation:
         stability = validator.check_static_stability(links)
         assert stability.is_stable is False
         assert stability.margin_to_edge < 0
+
+    def test_real_link_support_polygon_derived_from_link_inertia(
+        self, validator: PhysicsValidator
+    ) -> None:
+        """The support set must come from real Link.inertia, not an empty polygon.
+
+        FC-020: ``_find_support_polygon`` still read only the legacy
+        ``.inertial`` attribute, so a real-``Link`` model produced no support
+        points and degraded to ``margin_to_edge == -inf`` for any geometry.
+        """
+        foot = Inertia(0.1, 0.1, 0.1, mass=1.0, center_of_mass=(0.0, 0.0, 0.0))
+        payload = Inertia(1.0, 1.0, 1.0, mass=10.0, center_of_mass=(100.0, 0.0, 5.0))
+        links = [Link(name="foot", inertia=foot), Link(name="payload", inertia=payload)]
+        stability = validator.check_static_stability(links)
+        assert stability.support_polygon == [(0.0, 0.0)]
+        assert math.isfinite(stability.margin_to_edge)
+        # COM x = (1*0 + 10*100)/11 with the only support point at the origin.
+        assert stability.margin_to_edge == pytest.approx(-1000.0 / 11.0, rel=1e-9)

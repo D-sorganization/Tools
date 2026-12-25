@@ -525,7 +525,7 @@ class PhysicsValidator:
         # or being silently dropped by a NaN comparison.
         positioned_links: list[tuple[str, np.ndarray]] = []
         for link in links:
-            inertial = getattr(link, "inertial", None)
+            inertial = cls._link_inertial(link)
             if inertial is None:
                 continue
             _mass, pos = cls._inertial_mass_and_position(inertial)
