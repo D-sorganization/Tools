@@ -268,6 +268,11 @@ describe.each([{ path: tracerPath }, { path: frozenScrewPath }])("$path.name geo
     expect(() => path(com, 0.1, 1)).toThrow(RangeError);
   });
 
+  it("preserves the initial radius even when the reciprocal offset overflows", () => {
+    const tiny = analyzeComTwistChecked([0, 0, 1], [Number.MIN_VALUE, 0, 0]);
+    expect(path(tiny, 1, 2)[0]).toEqual([0, 1, 0]);
+  });
+
   it("refuses nonfinite positions for rotation and translation", () => {
     const wide = analyzeComTwistChecked([0, 0, 1], [1e308, 0, 0], { ...METRE, epsRel: 0 });
     const translation = analyzeComTwistChecked([0, 0, 0], [1, 0, 0]);
