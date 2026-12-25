@@ -9128,10 +9128,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 8976,
+      "bytes_lf": 9435,
       "classification": "calculation",
       "classification_basis": "path-marker:impact",
-      "content_sha256_lf": "ec9f7c22c2e98ac610683d26eedaab1f679b318ae363eec435c922b2a15705a8",
+      "content_sha256_lf": "b54780a755d78da8c8bdab2a0eeea038b8240abc43632cb05b842823ad076632",
       "family": "rate-of-closure-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-IMPACTMAPJACOBIANS-TS-D8291E056151",
       "language": "typescript",
@@ -9425,10 +9425,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 9166,
+      "bytes_lf": 10140,
       "classification": "calculation",
       "classification_basis": "path-marker:impact",
-      "content_sha256_lf": "eaedda00142a70a64fc2f76150f610ae5ebb0bac59bd7400411821ce9b0970fa",
+      "content_sha256_lf": "c81eb9f40e979152c7c73843fc27384274b08ab73e74e70b4e71c8153bbdfb2e",
       "family": "rate-of-closure-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-IMPACTOUTCOMEMAP-TS-6EE8383698D3",
       "language": "typescript",
@@ -9528,6 +9528,56 @@
           "deg",
           "g",
           "m/s"
+        ],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "provisional",
+      "bytes_lf": 3498,
+      "classification": "calculation",
+      "classification_basis": "path-marker:impact",
+      "content_sha256_lf": "856306a64e142f32ad0d33076100f16da29c60f7d953a3ff6705268071c2884b",
+      "family": "rate-of-closure-calculation",
+      "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-IMPACTOUTCOMEROWS-TEST-TS-7FA8E0B66D29",
+      "language": "typescript",
+      "maintainer": "Rate of Closure maintainers",
+      "path": "src/rate_of_closure/web/src/model/impactOutcomeRows.test.ts",
+      "purpose": null,
+      "review_status": "review-required",
+      "risk_tags": [
+        "scientific-review-required",
+        "source-provenance-unmapped",
+        "test-evidence-unmapped",
+        "unit-contract-review"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "unmapped-pending-TOOLS-D7",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "unavailable",
+        "equation_pathway": "unmapped-pending-TOOLS-D4",
+        "public_surfaces": "unavailable",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "unavailable",
+        "units": "mapped",
+        "validation": "unavailable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [],
+        "test_paths": [],
+        "unit_mentions": [
+          "deg",
+          "s"
         ],
         "validation_paths": []
       }

@@ -212,10 +212,24 @@ function spinLoftGrads(
   ];
 }
 
+function requireKinematics(kin: KinematicJacobian): void {
+  for (const key of ["dv", "dn"] as const) {
+    const matrix = kin[key];
+    if (!Array.isArray(matrix) || matrix.length !== 3) {
+      throw new RangeError(`${key} must contain three rows`);
+    }
+    for (const row of matrix) {
+      if (!Array.isArray(row)) throw new RangeError(`${key} must contain numeric rows`);
+      finiteVector(row, key, STATE_DIM);
+    }
+  }
+}
+
 /** Chain rule from `(dv_face, dn)` to the six outcomes (6 x 12, closed form). */
 export function analyticOutcomeJacobian(
   kin: KinematicJacobian, v: readonly number[], n: readonly number[], frame: TargetFrame,
 ): Matrix {
+  requireKinematics(kin);
   const [dvSpin, dnSpin] = spinLoftGrads(v, n);
   return [
     rowTimesMatrix(headingGrad(frame, n), kin.dn),
