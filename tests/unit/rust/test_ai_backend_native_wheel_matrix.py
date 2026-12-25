@@ -306,3 +306,21 @@ def test_ac6_ast_no_assert_and_python_o_cli_exit_codes(
     captured = capsys.readouterr()
     assert captured.out == "" and len(captured.err.strip().splitlines()) == 1
     assert json.loads(captured.err)["code"] == "INVALID_NUMERIC_FIELD"
+
+
+def test_ac3_ac6_rejects_invalid_status_and_unreadable_or_non_object_cli_input(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    bad_status = _make_payload()
+    bad_status["cells"][0]["status"] = "SKIPPED"
+    with pytest.raises(MatrixValidationError) as exc:
+        verify_native_wheel_matrix(bad_status)
+    assert exc.value.code == "INVALID_BLOCKER_RECORD"
+
+    assert main(["--input", str(tmp_path / "missing.json")]) == 1
+    assert json.loads(capsys.readouterr().err)["code"] == "INVALID_INPUT"
+
+    list_file = tmp_path / "list.json"
+    list_file.write_text("[]", encoding="utf-8")
+    assert main(["--input", str(list_file)]) == 1
+    assert json.loads(capsys.readouterr().err)["code"] == "INCOMPLETE_MATRIX"
