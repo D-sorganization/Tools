@@ -115,3 +115,52 @@ def test_default_root_is_the_working_directory(
     assert _call(
         tools, "read_file", file_path=str(workspace.parent / "secret.txt")
     ).startswith(DENIED)
+
+
+def test_a_bare_string_root_is_one_root_not_its_characters(
+    workspace: Path,
+) -> None:
+    tools = ToolRegistry()
+    register_file_tools(tools, allowed_roots=str(workspace))
+
+    assert _call(tools, "read_file", file_path=str(workspace / "notes.txt")) == (
+        "inside"
+    )
+    assert _call(
+        tools, "read_file", file_path=str(workspace.parent / "secret.txt")
+    ).startswith(DENIED)
+
+
+def test_bytes_roots_are_rejected() -> None:
+    with pytest.raises(TypeError):
+        register_file_tools(ToolRegistry(), allowed_roots=b"/srv")  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize("empty", [[], ["  "], ()])
+def test_explicit_empty_roots_fail_closed(empty: list[str]) -> None:
+    with pytest.raises(ValueError, match="allowed_roots"):
+        register_file_tools(ToolRegistry(), allowed_roots=empty)
+
+
+@pytest.mark.parametrize("bad_path", [None, True, 7, "notes\x00.txt"])
+def test_malformed_path_arguments_are_denied_not_raised(
+    registry: ToolRegistry, bad_path: object
+) -> None:
+    for name, key in (("read_file", "file_path"), ("list_directory", "directory_path")):
+        result = registry.execute(name, arguments={key: bad_path})
+
+        assert str(result.result).startswith(DENIED)
+
+
+def test_list_directory_refuses_a_symlink_that_escapes_the_root(
+    registry: ToolRegistry, workspace: Path
+) -> None:
+    link = workspace / "outside_dir"
+    try:
+        os.symlink(workspace.parent, link, target_is_directory=True)
+    except (OSError, NotImplementedError):
+        pytest.skip("symlinks are not available on this platform")
+
+    assert _call(registry, "list_directory", directory_path=str(link)).startswith(
+        DENIED
+    )

@@ -10,6 +10,7 @@ from __future__ import annotations
 import os
 from collections.abc import Iterable
 from pathlib import Path
+from typing import cast
 
 from shared.python.ai.tool_registry import ToolCategory, ToolRegistry
 
@@ -19,27 +20,55 @@ FILE_TOOLS_ROOT_ENV = "SIDEKICK_FILE_TOOLS_ROOT"
 _ACCESS_DENIED = "Error: Access denied: path is outside the allowed project root."
 
 
-def _configured_roots(allowed_roots: Iterable[str | Path] | None) -> list[Path]:
-    """Resolve the allowed roots: explicit, else environment, else the cwd."""
+def _explicit_roots(allowed_roots: object) -> list[str | Path]:
+    """Normalise caller-supplied roots; one path is one root, not its characters.
+
+    Typed ``object`` because the bytes case is exactly what the annotation on
+    the public function forbids and a caller may still pass.
+    """
+    if isinstance(allowed_roots, (bytes, bytearray)):
+        raise TypeError("allowed_roots must be str or Path values, not bytes")
+    if isinstance(allowed_roots, (str, Path)):
+        return [allowed_roots]
+    return list(cast("Iterable[str | Path]", allowed_roots))
+
+
+def _configured_roots(
+    allowed_roots: str | Path | Iterable[str | Path] | None,
+) -> list[Path]:
+    """Resolve the allowed roots: explicit, else environment, else the cwd.
+
+    Raises:
+        TypeError: If a root is given as bytes.
+        ValueError: If explicit roots are given but none is usable. Only the
+            unset case falls back to the working directory.
+    """
     if allowed_roots is None:
         raw = os.environ.get(FILE_TOOLS_ROOT_ENV, "")
-        allowed_roots = [part for part in raw.split(os.pathsep) if part.strip()]
-    roots = [Path(root).expanduser().resolve() for root in allowed_roots]
-    return roots or [Path.cwd().resolve()]
+        from_env = [part for part in raw.split(os.pathsep) if part.strip()]
+        roots = [Path(root).expanduser().resolve() for root in from_env]
+        return roots or [Path.cwd().resolve()]
+    usable = [root for root in _explicit_roots(allowed_roots) if str(root).strip()]
+    if not usable:
+        raise ValueError("allowed_roots was given but names no directory")
+    return [Path(root).expanduser().resolve() for root in usable]
 
 
-def _confined(raw_path: str, roots: list[Path]) -> Path | None:
+def _confined(raw_path: object, roots: list[Path]) -> Path | None:
     """Return the resolved path when it lies inside a root, else ``None``.
 
     Relative paths are taken from the first root. Resolution follows
     symlinks, so a link inside a root that points outside it is refused.
     """
+    # Tool arguments come from a model and are not type-checked upstream.
+    if not isinstance(raw_path, str) or "\x00" in raw_path:
+        return None
     candidate = Path(raw_path).expanduser()
     if not candidate.is_absolute():
         candidate = roots[0] / candidate
     try:
         resolved = candidate.resolve()
-    except (OSError, RuntimeError):
+    except (OSError, RuntimeError, ValueError):
         return None
     if any(resolved == root or root in resolved.parents for root in roots):
         return resolved
@@ -76,7 +105,7 @@ def _list_entries(path: Path) -> str:
 
 def register_file_tools(
     registry: ToolRegistry,
-    allowed_roots: Iterable[str | Path] | None = None,
+    allowed_roots: str | Path | Iterable[str | Path] | None = None,
 ) -> None:
     """Register the read-only file tools, confined to ``allowed_roots``.
 
@@ -85,6 +114,10 @@ def register_file_tools(
         allowed_roots: Directories the tools may read. Defaults to the
             ``SIDEKICK_FILE_TOOLS_ROOT`` environment variable, and to the
             working directory at registration time when that is unset.
+
+    Raises:
+        TypeError: If a root is given as bytes.
+        ValueError: If ``allowed_roots`` is given but names no directory.
     """
     roots = _configured_roots(allowed_roots)
 

@@ -4092,10 +4092,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 40169,
+      "bytes_lf": 40497,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "6550eeffd705aa14028478f6a56e91a98f0f9546101b56332f7bcb4c6123ed9e",
+      "content_sha256_lf": "fcc5d0e59203858f951bdee6c28cb229d441dba5f045493a0d71883b51ca2414",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-AI-GUI-ASSISTANT-PANEL-PY-410C1925A399",
       "language": "python",
@@ -10545,10 +10545,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 4216,
+      "bytes_lf": 5590,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "1c68520b6a91673fb2a562b97bb5ada7731166f705b253247891fd1443fdd268",
+      "content_sha256_lf": "943ab2682a93aecee4c5a0ca4b5a2a65f058000aff1187a343bb723093b457ee",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-AI-TOOLS-FILE-OPS-PY-1AAC548FF8BE",
       "language": "python",
@@ -10597,7 +10597,7 @@
           {
             "kind": "function",
             "name": "register_file_tools",
-            "signature": "registry: ToolRegistry, allowed_roots: Iterable[str | Path] | None=None"
+            "signature": "registry: ToolRegistry, allowed_roots: str | Path | Iterable[str | Path] | None=None"
           }
         ],
         "test_paths": [
