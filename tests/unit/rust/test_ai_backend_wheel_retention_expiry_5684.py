@@ -268,3 +268,39 @@ def test_python_o_cli_exit_codes_and_zero_bare_asserts(tmp_path: Path) -> None:
     broken_file = tmp_path / "broken.json"
     broken_file.write_text('{"schema_version": 1}', encoding="utf-8")
     assert _run_cli(broken_file).returncode == 2
+
+
+@pytest.mark.parametrize("target_id", ["windows-win_amd64-cp310", "macos-arm64-cp312"])
+def test_artifact_must_match_the_cell_interpreter_and_os_family(
+    target_id: str,
+) -> None:
+    clone = _cell(target_id, "RETAINED", artifact=_artifact("cp312"))
+    report = evaluate_retention_snapshot(_payload([clone]), now_utc=NOW)
+    assert "CELL_ARTIFACT_IDENTITY_MISMATCH" in _codes(report)
+
+
+def test_future_created_at_and_duplicate_targets_fail_closed() -> None:
+    future = _snapshot({"cp312": _span("2027-01-01T00:00:00Z", "2027-04-01T00:00:00Z")})
+    with pytest.raises(RetentionGateContractError) as ts_exc:
+        evaluate_retention_snapshot(future, now_utc=NOW)
+    assert ts_exc.value.code == "INVALID_TIMESTAMP"
+    cells = _snapshot()["cells"]
+    with pytest.raises(RetentionGateContractError) as dup_exc:
+        evaluate_retention_snapshot(_payload(cells + cells[:1]), now_utc=NOW)
+    assert dup_exc.value.code == "INVALID_SCHEMA"
+
+
+def test_oversized_integers_are_contract_errors_not_tracebacks(
+    tmp_path: Path,
+) -> None:
+    huge = 10**400
+    for field in ("min_retention_days", "max_age_days"):
+        with pytest.raises(RetentionGateContractError) as pol_exc:
+            RetentionPolicy(**{field: huge})  # type: ignore[arg-type]
+        assert pol_exc.value.code == "INVALID_NUMERIC_FIELD"
+    huge_file = tmp_path / "huge.json"
+    snap = _snapshot({"cp312": {"retention_days": huge}})
+    huge_file.write_text(json.dumps(snap), encoding="utf-8")
+    result = _run_cli(huge_file)
+    assert result.returncode == 2
+    assert json.loads(result.stdout)["code"] == "INVALID_NUMERIC_FIELD"

@@ -33,6 +33,7 @@ SCHEMA_VERSION: int = 1
 HONEST_OPEN_BLOCKER: str = "MISSING_NATIVE_RUNNER_CAPACITY"
 WINDOWS_PLATFORM: str = "win_amd64"
 NATIVE_OS_FAMILIES: tuple[str, ...] = ("windows", "darwin")
+CELL_OS_FAMILIES: dict[str, str] = {"windows": "windows", "macos": "darwin"}
 CELL_STATUSES: tuple[str, ...] = ("OPEN", "RETAINED")
 SECONDS_PER_DAY: float = 86400.0
 DEFAULT_MIN_RETENTION_DAYS: int = 90
@@ -56,6 +57,7 @@ BAD_OPEN = "INVALID_OPEN_CELL"
 INCOMPLETE = "INCOMPLETE_INTERPRETER_MATRIX"
 MATLAB_RUNNER = "FORBIDDEN_MATLAB_RUNNER"
 HOSTED_RUNNER = "FORBIDDEN_HOSTED_RUNNER"
+IDENTITY = "CELL_ARTIFACT_IDENTITY_MISMATCH"
 
 _MACOS_PLATFORM = re.compile(r"^macosx_\d+_\d+_(arm64|x86_64|universal2)$")
 _MATLAB_PATTERN = re.compile(r"matlab", re.IGNORECASE)
@@ -131,13 +133,17 @@ def _found(target: str, code: str, detail: str) -> RetentionFinding:
 def _require_int(value: object, field: str, minimum: int) -> int:
     if isinstance(value, bool) or not isinstance(value, int) or value < minimum:
         _reject(NUMERIC, f"{field} must be an int >= {minimum}, got {value!r}")
+    _require_float(value, field)
     return value
 
 
 def _require_float(value: object, field: str) -> float:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         _reject(NUMERIC, f"{field} must be a real number, got {type(value).__name__}")
-    number = float(value)
+    try:
+        number = float(value)
+    except OverflowError:
+        _reject(NUMERIC, f"{field} is too large to be a finite number")
     if not math.isfinite(number):
         _reject(NUMERIC, f"{field} must be finite, got {value!r}")
     return number
@@ -241,6 +247,20 @@ def _authenticity_findings(
     return findings
 
 
+def _identity_findings(
+    target: str, record: Mapping[str, Any]
+) -> list[RetentionFinding]:
+    """Bind the artifact to the cell it is credited to in the matrix."""
+    interpreter = target.rpartition("-")[2]
+    family = CELL_OS_FAMILIES.get(target.partition("-")[0])
+    python_tag = _text(record, "python_tag", target)
+    os_name = _text(record, "os_family", target)
+    if python_tag == interpreter and os_name.lower() == family:
+        return []
+    detail = f"artifact is {os_name}/{python_tag}, not this cell's platform"
+    return [_found(target, IDENTITY, detail)]
+
+
 def _validity_findings(
     target: str, age: float, left: float, policy: RetentionPolicy
 ) -> tuple[list[RetentionFinding], bool]:
@@ -272,10 +292,12 @@ def _window_findings(
     days = _count(record, "retention_days", target)
     if expires <= created:
         _reject(TIMESTAMP, f"{target} expires_at must follow created_at")
+    if created > now:
+        _reject(TIMESTAMP, f"{target} created_at is after the evaluation instant")
     span = _days(created, expires)
     floor = policy.min_retention_days
     if days < floor or span < float(floor):
-        detail = f"{span:.2f}d window under the {floor}d retention floor"
+        detail = f"{days}d declared, {span:.2f}d span, floor is {floor}d"
         return [_found(target, TOO_SHORT, detail)], False
     if abs(span - float(days)) > policy.window_consistency_tol_days:
         detail = f"{days}d declared but timestamps span {span:.2f}d"
@@ -305,6 +327,7 @@ def _evaluate_cell(
     _count(record, "artifact_id", target)
     findings = _governance_findings(target, record)
     findings.extend(_authenticity_findings(target, record))
+    findings.extend(_identity_findings(target, record))
     window, soon = _window_findings(target, record, now, policy)
     findings.extend(window)
     return (status, family, interpreter, soon, findings)
@@ -329,6 +352,9 @@ def _require_cells(payload: Mapping[str, Any]) -> list[Mapping[str, Any]]:
         _reject(SCHEMA, "cells must be a non-empty sequence of objects")
     if not all(isinstance(cell, Mapping) for cell in cells):
         _reject(SCHEMA, "every cells[] entry must be an object")
+    targets = [str(cell.get("target_id")).strip() for cell in cells]
+    if len(set(targets)) != len(targets):
+        _reject(SCHEMA, "cells[].target_id values must be unique")
     return [dict(cell) for cell in cells]
 
 

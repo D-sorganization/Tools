@@ -5489,10 +5489,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 16346,
+      "bytes_lf": 17533,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "c85cd830755ef6fcf15c48d333fcf88f7eff92d5530b329098889a6133891a24",
+      "content_sha256_lf": "b22250d914c3880bb65c80c24bcdbe1c0b2cf92f7faed7d6058a3e1f53bb9355",
       "family": "repository-tooling-calculation",
       "id": "TOOLS-MODULE-SCRIPTS-CI-CHECK-AI-BACKEND-WHEEL-RETENTION-EXPIRY-PY-E8C68BD5C069",
       "language": "python",
@@ -5556,6 +5556,11 @@
           },
           {
             "kind": "constant",
+            "name": "CELL_OS_FAMILIES",
+            "signature": null
+          },
+          {
+            "kind": "constant",
             "name": "CELL_STATUSES",
             "signature": null
           },
@@ -5597,6 +5602,11 @@
           {
             "kind": "constant",
             "name": "HOSTED_RUNNER",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "IDENTITY",
             "signature": null
           },
           {
