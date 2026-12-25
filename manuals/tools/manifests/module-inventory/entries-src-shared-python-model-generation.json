@@ -2595,6 +2595,7 @@
         "test_paths": [
           "src/shared/python/model_generation/tests/test_physics_validation.py",
           "src/shared/python/model_generation/tests/test_physics_validation_input_contract.py",
+          "src/shared/python/model_generation/tests/test_physics_validation_real_link.py",
           "tests/shared/python/model_generation/test_inertia_principal_triangle.py"
         ],
         "unit_mentions": [
@@ -2602,7 +2603,8 @@
         ],
         "validation_paths": [
           "src/shared/python/model_generation/tests/test_physics_validation.py",
-          "src/shared/python/model_generation/tests/test_physics_validation_input_contract.py"
+          "src/shared/python/model_generation/tests/test_physics_validation_input_contract.py",
+          "src/shared/python/model_generation/tests/test_physics_validation_real_link.py"
         ]
       }
     },
@@ -2702,7 +2704,7 @@
           }
         ],
         "test_paths": [
-          "src/shared/python/model_generation/tests/test_physics_validation_input_contract.py",
+          "src/shared/python/model_generation/tests/test_physics_validation_real_link.py",
           "src/shared/python/model_generation/tests/test_unified_loader.py",
           "src/shared/python/model_generation/tests/test_urdf_roundtrip.py",
           "tests/shared/python/model_generation/inertia/test_calculator.py",
@@ -2718,7 +2720,7 @@
           "s"
         ],
         "validation_paths": [
-          "src/shared/python/model_generation/tests/test_physics_validation_input_contract.py",
+          "src/shared/python/model_generation/tests/test_physics_validation_real_link.py",
           "tests/shared/python/model_generation/test_validation.py"
         ]
       }
