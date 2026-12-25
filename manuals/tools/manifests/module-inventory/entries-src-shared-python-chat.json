@@ -165,10 +165,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 34288,
+      "bytes_lf": 34896,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "b1a1812c4a98167bcc1ee002cccccaa8378502884dd510d9e3a31607a17faada",
+      "content_sha256_lf": "fe503d8cab514951acb86dfacfed2aaa7c86072c2545510bef8dc9d7a271f2f0",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CHAT-CHAT-DOCK-WIDGET-QT-PY-DD8B1382BB92",
       "language": "python",
@@ -266,6 +266,7 @@
           "tests/shared/python/chat/test_honest_attachment_chip_6023.py",
           "tests/shared/python/chat/test_native_websocket_contract.py",
           "tests/shared/python/chat/test_thinking_indicator.py",
+          "tests/shared/python/chat/test_tool_frames.py",
           "tests/shared/python/sidekick/ui/test_tools_sidebar_runtime_tabs.py",
           "tests/unit/chat/test_chat_dock_widget_close_reconnect.py",
           "tests/unit/chat/test_chat_dock_widget_history_browser.py",
@@ -438,7 +439,8 @@
           }
         ],
         "test_paths": [
-          "tests/shared/python/chat/test_chat_agent_label.py"
+          "tests/shared/python/chat/test_chat_agent_label.py",
+          "tests/shared/python/chat/test_tool_frames.py"
         ],
         "unit_mentions": [],
         "validation_paths": []
@@ -641,10 +643,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 16339,
+      "bytes_lf": 19569,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "e6a8bfdf9b5f291f38dfac47bd85bcaa6dfb5e66f03d09e8a01492ff5aa5cc68",
+      "content_sha256_lf": "37a37886d439aeb8795248ab645df7b2985ca4773e30646c6567a34075bdef98",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CHAT-QT-MESSAGING-PY-75F0D893F0A0",
       "language": "python",
@@ -680,11 +682,6 @@
         "equation_refs": [],
         "public_routes": [],
         "public_surfaces": [
-          {
-            "kind": "class",
-            "name": "ActionChipModel",
-            "signature": null
-          },
           {
             "kind": "class",
             "name": "AttachmentIntakeEntry",
@@ -2704,10 +2701,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 5673,
+      "bytes_lf": 7014,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "d637e81d11204f2a01c77e815d2dd8aefc68033ab6e96a0e23739cf379a90c4f",
+      "content_sha256_lf": "16ab1eef50cf3694cd0245c8ebfb5556d259572b3fafae845864d6a5624ea646",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CHAT-MODELS-PY-7C5DBF9AF688",
       "language": "python",
@@ -2745,6 +2742,11 @@
         "public_surfaces": [
           {
             "kind": "class",
+            "name": "ApprovalResponse",
+            "signature": null
+          },
+          {
+            "kind": "class",
             "name": "ChatChunkResponse",
             "signature": null
           },
@@ -2776,6 +2778,11 @@
           {
             "kind": "class",
             "name": "ChatSessionInfo",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "ToolFrame",
             "signature": null
           },
           {
@@ -3514,10 +3521,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 7050,
+      "bytes_lf": 8593,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "97315713e7dee36d856e87a64ab960bf17515c8d5492693cf54e5612ac46bd63",
+      "content_sha256_lf": "dce87e2059db2295d011f5f1f56c1cc8a229ba62ca9b89d83d04194df5d0c6c1",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CHAT-WEBSOCKET-PROTOCOL-PY-31C30ECBE0BA",
       "language": "python",

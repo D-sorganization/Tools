@@ -483,6 +483,7 @@ class ChatDockWidget(StreamingMixin, TerminalModeMixin, MessagingMixin, QDockWid
         self._memory_panel_window = panel
 
     def _on_disconnected(self) -> None:
+        self._expire_approval()
         if bool(getattr(self, "_intentional_disconnect", False)) or bool(
             getattr(self, "_is_closing", False)
         ):
@@ -514,7 +515,20 @@ class ChatDockWidget(StreamingMixin, TerminalModeMixin, MessagingMixin, QDockWid
         except (json.JSONDecodeError, TypeError):
             return
 
+        if not isinstance(data, dict):
+            return
         msg_type = data.get("type")
+        if msg_type in (
+            "complete",
+            "error",
+            "session_info",
+            "session_created",
+            "history",
+        ):
+            self._expire_approval()
+        if msg_type in ("tool_call", "tool_result", "approval_request"):
+            self._render_tool_frame(data)
+            return
 
         if msg_type == "session_info":
             sid = data.get("session_id", "")
@@ -531,6 +545,8 @@ class ChatDockWidget(StreamingMixin, TerminalModeMixin, MessagingMixin, QDockWid
 
         elif msg_type == "chunk":
             content = data.get("content", "")
+            if self._current_bubble is None and self._is_streaming and content:
+                self._current_bubble = self._add_bubble("assistant", "")
             if self._current_bubble and content:
                 # Buffer rather than render synchronously. The flush timer
                 # coalesces multiple bytes-per-frame chunks into a single
@@ -799,6 +815,7 @@ class ChatDockWidget(StreamingMixin, TerminalModeMixin, MessagingMixin, QDockWid
             self._connect()
 
     def closeEvent(self, event: Any) -> None:
+        self._expire_approval()
         self._intentional_disconnect = True
         self._is_closing = True
         self._reconnect_timer.stop()

@@ -20,10 +20,12 @@ from typing import Any
 
 from PyQt6 import sip
 from PyQt6.QtCore import QTimer
-from PyQt6.QtWidgets import QApplication, QFileDialog
+from PyQt6.QtWidgets import QApplication, QFileDialog, QHBoxLayout, QPushButton
 
+from shared.python.sidekick.agent.chat_surface import ActionChipModel, ActionChipState
 from shared.python.ui.owned_timer import restart_owned_single_shot
 
+from ..models import ApprovalResponse, ToolFrame
 from . import exports as _exports
 from . import sessions as _sessions
 from .bubbles import ChatMessageBubble
@@ -82,17 +84,6 @@ class AttachmentIntakeEntry:
     path: str
 
 
-@dataclass(frozen=True)
-class ActionChipModel:
-    """Structured tool execution / confirmation card in the conversation stream."""
-
-    action_id: str
-    name: str
-    status: str
-    summary: str
-    requires_confirmation: bool = False
-
-
 def compute_attachment_intake(
     path: Path, max_bytes: int = MAX_ATTACHMENT_BYTES
 ) -> tuple[AttachmentIntakeEntry, bytes]:
@@ -117,10 +108,32 @@ def compute_attachment_intake(
 
 def format_action_chip_text(chip: ActionChipModel) -> str:
     """Format an ActionChipModel into a structured chat stream representation."""
-    if not chip.name or not chip.status:
-        raise ValueError("ActionChipModel requires non-empty name and status")
-    badge = "CONFIRM REQUIRED" if chip.requires_confirmation else chip.status.upper()
-    return f"[ActionChip {badge}: {chip.name}#{chip.action_id}] {chip.summary}"
+    if not chip.action_id.strip():
+        raise ValueError("ActionChipModel requires a non-empty name")
+    badge = {
+        ActionChipState.LOCKED: "CONFIRM REQUIRED",
+        ActionChipState.COMPLETED: "OK",
+    }.get(chip.state, chip.state.value.upper())
+    call_id = chip.params.get("call_id")
+    suffix = f"#{call_id}" if call_id else ""
+    return f"[ActionChip {badge}: {chip.action_id}{suffix}] {chip.summary}"
+
+
+def _tool_chip(frame: ToolFrame) -> ActionChipModel:
+    state = ActionChipState.RUNNING
+    if frame.type == "approval_request":
+        state = ActionChipState.LOCKED
+    elif frame.type == "tool_result":
+        state = ActionChipState.COMPLETED if frame.success else ActionChipState.ERROR
+    return ActionChipModel(
+        action_id=frame.name,
+        summary=frame.summary,
+        params={"call_id": frame.call_id},
+        side_effects="unknown",
+        reversible=False,
+        rationale="",
+        state=state,
+    )
 
 
 class MessagingMixin:
@@ -205,6 +218,69 @@ class MessagingMixin:
 
     def add_action_chip(self, chip: ActionChipModel) -> ChatMessageBubble:
         return self._add_bubble("assistant", format_action_chip_text(chip))
+
+    def _expire_approval(self) -> None:
+        for button in getattr(self, "_approval_buttons", ()):
+            if not sip.isdeleted(button):
+                button.setEnabled(False)
+        self._approval_buttons = ()
+
+    def _render_tool_frame(self, data: dict[str, Any]) -> None:
+        self._expire_approval()
+        try:
+            frame = ToolFrame.model_validate(data)
+        except ValueError:
+            self._status_label.setText("Invalid tool activity")
+            return
+        self._flush_chunk_buffer()
+        self._current_bubble = None
+        chip = _tool_chip(frame)
+        bubble = self._add_bubble("assistant", chip.summary)
+        label = {
+            ActionChipState.RUNNING: "Running",
+            ActionChipState.COMPLETED: "Completed",
+            ActionChipState.ERROR: "Failed",
+            ActionChipState.LOCKED: "Approval required",
+        }[chip.state]
+        bubble._role_label.setText(f"{label}  ·  {chip.action_id}")
+        bubble._role_label.setWordWrap(len(chip.action_id) > 28)
+        bubble.setToolTip(f"Call {frame.call_id}")
+        if frame.type != "approval_request" or not frame.request_id:
+            return
+        self._show_approval(bubble, frame)
+
+    def _show_approval(self, bubble: ChatMessageBubble, frame: ToolFrame) -> None:
+        approve, deny = QPushButton("Approve"), QPushButton("Deny")
+        self._approval_buttons = (approve, deny)
+
+        def respond(approved: bool) -> None:
+            if not approve.isEnabled():
+                return
+            self._expire_approval()
+            reply = ApprovalResponse(
+                action="approval_response",
+                call_id=frame.call_id,
+                request_id=frame.request_id,
+                approved=approved,
+            )
+            self._send_ws(reply.model_dump())
+            outcome = "Approved" if approved else "Denied"
+            bubble._role_label.setText(f"{outcome}  ·  {frame.name}")
+
+        approve.clicked.connect(lambda: respond(True))
+        deny.clicked.connect(lambda: respond(False))
+        controls = QHBoxLayout()
+        for button, color in ((approve, "#17643b"), (deny, "#454850")):
+            button.setStyleSheet(
+                f"QPushButton {{ color: white; background: {color};"
+                " padding: 6px 14px; border-radius: 4px; }"
+                "QPushButton:focus { border: 2px solid #82bcff; }"
+                "QPushButton:disabled { color: #bbbbbb; background: #333333; }"
+            )
+            controls.addWidget(button)
+        controls.addStretch()
+        bubble.layout().addLayout(controls)
+        self._scroll_to_bottom()
 
     def _on_upload(self) -> None:
         file_path, _ = QFileDialog.getOpenFileName(
