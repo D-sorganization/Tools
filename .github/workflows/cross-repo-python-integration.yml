@@ -292,13 +292,17 @@ jobs:
           # Never `touch` an empty contracts.py here: downstream src precedes
           # Tools on sys.path in consumer tests, so an empty stub shadows the
           # real Tools module and breaks `from shared.python.contracts import
-          # StateError` (Gasification_Model leg, 2026-12-25). Link the real
-          # module instead; a non-empty tracked downstream file stays as-is.
-          for contracts_stub in src/shared/python/contracts.py vendor/ud-tools/src/shared/python/contracts.py; do
-            if [ ! -s "$contracts_stub" ]; then
-              ln -sfn "${{ github.workspace }}/src/shared/python/contracts.py" "$contracts_stub"
-            fi
-          done
+          # StateError` (Gasification_Model leg, 2026-12-25). One shared
+          # injection helper does the work (Tools #6539): it links the real
+          # module, falls back to a copy on hosts that refuse symlinks, and
+          # proves the destination digest before renaming it into place, so no
+          # failure path can leave an empty placeholder behind. A non-empty
+          # tracked downstream file is left untouched.
+          python "${{ github.workspace }}/scripts/ci/inject_downstream_module.py" inject \
+            --source "${{ github.workspace }}/src/shared/python/contracts.py" \
+            --destination src/shared/python/contracts.py \
+            --destination vendor/ud-tools/src/shared/python/contracts.py \
+            --requires StateError
           if [ ! -f tests/support/suite_markers.py ]; then
             python -c "
           import pathlib
@@ -327,13 +331,37 @@ jobs:
             echo "PYTHONPATH=$tools_pythonpath" >> "$GITHUB_ENV"
           fi
 
+      - name: Verify injected Tools modules resolve to the real source
+        id: injection
+        if: steps.checkout_downstream.outcome == 'success' && steps.suite.outputs.available == 'true'
+        working-directory: ${{ matrix.downstream.path }}
+        run: |
+          # Tools #6539: preparation succeeding is not evidence that the import
+          # resolves. Recompute the binding here under the same path order the
+          # consumer tests use (downstream roots first, Tools last) so an empty,
+          # stale or shadowing file fails this step by name, before the
+          # dependency install, instead of surfacing as an ImportError inside
+          # collection. The verifier hashes and parses the resolved file; it is
+          # never told what the injection step claims it wrote.
+          injector="${{ github.workspace }}/scripts/ci/inject_downstream_module.py"
+          for injected_root in src vendor/ud-tools/src; do
+            if [ -d "$injected_root/shared/python" ]; then
+              python "$injector" verify \
+                --source "${{ github.workspace }}/src/shared/python/contracts.py" \
+                --root "$injected_root" \
+                --root "${{ github.workspace }}/src" \
+                --relative shared/python/contracts.py \
+                --requires StateError
+            fi
+          done
+
       - name: Install downstream dependencies
         if: steps.checkout_downstream.outcome == 'success' && steps.suite.outputs.available == 'true'
         working-directory: ${{ matrix.downstream.path }}
         run: ${{ matrix.downstream.install }}
 
       - name: Run downstream consumer contracts
-        if: steps.checkout_downstream.outcome == 'success' && steps.suite.outputs.available == 'true'
+        if: steps.checkout_downstream.outcome == 'success' && steps.suite.outputs.available == 'true' && steps.injection.outcome == 'success'
         working-directory: ${{ matrix.downstream.path }}
         env:
           QT_QPA_PLATFORM: offscreen

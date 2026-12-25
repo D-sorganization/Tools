@@ -123,7 +123,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-ai-backend.json"
     },
     {
-      "content_sha256_lf": "ff85f23f104af022dc90cf8d5dd9ce2f53663f73885d65a58bde2c707b94e709",
+      "content_sha256_lf": "f57207a16217c14ac4dbcfd6b7521dc36e4ad5cf581de299cda7b9d70a685060",
       "entry_count": 5,
       "package": "rust_core/data-processor-core",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-data-processor-core.json"
@@ -159,8 +159,8 @@
       "path": "manuals/tools/manifests/module-inventory/entries-schemas.json"
     },
     {
-      "content_sha256_lf": "7f637befba3eaae271af56692b2b0878563e5abcc9056c8d1f3d287b147f7f07",
-      "entry_count": 146,
+      "content_sha256_lf": "5e67b55751edc464a5babeec0a211d047344eb9307f6262af02ce16efdc67e73",
+      "entry_count": 147,
       "package": "scripts",
       "path": "manuals/tools/manifests/module-inventory/entries-scripts.json"
     },
@@ -171,7 +171,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-shared-scripts.json"
     },
     {
-      "content_sha256_lf": "9899fdf512192bf46f2521cee9c82ab19a5e2f14b7e474ba6120b54367f4e6fe",
+      "content_sha256_lf": "cbb64bdfd1b7b6989fea3a874830678a6b353fbe987b6568a457abc34d4266ef",
       "entry_count": 1,
       "package": "src",
       "path": "manuals/tools/manifests/module-inventory/entries-src.json"
@@ -603,14 +603,14 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared.json"
     },
     {
-      "content_sha256_lf": "3ac87ef788002e12e1a006577107dd65e647b6129dae6979a7a5426a5212202c",
+      "content_sha256_lf": "72869dd858b9dd91d55002d00c9da1ecd490f0005e12b17bc8e8e46baaf85300",
       "entry_count": 11,
       "package": "src/shared/python",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python.json"
     },
     {
-      "content_sha256_lf": "767ed329bfbd7c97f809335e7bdb7f9e087dc0dafe38f54b57c4bbe222f8d3bd",
-      "entry_count": 134,
+      "content_sha256_lf": "14f64eabff493f637f144fa88f2ab526efbce400d49e669fcb27faf13e3fec68",
+      "entry_count": 135,
       "package": "src/shared/python/ai",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-ai.json"
     },
