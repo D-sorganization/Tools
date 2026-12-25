@@ -87,8 +87,15 @@ _SENSITIVE_TOKENS: frozenset[str] = frozenset(
 _KEY_COMPANIONS: frozenset[str] = frozenset(
     {"access", "api", "apikey", "encryption", "master", "private", "secret", "signing"}
 )
-_AUTH_SCHEME_RE: re.Pattern[str] = re.compile(
-    r"\b(Bearer|Basic)[\s:]+[A-Za-z0-9._\-+/=]+", re.IGNORECASE
+_BEARER_RE: re.Pattern[str] = re.compile(
+    r"\b(Bearer)[\s:]+[A-Za-z0-9._\-+/=]+", re.IGNORECASE
+)
+# ``basic`` is an ordinary English word, so only a base64-like payload counts:
+# 8+ characters with an uppercase, digit or symbol after the first one.
+_BASIC_RE: re.Pattern[str] = re.compile(
+    r"\b(Basic)[\s:]+(?=[A-Za-z0-9+/=]{8})"
+    r"(?=(?-i:[A-Za-z0-9+/][a-z]*[A-Z0-9+/=]))[A-Za-z0-9+/=]+",
+    re.IGNORECASE,
 )
 _URL_USERINFO_RE: re.Pattern[str] = re.compile(
     r"((?:[a-zA-Z][a-zA-Z0-9+.-]*:)?//)([^/\s@:?#]*):([^/\s@?#]+)@"
@@ -127,6 +134,16 @@ def _is_sensitive_key(key: str) -> bool:
     return "key" in tokens and any(token in _KEY_COMPANIONS for token in tokens)
 
 
+def _is_token_count(key: str, value: Any) -> bool:
+    """Return True for numeric ``*_tokens`` budgets such as ``max_tokens``."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return False
+    tokens = _key_tokens(key)
+    return "tokens" in tokens and not any(
+        token in _SENSITIVE_TOKENS - {"tokens"} for token in tokens
+    )
+
+
 def _redact_url_param(match: re.Match[str]) -> str:
     """Mask URL query/fragment values whose parameter key is sensitive."""
     sep, raw_key, _raw_val = match.groups()
@@ -137,7 +154,8 @@ def _redact_url_param(match: re.Match[str]) -> str:
 
 def _redact_str(text: str) -> str:
     """Mask credential-shaped substrings inside a text value."""
-    text = _AUTH_SCHEME_RE.sub(rf"\1 {_REDACTED}", text)
+    text = _BEARER_RE.sub(rf"\1 {_REDACTED}", text)
+    text = _BASIC_RE.sub(rf"\1 {_REDACTED}", text)
     text = _URL_USERINFO_RE.sub(rf"\1\2:{_REDACTED}@", text)
     text = _URL_PARAM_RE.sub(_redact_url_param, text)
     text = _JWT_RE.sub(_REDACTED, text)
@@ -185,7 +203,11 @@ def redact_secrets(payload: Mapping[str, Any]) -> dict[str, Any]:
     """
     out: dict[str, Any] = {}
     for key, value in payload.items():
-        if isinstance(key, str) and _is_sensitive_key(key):
+        if (
+            isinstance(key, str)
+            and _is_sensitive_key(key)
+            and not _is_token_count(key, value)
+        ):
             out[key] = _REDACTED
             continue
         out[key] = _redact_value(value)

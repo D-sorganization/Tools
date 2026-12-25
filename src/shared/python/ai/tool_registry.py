@@ -615,6 +615,8 @@ class ToolRegistry:
                 description=entry.get("description", ""),
                 handler=_unsupported_local_handler,
                 parameters=_parameters_from_mcp_schema(entry.get("input_schema")),
+                # External side effects are unknown: never run unapproved.
+                requires_confirmation=True,
             )
             tool._mcp_source = entry.get("source")  # type: ignore[attr-defined]
             self._tools[namespaced] = tool

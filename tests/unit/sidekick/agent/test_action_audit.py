@@ -306,3 +306,25 @@ def test_jsonl_audit_degrades_to_tail_when_write_fails(
     audit(_call(value=3))
 
     assert [call.params["value"] for call in audit.tail] == [2, 3]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "start from a basic swing model",
+        "a basic understanding",
+        "Basic Understanding of torque",
+    ],
+)
+def test_redact_secrets_keeps_prose_containing_basic(text: str) -> None:
+    assert redact_secrets({"detail": text}) == {"detail": text}
+
+
+def test_redact_secrets_keeps_numeric_token_budgets_only() -> None:
+    payload = {"max_tokens": 4096, "refresh_tokens": ["abc"], "auth_tokens": 1234}
+
+    assert redact_secrets(payload) == {
+        "max_tokens": 4096,
+        "refresh_tokens": "***",
+        "auth_tokens": "***",
+    }

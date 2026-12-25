@@ -390,7 +390,11 @@ async def test_registry_and_mcp_specs_share_the_runner_path() -> None:
         ]
     )
     outcome = await run_bounded_turn(
-        "goal", model=model, tools=specs, audit=audit.append
+        "goal",
+        model=model,
+        tools=specs,
+        confirm=lambda _name, _params: True,
+        audit=audit.append,
     )
     assert outcome.status == "completed"
     assert pool.calls == [("srv:remote_echo", {"value": 9})]
@@ -417,7 +421,32 @@ async def test_chat_tool_bridge_executes_mcp_through_pool() -> None:
 
     pool.refresh_all = _refresh  # type: ignore[attr-defined]
     await registry.refresh(pool)
-    bridge = ChatToolBridge(registry=registry, mcp_pool=pool)
+    unconfirmed = ChatToolBridge(registry=registry, mcp_pool=pool)
+    denied = await unconfirmed.handle_tool_call("s1", "srv:remote_echo", {"value": 5})
+    assert denied["success"] is False
+    assert pool.calls == []
+
+    denied_trace: list[TurnAuditRecord] = []
+    await run_bounded_turn(
+        "goal",
+        model=_ScriptedModel(
+            [
+                ModelTurn(tool_calls=(ToolCall("srv:remote_echo", {"value": 5}),)),
+                ModelTurn(content="done"),
+            ]
+        ),
+        tools=specs_from_registry(registry, mcp_pool=pool),
+        audit=denied_trace.append,
+    )
+    assert _trace(denied_trace) == [("srv:remote_echo", "denied_confirmation")]
+    assert pool.calls == []
+
+    async def _approve(*_args: Any) -> bool:
+        return True
+
+    bridge = ChatToolBridge(
+        registry=registry, mcp_pool=pool, require_confirmation_callback=_approve
+    )
     result = await bridge.handle_tool_call("s1", "srv:remote_echo", {"value": 5})
     assert result["success"] is True
     assert pool.calls == [("srv:remote_echo", {"value": 5})]
