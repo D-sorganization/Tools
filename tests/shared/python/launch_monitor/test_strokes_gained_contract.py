@@ -64,6 +64,15 @@ from shared.python.launch_monitor import (
     analyze_source_backed_strokes_gained,
     strokes_gained_contract_json_schema,
 )
+from shared.python.launch_monitor._scoring_statistics import (
+    _inference_units,
+    longitudinal_summaries,
+)
+from shared.python.launch_monitor.strokes_gained_types import (
+    CourseStateValueV1,
+    InterpolationV1,
+    StrokesGainedRowV1,
+)
 
 pytestmark = [pytest.mark.unit, pytest.mark.headless_safe]
 
@@ -860,3 +869,101 @@ def test_outside_baseline_rows_fail_closed_rather_than_extrapolate() -> None:
     assert result.status == "unavailable"
     assert result.exclusions.by_reason == {"outside_baseline": 6}
     assert all(row.reason_code == "outside_baseline" for row in result.excluded_rows)
+
+
+def _sg_row(
+    index: int,
+    strokes_gained: float,
+    order: float,
+    groups: dict[str, str],
+) -> StrokesGainedRowV1:
+    state = CourseStateValueV1(
+        lie="fairway", context="standard", target="hole-1", distance_yards=150.0
+    )
+    interp = InterpolationV1(
+        lower_distance_yards=100.0, upper_distance_yards=200.0, fraction=0.5
+    )
+    return StrokesGainedRowV1(
+        source_index=index,
+        shot_id=f"shot-{index}",
+        input_record_sha256="0" * 64,
+        start=state,
+        finish=state,
+        expected_start=3.3,
+        expected_finish=2.3 - strokes_gained,
+        strokes_gained=strokes_gained,
+        start_interpolation=interp,
+        finish_interpolation=interp,
+        groups=groups,
+        longitudinal_order=order,
+    )
+
+
+def _session_spec(min_samples: int = 3) -> LongitudinalDimensionV1:
+    return LongitudinalDimensionV1(
+        order_column="shot_order",
+        order_unit="session",
+        trust_level="explicit_user_attested",
+        evidence="Explicitly attested session identifiers.",
+        min_samples=min_samples,
+    )
+
+
+def _two_session_rows(
+    s1_vals: list[float], s2_vals: list[float], *, include_player: bool = True
+) -> list[StrokesGainedRowV1]:
+    p = {"player": "p1"} if include_player else {}
+    return [
+        _sg_row(i, val, float(i + 1), {**p, "session": "s1"})
+        for i, val in enumerate(s1_vals)
+    ] + [
+        _sg_row(
+            len(s1_vals) + i, val, float(len(s1_vals) + i + 1), {**p, "session": "s2"}
+        )
+        for i, val in enumerate(s2_vals)
+    ]
+
+
+def test_inference_units_collapses_20_shots_across_2_sessions_to_2_units() -> None:
+    s1_vals = [float(i) * 0.1 for i in range(10)]
+    s2_vals = [1.0 + float(i) * 0.1 for i in range(10)]
+    orders, values = _inference_units(
+        _two_session_rows(s1_vals, s2_vals), _session_spec()
+    )
+    assert len(orders) == 2 and len(values) == 2
+    assert orders == pytest.approx([5.5, 15.5])
+    assert values == pytest.approx([sum(s1_vals) / 10, sum(s2_vals) / 10])
+
+
+def test_inference_units_collapses_20_shots_in_2_sessions_no_player() -> None:
+    rows = _two_session_rows([0.2] * 10, [0.8] * 10, include_player=False)
+    orders, values = _inference_units(rows, _session_spec())
+    assert len(orders) == 2 and len(values) == 2
+    assert orders == pytest.approx([5.5, 15.5])
+    assert values == pytest.approx([0.2, 0.8])
+
+
+def test_inference_units_preserves_two_players_in_two_sessions_as_four_cells() -> None:
+    rows = [
+        _sg_row(
+            idx,
+            float(s_idx + p_idx + shot * 0.1),
+            float(idx + 1),
+            {"player": player, "session": session},
+        )
+        for idx, (s_idx, session, p_idx, player, shot) in enumerate(
+            (s_idx, session, p_idx, player, shot)
+            for s_idx, session in enumerate(("s1", "s2"))
+            for p_idx, player in enumerate(("p1", "p2"))
+            for shot in range(5)
+        )
+    ]
+    orders, values = _inference_units(rows, _session_spec())
+    assert len(orders) == 4 and len(values) == 4
+
+
+def test_longitudinal_summaries_refuses_two_session_trend_even_with_20_shots() -> None:
+    rows = _two_session_rows(
+        [float(i) * 0.1 for i in range(10)], [1.0 + float(i) * 0.1 for i in range(10)]
+    )
+    assert longitudinal_summaries(tuple(rows), _session_spec(min_samples=3)) == ()
