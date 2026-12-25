@@ -1346,10 +1346,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 16720,
+      "bytes_lf": 20896,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "3a78efd609f7c8fc5e0deb22cdc4ff1e93823dd4eaa7ad3502c9c9f32c8a5305",
+      "content_sha256_lf": "5ad0c4be749e21330987b8e810cf683fb4da1bd291a2a6f49bf0412ed4f5189f",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-SIDEKICK-AGENT-TURN-RUNNER-PY-AA61ADD6B126",
       "language": "python",

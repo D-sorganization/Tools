@@ -1035,3 +1035,113 @@ async def test_validate_call_accepts_valid_typed_union_enum_and_range_params() -
         ("strict_ok", "executed"),
         ("strict_ok", "executed"),
     ]
+
+
+@pytest.mark.asyncio
+async def test_mcp_refresh_to_runner_preserves_anyof_union_ref_and_rich_schemas() -> (
+    None
+):
+    """MCP schemas with anyOf, type lists, $ref, enum, items, bounds, nested objects."""
+    from shared.python.ai.tool_registry import ToolRegistry
+
+    mcp_entries: list[dict[str, Any]] = [
+        {
+            "namespaced_name": "srv:query",
+            "description": "Query with anyOf, nullable list type, and $ref",
+            "input_schema": {
+                "type": "object",
+                "properties": {
+                    "limit": {"anyOf": [{"type": "integer"}, {"type": "null"}]},
+                    "name": {"type": ["string", "null"]},
+                    "payload": {"$ref": "#/$defs/X"},
+                    "mode": {"type": "string", "enum": ["fast", "safe"]},
+                    "tags": {"type": "array", "items": {"type": "string"}},
+                    "weight": {"type": "number", "minimum": 0.0, "maximum": 10.0},
+                },
+                "$defs": {
+                    "X": {
+                        "type": "object",
+                        "properties": {"a": {"type": "integer"}},
+                        "required": ["a"],
+                    }
+                },
+            },
+            "source": "mcp:srv",
+        },
+        {
+            "namespaced_name": "srv:unbundled_ref",
+            "description": "Tool with external or omitted $defs ref",
+            "input_schema": {
+                "type": "object",
+                "properties": {"payload": {"$ref": "#/$defs/ExternalOnly"}},
+                "required": ["payload"],
+            },
+            "source": "mcp:srv",
+        },
+    ]
+
+    pool = _FakeMcpPool()
+
+    async def _refresh() -> list[dict[str, Any]]:
+        return list(mcp_entries)
+
+    pool.refresh_all = _refresh  # type: ignore[attr-defined]
+    registry = ToolRegistry()
+    await registry.refresh(pool)
+
+    specs = specs_from_registry(registry, mcp_pool=pool)
+    by_name = {s.name: s for s in specs}
+    assert by_name["srv:query"].parameters_schema["properties"]["name"]["type"] == [
+        "string",
+        "null",
+    ]
+
+    # Valid calls for all three previously broken patterns + rich constraints.
+    valid_calls = (
+        ToolCall("srv:query", {"limit": 5}),
+        ToolCall("srv:query", {"limit": None, "name": "a"}),
+        ToolCall("srv:query", {"name": None, "payload": {"a": 1}}),
+        ToolCall(
+            "srv:query",
+            {"mode": "safe", "tags": ["x", "y"], "weight": 2.5},
+        ),
+        ToolCall("srv:unbundled_ref", {"payload": {"a": 1}}),
+    )
+    valid_outcome = await run_bounded_turn(
+        "goal",
+        model=_ScriptedModel([ModelTurn(tool_calls=valid_calls), ModelTurn("done")]),
+        tools=specs,
+        confirm=lambda _name, _params: True,
+    )
+    assert _trace(valid_outcome.trace) == [
+        ("srv:query", "executed"),
+        ("srv:query", "executed"),
+        ("srv:query", "executed"),
+        ("srv:query", "executed"),
+        ("srv:unbundled_ref", "executed"),
+    ]
+    assert len(pool.calls) == 5
+
+    # Invalid calls must be rejected (bool, NaN, inf, out-of-range, wrong types).
+    invalid_calls = (
+        ToolCall("srv:query", {"limit": "five"}),
+        ToolCall("srv:query", {"limit": True}),
+        ToolCall("srv:query", {"name": 123}),
+        ToolCall("srv:query", {"payload": {"a": True}}),
+        ToolCall("srv:query", {"payload": "not-an-object"}),
+        ToolCall("srv:query", {"mode": "turbo"}),
+        ToolCall("srv:query", {"tags": ["ok", 42]}),
+        ToolCall("srv:query", {"weight": float("nan")}),
+        ToolCall("srv:query", {"weight": float("inf")}),
+        ToolCall("srv:query", {"weight": 11.0}),
+    )
+    invalid_outcome = await run_bounded_turn(
+        "goal",
+        model=_ScriptedModel([ModelTurn(tool_calls=invalid_calls), ModelTurn("done")]),
+        tools=specs,
+        confirm=lambda _name, _params: True,
+    )
+    assert _trace(invalid_outcome.trace) == [
+        ("srv:query", "validation_failed") for _ in invalid_calls
+    ]
+    assert len(pool.calls) == 5
