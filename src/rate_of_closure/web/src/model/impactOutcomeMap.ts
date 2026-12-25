@@ -16,6 +16,7 @@ import {
   clipUnit,
   cross,
   dot,
+  finiteVector,
   matMul,
   matVec,
   norm,
@@ -87,6 +88,7 @@ interface OutcomeVector {
 function outcomeVector(state: RigidClubState, frame: TargetFrame): OutcomeVector {
   const velocity = faceVelocity(state);
   const speed = norm(velocity);
+  if (!Number.isFinite(speed)) throw new RangeError("clubhead speed must be finite");
   if (speed < MIN_IMPACT_SPEED_MPS) {
     throw new RangeError(
       `clubhead speed ${speed} m/s at impact is below the ` +
@@ -210,6 +212,25 @@ function jacobianAt(
   return [fixed, "analytic"];
 }
 
+/** Only a declared observation gap may produce a NaN row in the section map. */
+function sectionOutputs(
+  fixed: number[][],
+  projection: number[][],
+  flow: readonly number[],
+  { values, unavailable }: OutcomeVector,
+) {
+  const jacobian = matMul(fixed, projection);
+  const outcomeRates = matVec(fixed, flow);
+  OUTCOME_NAMES.forEach((name, row) => {
+    if (unavailable[name] !== undefined) return;
+    if (!Number.isFinite(values[row])) throw new RangeError(`${name} must be finite`);
+    finiteVector(fixed[row], `${name} fixed-time Jacobian`, STATE_DIM);
+    finiteVector(jacobian[row], `${name} section Jacobian`, STATE_DIM);
+    if (!Number.isFinite(outcomeRates[row])) throw new RangeError(`${name} rate must be finite`);
+  });
+  return { jacobian, outcomeRates };
+}
+
 /**
  * Outcome map at the impact event with event-section Jacobians.
  *
@@ -217,7 +238,7 @@ function jacobianAt(
  * along the flow changes no event outcome); unavailable outcome rows are NaN.
  *
  * @throws RangeError if the state is off the event, the step is not positive,
- *   or the event is not transversal to the flow.
+ *   the event is not transversal, or an available result is nonfinite.
  */
 export function impactOutcomeMap(
   state: RigidClubState,
@@ -238,21 +259,23 @@ export function impactOutcomeMap(
         "advance it to the event first",
     );
   }
-  const { values, unavailable } = outcomeVector(state, frame);
+  const outcomes = outcomeVector(state, frame);
+  const { values, unavailable } = outcomes;
   const [fixed, jacobianMethod] = jacobianAt(state, frame, values, options, step);
   const flow = options.flow(state);
   const gradient = event.gradient(state);
   const projection = eventProjection(gradient, flow);
   const trans = transversality(gradient, flow);
   const [reliability, reliabilityNote] = reliabilityFor(trans);
+  const { jacobian, outcomeRates } = sectionOutputs(fixed, projection, flow, outcomes);
   return {
     names: OUTCOME_NAMES,
     values,
-    jacobian: matMul(fixed, projection),
+    jacobian,
     jacobianFixedTime: fixed,
     projection,
     eventTimeShiftRow: eventTimeShiftRow(gradient, flow),
-    outcomeRates: matVec(fixed, flow),
+    outcomeRates,
     records: outcomeRecords(values, unavailable),
     unavailable,
     jacobianMethod,
