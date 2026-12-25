@@ -393,6 +393,7 @@ class ChatDockWidget(StreamingMixin, TerminalModeMixin, MessagingMixin, QDockWid
 
     def _connect(self) -> None:
         """Establish WebSocket connection to the chat server."""
+        self._expire_approval()
         self._intentional_disconnect = False
         self._is_closing = False
         if self._socket is not None:

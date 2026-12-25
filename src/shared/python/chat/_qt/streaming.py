@@ -311,6 +311,7 @@ class StreamingMixin:
         self._update_queue_affordance()
 
     def _on_stop_agent(self) -> None:
+        self._expire_approval()
         logger.info("Agent response stopped by user")
         if hasattr(self, "_chat_client") and hasattr(
             self._chat_client, "cancel_current_stream"

@@ -73,3 +73,19 @@ def test_chunks_resume_below_plain_text_tool_summary(qapp: QApplication) -> None
         "After",
     ]
     assert "Completed" in bubbles[-2]._role_label.text()
+
+
+def test_stopping_dismisses_pending_approval(qapp: QApplication) -> None:
+    """Stop must remove the ability to approve an abandoned turn."""
+    dock = ChatDockWidget()
+    send = Mock()
+    dock._send_ws = send
+    dock._on_message(
+        '{"type":"approval_request","name":"save","call_id":"save1",'
+        '"summary":"Save results","request_id":"once"}'
+    )
+    dock._on_stop_agent()
+    approve = next(b for b in dock.findChildren(QPushButton) if b.text() == "Approve")
+    assert not approve.isEnabled()
+    approve.click()
+    send.assert_not_called()

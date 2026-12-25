@@ -9,8 +9,7 @@ Services yield tool_call, tool_result or approval_request dictionaries
 with call_id, name and a display-safe summary. A tool_result also needs
 a boolean success field. No raw arguments or result objects are accepted.
 
-For approval, the server generates a fresh request_id and waits up to
-120 seconds for approval_response on that connection. Services must
-check the boolean returned from the approval yield before acting.
-Malformed or mismatched replies terminate the stream. No tool executes
-in the chat dock. The separate bounded runner is tracked in #6522.
+The dock replies only to a specific approval challenge. It clears
+controls on disconnection, stop, completion, error or session changes.
+The #6522a lane owns the matching WebSocket service contract. The
+dock never executes a tool or treats a sent response as a tool result.

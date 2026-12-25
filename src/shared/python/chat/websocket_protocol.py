@@ -7,20 +7,15 @@ remains reusable and has no application imports.
 
 from __future__ import annotations
 
-import asyncio
 import contextlib
 import inspect
 import logging
-import secrets
 from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass
 from typing import Any, TypeAlias
 
 from fastapi import WebSocket, WebSocketDisconnect
 
-from .models import ApprovalResponse, ToolFrame
-
-_APPROVAL_TIMEOUT_S = 120
 logger = logging.getLogger(__name__)
 
 __all__ = [
@@ -202,48 +197,14 @@ async def _handle_send_action(
         return
 
     try:
-        stream = state.chat_service.stream_response(state.session_id)
-        await _relay_stream(websocket, aiter(stream))
+        async for chunk in state.chat_service.stream_response(state.session_id):
+            if isinstance(chunk, dict):
+                await websocket.send_json(chunk)
+            else:
+                await websocket.send_json({"type": "chunk", "content": str(chunk)})
         await websocket.send_json({"type": "complete", "session_id": state.session_id})
     except WebSocketDisconnect:
         raise
     except Exception:  # noqa: BLE001
         log.exception("Error during streaming response")
         await websocket.send_json({"type": "error", "detail": _INTERNAL_ERROR_DETAIL})
-
-
-async def _decision(websocket: WebSocket, frame: ToolFrame) -> bool:
-    """Only a matching one-use challenge on this socket can resume the generator."""
-    frame.request_id = secrets.token_hex(16)
-    await websocket.send_json(frame.model_dump(exclude_none=True))
-    raw = await asyncio.wait_for(websocket.receive_json(), _APPROVAL_TIMEOUT_S)
-    reply = ApprovalResponse.model_validate(raw)
-    if reply.call_id != frame.call_id or reply.request_id != frame.request_id:
-        raise ValueError("unmatched approval response")
-    return reply.approved
-
-
-async def _relay_stream(websocket: WebSocket, stream: Any) -> None:
-    """Resume an approval yield with a bool, never implicitly advance past it."""
-    decision = None
-    try:
-        while True:
-            try:
-                chunk = await (
-                    anext(stream) if decision is None else stream.asend(decision)
-                )
-            except StopAsyncIteration:
-                return
-            decision = None
-            if not isinstance(chunk, dict):
-                chunk = {"type": "chunk", "content": str(chunk)}
-            if chunk.get("type") in ("tool_call", "tool_result", "approval_request"):
-                frame = ToolFrame.model_validate(chunk)
-                if frame.type == "approval_request":
-                    decision = await _decision(websocket, frame)
-                    continue
-                chunk = frame.model_dump(exclude_none=True)
-            await websocket.send_json(chunk)
-    finally:
-        if hasattr(stream, "aclose"):
-            await stream.aclose()
