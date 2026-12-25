@@ -1,0 +1,294 @@
+"""Inject and verify real sibling-repo modules in a cross-repo test workspace.
+
+Refs Tools #6539. The ``Cross-Repo Python Integration`` job injects the Tools
+source tree into a downstream checkout, and the downstream's own ``src``
+precedes Tools on ``sys.path`` during consumer tests. Python binds a module
+name to the first file that path order offers, so an empty placeholder left by
+preparation shadows the real module and every consumer import of it fails with
+``ImportError`` -- silently, and only deep inside collection.
+
+This module is the single mechanism the lane may use: it links the real file
+where the host allows symlinks and otherwise makes a verified copy, always
+materialising into a temporary name that is renamed only after its digest is
+compared with the source, so no failure path can leave an empty placeholder.
+``verify`` recomputes that resolution instead of trusting the preparation step,
+because a later step (or a reverted ``touch``) can re-shadow the module after
+injection succeeded. Exit codes: 0 verified, 1 finding, 2 contract error.
+Branches are explicit ``_reject`` raises rather than ``assert`` because the
+gate runs under ``python -O``, where assertions disappear.
+"""
+
+from __future__ import annotations
+
+import argparse
+import ast
+import hashlib
+import json
+import os
+import shutil
+import sys
+from collections.abc import Sequence
+from dataclasses import asdict, dataclass
+from pathlib import Path
+from typing import NoReturn
+
+LINKED = "linked"
+COPIED = "copied"
+PRESERVED = "preserved"
+
+MISSING_SOURCE = "MISSING_SOURCE"
+EMPTY_SOURCE = "EMPTY_SOURCE"
+SOURCE_UNPARSEABLE = "SOURCE_UNPARSEABLE"
+SOURCE_MISSING_NAME = "SOURCE_MISSING_NAME"
+PARENT_MISSING = "PARENT_MISSING"
+MECHANISM_FAILED = "INJECTION_MECHANISM_FAILED"
+CONTENT_MISMATCH = "INJECTED_CONTENT_MISMATCH"
+MODULE_NOT_FOUND = "MODULE_NOT_FOUND"
+SHADOW_EMPTY = "SHADOW_MODULE_EMPTY"
+SHADOW_MISSING_NAME = "SHADOW_MISSING_NAME"
+SHADOW_UNPARSEABLE = "SHADOW_MODULE_UNPARSEABLE"
+
+_STAGE_MARK = ".inject-tmp"
+_READ_CHUNK = 1 << 20
+
+
+class InjectionError(RuntimeError):
+    """Raised when an injection cannot be proven safe to perform."""
+
+    def __init__(self, code: str, detail: str) -> None:
+        super().__init__(f"[{code}] {detail}")
+        self.code = code
+        self.detail = detail
+
+
+@dataclass(frozen=True, slots=True)
+class InjectionRecord:
+    """One destination and the digest it was proven to carry."""
+
+    destination: str
+    mode: str
+    source_sha256: str
+    destination_sha256: str
+
+
+@dataclass(frozen=True, slots=True)
+class ResolutionRecord:
+    """The module Python would actually bind, plus what it defines."""
+
+    resolved_path: str
+    source_sha256: str
+    resolved_sha256: str
+    matches_source: bool
+    defines: tuple[str, ...]
+
+
+def _reject(code: str, detail: str) -> NoReturn:
+    raise InjectionError(code, detail)
+
+
+def _sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for block in iter(lambda: handle.read(_READ_CHUNK), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def _defined_names(path: Path, failure_code: str) -> set[str]:
+    """Return every name the module binds at import time."""
+    try:
+        tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+    except (SyntaxError, ValueError, UnicodeDecodeError) as exc:
+        _reject(failure_code, f"{path} cannot be parsed: {exc}")
+    names: set[str] = set()
+    for node in tree.body:
+        if isinstance(node, (ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
+            names.add(node.name)
+        elif isinstance(node, (ast.Assign, ast.AnnAssign)):
+            targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+            names.update(part for target in targets for part in _target_names(target))
+        elif isinstance(node, ast.Import):
+            names.update(
+                alias.asname or alias.name.split(".")[0] for alias in node.names
+            )
+        elif isinstance(node, ast.ImportFrom):
+            names.update(alias.asname or alias.name for alias in node.names)
+    return names
+
+
+def _target_names(target: ast.expr) -> list[str]:
+    if isinstance(target, ast.Name):
+        return [target.id]
+    if isinstance(target, (ast.Tuple, ast.List)):
+        return [name for element in target.elts for name in _target_names(element)]
+    return []
+
+
+def _inspect_source(source: Path, requires: Sequence[str]) -> tuple[str, set[str]]:
+    if not source.is_file():
+        _reject(MISSING_SOURCE, f"{source} is not an existing regular file")
+    if source.stat().st_size == 0:
+        detail = f"{source} is empty; injecting it would shadow the contract"
+        _reject(EMPTY_SOURCE, detail)
+    names = _defined_names(source, SOURCE_UNPARSEABLE)
+    missing = sorted(set(requires) - names)
+    if missing:
+        _reject(SOURCE_MISSING_NAME, f"{source} does not define {missing}")
+    return _sha256(source), names
+
+
+def _stage(source: Path, staged: Path) -> str:
+    """Materialise ``source`` at ``staged`` by link, else by verified copy."""
+    try:
+        os.symlink(source, staged)
+        return LINKED
+    except OSError:
+        pass
+    try:
+        shutil.copyfile(source, staged)
+        return COPIED
+    except OSError as exc:
+        staged.unlink(missing_ok=True)
+        detail = f"neither link nor copy could materialise {source}: {exc}"
+        _reject(MECHANISM_FAILED, detail)
+
+
+def _discard(staged: Path) -> None:
+    try:
+        staged.unlink()
+    except OSError:
+        pass
+
+
+def inject_module(
+    source: Path, destination: Path, requires: Sequence[str] = ()
+) -> InjectionRecord:
+    """Bind ``destination`` to ``source``, never leaving an empty placeholder.
+
+    A non-empty real downstream file is preserved: the lane injects only where
+    the consumer checkout has no module of its own. Raises
+    :class:`InjectionError` with a named code instead.
+    """
+    source_sha, _ = _inspect_source(source, requires)
+    parent = destination.parent
+    # A pre-existing non-empty real file belongs to the downstream checkout and
+    # is never overwritten; a symlink (this helper's own output) is refreshed so
+    # a moved source cannot survive as a stale shadow.
+    if (
+        destination.exists()
+        and not destination.is_symlink()
+        and destination.stat().st_size > 0
+    ):
+        return InjectionRecord(
+            str(destination), PRESERVED, source_sha, _sha256(destination)
+        )
+    if not parent.is_dir():
+        detail = f"{parent} is absent; the checkout lacks that package root"
+        _reject(PARENT_MISSING, detail)
+    staged = parent / f"{destination.name}{_STAGE_MARK}{os.getpid()}"
+    mode = _stage(source, staged)
+    if staged.stat().st_size == 0 or _sha256(staged) != source_sha:
+        _discard(staged)
+        _reject(CONTENT_MISMATCH, f"{staged} does not match {source} after {mode}")
+    os.replace(staged, destination)
+    if destination.stat().st_size == 0 or _sha256(destination) != source_sha:
+        destination.unlink(missing_ok=True)
+        _reject(CONTENT_MISMATCH, f"{destination} does not match {source}")
+    return InjectionRecord(str(destination), mode, source_sha, _sha256(destination))
+
+
+def _verify_candidate(
+    candidate: Path, source_sha: str, requires: Sequence[str]
+) -> ResolutionRecord:
+    if candidate.stat().st_size == 0:
+        detail = f"{candidate} shadows the real module and defines nothing"
+        _reject(SHADOW_EMPTY, detail)
+    names = _defined_names(candidate, SHADOW_UNPARSEABLE)
+    digest = _sha256(candidate)
+    if digest != source_sha:
+        missing = sorted(set(requires) - names)
+        if missing:
+            detail = f"{candidate} differs from the source and lacks {missing}"
+            _reject(SHADOW_MISSING_NAME, detail)
+    return ResolutionRecord(
+        str(candidate),
+        source_sha,
+        digest,
+        digest == source_sha,
+        tuple(sorted(set(requires) & names)),
+    )
+
+
+def verify_resolution(
+    source: Path,
+    roots: Sequence[Path],
+    relative: str,
+    requires: Sequence[str] = (),
+) -> ResolutionRecord:
+    """Recompute which file ``relative`` binds under ``roots`` in path order."""
+    if not relative or relative.startswith("/") or ".." in Path(relative).parts:
+        _reject(MODULE_NOT_FOUND, f"{relative!r} is not a relative module path")
+    source_sha, _ = _inspect_source(source, requires)
+    for root in roots:
+        candidate = Path(root) / relative
+        if candidate.is_file():
+            return _verify_candidate(candidate, source_sha, requires)
+    _reject(
+        MODULE_NOT_FOUND, f"no root in {[str(r) for r in roots]} resolves {relative}"
+    )
+
+
+def _document(kind: str, **fields: object) -> str:
+    return json.dumps({"kind": kind, **fields}, sort_keys=True, ensure_ascii=True)
+
+
+def _run_inject(args: argparse.Namespace) -> int:
+    records: list[dict[str, object]] = []
+    for destination in args.destination:
+        record = inject_module(args.source, Path(destination), args.requires)
+        records.append(asdict(record))
+    sys.stdout.write(_document("injection", passed=True, records=records) + "\n")
+    return 0
+
+
+def _run_verify(args: argparse.Namespace) -> int:
+    record = verify_resolution(
+        args.source, [Path(root) for root in args.root], args.relative, args.requires
+    )
+    sys.stdout.write(_document("resolution", passed=True, **asdict(record)) + "\n")
+    return 0
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    """Run ``inject`` or ``verify`` and print exactly one JSON document."""
+    parser = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
+    commands = parser.add_subparsers(dest="command", required=True)
+    inject = commands.add_parser("inject", help="link or copy the real module")
+    inject.add_argument("--source", required=True, type=Path)
+    inject.add_argument("--destination", required=True, action="append")
+    inject.add_argument("--requires", action="append", default=[])
+    verify = commands.add_parser("verify", help="recompute the module resolution")
+    verify.add_argument("--source", required=True, type=Path)
+    verify.add_argument("--root", required=True, action="append")
+    verify.add_argument("--relative", required=True)
+    verify.add_argument("--requires", action="append", default=[])
+    args = parser.parse_args(argv)
+    runner = _run_inject if args.command == "inject" else _run_verify
+    try:
+        return runner(args)
+    except InjectionError as exc:
+        kind = "injection" if args.command == "inject" else "resolution"
+        sys.stdout.write(
+            _document(kind, passed=False, code=exc.code, detail=exc.detail) + "\n"
+        )
+        return 1
+    except OSError as exc:
+        kind = "injection" if args.command == "inject" else "resolution"
+        sys.stdout.write(
+            _document(kind, passed=False, code="IO", detail=str(exc)) + "\n"
+        )
+        return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())
