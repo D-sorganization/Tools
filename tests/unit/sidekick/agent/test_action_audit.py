@@ -86,10 +86,10 @@ def test_redact_secrets_recurses_into_lists_and_tuples_without_mutating_input() 
     payload: dict[str, Any] = {
         "items": [
             {"password": "pw-list"},  # pragma: allowlist secret
-            [{"access_token": "tok-list"}],
+            [{"access_token": "tok-list"}],  # pragma: allowlist secret
             "plain",
         ],
-        "pair": ({"client_secret": "cs-tuple"}, 2),
+        "pair": ({"client_secret": "cs-tuple"}, 2),  # pragma: allowlist secret
     }
 
     redacted = redact_secrets(payload)
