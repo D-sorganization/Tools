@@ -423,6 +423,58 @@ def test_panel_runs_bounded_sidekick_turn() -> None:
     ]
 
 
+def test_panel_worker_thread_turn_adds_message_on_gui_thread() -> None:
+    """Worker-thread turns must not mutate Qt widgets off the GUI thread."""
+    import threading
+    import time
+
+    qt = pytest.importorskip("PyQt6.QtWidgets")
+    core = pytest.importorskip("PyQt6.QtCore")
+    app = qt.QApplication.instance() or qt.QApplication([])
+    assert app is not None
+
+    from shared.python.ai.access_policy import ChatAccessMode
+    from shared.python.ai.gui.assistant_panel import AIAssistantPanel
+
+    service = SidekickActionService()
+    service.register(_EchoHandler())
+    panel = AIAssistantPanel()
+    panel.set_action_service(service)
+    panel._access_mode = ChatAccessMode.AGENT_TOOLS
+
+    added_on_gui_thread: list[bool] = []
+    original = panel._add_system_message
+
+    def _spy(text: str) -> None:
+        added_on_gui_thread.append(core.QThread.currentThread() is panel.thread())
+        original(text)
+
+    panel._add_system_message = _spy  # type: ignore[method-assign]
+
+    class _SyncModel:
+        def complete(self, messages: Any, tools: Any) -> ModelTurn:
+            return ModelTurn(content="done")
+
+    errors: list[BaseException] = []
+
+    def _run() -> None:
+        try:
+            panel.run_bounded_sidekick_turn("goal", model=_SyncModel())
+        except BaseException as exc:  # noqa: BLE001 - asserted in main thread
+            errors.append(exc)
+
+    worker = threading.Thread(target=_run, name="panel-turn-worker")
+    worker.start()
+    deadline = time.monotonic() + 30.0
+    while worker.is_alive() and time.monotonic() < deadline:
+        app.processEvents()
+        worker.join(timeout=0.01)
+    app.processEvents()
+    assert not worker.is_alive()
+    assert errors == []
+    assert added_on_gui_thread == [True]
+
+
 @pytest.mark.asyncio
 async def test_chat_service_base_runs_bounded_turn_into_session() -> None:
     from shared.python.chat.service_base import ChatServiceBase

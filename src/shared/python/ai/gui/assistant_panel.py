@@ -949,9 +949,11 @@ class AIAssistantPanel(QWidget):
             audit=audit,
         )
         trace = "; ".join(f"{r.tool_name}:{r.decision}" for r in outcome.trace)
-        self._add_system_message(
-            f"Sidekick turn ({outcome.status}): {trace or 'no tool calls'}"
-        )
+        message = f"Sidekick turn ({outcome.status}): {trace or 'no tool calls'}"
+        # This method runs on a worker thread; _add_system_message mutates
+        # Qt widgets, so marshal it onto the panel (GUI) thread. The
+        # dispatcher runs inline for same-thread callers.
+        self._main_thread_dispatcher(lambda: self._add_system_message(message))
         return outcome
 
     def _refresh_mcp_status(self) -> None:
