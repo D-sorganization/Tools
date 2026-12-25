@@ -156,7 +156,7 @@ async def run_chat_websocket_protocol(
             action = message.get("action")
 
             if action == "approval_response":
-                await _handle_approval(websocket, message, state, approval_handler)
+                await _handle_approval(websocket, message, state, approval_handler, log)
             elif action == "send":
                 await _handle_send_action(
                     websocket,
@@ -181,10 +181,17 @@ async def run_chat_websocket_protocol(
                         {"type": "error", "detail": "Turn pending"}
                     )
                     continue
-                state.session = chat_service.get_or_create_session(None)
-                state.session_id = state.session.session_id
-                if wire_store is not None:
-                    state.wire = wire_store.bind(state.session_id, principal)
+                created = chat_service.get_or_create_session(None)
+                try:
+                    if wire_store is not None:
+                        state.wire = wire_store.bind(created.session_id, principal)
+                except ValueError:
+                    await websocket.send_json(
+                        {"type": "error", "detail": "Session unavailable"}
+                    )
+                    continue
+                state.session = created
+                state.session_id = created.session_id
                 await websocket.send_json(
                     {"type": "session_created", "session_id": state.session_id}
                 )
@@ -225,45 +232,65 @@ async def _handle_send_action(
     if before_send is not None:
         await _maybe_await(before_send(state.session))
 
-    started = False
+    wire = state.wire
     try:
-        if state.wire is not None:
-            state.wire.begin()
-            started = True
-        state.chat_service.add_user_message(
-            state.session_id,
-            user_message,
-            message_context_getter(message),
-        )
+        if wire is not None:
+            wire.begin()
     except ValueError as exc:
-        if started and state.wire:
-            state.wire.active = False
         await websocket.send_json({"type": "error", "detail": str(exc)})
         return
 
+    orphans: list[dict[str, Any]] = []
+    failure: str | None = None
     try:
-        async for chunk in state.chat_service.stream_response(state.session_id):
-            if isinstance(chunk, dict):
-                if chunk.get("type") == "complete":
-                    continue  # Only this protocol may complete a turn.
-                if chunk.get("type") in ("tool_call", "tool_result", "approval"):
-                    if state.wire is None:
-                        raise ValueError(
-                            "Tool frames require an authenticated wire store"
-                        )
-                    chunk = state.wire.ingest(chunk)
-                await websocket.send_json(chunk)
-            else:
-                await websocket.send_json({"type": "chunk", "content": str(chunk)})
-        if state.wire is None or not state.wire.calls:
-            if state.wire:
-                state.wire.active = False
-            await websocket.send_json(_complete_frame(state))
-    except WebSocketDisconnect:
-        raise
-    except Exception:  # noqa: BLE001
-        log.exception("Error during streaming response")
-        await websocket.send_json({"type": "error", "detail": _INTERNAL_ERROR_DETAIL})
+        if wire is not None:
+            wire.streaming = True
+        try:
+            state.chat_service.add_user_message(
+                state.session_id,
+                user_message,
+                message_context_getter(message),
+            )
+        except ValueError as exc:
+            if wire is not None:
+                wire.active = False
+            await websocket.send_json({"type": "error", "detail": str(exc)})
+            return
+        try:
+            await _stream_chunks(websocket, state)
+        except WebSocketDisconnect:
+            raise
+        except Exception:  # noqa: BLE001
+            log.exception("Error during streaming response")
+            failure = _INTERNAL_ERROR_DETAIL
+    finally:
+        # State is released even when the client is gone or the task cancelled.
+        if wire is not None:
+            orphans = wire.end_stream()
+            completed = wire.finish()
+        else:
+            completed = True
+
+    for frame in orphans:
+        await websocket.send_json(frame)
+    if failure is not None:
+        await websocket.send_json({"type": "error", "detail": failure})
+    elif completed:
+        await websocket.send_json(_complete_frame(state))
+
+
+async def _stream_chunks(websocket: WebSocket, state: ChatWebSocketState) -> None:
+    async for chunk in state.chat_service.stream_response(state.session_id):
+        if not isinstance(chunk, dict):
+            await websocket.send_json({"type": "chunk", "content": str(chunk)})
+            continue
+        if chunk.get("type") == "complete":
+            continue  # Only this protocol may complete a turn.
+        if chunk.get("type") in ("tool_call", "tool_result", "approval"):
+            if state.wire is None:
+                raise ValueError("Tool frames require an authenticated wire store")
+            chunk = state.wire.ingest(chunk)
+        await websocket.send_json(chunk)
 
 
 async def _handle_approval(
@@ -271,22 +298,47 @@ async def _handle_approval(
     message: dict[str, Any],
     state: ChatWebSocketState,
     handler: ApprovalHandler | None,
+    log: logging.Logger,
 ) -> None:
-    """Deliver a decision once; the runtime must publish the actual result."""
+    """Deliver a decision once; a decision without a result ends in an error."""
+    wire = state.wire
     try:
-        if state.wire is None:
+        if wire is None:
             raise ValueError("Approval wire unavailable")
-        first, acknowledgement = state.wire.decide(message)
-        await websocket.send_json(acknowledgement)
-        if first and handler:
-            for frame in await handler(acknowledgement, state):
-                if frame.get("type") == "complete":
-                    if state.wire.calls:
-                        continue
-                    state.wire.active = False
-                    frame = _complete_frame(state)
-                else:
-                    frame = state.wire.ingest(frame)
-                await websocket.send_json(frame)
+        first, acknowledgement = wire.decide(message)
     except ValueError as exc:
         await websocket.send_json({"type": "error", "detail": str(exc)})
+        return
+    if not first:
+        await websocket.send_json(acknowledgement)
+        return
+
+    call_id = acknowledgement["call_id"]
+    orphan: dict[str, Any] | None = None
+    failure: str | None = None
+    wire.delivering.add(call_id)
+    try:
+        await websocket.send_json(acknowledgement)
+        try:
+            frames = await handler(acknowledgement, state) if handler else []
+            for frame in frames:
+                if frame.get("type") != "complete":  # The protocol completes.
+                    await websocket.send_json(wire.ingest(frame))
+        except WebSocketDisconnect:
+            raise
+        except ValueError as exc:
+            failure = str(exc)
+        except Exception:  # noqa: BLE001
+            log.exception("Error during approval handling")
+            failure = _INTERNAL_ERROR_DETAIL
+    finally:
+        wire.delivering.discard(call_id)
+        orphan = wire.settle(call_id)
+        completed = wire.finish()
+
+    if failure is not None:
+        await websocket.send_json({"type": "error", "detail": failure})
+    if orphan is not None:
+        await websocket.send_json(orphan)
+    if completed:
+        await websocket.send_json(_complete_frame(state))

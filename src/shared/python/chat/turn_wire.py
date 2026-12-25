@@ -30,6 +30,8 @@ class TurnWire:
     calls: dict[str, dict[str, Any]] = field(default_factory=dict)
     decisions: dict[str, dict[str, Any]] = field(default_factory=dict)
     finished: set[str] = field(default_factory=set)
+    streaming: bool = False
+    delivering: set[str] = field(default_factory=set)
 
     def snapshot(self) -> dict[str, Any]:
         """Return an isolated, redacted replay projection."""
@@ -47,6 +49,40 @@ class TurnWire:
         self.active = True
         self.decisions.clear()
         self.finished.clear()
+
+    def settle(self, call_id: str) -> dict[str, Any] | None:
+        """End a call that can no longer get a result; return its error frame.
+
+        Approvals still awaiting a decision, and decisions whose callback is
+        in flight, are kept.
+        """
+        call = self.calls.get(call_id)
+        if (
+            call is None
+            or call_id in self.delivering
+            or (call["type"] == "approval" and call_id not in self.decisions)
+        ):
+            return None
+        del self.calls[call_id]
+        self.finished.add(call_id)
+        return {
+            **deepcopy(call),
+            "type": "tool_result",
+            "state": ActionChipState.ERROR.value,
+            "result": {"error": "Call ended without a result"},
+        }
+
+    def end_stream(self) -> list[dict[str, Any]]:
+        """Settle every orphaned call once the turn's stream is over."""
+        self.streaming = False
+        return [frame for key in list(self.calls) if (frame := self.settle(key))]
+
+    def finish(self) -> bool:
+        """Close the turn once; true only when the caller must send complete."""
+        if not self.active or self.streaming or self.calls:
+            return False
+        self.active = False
+        return True
 
     def identity(self, frame: dict[str, Any]) -> dict[str, Any]:
         """Reject stale or incompatible envelopes before accepting payloads."""

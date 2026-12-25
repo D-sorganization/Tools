@@ -14,6 +14,9 @@ a boolean approved. Decisions are consumed before callback delivery; duplicates 
 without repeating callbacks, including after results. Callbacks return frames through the
 protocol, never raw sockets. Runner-owned arguments must remain separate from redacted wire data.
 session_info/history replay redacted pending_calls. Pending calls are stored before delivery;
-complete, new sends and session changes wait for terminal results. Storage caps (128 sessions,
+complete, new sends and session changes wait for terminal results. When a stream ends,
+fails or disconnects, and when a decision's callback yields no result, the protocol ends
+the orphaned call with an error tool_result; undecided approvals stay pending. The shipped
+router_factory passes no wire_store, so tool frames through it fail with an error. Storage caps (128 sessions,
 64 calls/turn) bound memory, not the 6522b runtime budget. Golden fixture:
 tests/shared/python/chat/fixtures/approval_wire.v1.json.

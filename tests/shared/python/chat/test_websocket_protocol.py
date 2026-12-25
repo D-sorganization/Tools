@@ -280,7 +280,95 @@ async def test_duplicate_decision_is_delivered_once_and_completion_waits(termina
         approval_handler=accept,
     )
     assert len(observed) == 1
-    assert sum(frame["type"] == "complete" for frame in second.sent) == int(terminal)
+    assert sum(frame["type"] == "complete" for frame in second.sent) == 1
+    results = [frame for frame in second.sent if frame["type"] == "tool_result"]
+    assert [frame["state"] for frame in results] == [
+        "completed" if terminal else "error"
+    ]
+
+
+_OWNER = {"authorize_fn": lambda _: "owner"}
+
+
+class _FlakyService(_ChatService):
+    """Fail the first stream, optionally after publishing a running call."""
+
+    def __init__(self, failure: BaseException | None, *, running: bool) -> None:
+        super().__init__()
+        self.failure, self.running, self.streams = failure, running, 0
+
+    async def stream_response(self, _session_id):
+        self.streams += 1
+        if self.streams > 1:
+            yield "reply"
+            return
+        if self.running:
+            yield {
+                "type": "tool_call",
+                "call_id": "call-1",
+                "tool": "read_file",
+                "arguments": {},
+                "state": "running",
+            }
+        if self.failure is not None:
+            raise self.failure
+
+
+@pytest.mark.parametrize("running", [False, True])
+@pytest.mark.parametrize(
+    "failure", [RuntimeError("boom"), WebSocketDisconnect(code=1001), None]
+)
+async def test_interrupted_stream_does_not_brick_the_session(failure, running):
+    from chat.turn_wire import WireStore
+
+    service, store = _FlakyService(failure, running=running), WireStore()
+    send = {"action": "send", "message": "go"}
+    await run_chat_websocket_protocol(
+        _FakeWebSocket(service, [send]), "session-1", wire_store=store, **_OWNER
+    )
+    second = _FakeWebSocket(service, [send, {"action": "new_session"}])
+    await run_chat_websocket_protocol(second, "session-1", wire_store=store, **_OWNER)
+
+    assert second.sent[0]["pending_calls"] == []
+    assert [frame["type"] for frame in second.sent[1:]] == [
+        "chunk",
+        "complete",
+        "session_created",
+    ]
+
+
+@pytest.mark.parametrize("handler_kind", ["missing", "raises"])
+async def test_consumed_decision_without_result_ends_the_turn(handler_kind):
+    from chat.turn_wire import WireStore
+
+    async def explode(_decision, _state):
+        raise RuntimeError("boom")
+
+    service, store = _ApprovalService(), WireStore()
+    first = _FakeWebSocket(service, [{"action": "send", "message": "go"}])
+    await run_chat_websocket_protocol(first, "session-1", wire_store=store, **_OWNER)
+    pending = first.sent[-1]
+    response = {
+        key: pending[key] for key in ("version", "session_id", "turn_id", "call_id")
+    }
+    response.update(action="approval_response", approved=False)
+    second = _FakeWebSocket(service, [response, {"action": "new_session"}])
+    await run_chat_websocket_protocol(
+        second,
+        "session-1",
+        wire_store=store,
+        approval_handler=explode if handler_kind == "raises" else None,
+        **_OWNER,
+    )
+
+    kinds = [frame["type"] for frame in second.sent[2:]]
+    expected = ["tool_result", "complete", "session_created"]
+    if handler_kind == "raises":
+        expected.insert(0, "error")
+    assert kinds == expected
+    assert (
+        next(f for f in second.sent if f["type"] == "tool_result")["state"] == "error"
+    )
 
 
 def test_golden_wire_lifecycle_and_validation():
