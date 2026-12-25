@@ -321,3 +321,18 @@ def test_each_consumer_command_keeps_the_suite_required() -> None:
         assert "|| true" not in command, name
         assert "suppress-no-test-exit-code" not in command, name
         assert not command.rstrip().endswith("; true"), name
+
+
+def test_consumer_job_has_no_continue_on_error_anywhere() -> None:
+    """Tools #6539: the consumer suite is required from checkout to report.
+
+    A missing suite already fails the lane (#4920) and no command may swallow
+    pytest's status, but one ``continue-on-error`` on any step (or on the job)
+    would let a red contract run report green, which is the same vacuous pass
+    the issue forbids.
+    """
+    job: dict[str, Any] = _workflow()["jobs"]["downstream-consumer-contracts"]
+
+    assert "continue-on-error" not in job
+    for step in _steps():
+        assert "continue-on-error" not in step, step.get("name")

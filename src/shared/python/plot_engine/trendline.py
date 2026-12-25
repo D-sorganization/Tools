@@ -326,7 +326,8 @@ def _exponential(x: np.ndarray, y: np.ndarray, x_pred: np.ndarray) -> TrendlineR
     if non_positive > 0:
         raise ValueError(
             "Exponential fit requires strictly positive y values (all y > 0); "
-            f"got {non_positive} non-positive y values"
+            f"got {non_positive} non-positive y values "
+            f"({non_positive} of {y.size} points are zero or negative)"
         )
 
     x_min = float(np.min(x))

@@ -118,8 +118,66 @@ class TestExponentialTrendline:
     def test_requires_positive_y(self) -> None:
         x = np.array([0.0, 1.0, 2.0])
         y = np.array([-1.0, -2.0, -3.0])
-        with pytest.raises(ValueError, match="positive y"):
+        with pytest.raises(ValueError, match="all y > 0"):
             compute_trendline(x, y, "exponential")
+
+    def test_negative_y_is_rejected_not_dropped(self) -> None:
+        """One negative ordinate must fail closed, not be masked away (#6548).
+
+        The old ``mask = y > 0`` dropped the ``-8`` and still published
+        ``y = 1 * exp(0.6931x)`` with ``R² = 1`` over the four survivors.
+        """
+        x = np.array([1.0, 2.0, 3.0, 4.0, 5.0])
+        y = np.array([2.0, 4.0, -8.0, 16.0, 32.0])
+
+        with pytest.raises(ValueError, match="all y > 0") as excinfo:
+            compute_trendline(x, y, "exponential")
+
+        assert "1 of 5" in str(excinfo.value)
+
+    def test_zero_y_is_rejected_not_dropped(self) -> None:
+        """A zero ordinate is outside the log domain and must fail closed."""
+        x = np.array([0.0, 1.0, 2.0, 3.0])
+        y = np.array([1.0, 2.0, 0.0, 8.0])
+
+        with pytest.raises(ValueError, match="all y > 0") as excinfo:
+            compute_trendline(x, y, "exponential")
+
+        assert "1 of 4" in str(excinfo.value)
+
+    def test_century_scale_abscissa_publishes_the_centred_scale(self) -> None:
+        """A calendar-year abscissa must keep the readable centred scale (#6548).
+
+        Folding the origin back multiplies the scale by ``exp(-rate*origin)``,
+        so this fit used to publish ``y = 1.527e-87 * exp(0.1x)``.
+        """
+        x = np.array([2000.0, 2010.0, 2020.0])
+        y = 3.0 * np.exp(0.1 * (x - 2010.0))
+
+        result = compute_trendline(x, y, "exponential")
+
+        # This lane anchors large abscissas at x_min (2000) rather than the
+        # midpoint (2010) used by #6549; either anchor must reconstruct y.
+        scale, rate, origin = result.coefficients
+        assert scale * np.exp(rate * (x - origin)) == pytest.approx(y, rel=1e-6)
+        assert rate == pytest.approx(0.1, rel=1e-6)
+        assert "e-87" not in result.equation
+        assert result.equation == "y = 1.104 * exp(0.1(x - 2000))"
+        assert result.r_squared == pytest.approx(1.0, abs=1e-10)
+
+    def test_published_coefficients_reproduce_the_reported_r_squared(self) -> None:
+        """R² must be computed on the model the label publishes (#6548)."""
+        x = np.array([2000.0, 2005.0, 2010.0, 2015.0, 2020.0])
+        y = np.array([1.0, 3.0, 10.0, 40.0, 90.0])
+
+        result = compute_trendline(x, y, "exponential")
+        scale, rate, origin = result.coefficients
+        predicted = scale * np.exp(rate * (x - origin))
+        ss_res = float(np.sum((y - predicted) ** 2))
+        ss_tot = float(np.sum((y - y.mean()) ** 2))
+
+        assert result.r_squared == pytest.approx(1.0 - ss_res / ss_tot, rel=1e-9)
+        assert 0.0 < result.r_squared < 1.0
 
     def test_calendar_years_stay_finite(self) -> None:
         """Calendar years must not underflow to ``y = 0 * exp(...)`` (#6190)."""

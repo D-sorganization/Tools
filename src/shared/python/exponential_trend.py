@@ -2,8 +2,9 @@
 
 Calendar-year abscissas make ``a * exp(b * x)`` overflow: the uncentered
 scale underflows to 0 and the product is NaN. The fit is performed in
-shifted coordinates and folded back only when that form stays finite on the
-points the caller will publish.
+shifted coordinates and folded back only when that form stays finite and
+readable on the points the caller will publish — a fold that turns a scale of
+3 into 1e-87 is no longer a label a reader can check (#6548).
 
 Numpy only. Callers that still need a nonlinear refine (``curve_fit``) do
 that themselves and pass the refined scale and rate back through
@@ -17,8 +18,12 @@ from dataclasses import dataclass
 
 import numpy as np
 
-# math.exp overflows a float64 past about 709.
-_MAX_EXPONENT = 700.0
+# Folding the origin back multiplies the scale by ``exp(-rate * origin)``, so
+# the folded scale absorbs the whole offset between the abscissa's origin and
+# zero. Past about three decades that factor is all the label says: a
+# century-scale abscissa published ``y = 1.527e-87 * exp(0.1x)`` for data whose
+# own scale is 3 (#6548). Beyond this bound the centred form is the honest one.
+_MAX_FOLD_EXPONENT = math.log(1e3)
 
 
 @dataclass(frozen=True)
@@ -107,7 +112,7 @@ def fit_log_linear_exponential(
 def stabilize_exponential(
     scale: float, rate: float, origin: float, x_check: np.ndarray
 ) -> ExponentialModel:
-    """Fold ``origin`` into ``scale`` only when ``a*exp(b*x)`` stays finite.
+    """Fold ``origin`` into ``scale`` only when that stays finite and readable.
 
     Preconditions: ``scale > 0`` and ``scale``, ``rate``, ``origin``, and
     ``x_check`` are finite. ``x_check`` is non-empty.
@@ -124,7 +129,7 @@ def stabilize_exponential(
 
     exponent = -rate * origin
     uncentered: float | None
-    if math.isfinite(exponent) and abs(exponent) <= _MAX_EXPONENT:
+    if abs(exponent) <= _MAX_FOLD_EXPONENT:
         uncentered = scale * math.exp(exponent)
     else:
         uncentered = None

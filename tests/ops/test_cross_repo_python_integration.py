@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import yaml
 
@@ -9,6 +9,11 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 WORKFLOW_PATH = (
     REPO_ROOT / ".github" / "workflows" / "cross-repo-python-integration.yml"
 )
+CONSUMER_REPOS = {
+    "D-sorganization/Gasification_Model",
+    "D-sorganization/UpstreamDrift",
+}
+
 REQUIRED_SPARSE_PATHS = {
     "D-sorganization/Gasification_Model": {
         "src",
@@ -43,6 +48,17 @@ REQUIRED_SPARSE_PATHS = {
 
 def _workflow() -> dict[str, object]:
     return yaml.safe_load(WORKFLOW_PATH.read_text(encoding="utf-8"))
+
+
+def _consumer_matrix() -> list[dict[str, Any]]:
+    """Return the downstream-consumer-contracts matrix legs."""
+    workflow = cast("dict[str, Any]", _workflow())
+    return cast(
+        "list[dict[str, Any]]",
+        workflow["jobs"]["downstream-consumer-contracts"]["strategy"]["matrix"][
+            "downstream"
+        ],
+    )
 
 
 def test_downstream_checkout_is_shallow_and_uses_matrix_sparse_scope() -> None:
@@ -312,10 +328,7 @@ def test_prepare_workspace_never_shadows_real_contracts_module() -> None:
 
 
 def test_gasification_test_command_disables_nested_xvfb() -> None:
-    workflow = _workflow()
-    downstreams = workflow["jobs"]["downstream-consumer-contracts"]["strategy"][
-        "matrix"
-    ]["downstream"]
+    downstreams = _consumer_matrix()
     gasification = next(
         item
         for item in downstreams
@@ -324,3 +337,27 @@ def test_gasification_test_command_disables_nested_xvfb() -> None:
     cmd = gasification["test_command"]
     assert "-p no:xvfb" in cmd
     assert cmd.startswith("xvfb-run")
+
+
+def test_every_xvfb_wrapped_consumer_command_disables_nested_xvfb() -> None:
+    """Tools #6539: no consumer leg may start a second X server inside xvfb-run.
+
+    ``xvfb-run`` already exports ``DISPLAY`` for the leg, but pytest-xvfb is
+    pulled in by the downstream dev extra and, unless disabled, its
+    ``pytest_configure`` hook launches *another* Xvfb child. On the fleet that
+    nested server never answers on its display fd, so the leg dies during
+    configuration before a single contract test runs (INTERNALERROR
+    ``pyvirtualdisplay.abstractdisplay.XStartTimeoutError``, run 51804170418 /
+    job 160162709583 on main). Gasification_Model was protected in #5305; the
+    invariant belongs on every leg, so a new downstream inherits it.
+    """
+    downstreams = _consumer_matrix()
+    commands = {item["repo"]: item["test_command"] for item in downstreams}
+
+    assert set(commands) == CONSUMER_REPOS
+    for repo, cmd in commands.items():
+        wrapper, _, invocation = cmd.partition("pytest")
+        assert invocation, repo
+        if "xvfb-run" not in wrapper:
+            continue
+        assert "-p no:xvfb" in invocation, f"{repo} starts a nested X server"

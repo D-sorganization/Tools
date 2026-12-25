@@ -99,7 +99,13 @@ jobs:
             # install from rebuilding its UI or packaging its pinned Tools
             # snapshot, which is a different release-authority boundary.
             install: CI= SKIP_UI_BUILD=1 pip install -e ".[dev,gui-test]"
-            test_command: xvfb-run --auto-servernum pytest tests/shared_contracts/ -n 0 --timeout=60 --timeout-method=thread -v --tb=short
+            # Tools #6539: xvfb-run already gives the leg its DISPLAY, while
+            # pytest-xvfb (pulled in by the dev extra) launches a second Xvfb
+            # child from pytest_configure. On the fleet that nested server never
+            # answers on its display fd, so the leg dies with INTERNALERROR
+            # before a single contract test runs (run 51804170418). Same guard
+            # the Gasification_Model leg carries from #5305.
+            test_command: xvfb-run --auto-servernum pytest -p no:xvfb tests/shared_contracts/ -n 0 --timeout=60 --timeout-method=thread -v --tb=short
             env_name: REQUIRE_REAL_TOOLS_REPO
             # UD #14986 / Tools #6024: conftest imports tests.helpers.suite_marker_reach.
             # UD #16683 / Tools #6375: physics/__init__ eagerly imports the
