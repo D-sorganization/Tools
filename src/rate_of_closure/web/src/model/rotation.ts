@@ -14,7 +14,8 @@ export const IDENTITY_ROTATION: Mat3 = [
 export function rodrigues(omega: Vec3, dt: number): Mat3 {
   const magnitude = Math.hypot(...omega);
   const theta = magnitude * dt;
-  if (Math.abs(theta) < 1e-12) return IDENTITY_ROTATION.map((row) => [...row]) as Mat3;
+  // Only zero rotation is the identity. A long lever arm can resolve even a tiny sine.
+  if (theta === 0) return IDENTITY_ROTATION.map((row) => [...row]) as Mat3;
   const [x, y, z] = omega.map((component) => component / magnitude);
   const cosine = Math.cos(theta);
   const sine = Math.sin(theta);
