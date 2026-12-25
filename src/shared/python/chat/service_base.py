@@ -306,74 +306,11 @@ class ChatServiceBase(abc.ABC):
         """
         ...  # pragma: no cover
 
-    async def run_bounded_turn(
-        self,
-        session_id: str,
-        goal: str,
-        *,
-        model: Any,
-        tools: Any,
-        max_turns: int = 5,
-        max_tier: Any = "destructive",
-        confirm: Any = None,
-        audit: Any = None,
-    ) -> Any:
-        """Run one bounded model/tool turn (#6522) into this session.
+    async def run_bounded_turn(self, session_id: str, goal: str, **kwargs: Any) -> Any:
+        """Run one bounded model/tool turn (#6522) into this session."""
+        from shared.python.sidekick.agent.turn_runner_adapters import run_session_turn
 
-        Delegates to the shared ``sidekick.agent.turn_runner`` loop
-        (iteration cap, access-tier policy, confirmation, audit) and
-        appends the goal, tool results, and final assistant text to the
-        session transcript. Imported lazily so ``chat`` keeps its
-        zero-application-import surface at module load.
-
-        Raises:
-            ValueError: If the session does not exist or the goal is
-                blank (runner preconditions also apply).
-        """
-        if not session_id or not session_id.strip():
-            raise ValueError("session_id must be a non-empty string")
-        try:
-            from shared.python.sidekick.agent.turn_runner import (
-                TurnMessage,
-                run_bounded_turn,
-            )
-        except ImportError:  # pragma: no cover - alternate package root
-            from src.shared.python.sidekick.agent.turn_runner import (
-                TurnMessage,
-                run_bounded_turn,
-            )
-
-        with self._lock:
-            session = self._sessions.get(session_id)
-            if session is None:
-                raise ValueError(f"Session {session_id} not found")
-            initial = tuple(
-                TurnMessage(msg.role, msg.content) for msg in session.messages
-            )
-
-        outcome = await run_bounded_turn(
-            goal,
-            model=model,
-            tools=tools,
-            max_turns=max_turns,
-            max_tier=max_tier,
-            confirm=confirm,
-            audit=audit,
-            initial_messages=initial,
-        )
-        with self._lock:
-            session.add_message("user", goal)
-            for msg in outcome.messages[len(initial) + 1 :]:
-                if msg.role == "tool":
-                    session.add_message(
-                        "tool", msg.content, metadata={"tool_name": msg.name or ""}
-                    )
-            session.add_message("assistant", outcome.final_text)
-            while len(session.messages) > self.MAX_MESSAGES_PER_SESSION:
-                session.messages.pop(0)
-            self._timestamps[session_id] = time.monotonic()
-            self._persist_session(session_id)
-        return outcome
+        return await run_session_turn(self, session_id, goal, **kwargs)
 
     async def condense_session(self, session_id: str) -> None:
         """Condense the session history to reduce token usage.

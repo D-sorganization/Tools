@@ -239,7 +239,8 @@
         ],
         "test_paths": [
           "src/shared/python/ai/tests/test_access_policy.py",
-          "tests/shared/python/ai/test_ai_settings_model.py"
+          "tests/shared/python/ai/test_ai_settings_model.py",
+          "tests/unit/sidekick/agent/test_turn_runner.py"
         ],
         "unit_mentions": [],
         "validation_paths": []
@@ -4092,10 +4093,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 40169,
+      "bytes_lf": 41731,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "6550eeffd705aa14028478f6a56e91a98f0f9546101b56332f7bcb4c6123ed9e",
+      "content_sha256_lf": "e4b6bfce72d5a9cdff938ed79f76d47ace833d56aafb2ab59f09cdbcc2b68b23",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-AI-GUI-ASSISTANT-PANEL-PY-410C1925A399",
       "language": "python",
@@ -4140,7 +4141,8 @@
         "test_paths": [
           "src/shared/python/ai/tests/test_access_policy.py",
           "tests/shared/python/chat/test_assistant_panel_inline_controls.py",
-          "tests/shared/python/chat/test_assistant_panel_memory_sync.py"
+          "tests/shared/python/chat/test_assistant_panel_memory_sync.py",
+          "tests/unit/sidekick/agent/test_turn_runner.py"
         ],
         "unit_mentions": [
           "s"
@@ -10047,10 +10049,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 7796,
+      "bytes_lf": 9694,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "2d1b621fc26d2a7bccd71c2293963bf82033d5e57874ce37a100e4fb9389d87c",
+      "content_sha256_lf": "986c8684de259cb7d0830d3f315cc22734f1d00789be174f44f55499560e2354",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-AI-TOOL-BRIDGE-PY-3897EDA0ED42",
       "language": "python",
@@ -10094,7 +10096,8 @@
         ],
         "test_paths": [
           "src/shared/python/ai/tests/test_tool_bridge.py",
-          "tests/shared/python/ai/test_ai_hardening_3179.py"
+          "tests/shared/python/ai/test_ai_hardening_3179.py",
+          "tests/unit/sidekick/agent/test_turn_runner.py"
         ],
         "unit_mentions": [],
         "validation_paths": []
@@ -10102,10 +10105,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 22239,
+      "bytes_lf": 23371,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "a367305297ac9630d9a05f0fee429f2ed12a29d5dd77cd45d505db7a3c3cd365",
+      "content_sha256_lf": "ca7ae6fca2b136f8179e37660c3e5bea4adeffd29b53d386c0823cf2c8c009e9",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-AI-TOOL-REGISTRY-PY-67EB046AFCA6",
       "language": "python",
@@ -10183,7 +10186,8 @@
           "tests/unit/ai/integrations/test_obsidian_vault.py",
           "tests/unit/ai/mcp/test_tool_registry_refresh.py",
           "tests/unit/ai/test_tool_registry_global_state.py",
-          "tests/unit/ai/test_tool_registry_main_thread.py"
+          "tests/unit/ai/test_tool_registry_main_thread.py",
+          "tests/unit/sidekick/agent/test_turn_runner.py"
         ],
         "unit_mentions": [],
         "validation_paths": []

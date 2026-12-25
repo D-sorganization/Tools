@@ -572,7 +572,8 @@
           "tests/unit/ai/gui/test_assistant_panel_sidekick_bridge.py",
           "tests/unit/sidekick/agent/test_action_audit.py",
           "tests/unit/sidekick/agent/test_action_service.py",
-          "tests/unit/sidekick/agent/test_planner.py"
+          "tests/unit/sidekick/agent/test_planner.py",
+          "tests/unit/sidekick/agent/test_turn_runner.py"
         ],
         "unit_mentions": [
           "s"
@@ -1258,7 +1259,8 @@
         "test_paths": [
           "tests/unit/ai/gui/test_assistant_panel_sidekick_bridge.py",
           "tests/unit/sidekick/agent/test_cli_bridge_contract_5727.py",
-          "tests/unit/sidekick/agent/test_planner.py"
+          "tests/unit/sidekick/agent/test_planner.py",
+          "tests/unit/sidekick/agent/test_turn_runner.py"
         ],
         "unit_mentions": [],
         "validation_paths": [
@@ -1335,6 +1337,184 @@
         ],
         "test_paths": [
           "tests/unit/sidekick/agent/test_subtab_adapter.py"
+        ],
+        "unit_mentions": [],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "not-applicable",
+      "bytes_lf": 14043,
+      "classification": "non-calculation",
+      "classification_basis": "no-conservative-calculation-signal",
+      "content_sha256_lf": "28e4576d4a22b309486afbbd32bda833654cd0e7cf6d4d4d860fe18921e7ffe9",
+      "family": "shared-tools-non-calculation",
+      "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-SIDEKICK-AGENT-TURN-RUNNER-PY-AA61ADD6B126",
+      "language": "python",
+      "maintainer": "Tools module maintainers",
+      "path": "src/shared/python/sidekick/agent/turn_runner.py",
+      "purpose": "One bounded, provider-agnostic turn runner (#6522).",
+      "review_status": "inventory-baseline",
+      "risk_tags": [
+        "downstream-consumer-risk",
+        "public-api"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "not-applicable",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "not-applicable",
+        "equation_pathway": "not-applicable",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "mapped",
+        "units": "not-applicable",
+        "validation": "not-applicable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md",
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "class",
+            "name": "AccessTier",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "ModelTurn",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "TurnAuditRecord",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "TurnMessage",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "TurnModel",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "TurnOutcome",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "TurnToolSpec",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "DEFAULT_MAX_TURNS",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "MAX_TURNS_HARD_CAP",
+            "signature": null
+          },
+          {
+            "kind": "function",
+            "name": "run_bounded_turn",
+            "signature": "goal: str, *, model: TurnModel, tools: Sequence[TurnToolSpec], max_turns: int=DEFAULT_MAX_TURNS, max_tier: AccessTier | str | None=AccessTier.DESTRUCTIVE, confirm: ConfirmCallback | None=None, audit: Callable[[TurnAuditRecord], None] | None=None, initial_messages: Sequence[TurnMessage]=()"
+          },
+          {
+            "kind": "function",
+            "name": "run_bounded_turn_sync",
+            "signature": "goal: str, **kwargs: Any"
+          },
+          {
+            "kind": "function",
+            "name": "tier_ceiling_for_access_mode",
+            "signature": "access_mode: str | Enum | None"
+          },
+          {
+            "kind": "function",
+            "name": "visible_tools",
+            "signature": "tools: Sequence[TurnToolSpec], max_tier: AccessTier | None"
+          }
+        ],
+        "test_paths": [
+          "tests/unit/sidekick/agent/test_turn_runner.py"
+        ],
+        "unit_mentions": [],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "not-applicable",
+      "bytes_lf": 5496,
+      "classification": "non-calculation",
+      "classification_basis": "no-conservative-calculation-signal",
+      "content_sha256_lf": "151eeed85615da6822ed801028deda4c3bddfbddba5e9d531230a43fa9ff0b9a",
+      "family": "shared-tools-non-calculation",
+      "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-SIDEKICK-AGENT-TURN-RUNNER-ADAPTERS-PY-104C45B7697A",
+      "language": "python",
+      "maintainer": "Tools module maintainers",
+      "path": "src/shared/python/sidekick/agent/turn_runner_adapters.py",
+      "purpose": "Tool-spec adapters feeding the bounded turn runner (#6522).",
+      "review_status": "inventory-baseline",
+      "risk_tags": [
+        "downstream-consumer-risk",
+        "public-api"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "not-applicable",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "not-applicable",
+        "equation_pathway": "not-applicable",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "mapped",
+        "units": "not-applicable",
+        "validation": "not-applicable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md",
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "function",
+            "name": "run_session_turn",
+            "signature": "service: Any, session_id: str, goal: str, *, model: Any, tools: Any, max_turns: int=5, max_tier: Any='destructive', confirm: Any=None, audit: Any=None"
+          },
+          {
+            "kind": "function",
+            "name": "specs_from_action_service",
+            "signature": "service: Any"
+          },
+          {
+            "kind": "function",
+            "name": "specs_from_registry",
+            "signature": "registry: Any, *, mcp_pool: Any | None=None, access_mode: Any=None"
+          }
+        ],
+        "test_paths": [
+          "tests/unit/sidekick/agent/test_turn_runner.py"
         ],
         "unit_mentions": [],
         "validation_paths": []

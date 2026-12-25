@@ -3024,10 +3024,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 17688,
+      "bytes_lf": 18010,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "4f3e03bb12e22c16460a656e7fa8f3fda9c910e855095886874e8dbbdaee9abc",
+      "content_sha256_lf": "36fa577d0053f8fdf9b007a222692bc6f11c6b3f35a41b3ad18f2da0ddfc6d14",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CHAT-SERVICE-BASE-PY-A209D33ED55E",
       "language": "python",
@@ -3091,7 +3091,8 @@
           "tests/unit/chat/export/test_html_exporter.py",
           "tests/unit/chat/export/test_markdown_exporter.py",
           "tests/unit/chat/export/test_secret_redactor.py",
-          "tests/unit/chat/export/test_text_exporter.py"
+          "tests/unit/chat/export/test_text_exporter.py",
+          "tests/unit/sidekick/agent/test_turn_runner.py"
         ],
         "unit_mentions": [],
         "validation_paths": [

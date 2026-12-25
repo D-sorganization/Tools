@@ -3114,6 +3114,356 @@
       }
     }
   },
+  "agent/turn_runner.py": {
+    "__all__": [
+      "DEFAULT_MAX_TURNS",
+      "MAX_TURNS_HARD_CAP",
+      "AccessTier",
+      "ModelTurn",
+      "ToolExecutor",
+      "TurnAuditRecord",
+      "TurnMessage",
+      "TurnModel",
+      "TurnOutcome",
+      "TurnToolSpec",
+      "run_bounded_turn",
+      "run_bounded_turn_sync",
+      "tier_ceiling_for_access_mode",
+      "visible_tools"
+    ],
+    "symbols": {
+      "DEFAULT_MAX_TURNS": {
+        "type": "variable"
+      },
+      "MAX_TURNS_HARD_CAP": {
+        "type": "variable"
+      },
+      "AccessTier": {
+        "type": "class",
+        "info": {
+          "bases": [
+            "StrEnum"
+          ],
+          "methods": {}
+        }
+      },
+      "ModelTurn": {
+        "type": "class",
+        "info": {
+          "bases": [],
+          "methods": {}
+        }
+      },
+      "ToolExecutor": {
+        "type": "variable"
+      },
+      "TurnAuditRecord": {
+        "type": "class",
+        "info": {
+          "bases": [],
+          "methods": {}
+        }
+      },
+      "TurnMessage": {
+        "type": "class",
+        "info": {
+          "bases": [],
+          "methods": {}
+        }
+      },
+      "TurnModel": {
+        "type": "class",
+        "info": {
+          "bases": [
+            "Protocol"
+          ],
+          "methods": {
+            "complete": {
+              "args": [
+                {
+                  "name": "self",
+                  "annotation": null,
+                  "default": null,
+                  "kind": "arg"
+                },
+                {
+                  "name": "messages",
+                  "annotation": "tuple[TurnMessage, ...]",
+                  "default": null,
+                  "kind": "arg"
+                },
+                {
+                  "name": "tools",
+                  "annotation": "tuple[TurnToolSpec, ...]",
+                  "default": null,
+                  "kind": "arg"
+                }
+              ],
+              "returns": "ModelTurn | Awaitable[ModelTurn]"
+            }
+          }
+        }
+      },
+      "TurnOutcome": {
+        "type": "class",
+        "info": {
+          "bases": [],
+          "methods": {}
+        }
+      },
+      "TurnToolSpec": {
+        "type": "class",
+        "info": {
+          "bases": [],
+          "methods": {
+            "tier_name": {
+              "args": [
+                {
+                  "name": "self",
+                  "annotation": null,
+                  "default": null,
+                  "kind": "arg"
+                }
+              ],
+              "returns": "str"
+            },
+            "needs_approval": {
+              "args": [
+                {
+                  "name": "self",
+                  "annotation": null,
+                  "default": null,
+                  "kind": "arg"
+                }
+              ],
+              "returns": "bool"
+            }
+          }
+        }
+      },
+      "run_bounded_turn": {
+        "type": "function",
+        "signature": {
+          "args": [
+            {
+              "name": "goal",
+              "annotation": "str",
+              "default": null,
+              "kind": "arg"
+            },
+            {
+              "name": "model",
+              "annotation": "TurnModel",
+              "default": null,
+              "kind": "kwonlyarg"
+            },
+            {
+              "name": "tools",
+              "annotation": "Sequence[TurnToolSpec]",
+              "default": null,
+              "kind": "kwonlyarg"
+            },
+            {
+              "name": "max_turns",
+              "annotation": "int",
+              "default": "DEFAULT_MAX_TURNS",
+              "kind": "kwonlyarg"
+            },
+            {
+              "name": "max_tier",
+              "annotation": "AccessTier | str | None",
+              "default": "AccessTier.DESTRUCTIVE",
+              "kind": "kwonlyarg"
+            },
+            {
+              "name": "confirm",
+              "annotation": "ConfirmCallback | None",
+              "default": "None",
+              "kind": "kwonlyarg"
+            },
+            {
+              "name": "audit",
+              "annotation": "Callable[[TurnAuditRecord], None] | None",
+              "default": "None",
+              "kind": "kwonlyarg"
+            },
+            {
+              "name": "initial_messages",
+              "annotation": "Sequence[TurnMessage]",
+              "default": "()",
+              "kind": "kwonlyarg"
+            }
+          ],
+          "returns": "TurnOutcome"
+        }
+      },
+      "run_bounded_turn_sync": {
+        "type": "function",
+        "signature": {
+          "args": [
+            {
+              "name": "goal",
+              "annotation": "str",
+              "default": null,
+              "kind": "arg"
+            },
+            {
+              "name": "kwargs",
+              "annotation": "Any",
+              "default": null,
+              "kind": "kwarg"
+            }
+          ],
+          "returns": "TurnOutcome"
+        }
+      },
+      "tier_ceiling_for_access_mode": {
+        "type": "function",
+        "signature": {
+          "args": [
+            {
+              "name": "access_mode",
+              "annotation": "str | Enum | None",
+              "default": null,
+              "kind": "arg"
+            }
+          ],
+          "returns": "AccessTier | None"
+        }
+      },
+      "visible_tools": {
+        "type": "function",
+        "signature": {
+          "args": [
+            {
+              "name": "tools",
+              "annotation": "Sequence[TurnToolSpec]",
+              "default": null,
+              "kind": "arg"
+            },
+            {
+              "name": "max_tier",
+              "annotation": "AccessTier | None",
+              "default": null,
+              "kind": "arg"
+            }
+          ],
+          "returns": "tuple[TurnToolSpec, ...]"
+        }
+      }
+    }
+  },
+  "agent/turn_runner_adapters.py": {
+    "__all__": [
+      "run_session_turn",
+      "specs_from_action_service",
+      "specs_from_registry"
+    ],
+    "symbols": {
+      "run_session_turn": {
+        "type": "function",
+        "signature": {
+          "args": [
+            {
+              "name": "service",
+              "annotation": "Any",
+              "default": null,
+              "kind": "arg"
+            },
+            {
+              "name": "session_id",
+              "annotation": "str",
+              "default": null,
+              "kind": "arg"
+            },
+            {
+              "name": "goal",
+              "annotation": "str",
+              "default": null,
+              "kind": "arg"
+            },
+            {
+              "name": "model",
+              "annotation": "Any",
+              "default": null,
+              "kind": "kwonlyarg"
+            },
+            {
+              "name": "tools",
+              "annotation": "Any",
+              "default": null,
+              "kind": "kwonlyarg"
+            },
+            {
+              "name": "max_turns",
+              "annotation": "int",
+              "default": "5",
+              "kind": "kwonlyarg"
+            },
+            {
+              "name": "max_tier",
+              "annotation": "Any",
+              "default": "'destructive'",
+              "kind": "kwonlyarg"
+            },
+            {
+              "name": "confirm",
+              "annotation": "Any",
+              "default": "None",
+              "kind": "kwonlyarg"
+            },
+            {
+              "name": "audit",
+              "annotation": "Any",
+              "default": "None",
+              "kind": "kwonlyarg"
+            }
+          ],
+          "returns": "TurnOutcome"
+        }
+      },
+      "specs_from_action_service": {
+        "type": "function",
+        "signature": {
+          "args": [
+            {
+              "name": "service",
+              "annotation": "Any",
+              "default": null,
+              "kind": "arg"
+            }
+          ],
+          "returns": "tuple[TurnToolSpec, ...]"
+        }
+      },
+      "specs_from_registry": {
+        "type": "function",
+        "signature": {
+          "args": [
+            {
+              "name": "registry",
+              "annotation": "Any",
+              "default": null,
+              "kind": "arg"
+            },
+            {
+              "name": "mcp_pool",
+              "annotation": "Any | None",
+              "default": "None",
+              "kind": "kwonlyarg"
+            },
+            {
+              "name": "access_mode",
+              "annotation": "Any",
+              "default": "None",
+              "kind": "kwonlyarg"
+            }
+          ],
+          "returns": "tuple[TurnToolSpec, ...]"
+        }
+      }
+    }
+  },
   "agent/workflow_bridge.py": {
     "__all__": [
       "PendingUserDecision",

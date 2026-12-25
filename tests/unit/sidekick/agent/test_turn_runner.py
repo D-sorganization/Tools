@@ -238,7 +238,10 @@ async def test_audit_redacts_secret_params() -> None:
         [
             ModelTurn(
                 tool_calls=(
-                    ToolCall("echo", {"value": 1, "api_key": "hunter2"}),  # noqa: S106
+                    ToolCall(
+                        "echo",
+                        {"value": 1, "api_key": "hunter2"},  # noqa: S106  # pragma: allowlist secret
+                    ),
                 )
             ),
             ModelTurn(content="done"),
@@ -449,3 +452,35 @@ async def test_chat_service_base_runs_bounded_turn_into_session() -> None:
     contents = [m.content for m in session.messages]
     assert any("ok-result" in c for c in contents)
     assert "final from service" in contents
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "bad_max_turns", [True, False, 1.5, float("nan"), float("inf")]
+)
+async def test_run_bounded_turn_rejects_non_int_max_turns(bad_max_turns: Any) -> None:
+    model = _ScriptedModel([ModelTurn(content="done")])
+    with pytest.raises(TypeError, match="max_turns must be an int"):
+        await run_bounded_turn(
+            "goal", model=model, tools=(_spec("echo"),), max_turns=bad_max_turns
+        )
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("bad_max_turns", [0, -1, 21])
+async def test_run_bounded_turn_rejects_out_of_range_max_turns(
+    bad_max_turns: int,
+) -> None:
+    model = _ScriptedModel([ModelTurn(content="done")])
+    with pytest.raises(ValueError, match="max_turns must be between"):
+        await run_bounded_turn(
+            "goal", model=model, tools=(_spec("echo"),), max_turns=bad_max_turns
+        )
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("bad_goal", ["", "   "])
+async def test_run_bounded_turn_rejects_blank_goal(bad_goal: str) -> None:
+    model = _ScriptedModel([ModelTurn(content="done")])
+    with pytest.raises(ValueError, match="goal must be a non-empty string"):
+        await run_bounded_turn(bad_goal, model=model, tools=(_spec("echo"),))

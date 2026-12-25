@@ -10,12 +10,21 @@ instead of growing its own.
 from __future__ import annotations
 
 import json
+import time
 from collections.abc import Mapping
 from typing import Any
 
-from .turn_runner import AccessTier, ToolExecutor, TurnToolSpec
+from .turn_runner import (
+    AccessTier,
+    ToolExecutor,
+    TurnMessage,
+    TurnOutcome,
+    TurnToolSpec,
+    run_bounded_turn,
+)
 
 __all__ = [
+    "run_session_turn",
     "specs_from_action_service",
     "specs_from_registry",
 ]
@@ -109,3 +118,49 @@ def specs_from_registry(
             )
         )
     return tuple(specs)
+
+
+async def run_session_turn(
+    service: Any,
+    session_id: str,
+    goal: str,
+    *,
+    model: Any,
+    tools: Any,
+    max_turns: int = 5,
+    max_tier: Any = "destructive",
+    confirm: Any = None,
+    audit: Any = None,
+) -> TurnOutcome:
+    """Run one bounded turn against a ``ChatServiceBase`` session (#6522)."""
+    if not session_id or not session_id.strip():
+        raise ValueError("session_id must be a non-empty string")
+    with service._lock:
+        session = service._sessions.get(session_id)
+        if session is None:
+            raise ValueError(f"Session {session_id} not found")
+        initial = tuple(TurnMessage(msg.role, msg.content) for msg in session.messages)
+
+    outcome = await run_bounded_turn(
+        goal,
+        model=model,
+        tools=tools,
+        max_turns=max_turns,
+        max_tier=max_tier,
+        confirm=confirm,
+        audit=audit,
+        initial_messages=initial,
+    )
+    with service._lock:
+        session.add_message("user", goal)
+        for msg in outcome.messages[len(initial) + 1 :]:
+            if msg.role == "tool":
+                session.add_message(
+                    "tool", msg.content, metadata={"tool_name": msg.name or ""}
+                )
+        session.add_message("assistant", outcome.final_text)
+        while len(session.messages) > service.MAX_MESSAGES_PER_SESSION:
+            session.messages.pop(0)
+        service._timestamps[session_id] = time.monotonic()
+        service._persist_session(session_id)
+    return outcome
