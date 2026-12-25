@@ -147,7 +147,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-swing-core.json"
     },
     {
-      "content_sha256_lf": "0573b79a89917b5c85420673e8a68a962bb7c497a8d363238e66b1214db5cbf1",
+      "content_sha256_lf": "28ecc0ce0990445a41f691daf72e7d8a866a1f1b06f6897f826c8b0d1c405cf1",
       "entry_count": 38,
       "package": "rust_core/tools-core",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-tools-core.json"
@@ -159,7 +159,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-schemas.json"
     },
     {
-      "content_sha256_lf": "9eb96b33edaa8b15be885582f6054f64e3a1836933c7a5ce32b8304aa98e2ce5",
+      "content_sha256_lf": "1863044270e65c0b68d0e7aa70c1eedb1b3f6f1439b5fafb033f0d2f52e31a8f",
       "entry_count": 144,
       "package": "scripts",
       "path": "manuals/tools/manifests/module-inventory/entries-scripts.json"
@@ -543,8 +543,8 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-rate-of-closure-web-src-hooks.json"
     },
     {
-      "content_sha256_lf": "54a8ce552b56e0c004791f5d51ebfe00c579caab94c208e8b3232a233d341224",
-      "entry_count": 434,
+      "content_sha256_lf": "c973ef1ce7e97da81db9c96d60689f42b7ed0080bef086305e8d438c9a427b96",
+      "entry_count": 435,
       "package": "src/rate_of_closure/web/src/model",
       "path": "manuals/tools/manifests/module-inventory/entries-src-rate-of-closure-web-src-model.json"
     },
@@ -627,7 +627,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-camera.json"
     },
     {
-      "content_sha256_lf": "ea6c6bb5c14c4594639dcaafa9a2f1d5e1df2d2afbef18501253b43738f9d5b2",
+      "content_sha256_lf": "d68fd57e8b548713e2e1d5647f14fa49984910a64272c026388ea238ee7a0ee3",
       "entry_count": 52,
       "package": "src/shared/python/chat",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-chat.json"
@@ -771,7 +771,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-sidekick.json"
     },
     {
-      "content_sha256_lf": "d575c227a81b3563a6e0f6b79a7d6f2e4ac3eee2d2d7bae6f43f3dad3135d149",
+      "content_sha256_lf": "d865487ff79007d932dfe83470b31c4b7d39c7a12b50cfc79fc2e1cd793abe70",
       "entry_count": 15,
       "package": "src/shared/python/sidekick/agent",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-sidekick-agent.json"

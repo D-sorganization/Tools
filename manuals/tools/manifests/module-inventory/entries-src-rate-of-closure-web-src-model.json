@@ -8969,6 +8969,53 @@
     },
     {
       "authority_status": "provisional",
+      "bytes_lf": 2669,
+      "classification": "calculation",
+      "classification_basis": "path-marker:geometry",
+      "content_sha256_lf": "96972562daf0447c62db1a6ab789ced86500b851cfbd387fd8f0a033a59a497d",
+      "family": "rate-of-closure-calculation",
+      "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-IMPACTMAPGEOMETRY-TEST-TS-D0B47FF12345",
+      "language": "typescript",
+      "maintainer": "Rate of Closure maintainers",
+      "path": "src/rate_of_closure/web/src/model/impactMapGeometry.test.ts",
+      "purpose": null,
+      "review_status": "review-required",
+      "risk_tags": [
+        "scientific-review-required",
+        "source-provenance-unmapped",
+        "test-evidence-unmapped",
+        "unit-contract-review"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "unmapped-pending-TOOLS-D7",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "unavailable",
+        "equation_pathway": "unmapped-pending-TOOLS-D4",
+        "public_surfaces": "unavailable",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "unavailable",
+        "units": "unavailable",
+        "validation": "unavailable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [],
+        "test_paths": [],
+        "unit_mentions": [],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "provisional",
       "bytes_lf": 6982,
       "classification": "calculation",
       "classification_basis": "path-marker:geometry",
@@ -9171,10 +9218,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 4564,
+      "bytes_lf": 4938,
       "classification": "calculation",
       "classification_basis": "path-marker:impact",
-      "content_sha256_lf": "2ff7d152cb7a21c224cf2d4fd1dcca539bff1c83010be9ecc6259cf3345e4739",
+      "content_sha256_lf": "23a9d5dad57431df4cde28d593157cefee7fc7ae0f426640f04a941ffcf2ed68",
       "family": "rate-of-closure-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-IMPACTMAPMATH-TS-90FFF13506CC",
       "language": "typescript",

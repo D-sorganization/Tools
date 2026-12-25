@@ -472,7 +472,10 @@ def _parity(receipt: Mapping[str, object], name: str) -> float:
     value = receipt.get(name)
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         _fail(_R, f"{name} must be a finite number")
-    number = float(value)
+    try:
+        number = float(value)
+    except OverflowError:
+        _fail(_R, f"{name} must be a finite non-negative number")
     if not math.isfinite(number) or number < 0.0:
         _fail(_R, f"{name} must be a finite non-negative number")
     return number

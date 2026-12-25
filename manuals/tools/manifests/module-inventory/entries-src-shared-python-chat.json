@@ -165,10 +165,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 34288,
+      "bytes_lf": 35719,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "b1a1812c4a98167bcc1ee002cccccaa8378502884dd510d9e3a31607a17faada",
+      "content_sha256_lf": "7869f387880a6d273ba50ee3861b5c903c1b7b7fdd8b9f3057736042a96e2b57",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CHAT-CHAT-DOCK-WIDGET-QT-PY-DD8B1382BB92",
       "language": "python",
@@ -266,6 +266,7 @@
           "tests/shared/python/chat/test_honest_attachment_chip_6023.py",
           "tests/shared/python/chat/test_native_websocket_contract.py",
           "tests/shared/python/chat/test_thinking_indicator.py",
+          "tests/shared/python/chat/test_tool_frames.py",
           "tests/shared/python/sidekick/ui/test_tools_sidebar_runtime_tabs.py",
           "tests/unit/chat/test_chat_dock_widget_close_reconnect.py",
           "tests/unit/chat/test_chat_dock_widget_history_browser.py",
@@ -392,10 +393,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 6771,
+      "bytes_lf": 11611,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "a65c5fe8d9828fd60c2abf6f0271769d3a98e1cccdd0befe00090401ce1c5cb9",
+      "content_sha256_lf": "519090f04ae439fcd838f6184df899993c9e493cc49378ecf96ebc87f665b5cf",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CHAT-QT-BUBBLES-PY-D76297681004",
       "language": "python",
@@ -435,10 +436,36 @@
             "kind": "class",
             "name": "ChatMessageBubble",
             "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_HEADER_WRAP_THRESHOLD",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_IDS",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_TOOL_STATES",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_WIRE_VERSION",
+            "signature": null
+          },
+          {
+            "kind": "function",
+            "name": "render_tool_frame",
+            "signature": "dock: Any, frame: dict[str, Any]"
           }
         ],
         "test_paths": [
-          "tests/shared/python/chat/test_chat_agent_label.py"
+          "tests/shared/python/chat/test_chat_agent_label.py",
+          "tests/shared/python/chat/test_tool_frames.py"
         ],
         "unit_mentions": [],
         "validation_paths": []
@@ -641,10 +668,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 16339,
+      "bytes_lf": 16824,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "e6a8bfdf9b5f291f38dfac47bd85bcaa6dfb5e66f03d09e8a01492ff5aa5cc68",
+      "content_sha256_lf": "b6fde183972900cbf6eeebedcb1f3469fa7892156aaf8f6e74a4daf5c204be7e",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CHAT-QT-MESSAGING-PY-75F0D893F0A0",
       "language": "python",
@@ -680,11 +707,6 @@
         "equation_refs": [],
         "public_routes": [],
         "public_surfaces": [
-          {
-            "kind": "class",
-            "name": "ActionChipModel",
-            "signature": null
-          },
           {
             "kind": "class",
             "name": "AttachmentIntakeEntry",
@@ -913,10 +935,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 15452,
+      "bytes_lf": 15538,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "c0e1a54d185d613efb96a9e90313ccc59532575edc1882f5c27a6140beabc983",
+      "content_sha256_lf": "9c988e227688f9178551d7d89981375ccea7a3851e5d07f561cecf3bdaffcf14",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CHAT-QT-STREAMING-PY-FCC8B7D7FEF0",
       "language": "python",

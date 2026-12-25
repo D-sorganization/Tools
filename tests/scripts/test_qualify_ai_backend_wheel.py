@@ -305,6 +305,100 @@ def test_verdict_qualifies_windows_without_implying_the_other_systems() -> None:
     assert all(verdicts[s].startswith("OPEN") for s in ("Darwin", "Linux"))
 
 
+@pytest.mark.parametrize(
+    "forge",
+    [
+        # A stored PASS verdict over a failed oracle is a claim, not evidence.
+        lambda record: (
+            record["oracles"].update({"2_install": "FAIL"}),
+            record.update({"qualified": True, "failed_oracles": []}),
+        )[-1],
+        # No oracle results at all can never read as a pass.
+        lambda record: record.update({"qualified": True, "oracles": {}}),
+        # A truthy non-bool verdict flag is not a PASS either.
+        lambda record: record.update({"qualified": 1, "oracles": {}}),
+    ],
+)
+def test_verdict_recomputes_from_oracles_not_a_stored_qualified_flag(
+    forge: Callable[[dict[str, Any]], Any],
+) -> None:
+    """Forged ``qualified`` flags must not flip the published verdict (#5684)."""
+    module = _load()
+    records = _windows(module, versions=module.DOCUMENTED_PYTHONS)
+    for record in records:
+        forge(record)
+    verdict = module.platform_verdicts(records)["Windows"]
+    assert verdict.startswith("OPEN"), verdict
+
+
+@pytest.mark.parametrize(
+    "forge",
+    [
+        # A renamed Linux wheel under Windows-shaped PASS oracles.
+        lambda record: record.update(
+            {
+                "wheel_file": record["wheel_file"].replace(
+                    "win_amd64", "manylinux_2_28_x86_64"
+                )
+            }
+        ),
+        # Another project's native wheel is not ai_backend evidence.
+        lambda record: record.update(
+            {"wheel_file": record["wheel_file"].replace("ai_backend-", "other-", 1)}
+        ),
+        # A PASS oracle map cannot carry a wheel from another release.
+        lambda record: record.update(
+            {"wheel_file": record["wheel_file"].replace("-2.1.0-", "-9.9.9-")}
+        ),
+        # Linux can print x86_64; Windows evidence must name an AMD64 host.
+        lambda record: record.update({"machine": "x86_64"}),
+        # Compatible tags must describe the named wheel, not a macOS build.
+        lambda record: record.update(
+            {
+                "compatible_tags": [
+                    tag.replace("win_amd64", "macosx_11_0_arm64")
+                    for tag in record["compatible_tags"]
+                ]
+            }
+        ),
+        # Non-string oracle/version facts are not a PASS or a release.
+        lambda record: record["oracles"].update({"2_install": True}),
+        lambda record: record.update({"python_version": float("nan")}),
+    ],
+)
+def test_verdict_recomputes_wheel_and_host_binding_not_just_oracles(
+    forge: Callable[[dict[str, Any]], Any],
+) -> None:
+    """All-PASS oracles over forged wheel/host facts must stay OPEN (#5684)."""
+    module = _load()
+    records = _windows(module, versions=module.DOCUMENTED_PYTHONS)
+    for record in records:
+        forge(record)
+        record.update({"qualified": True, "failed_oracles": []})
+    verdict = module.platform_verdicts(records)["Windows"]
+    assert verdict.startswith("OPEN"), verdict
+
+
+def test_verdict_names_the_recomputed_failed_oracle_not_a_stored_list() -> None:
+    """The OPEN detail comes from the oracles, not a stored (empty) list."""
+    module = _load()
+    records = _windows(module, versions=module.DOCUMENTED_PYTHONS)
+    for record in records:
+        record["oracles"] = _pass(module, **{"5_rust_path": "NOT_RUN (offline)"})
+        record["qualified"] = True
+        record["failed_oracles"] = []
+    verdict = module.platform_verdicts(records)["Windows"]
+    assert verdict.startswith("OPEN") and "5_rust_path" in verdict
+
+
+def test_verdict_fails_closed_on_a_record_without_verdict_fields() -> None:
+    """A record stripped of oracles/qualified is OPEN, never a crash or a pass."""
+    module = _load()
+    stripped = [{"system": "Windows", "python_requested": "3.12", "qualified": True}]
+    verdicts = module.platform_verdicts(stripped)  # type: ignore[arg-type]
+    assert verdicts["Windows"].startswith("OPEN")
+
+
 def test_summary_points_the_native_blocker_at_the_harness() -> None:
     """There is no native fleet runner, so the row must name the real route."""
     workflow = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
