@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Any
 
 import yaml
 
@@ -271,6 +272,43 @@ def test_downstream_checkout_authorizes_consumer_with_least_privilege() -> None:
         "github.token }}"
     )
     assert "continue-on-error" not in checkout_step
+
+
+def test_prepare_workspace_never_shadows_real_contracts_module() -> None:
+    """An empty downstream contracts.py shadows Tools' real module.
+
+    Downstream ``src`` precedes Tools on sys.path during consumer tests, so
+    ``touch src/shared/python/contracts.py`` binds ``shared.python.contracts``
+    to an empty module and every ``from shared.python.contracts import
+    StateError`` in the Tools import chain (chat/sidekick) fails with
+    ImportError. The prepare step must instead link the real Tools
+    contracts.py (removing the stub alone breaks resolution entirely, since
+    the downstream ``shared.python`` package __path__ is downstream-only).
+    """
+    workflow: dict[str, Any] = _workflow()
+    steps = workflow["jobs"]["downstream-consumer-contracts"]["steps"]
+    prepare = next(
+        step
+        for step in steps
+        if step.get("name") == "Prepare Tools workspace for downstream tests"
+    )
+    run = prepare["run"]
+
+    assert "touch src/shared/python/contracts.py" not in run
+    for stub in (
+        "src/shared/python/contracts.py",
+        "vendor/ud-tools/src/shared/python/contracts.py",
+    ):
+        assert stub in run
+    assert "${{ github.workspace }}/src/shared/python/contracts.py" in run
+    # Tools #6539: the linking is delegated to the shared, digest-verified
+    # injection helper instead of an open-coded `ln -sfn` loop, so a host that
+    # refuses symlinks falls back to a verified copy rather than silently
+    # leaving an empty stub in place.
+    assert "scripts/ci/inject_downstream_module.py" in run
+    assert "--requires StateError" in run
+    # The only remaining `ln -sfn` is the Tools repository symlink itself.
+    assert run.count("ln -sfn") == 1
 
 
 def test_gasification_test_command_disables_nested_xvfb() -> None:

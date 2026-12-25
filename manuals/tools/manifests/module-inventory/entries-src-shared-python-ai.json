@@ -10179,6 +10179,7 @@
           "tests/shared/python/ai/integrations/test_linear_client.py",
           "tests/shared/python/ai/integrations/test_notion_client.py",
           "tests/shared/python/ai/integrations/test_obsidian_client.py",
+          "tests/shared/python/ai/test_file_ops_workspace.py",
           "tests/shared/python/ai/test_sample_tools_placeholder_honesty.py",
           "tests/shared/python/ai/test_sidekick_analytics_registration.py",
           "tests/unit/ai/integrations/test_obsidian_vault.py",
@@ -10545,16 +10546,16 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 5590,
+      "bytes_lf": 8557,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "943ab2682a93aecee4c5a0ca4b5a2a65f058000aff1187a343bb723093b457ee",
+      "content_sha256_lf": "03f98259f4c9f7cdd65705409c73bd57df42d453ece0e8e168499e0f89c1c911",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-AI-TOOLS-FILE-OPS-PY-1AAC548FF8BE",
       "language": "python",
       "maintainer": "Tools module maintainers",
       "path": "src/shared/python/ai/tools/file_ops.py",
-      "purpose": "File system operations for AI agents (read-only, confined to project roots).",
+      "purpose": "Bounded, workspace-confined read-only file tools for AI agents (#6524).",
       "review_status": "inventory-baseline",
       "risk_tags": [
         "downstream-consumer-risk",
@@ -10585,6 +10586,21 @@
         "public_routes": [],
         "public_surfaces": [
           {
+            "kind": "class",
+            "name": "WorkspaceFiles",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "DEFAULT_MAX_BYTES",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "DEFAULT_MAX_ENTRIES",
+            "signature": null
+          },
+          {
             "kind": "constant",
             "name": "FILE_TOOLS_ROOT_ENV",
             "signature": null
@@ -10595,15 +10611,26 @@
             "signature": null
           },
           {
+            "kind": "constant",
+            "name": "_DIR_UNAVAILABLE",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_UNAVAILABLE",
+            "signature": null
+          },
+          {
             "kind": "function",
             "name": "register_file_tools",
-            "signature": "registry: ToolRegistry, allowed_roots: str | Path | Iterable[str | Path] | None=None"
+            "signature": "registry: ToolRegistry, allowed_roots: str | Path | Iterable[str | Path] | None=None, *, max_bytes: int=DEFAULT_MAX_BYTES, max_entries: int=DEFAULT_MAX_ENTRIES"
           }
         ],
         "test_paths": [
           "tests/ai/test_file_ops_sandbox_6524.py",
           "tests/architecture/test_ai_tools_imports_3316.py",
-          "tests/folder_packer_pro/test_file_ops.py"
+          "tests/folder_packer_pro/test_file_ops.py",
+          "tests/shared/python/ai/test_file_ops_workspace.py"
         ],
         "unit_mentions": [],
         "validation_paths": []
@@ -10677,6 +10704,60 @@
         "unit_mentions": [
           "s"
         ],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "not-applicable",
+      "bytes_lf": 4118,
+      "classification": "non-calculation",
+      "classification_basis": "no-conservative-calculation-signal",
+      "content_sha256_lf": "ddf409a284af1a650d593ffd856c1026254523b7e36591c2552691be3c066602",
+      "family": "shared-tools-non-calculation",
+      "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-AI-TOOLS-WORKSPACE-IO-PY-4B2371BA0D04",
+      "language": "python",
+      "maintainer": "Tools module maintainers",
+      "path": "src/shared/python/ai/tools/workspace_io.py",
+      "purpose": "Open workspace objects without following links or racing path replacement.",
+      "review_status": "inventory-baseline",
+      "risk_tags": [
+        "downstream-consumer-risk",
+        "public-api"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "not-applicable",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "not-applicable",
+        "equation_pathway": "not-applicable",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "mapped",
+        "units": "not-applicable",
+        "validation": "not-applicable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md",
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "function",
+            "name": "open_workspace",
+            "signature": "root: Path, requested: str, *, directory: bool"
+          }
+        ],
+        "test_paths": [
+          "tests/shared/python/ai/test_file_ops_workspace.py"
+        ],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },
