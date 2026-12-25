@@ -27,12 +27,14 @@ _BAD_SCALARS = [
 ]
 
 
+@pytest.fixture
+def validator() -> PhysicsValidator:
+    """One fresh validator per test; shared by every contract class below."""
+    return PhysicsValidator()
+
+
 class TestInertiaInputContract:
     """FC-020: inertia/mass inputs fail with typed errors, never crash or pass."""
-
-    @pytest.fixture
-    def validator(self) -> PhysicsValidator:
-        return PhysicsValidator()
 
     @pytest.mark.parametrize("component", _INERTIA_COMPONENTS)
     @pytest.mark.parametrize("value", _BAD_SCALARS)
@@ -171,14 +173,9 @@ class TestInertiaInputContract:
 class TestRealLinkContract:
     """FC-020: the real ``Link`` carries its properties on ``.inertia``.
 
-    Earlier FC-020 tests used mocks with an ``.inertial`` attribute, so
-    ``validate_physics`` skipped every real link and reported ``is_valid=True``
-    with ``total_mass=0``.
+    Mock-based tests exposed ``.inertial``, so ``validate_physics`` skipped
+    every real link and reported ``is_valid=True`` with ``total_mass=0``.
     """
-
-    @pytest.fixture
-    def validator(self) -> PhysicsValidator:
-        return PhysicsValidator()
 
     def _validate(self, validator: PhysicsValidator, link: Link):
         return validator.validate_physics(
@@ -234,10 +231,6 @@ def _audit_origin(x: float = 0.0, y: float = 0.0, z: float = 0.0) -> SimpleNames
 
 class TestAuditOverflowContract:
     """Gemini audit 2986 P0/P1: finite inputs must not overflow to NaN/inf."""
-
-    @pytest.fixture
-    def validator(self) -> PhysicsValidator:
-        return PhysicsValidator()
 
     @pytest.mark.parametrize("bad_bool", [np.bool_(True), np.bool_(False)])
     def test_numpy_bool_rejected_on_mass_and_inertia(
@@ -373,10 +366,6 @@ class TestAuditOverflowContract:
 class TestLinksInputContract:
     """Wrong-type ``links`` arguments fail closed with a typed error."""
 
-    @pytest.fixture
-    def validator(self) -> PhysicsValidator:
-        return PhysicsValidator()
-
     @pytest.mark.parametrize("links", ["ab", b"ab", {"a": 1}])
     def test_validate_physics_rejects_non_link_iterables(
         self, validator: PhysicsValidator, links: object
@@ -397,10 +386,6 @@ class TestLinksInputContract:
 
 class TestOverflowSupportAndCollisionContract:
     """Finite inputs that overflow aggregation fail closed, never inf/NaN."""
-
-    @pytest.fixture
-    def validator(self) -> PhysicsValidator:
-        return PhysicsValidator()
 
     def test_total_mass_overflow_fails_closed(
         self, validator: PhysicsValidator
