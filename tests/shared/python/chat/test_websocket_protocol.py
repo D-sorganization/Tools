@@ -188,3 +188,83 @@ async def test_disconnect_logging_can_hash_sensitive_session_id(
 
     assert "stable-hash-token" in caplog.text
     assert sensitive_session_id not in caplog.text
+
+
+class _ApprovalService(_ChatService):
+    async def stream_response(self, _session_id):
+        yield {
+            "type": "approval",
+            "call_id": "call-1",
+            "tool": "write_file",
+            "arguments": {"password": "secret"},
+            "state": "locked",
+        }
+        yield {"type": "complete"}
+
+
+async def test_approval_without_authenticated_store_fails_closed():
+    websocket = _FakeWebSocket(
+        _ApprovalService(), [{"action": "send", "message": "go"}]
+    )
+    await run_chat_websocket_protocol(websocket, "session-1")
+    assert not any(frame["type"] == "complete" for frame in websocket.sent)
+    assert websocket.sent[-1]["type"] == "error"
+
+
+async def test_pending_approval_replays_only_to_owner_and_blocks_new_send():
+    from chat.turn_wire import WireStore
+
+    service, store = _ApprovalService(), WireStore()
+    first = _FakeWebSocket(service, [{"action": "send", "message": "go"}])
+    await run_chat_websocket_protocol(
+        first, "session-1", wire_store=store, authorize_fn=lambda _: "owner"
+    )
+    pending = first.sent[-1]
+    assert pending["type"] == "approval" and pending["version"] == 1
+    assert pending["arguments"]["password"] != "secret"
+    assert not any(frame["type"] == "complete" for frame in first.sent)
+    second = _FakeWebSocket(
+        service, [{"action": "history"}, {"action": "send", "message": "again"}]
+    )
+    await run_chat_websocket_protocol(
+        second, "session-1", wire_store=store, authorize_fn=lambda _: "owner"
+    )
+    assert second.sent[0]["pending_calls"] == [pending]
+    assert second.sent[1]["pending_calls"] == [pending]
+    assert second.sent[-1]["type"] == "error"
+    assert len(service.added) == 1
+    thief = _FakeWebSocket(service)
+    await run_chat_websocket_protocol(
+        thief, "session-1", wire_store=store, authorize_fn=lambda _: "other-owner"
+    )
+    assert all("pending_calls" not in frame for frame in thief.sent)
+
+
+async def test_duplicate_decision_is_delivered_once_and_never_completes():
+    from chat.turn_wire import WireStore
+
+    service, store = _ApprovalService(), WireStore()
+    first = _FakeWebSocket(service, [{"action": "send", "message": "go"}])
+    await run_chat_websocket_protocol(
+        first, "session-1", wire_store=store, authorize_fn=lambda _: "owner"
+    )
+    pending = first.sent[-1]
+    response = {
+        key: pending[key] for key in ("version", "session_id", "turn_id", "call_id")
+    }
+    response.update(action="approval_response", approved=True)
+    observed = []
+
+    async def accept(_socket, decision, _state):
+        observed.append(decision)
+
+    second = _FakeWebSocket(service, [response, response])
+    await run_chat_websocket_protocol(
+        second,
+        "session-1",
+        wire_store=store,
+        authorize_fn=lambda _: "owner",
+        action_handlers={"approval_response": accept},
+    )
+    assert len(observed) == 1
+    assert not any(frame["type"] == "complete" for frame in second.sent)
