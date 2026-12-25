@@ -1,23 +1,98 @@
-"""File system operations for AI agents (read-only, confined to project roots).
+"""Bounded, workspace-confined read-only file tools for AI agents (#6524).
 
-The tools resolve every path, symlinks included, and refuse anything outside
-the allowed roots. Without that a model, or text injected into its context,
-could read any file the process can (#6524, UpstreamDrift finding F-UD-007).
+Paths are confined to explicitly configured roots (``allowed_roots``, the
+``SIDEKICK_FILE_TOOLS_ROOT`` environment variable, else the cwd at
+registration). IO goes through :mod:`workspace_io`, which pins every path
+component without following links, so a model (or text injected into its
+context) cannot escape the roots via traversal, symlinks/junctions, or
+reparse swaps after registration.
 """
 
 from __future__ import annotations
 
 import os
+import stat
 from collections.abc import Iterable
 from pathlib import Path
 from typing import cast
 
 from shared.python.ai.tool_registry import ToolCategory, ToolRegistry
+from shared.python.ai.tools.workspace_io import open_workspace
+
+DEFAULT_MAX_BYTES = 1_048_576
+DEFAULT_MAX_ENTRIES = 1_000
 
 #: Environment variable listing the allowed roots, separated by ``os.pathsep``.
 FILE_TOOLS_ROOT_ENV = "SIDEKICK_FILE_TOOLS_ROOT"
 
 _ACCESS_DENIED = "Error: Access denied: path is outside the allowed project root."
+_UNAVAILABLE = "Error: Workspace file unavailable, unsafe, non-text or over limit."
+_DIR_UNAVAILABLE = "Error: Workspace directory unavailable, unsafe or over limit."
+
+
+class WorkspaceFiles:
+    """Read-only workspace capability with positive byte and entry limits."""
+
+    def __init__(self, root: Path, max_bytes: int, max_entries: int) -> None:
+        self.root = Path(root).resolve(strict=True)
+        if not self.root.is_dir():
+            raise ValueError("workspace_root must be a directory")
+        if any(type(cap) is not int or cap <= 0 for cap in (max_bytes, max_entries)):
+            raise ValueError("File-tool limits must be positive integers")
+        self.max_bytes = max_bytes
+        self.max_entries = max_entries
+
+    def read_file(self, file_path: str) -> str | None:
+        """Read a regular workspace file only when its bytes fit the cap.
+
+        Returns None when the file is unavailable, unsafe, non-text or over
+        the cap, so legitimate content is never mistaken for a failure.
+        """
+        try:
+            with open_workspace(self.root, file_path, directory=False) as descriptor:
+                assert isinstance(descriptor, int)
+                metadata = os.fstat(descriptor)
+                if not stat.S_ISREG(metadata.st_mode):
+                    raise ValueError("Not a regular file")
+                if metadata.st_size > self.max_bytes:
+                    raise ValueError("File byte limit exceeded")
+                data = bytearray()
+                while len(data) <= self.max_bytes:
+                    chunk = os.read(descriptor, self.max_bytes + 1 - len(data))
+                    if not chunk:
+                        break
+                    data.extend(chunk)
+                if len(data) > self.max_bytes:
+                    raise ValueError("File byte limit exceeded")
+                return data.decode("utf-8")
+        except (OSError, TypeError, ValueError):
+            return None
+
+    def list_directory(self, directory_path: str = ".") -> str | None:
+        """List entries without following child links or exceeding either cap.
+
+        Returns None when the directory is unavailable, unsafe or over a cap.
+        """
+        try:
+            with open_workspace(self.root, directory_path, directory=True) as target:
+                items: list[str] = []
+                total_bytes = 0
+                with os.scandir(target) as entries:
+                    for entry in entries:
+                        kind = (
+                            "<DIR>" if entry.is_dir(follow_symlinks=False) else "<FILE>"
+                        )
+                        item = f"{kind:6} {entry.name}"
+                        total_bytes += len(item.encode("utf-8")) + 1
+                        if (
+                            len(items) >= self.max_entries
+                            or total_bytes > self.max_bytes
+                        ):
+                            raise ValueError("Directory limit exceeded")
+                        items.append(item)
+                return "\n".join(sorted(items))
+        except (OSError, TypeError, ValueError):
+            return None
 
 
 def _explicit_roots(allowed_roots: object) -> list[str | Path]:
@@ -54,99 +129,75 @@ def _configured_roots(
     return [Path(root).expanduser().resolve() for root in usable]
 
 
-def _confined(raw_path: object, roots: list[Path]) -> Path | None:
-    """Return the resolved path when it lies inside a root, else ``None``.
+def _resolved_inside(raw_path: object, roots: list[Path]) -> bool:
+    """True when ``raw_path`` is a plausible in-root path.
 
-    Relative paths are taken from the first root. Resolution follows
-    symlinks, so a link inside a root that points outside it is refused.
+    Tool arguments come from a model and are not type-checked upstream, so
+    anything that is not a NUL-free string resolving inside a root is denied.
+    Relative paths are taken from the first root.
     """
-    # Tool arguments come from a model and are not type-checked upstream.
-    if not isinstance(raw_path, str) or "\x00" in raw_path:
-        return None
+    if type(raw_path) is not str or "\x00" in raw_path:
+        return False
     candidate = Path(raw_path).expanduser()
     if not candidate.is_absolute():
         candidate = roots[0] / candidate
     try:
         resolved = candidate.resolve()
     except (OSError, RuntimeError, ValueError):
-        return None
-    if any(resolved == root or root in resolved.parents for root in roots):
-        return resolved
-    return None
-
-
-def _read_text(path: Path) -> str:
-    if not path.exists():
-        return f"Error: File not found: {path}"
-    if not path.is_file():
-        return f"Error: Not a file: {path}"
-    try:
-        return path.read_text(encoding="utf-8")
-    except UnicodeDecodeError:
-        return "Error: File appears to be binary."
-    except OSError as e:
-        return f"Error reading file: {e}"
-
-
-def _list_entries(path: Path) -> str:
-    if not path.exists():
-        return f"Error: Path not found: {path}"
-    if not path.is_dir():
-        return f"Error: Not a directory: {path}"
-    try:
-        items = [
-            f"{'<DIR>' if item.is_dir() else '<FILE>':6} {item.name}"
-            for item in path.iterdir()
-        ]
-    except OSError as e:
-        return f"Error listing directory: {e}"
-    return "\n".join(sorted(items))
+        return False
+    return any(resolved == root or root in resolved.parents for root in roots)
 
 
 def register_file_tools(
     registry: ToolRegistry,
     allowed_roots: str | Path | Iterable[str | Path] | None = None,
+    *,
+    max_bytes: int = DEFAULT_MAX_BYTES,
+    max_entries: int = DEFAULT_MAX_ENTRIES,
 ) -> None:
-    """Register the read-only file tools, confined to ``allowed_roots``.
+    """Register bounded file tools confined to ``allowed_roots``.
 
     Args:
         registry: Registry to add ``read_file`` and ``list_directory`` to.
-        allowed_roots: Directories the tools may read. Defaults to the
-            ``SIDEKICK_FILE_TOOLS_ROOT`` environment variable, and to the
+        allowed_roots: Directories the tools may read; a single positional
+            path is one root. Defaults to ``FILE_TOOLS_ROOT_ENV``, and to the
             working directory at registration time when that is unset.
+            Callers that must never follow the cwd pass an explicit root.
+        max_bytes: Byte cap for reads and listings; positive int only.
+        max_entries: Entry cap for listings; positive int only.
 
     Raises:
         TypeError: If a root is given as bytes.
-        ValueError: If ``allowed_roots`` is given but names no directory.
+        ValueError: If ``allowed_roots`` is given but names no directory, or
+            a limit is not a positive integer.
     """
     roots = _configured_roots(allowed_roots)
+    workspaces = [WorkspaceFiles(root, max_bytes, max_entries) for root in roots]
 
-    @registry.register(
-        name="read_file",
-        description="Read the contents of a text file inside the project.",
-        category=ToolCategory.CONFIGURATION,
-        expertise_level=1,
-    )
-    def read_file(file_path: str) -> str:
-        """Read a file from disk.
+    def _read(file_path: str) -> str:
+        """Read a file inside an allowed root, else deny."""
+        if not _resolved_inside(file_path, roots):
+            return _ACCESS_DENIED
+        for workspace in workspaces:
+            result = workspace.read_file(file_path)
+            if result is not None:
+                return result
+        return _UNAVAILABLE
 
-        Args:
-            file_path: Path to the file, absolute or relative to the project root.
-        """
-        path = _confined(file_path, roots)
-        return _ACCESS_DENIED if path is None else _read_text(path)
+    def _list(directory_path: str = ".") -> str:
+        """List a directory inside an allowed root, else deny."""
+        if not _resolved_inside(directory_path, roots):
+            return _ACCESS_DENIED
+        for workspace in workspaces:
+            result = workspace.list_directory(directory_path)
+            if result is not None:
+                return result
+        return _DIR_UNAVAILABLE
 
-    @registry.register(
-        name="list_directory",
-        description="List files and directories in a path inside the project.",
-        category=ToolCategory.CONFIGURATION,
-        expertise_level=1,
-    )
-    def list_directory(directory_path: str = ".") -> str:
-        """List contents of a directory.
-
-        Args:
-            directory_path: Directory to list, absolute or relative to the project root.
-        """
-        path = _confined(directory_path, roots)
-        return _ACCESS_DENIED if path is None else _list_entries(path)
+    for name, handler in (("read_file", _read), ("list_directory", _list)):
+        registry.register(
+            name=name,
+            description=handler.__doc__ or name,
+            category=ToolCategory.CONFIGURATION,
+            expertise_level=1,
+        )(handler)
