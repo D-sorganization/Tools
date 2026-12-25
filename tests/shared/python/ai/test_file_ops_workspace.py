@@ -12,10 +12,8 @@ from shared.python.ai.tools.file_ops import register_file_tools
 def tools(root: Path, **limits):
     registry = ToolRegistry()
     register_file_tools(registry, root, **limits)
-    return {
-        name: registry.get_tool(name).handler
-        for name in ("read_file", "list_directory")
-    }
+    names = ("read_file", "list_directory")
+    return {name: registry.get_tool(name).handler for name in names}
 
 
 def test_root_is_required():
@@ -115,23 +113,14 @@ def test_ancestors_are_pinned_at_io_time(tmp_path, monkeypatch, tool, operation)
     assert not result.startswith("Error:")
 
 
-@pytest.mark.parametrize(
-    "limits",
-    [
-        {"max_bytes": 0},
-        {"max_entries": -1},
-        {"max_bytes": True},
-        {"max_entries": False},
-        {"max_bytes": float("nan")},
-        {"max_bytes": float("inf")},
-        {"max_bytes": 8.0},
-        {"max_entries": "10"},
-        {"max_bytes": None},
-    ],
-)
-def test_limits_must_be_positive(tmp_path, limits):
+INVALID_LIMITS = (0, -1, True, False, float("nan"), float("inf"), 8.0, "10", None)
+
+
+@pytest.mark.parametrize("limit", INVALID_LIMITS)
+@pytest.mark.parametrize("name", ["max_bytes", "max_entries"])
+def test_limits_must_be_positive(tmp_path, name, limit):
     with pytest.raises(ValueError):
-        tools(tmp_path, **limits)
+        tools(tmp_path, **{name: limit})
 
 
 @pytest.mark.parametrize("bad_path", [None, 123, 1.5, True, b"note", Path("note")])

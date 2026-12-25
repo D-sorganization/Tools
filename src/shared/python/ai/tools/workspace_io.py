@@ -4,7 +4,6 @@ import os
 from collections.abc import Iterator
 from contextlib import ExitStack, contextmanager
 from pathlib import Path
-from typing import Any, cast
 
 
 @contextmanager
@@ -13,23 +12,12 @@ def _windows_handle(path: Path) -> Iterator[int]:
     import ctypes
     from ctypes import wintypes
 
-    # WinDLL/WinError/get_last_error exist only on Windows; view ctypes as
-    # Any so mypy on POSIX (CI quality gate) sees no missing attributes.
-    ctypes_any: Any = cast(Any, ctypes)
-    win_dll: Any = ctypes_any.WinDLL
-    win_error: Any = ctypes_any.WinError
-    get_last_error: Any = ctypes_any.get_last_error
-    kernel = win_dll("kernel32", use_last_error=True)
+    # Windows-only attributes are resolved only in the Windows backend.
+    windows = vars(ctypes)
+    kernel = windows["WinDLL"]("kernel32", use_last_error=True)
     create = kernel.CreateFileW
-    create.argtypes = [
-        wintypes.LPCWSTR,
-        wintypes.DWORD,
-        wintypes.DWORD,
-        ctypes.c_void_p,
-        wintypes.DWORD,
-        wintypes.DWORD,
-        wintypes.HANDLE,
-    ]
+    word, pointer = wintypes.DWORD, wintypes.HANDLE
+    create.argtypes = [wintypes.LPCWSTR, word, word, pointer, word, word, pointer]
     create.restype = wintypes.HANDLE
     close = kernel.CloseHandle
     close.argtypes = [wintypes.HANDLE]
@@ -39,11 +27,11 @@ def _windows_handle(path: Path) -> Iterator[int]:
     # BACKUP_SEMANTICS (directories) | OPEN_REPARSE_POINT (never follow).
     handle = create(str(path), 0x80000000, 1, None, 3, 0x02200000, None)
     if handle == wintypes.HANDLE(-1).value:
-        raise win_error(get_last_error())
+        raise windows["WinError"](windows["get_last_error"]())
     try:
         attributes = (wintypes.DWORD * 2)()
         if not info(handle, 9, attributes, ctypes.sizeof(attributes)):
-            raise win_error(get_last_error())
+            raise windows["WinError"](windows["get_last_error"]())
         if attributes[0] & 0x400:  # FILE_ATTRIBUTE_REPARSE_POINT
             raise PermissionError("Workspace links are refused")
         yield handle
