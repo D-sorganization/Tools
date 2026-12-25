@@ -465,16 +465,41 @@ def evidence_record(
     return {**facts, **extra}
 
 
+def _failed_oracles(record: dict[str, Any]) -> list[str]:
+    """Oracle ids not recorded as ``PASS``; a missing/non-dict map fails all.
+
+    Recomputed from the record's own oracle results: the stored ``qualified``
+    flag and ``failed_oracles`` list are claims a hand-edited record can forge,
+    so neither is trusted here (#5684). A non-string oracle value (``bool``,
+    NaN, a number) is not the string ``"PASS"`` and so counts as failed.
+    """
+    oracles = record.get("oracles")
+    if not isinstance(oracles, dict):
+        return list(ORACLE_IDS)
+    return [oid for oid in ORACLE_IDS if oracles.get(oid) != "PASS"]
+
+
 def platform_verdicts(
     records: list[dict[str, Any]],
     systems: tuple[str, ...] = DOCUMENTED_SYSTEMS,
     python_versions: tuple[str, ...] = DOCUMENTED_PYTHONS,
 ) -> dict[str, str]:
-    """QUALIFIED only on a passing native wheel for every documented version."""
+    """QUALIFIED only on a passing native wheel for every documented version.
+
+    Qualification is recomputed from each record's oracle results rather than
+    its stored flag, so a record claiming ``qualified`` over a failed or
+    missing oracle stays ``OPEN`` (#5684).
+    """
     verdicts: dict[str, str] = {}
     for system in systems:
-        attempts = [r for r in records if r["system"] == system]
-        passing = sorted({r["python_requested"] for r in attempts if r["qualified"]})
+        attempts = [r for r in records if r.get("system") == system]
+        passing = sorted(
+            {
+                str(r["python_requested"])
+                for r in attempts
+                if "python_requested" in r and not _failed_oracles(r)
+            }
+        )
         missing = [v for v in python_versions if v not in passing]
         if passing and not missing:
             verdict = QUALIFIED
@@ -483,7 +508,7 @@ def platform_verdicts(
                 f"{OPEN} - Python {' '.join(passing)} only, missing {' '.join(missing)}"
             )
         elif attempts:
-            detail = ", ".join(attempts[0]["failed_oracles"])
+            detail = ", ".join(_failed_oracles(attempts[0]))
             verdict = f"{OPEN} - native build failed ({detail or 'no native wheel'})"
         else:
             verdict = f"{OPEN} - no native build evidence from this host"
