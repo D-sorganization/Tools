@@ -23,6 +23,7 @@ from rate_of_closure.screw_axis_kernel_ref import (
     ScrewKernelContractError,
     ThresholdConfig,
     _cross,
+    _motion_thresholds,
     analyze_com_twist_checked,
     validate_fixture_payload,
 )
@@ -310,3 +311,29 @@ def test_large_magnitude_never_emits_inf() -> None:
         return
     assert math.isfinite(res.offset_d_m) and math.isfinite(res.moving_axode_radius_m)
     assert all(math.isfinite(c) for c in res.offset_from_com_m)  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize(
+    "sample",
+    json.loads(FIXTURE_PATH.with_name("screw_thresholds_v1.json").read_text("utf-8")),
+    ids=lambda case: case["name"],
+)
+def test_com_threshold_parity(sample: dict[str, Any]) -> None:
+    """Exact dyadic cutoffs must survive a tiny intermediate product."""
+    from fractions import Fraction
+
+    relative = Fraction(sample["eps_rel"])
+    length = Fraction(sample["length_m"])
+    speed = sample["speed_m_s"]
+    spin = sample["omega_rad_s"]
+    floor = sample["abs_floor"]
+    assert max(floor, relative * Fraction(speed) / length) == sample["eps_omega_rad_s"]
+    assert max(floor, relative * length * Fraction(spin)) == sample["eps_v_m_s"]
+    thresholds = ThresholdConfig(sample["length_m"], floor, floor, sample["eps_rel"])
+    assert _motion_thresholds(thresholds, spin, speed) == (
+        sample["eps_omega_rad_s"],
+        sample["eps_v_m_s"],
+    )
+    result = analyze_com_twist_checked((0, 0, spin), (speed, 0, 0), thresholds)
+    assert result.kind == sample["kind"]
+    assert result.body_point_curve == sample["curve"]
