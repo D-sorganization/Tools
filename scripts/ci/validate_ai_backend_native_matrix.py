@@ -1,9 +1,13 @@
-"""Contract validator for the native ``ai_backend`` 3x4 wheel matrix (#5684).
+"""Sole acceptance gate for the native ``ai_backend`` 3x4 wheel matrix (#5684).
 
-The qualification job imports :func:`validate_native_wheel_matrix` directly or
-runs ``python -m scripts.ci.validate_ai_backend_native_matrix`` (exit 0:
-qualified, 1: contract violation, 2: unreadable input). Producers build receipts
-with :func:`seal_smoke_receipt`.
+This module is the only CLI and closure authority for #5684 (#6542): import
+:func:`validate_native_wheel_matrix` or run ``python -m
+scripts.ci.validate_ai_backend_native_matrix --cells <path> --manifest <path>``
+(exit 0: qualified, 1: contract violation, 2: unreadable input). Producers seal
+receipts with :func:`seal_smoke_receipt`. Optional ``--evidence-doc <path>``
+runs the non-authoritative :mod:`scripts.ci.ai_backend_native_matrix_schema`
+pre-check (``"is_closure": false``; exit 1 on malformed evidence) and never
+closes #5684 without verified keyed receipts and manifest.
 
 Smoke receipts carry an HMAC-SHA256 digest over their canonical payload,
 keyed by a verifier-held secret (:func:`validate_native_wheel_matrix` takes
@@ -38,6 +42,17 @@ from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, NoReturn
+
+from scripts.ci.ai_backend_native_matrix_schema import (
+    CapacityBlocker,  # noqa: F401
+    MatrixEvaluation,
+    MatrixPolicy,
+    MatrixValidationError,
+    extract_complete_evidence_digests,
+    format_evidence_precheck,
+    load_evidence_document,
+    validate_evidence_document,
+)
 
 REQUIRED_OSES: tuple[str, ...] = ("linux", "windows", "macos")
 REQUIRED_PYTHONS: tuple[str, ...] = ("3.10", "3.11", "3.12", "3.13")
@@ -509,6 +524,21 @@ def runner_label_is_native(
     return True
 
 
+CANONICAL_MATRIX_POLICY = MatrixPolicy(
+    required_oses=REQUIRED_OSES,
+    required_pythons=REQUIRED_PYTHONS,
+    max_parity_abs_diff=MAX_PARITY_DIFF,
+    max_parity_rel_diff=MAX_PARITY_REL_DIFF,
+    platform_tag_is_supported=platform_tag_is_supported,
+    runner_label_is_native=runner_label_is_native,
+)
+
+
+def validate_native_matrix_evidence(payload: Mapping[str, object]) -> MatrixEvaluation:
+    """Validate an evidence document against the canonical gate policy (non-closure)."""
+    return validate_evidence_document(payload, policy=CANONICAL_MATRIX_POLICY)
+
+
 def _parity(receipt: Mapping[str, object], name: str) -> float:
     value = receipt.get(name)
     if isinstance(value, bool) or not isinstance(value, (int, float)):
@@ -697,33 +727,66 @@ def _build_parser() -> argparse.ArgumentParser:
         description="Validate the native ai_backend 3x4 wheel matrix.",
         epilog=f"The receipt HMAC key is read from the {HMAC_KEY_ENV} variable.",
     )
-    parser.add_argument("--cells", type=Path, required=True, help="JSON cell array")
-    parser.add_argument("--manifest", type=Path, required=True, help="SHA-256 list")
-    parser.add_argument(
-        "--runner-labels", type=Path, help="JSON object of OS to allowed labels"
-    )
+    parser.add_argument("--cells", type=Path, help="JSON cell array (closure mode)")
+    parser.add_argument("--manifest", type=Path, help="SHA-256 list (closure mode)")
+    parser.add_argument("--runner-labels", type=Path, help="OS-to-labels JSON")
+    parser.add_argument("--evidence-doc", type=Path, help="3x4 evidence JSON")
     return parser
 
 
+def _parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
+    parser = _build_parser()
+    args = parser.parse_args(argv)
+    has_cells, has_manifest = args.cells is not None, args.manifest is not None
+    if has_cells != has_manifest:
+        parser.error("--cells and --manifest must be supplied together")
+    if not has_cells and args.evidence_doc is None:
+        parser.error("provide --cells and --manifest, or --evidence-doc")
+    if args.runner_labels is not None and not has_cells:
+        parser.error("--runner-labels requires --cells and --manifest")
+    return args
+
+
+def _cross_check_evidence(summary: MatrixQualificationSummary, doc_path: Path) -> None:
+    ev, digests = extract_complete_evidence_digests(
+        load_evidence_document(doc_path), policy=CANONICAL_MATRIX_POLICY
+    )
+    if not ev.all_cells_qualified:
+        _fail(_W, f"evidence document still has {ev.blocked_count} blocked cells")
+    for q in summary.qualified_cells:
+        if digests.get((q.target_os, q.python_version)) != q.sha256:
+            _fail(_C, f"evidence digest mismatch for {q.target_os}/{q.python_version}")
+
+
 def _validate_files(args: argparse.Namespace) -> MatrixQualificationSummary:
-    allowlist = None
-    if args.runner_labels is not None:
-        # Normalize here so a JSON null fails instead of disabling the allowlist.
-        allowlist = _normalize_allowlist(_load_json(args.runner_labels))
-    return validate_native_wheel_matrix(
+    labels = args.runner_labels
+    allowlist = _normalize_allowlist(_load_json(labels)) if labels is not None else None
+    summary = validate_native_wheel_matrix(
         _load_json(args.cells),
         parse_sha256_manifest(args.manifest.read_text(encoding="utf-8")),
         os.environ.get(HMAC_KEY_ENV, "").encode("utf-8", "surrogateescape"),
         allowed_runner_labels=allowlist,
     )
+    if args.evidence_doc is not None:
+        _cross_check_evidence(summary, args.evidence_doc)
+    return summary
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     """Validate matrix evidence files and return the process exit code."""
-    args = _build_parser().parse_args(argv)
+    args = _parse_args(argv)
+    if args.cells is None:
+        rc, out, err = format_evidence_precheck(
+            args.evidence_doc, policy=CANONICAL_MATRIX_POLICY
+        )
+        if out:
+            sys.stdout.write(out)
+        if err:
+            sys.stderr.write(err)
+        return rc
     try:
         summary = _validate_files(args)
-    except WheelMatrixContractError as exc:
+    except (WheelMatrixContractError, MatrixValidationError) as exc:
         sys.stderr.write(f"{exc}\n")
         return 1
     except (OSError, ValueError, RecursionError) as exc:

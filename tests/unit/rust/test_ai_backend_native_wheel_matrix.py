@@ -14,18 +14,16 @@ from typing import Any
 import pytest
 
 from scripts.ci.validate_ai_backend_native_matrix import (
-    platform_tag_is_supported,
-    runner_label_is_native,
-)
-from scripts.ci.verify_ai_backend_native_wheel_matrix import (
     MatrixEvaluation,
     MatrixValidationError,
     main,
-    verify_native_wheel_matrix,
+    platform_tag_is_supported,
+    runner_label_is_native,
+    validate_native_matrix_evidence,
 )
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
-MODULE_PATH = REPO_ROOT / "scripts" / "ci" / "verify_ai_backend_native_wheel_matrix.py"
+MODULE_PATH = REPO_ROOT / "scripts" / "ci" / "ai_backend_native_matrix_schema.py"
 PY_TAGS = {"3.10": "cp310", "3.11": "cp311", "3.12": "cp312", "3.13": "cp313"}
 # sys_platform, runner arch, runner label, and platform tag per target OS. The
 # labels and tags are ones the canonical gate accepts, so the differential
@@ -102,41 +100,43 @@ def _make_payload(
 def test_ac1_ac3_valid_matrix_reports_structured_macos_blocker() -> None:
     payload = _make_payload(blocked_oses={"macos"})
     snapshot = copy.deepcopy(payload)
-    report = verify_native_wheel_matrix(payload)
+    report = validate_native_matrix_evidence(payload)
     assert payload == snapshot and isinstance(report, MatrixEvaluation)
-    assert (report.qualified_count, report.blocked_count, report.ready_to_close) == (
-        8,
-        4,
-        False,
-    )
+    assert (
+        report.qualified_count,
+        report.blocked_count,
+        report.all_cells_qualified,
+        report.is_closure,
+    ) == (8, 4, False, False)
     assert {b.os for b in report.blockers} == {"macos"}
     assert {b.code for b in report.blockers} == {"MISSING_NATIVE_RUNNER_CAPACITY"}
 
-    full = verify_native_wheel_matrix(_make_payload(blocked_oses=set()))
-    assert (full.qualified_count, full.blocked_count, full.ready_to_close) == (
-        12,
-        0,
-        True,
-    )
+    full = validate_native_matrix_evidence(_make_payload(blocked_oses=set()))
+    assert (
+        full.qualified_count,
+        full.blocked_count,
+        full.all_cells_qualified,
+        full.is_closure,
+    ) == (12, 0, True, False)
 
 
 def test_ac1_rejects_missing_duplicate_or_unknown_cell() -> None:
     missing = _make_payload()
     missing["cells"].pop()
     with pytest.raises(MatrixValidationError) as exc1:
-        verify_native_wheel_matrix(missing)
+        validate_native_matrix_evidence(missing)
     assert exc1.value.code == "INCOMPLETE_MATRIX"
 
     dup = _make_payload()
     dup["cells"][-1] = copy.deepcopy(dup["cells"][0])
     with pytest.raises(MatrixValidationError) as exc2:
-        verify_native_wheel_matrix(dup)
+        validate_native_matrix_evidence(dup)
     assert exc2.value.code == "INCOMPLETE_MATRIX"
 
     unknown = _make_payload()
     unknown["cells"][0]["os"] = "freebsd"
     with pytest.raises(MatrixValidationError) as exc3:
-        verify_native_wheel_matrix(unknown)
+        validate_native_matrix_evidence(unknown)
     assert exc3.value.code == "INCOMPLETE_MATRIX"
 
 
@@ -164,7 +164,7 @@ def test_ac2_rejects_spoofed_tags_and_mismatched_sys_platform(
     )
     cell[field] = bad_val
     with pytest.raises(MatrixValidationError) as exc:
-        verify_native_wheel_matrix(payload)
+        validate_native_matrix_evidence(payload)
     assert exc.value.code == "SPOOFED_NATIVE_PROVENANCE"
 
 
@@ -188,7 +188,7 @@ def test_ac3_rejects_malformed_blocker_records(patch: dict[str, Any]) -> None:
     )
     blocked.update(patch)
     with pytest.raises(MatrixValidationError) as exc:
-        verify_native_wheel_matrix(payload)
+        validate_native_matrix_evidence(payload)
     assert exc.value.code == "INVALID_BLOCKER_RECORD"
 
 
@@ -199,24 +199,27 @@ def test_ac3_rejects_qualified_blocker_and_recomputes_forged_verdicts() -> None:
         "reason": "stale",
     }
     with pytest.raises(MatrixValidationError) as exc:
-        verify_native_wheel_matrix(forged_cell)
+        validate_native_matrix_evidence(forged_cell)
     assert exc.value.code == "INVALID_BLOCKER_RECORD"
 
     forged = _make_payload(blocked_oses={"macos"})
     forged.update(
         {
+            "is_closure": True,
             "ready_to_close": True,
+            "all_cells_qualified": True,
             "qualified_count": 12,
             "blocked_count": 0,
             "blockers": [],
         }
     )
-    report = verify_native_wheel_matrix(forged)
-    assert (report.ready_to_close, report.qualified_count, report.blocked_count) == (
-        False,
-        8,
-        4,
-    )
+    report = validate_native_matrix_evidence(forged)
+    assert (
+        report.is_closure,
+        report.all_cells_qualified,
+        report.qualified_count,
+        report.blocked_count,
+    ) == (False, False, 8, 4)
 
 
 @pytest.mark.parametrize(
@@ -227,7 +230,7 @@ def test_ac4_rejects_matlab_and_hosted_runners(bad_runner: str) -> None:
     payload = _make_payload()
     payload["cells"][0]["runner_label"] = bad_runner
     with pytest.raises(MatrixValidationError) as exc:
-        verify_native_wheel_matrix(payload)
+        validate_native_matrix_evidence(payload)
     assert exc.value.code == "FORBIDDEN_RUNNER_POLICY"
 
 
@@ -243,7 +246,7 @@ def test_ac4_rejects_governance_policy_violations(gov_field: str, bad_val: Any) 
     payload = _make_payload()
     payload["governance"][gov_field] = bad_val
     with pytest.raises(MatrixValidationError) as exc:
-        verify_native_wheel_matrix(payload)
+        validate_native_matrix_evidence(payload)
     assert exc.value.code == "FORBIDDEN_RUNNER_POLICY"
 
 
@@ -284,7 +287,7 @@ def test_ac5_rejects_bool_nan_inf_out_of_range_and_wrong_type(
     payload = _make_payload()
     payload["cells"][0][field] = bad_val
     with pytest.raises(MatrixValidationError) as exc:
-        verify_native_wheel_matrix(payload)
+        validate_native_matrix_evidence(payload)
     assert exc.value.code == "INVALID_NUMERIC_FIELD"
 
 
@@ -293,7 +296,7 @@ def test_ac5_rejects_invalid_schema_version(bad_version: Any) -> None:
     payload = _make_payload()
     payload["schema_version"] = bad_version
     with pytest.raises(MatrixValidationError) as exc:
-        verify_native_wheel_matrix(payload)
+        validate_native_matrix_evidence(payload)
     assert exc.value.code == "INVALID_NUMERIC_FIELD"
 
 
@@ -311,8 +314,8 @@ def test_ac6_ast_no_assert_and_python_o_cli_exit_codes(
             sys.executable,
             "-O",
             "-m",
-            "scripts.ci.verify_ai_backend_native_wheel_matrix",
-            "--input",
+            "scripts.ci.validate_ai_backend_native_matrix",
+            "--evidence-doc",
             str(blocked_file),
         ],
         capture_output=True,
@@ -322,23 +325,29 @@ def test_ac6_ast_no_assert_and_python_o_cli_exit_codes(
     )
     assert proc.returncode == 0
     out = json.loads(proc.stdout)
-    assert out["ready_to_close"] is False and out["blocked_count"] == 4
-    assert main(["--input", str(blocked_file), "--require-complete"]) == 2
-    capsys.readouterr()
+    assert (
+        out["is_closure"] is False
+        and out["all_cells_qualified"] is False
+        and out["blocked_count"] == 4
+    )
 
     complete_file = tmp_path / "complete.json"
     complete_file.write_text(
         json.dumps(_make_payload(blocked_oses=set())), encoding="utf-8"
     )
-    assert main(["--input", str(complete_file), "--require-complete"]) == 0
-    capsys.readouterr()
+    assert main(["--evidence-doc", str(complete_file)]) == 0
+    complete_out = json.loads(capsys.readouterr().out)
+    assert (
+        complete_out["is_closure"] is False
+        and complete_out["all_cells_qualified"] is True
+    )
 
     nan_file = tmp_path / "nan.json"
     nan_file.write_text(
         json.dumps(_make_payload(blocked_oses=set())).replace("1e-06", "NaN", 1),
         encoding="utf-8",
     )
-    assert main(["--input", str(nan_file)]) == 1
+    assert main(["--evidence-doc", str(nan_file)]) == 1
     captured = capsys.readouterr()
     assert captured.out == "" and len(captured.err.strip().splitlines()) == 1
     assert json.loads(captured.err)["code"] == "INVALID_NUMERIC_FIELD"
@@ -350,15 +359,15 @@ def test_ac3_ac6_rejects_invalid_status_and_unreadable_or_non_object_cli_input(
     bad_status = _make_payload()
     bad_status["cells"][0]["status"] = "SKIPPED"
     with pytest.raises(MatrixValidationError) as exc:
-        verify_native_wheel_matrix(bad_status)
+        validate_native_matrix_evidence(bad_status)
     assert exc.value.code == "INVALID_BLOCKER_RECORD"
 
-    assert main(["--input", str(tmp_path / "missing.json")]) == 1
+    assert main(["--evidence-doc", str(tmp_path / "missing.json")]) == 1
     assert json.loads(capsys.readouterr().err)["code"] == "INVALID_INPUT"
 
     list_file = tmp_path / "list.json"
     list_file.write_text("[]", encoding="utf-8")
-    assert main(["--input", str(list_file)]) == 1
+    assert main(["--evidence-doc", str(list_file)]) == 1
     assert json.loads(capsys.readouterr().err)["code"] == "INCOMPLETE_MATRIX"
 
 
@@ -386,7 +395,7 @@ def test_ac2_platform_tag_policy_matches_canonical_gate(
     )
     cell["wheel_tag"] = f"cp312-cp312-{plat_tag}"
     with pytest.raises(MatrixValidationError) as exc:
-        verify_native_wheel_matrix(payload)
+        validate_native_matrix_evidence(payload)
     assert exc.value.code == "SPOOFED_NATIVE_PROVENANCE"
 
 
@@ -414,7 +423,7 @@ def test_ac4_runner_label_policy_matches_canonical_gate(
     )
     cell["runner_label"] = label
     with pytest.raises(MatrixValidationError) as exc:
-        verify_native_wheel_matrix(payload)
+        validate_native_matrix_evidence(payload)
     assert exc.value.code == "FORBIDDEN_RUNNER_POLICY"
 
 
@@ -424,7 +433,7 @@ def test_ac2_rejects_reused_sha256_across_cells() -> None:
     for cell in payload["cells"][1:]:
         cell["sha256"] = digest
     with pytest.raises(MatrixValidationError) as exc:
-        verify_native_wheel_matrix(payload)
+        validate_native_matrix_evidence(payload)
     assert exc.value.code == "SPOOFED_NATIVE_PROVENANCE"
 
 
@@ -433,5 +442,5 @@ def test_ac2_rejects_invalid_runner_arch(bad_arch: Any) -> None:
     payload = _make_payload(blocked_oses=set())
     payload["cells"][0]["runner_arch"] = bad_arch
     with pytest.raises(MatrixValidationError) as exc:
-        verify_native_wheel_matrix(payload)
+        validate_native_matrix_evidence(payload)
     assert exc.value.code == "SPOOFED_NATIVE_PROVENANCE"
