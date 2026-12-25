@@ -176,6 +176,54 @@ def test_render_line_plot_skips_failed_and_empty_trendline(
     renderer._render_trendline(fig.axes[0], make_series(), "#111111")
 
 
+def test_render_exponential_trendline_uses_honest_shifted_label_and_r2() -> None:
+    renderer = MatplotlibRenderer()
+    series = SeriesData(
+        name="years",
+        x=[2020.0, 2021.0, 2022.0, 2023.0],
+        y=[100.0, 150.0, 110.0, 140.0],
+        trendline=TrendlineSpec(
+            type="exponential",
+            show_equation=True,
+            show_r_squared=True,
+        ),
+    )
+    fig = renderer.render_line_plot(
+        PlotSpec(series=[series], legend=LegendSpec(visible=False))
+    )
+    ax = fig.axes[0]
+    assert len(ax.texts) == 1
+    label = ax.texts[0].get_text()
+    assert "(x - 2020)" in label
+    assert "e-82" not in label
+    assert "e-53" not in label
+    assert "R\u00b2 = 0.1825" in label
+    assert "1.0000" not in label
+
+
+def test_render_exponential_trendline_rejects_nonpositive_y_without_label(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    renderer = MatplotlibRenderer()
+    series = SeriesData(
+        name="mixed",
+        x=[0.0, 1.0, 2.0, 3.0],
+        y=[-5.0, -1.0, 2.0, 4.0],
+        trendline=TrendlineSpec(
+            type="exponential",
+            show_equation=True,
+            show_r_squared=True,
+        ),
+    )
+    fig = renderer.render_line_plot(
+        PlotSpec(series=[series], legend=LegendSpec(visible=False))
+    )
+    ax = fig.axes[0]
+    assert len(ax.lines) == 1
+    assert len(ax.texts) == 0
+    assert "strictly positive y" in caplog.text
+
+
 def test_render_surface_uses_theme_colormap_wireframe_and_scatter() -> None:
     renderer = MatplotlibRenderer(FakeThemeManager())
     spec = SurfacePlotSpec(

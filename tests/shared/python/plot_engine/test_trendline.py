@@ -100,7 +100,7 @@ def test_exponential_trendline_fits_positive_values() -> None:
 def test_exponential_trendline_rejects_too_few_positive_y_values() -> None:
     with pytest.raises(
         ValueError,
-        match="Exponential fit requires at least 2 positive y values",
+        match="strictly positive y values",
     ):
         compute_trendline(
             np.array([0.0, 1.0, 2.0]),
@@ -123,6 +123,51 @@ def test_exponential_trendline_falls_back_to_log_fit_on_curve_fit_failure(
 
     assert result.coefficients == pytest.approx([2.0, 0.25])
     assert result.y_pred == pytest.approx(y)
+
+
+@pytest.mark.parametrize(
+    "y_values",
+    [
+        [-5.0, -1.0, 2.0, 4.0],
+        [0.0, 1.0, 2.0, 3.0],
+        [1.0, -2.0, 3.0, 4.0],
+    ],
+)
+def test_exponential_trendline_rejects_nonpositive_y_never_drops_for_bogus_r2(
+    y_values: list[float],
+) -> None:
+    x = np.arange(len(y_values), dtype=float)
+    with pytest.raises(ValueError, match="strictly positive y"):
+        compute_trendline(x, np.array(y_values), trend_type="exponential")
+
+
+def test_exponential_trendline_negative_origin_formats_plus_sign() -> None:
+    x = np.array([-2023.0, -2022.0, -2021.0, -2020.0])
+    y = np.array([100.0, 110.0, 121.0, 133.1])
+
+    result = compute_trendline(x, y, trend_type="exponential", n_points=4)
+
+    assert "(x + 2023)" in result.equation
+    assert result.coefficients[0] == pytest.approx(100.0, rel=1e-6)
+    assert result.y_pred == pytest.approx(y, rel=1e-9)
+
+
+def test_exponential_trendline_large_x_fallback_stays_shifted(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def raise_runtime_error(*_args: object, **_kwargs: object) -> tuple[object, object]:
+        raise RuntimeError("optimizer failed")
+
+    monkeypatch.setattr(trendline_module, "curve_fit", raise_runtime_error)
+    x = np.array([2020.0, 2021.0, 2022.0, 2023.0])
+    y = np.array([100.0, 110.0, 121.0, 133.1])
+
+    result = compute_trendline(x, y, trend_type="exponential", n_points=4)
+
+    assert result.fit_method == "log_linear_fallback"
+    assert "2.437e-82" not in result.equation
+    assert "(x - 2020)" in result.equation
+    assert result.y_pred == pytest.approx(y, rel=1e-9)
 
 
 def test_power_trendline_filters_to_positive_x_and_y_values() -> None:
