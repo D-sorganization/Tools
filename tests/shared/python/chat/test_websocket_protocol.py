@@ -196,7 +196,7 @@ class _ApprovalService(_ChatService):
             "type": "approval",
             "call_id": "call-1",
             "tool": "write_file",
-            "arguments": {"password": "secret"},
+            "arguments": {"password": "secret"},  # pragma: allowlist secret
             "state": "locked",
         }
         yield {"type": "complete"}
@@ -221,7 +221,7 @@ async def test_pending_approval_replays_only_to_owner_and_blocks_new_send():
     )
     pending = first.sent[-1]
     assert pending["type"] == "approval" and pending["version"] == 1
-    assert pending["arguments"]["password"] != "secret"
+    assert pending["arguments"]["password"] == "***"  # pragma: allowlist secret
     assert not any(frame["type"] == "complete" for frame in first.sent)
     second = _FakeWebSocket(
         service, [{"action": "history"}, {"action": "send", "message": "again"}]
