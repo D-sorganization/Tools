@@ -42,8 +42,12 @@ class WorkspaceFiles:
         self.max_bytes = max_bytes
         self.max_entries = max_entries
 
-    def read_file(self, file_path: str) -> str:
-        """Read a regular workspace file only when its bytes fit the cap."""
+    def read_file(self, file_path: str) -> str | None:
+        """Read a regular workspace file only when its bytes fit the cap.
+
+        Returns None when the file is unavailable, unsafe, non-text or over
+        the cap, so legitimate content is never mistaken for a failure.
+        """
         try:
             with open_workspace(self.root, file_path, directory=False) as descriptor:
                 assert isinstance(descriptor, int)
@@ -62,10 +66,13 @@ class WorkspaceFiles:
                     raise ValueError("File byte limit exceeded")
                 return data.decode("utf-8")
         except (OSError, TypeError, ValueError):
-            return _UNAVAILABLE
+            return None
 
-    def list_directory(self, directory_path: str = ".") -> str:
-        """List entries without following child links or exceeding either cap."""
+    def list_directory(self, directory_path: str = ".") -> str | None:
+        """List entries without following child links or exceeding either cap.
+
+        Returns None when the directory is unavailable, unsafe or over a cap.
+        """
         try:
             with open_workspace(self.root, directory_path, directory=True) as target:
                 items: list[str] = []
@@ -85,7 +92,7 @@ class WorkspaceFiles:
                         items.append(item)
                 return "\n".join(sorted(items))
         except (OSError, TypeError, ValueError):
-            return _DIR_UNAVAILABLE
+            return None
 
 
 def _explicit_roots(allowed_roots: object) -> list[str | Path]:
@@ -173,7 +180,7 @@ def register_file_tools(
             return _ACCESS_DENIED
         for workspace in workspaces:
             result = workspace.read_file(file_path)
-            if not result.startswith("Error:"):
+            if result is not None:
                 return result
         return _UNAVAILABLE
 
@@ -183,7 +190,7 @@ def register_file_tools(
             return _ACCESS_DENIED
         for workspace in workspaces:
             result = workspace.list_directory(directory_path)
-            if not result.startswith("Error:"):
+            if result is not None:
                 return result
         return _DIR_UNAVAILABLE
 

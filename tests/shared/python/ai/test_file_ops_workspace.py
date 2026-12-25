@@ -85,6 +85,12 @@ def test_windows_aliases_are_refused(tmp_path, path):
     assert tools(tmp_path)["read_file"](path).startswith("Error:")
 
 
+def test_file_content_starting_with_error_marker_is_returned(tmp_path):
+    content = "Error: disk full at sector 7\nrest of log"
+    (tmp_path / "log.txt").write_bytes(content.encode("utf-8"))
+    assert tools(tmp_path)["read_file"]("log.txt") == content
+
+
 def test_read_boundary_and_invalid_text(tmp_path):
     (tmp_path / "exact").write_bytes(b"12345678")
     (tmp_path / "binary").write_bytes(b"\xff")
