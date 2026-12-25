@@ -272,6 +272,9 @@ class ChatDockWidget(StreamingMixin, TerminalModeMixin, MessagingMixin, QDockWid
         self._stop_state_timer.setInterval(10_000)  # 10 s without a chunk
         self._stop_state_timer.timeout.connect(self._on_stop_state_timeout)
         self._current_bubble: ChatMessageBubble | None = None
+        self._wire_session = self._wire_turn = ""
+        self._answered: set[str] = set()
+        self._approval_buttons: dict[str, tuple[Any, ...]] = {}
         self._terminal_session_id: str | None = None
         # Tools issue #2871: mid-thread provider/model/thinking state.
         self._message_history: list[dict[str, Any]] = []
@@ -527,7 +530,10 @@ class ChatDockWidget(StreamingMixin, TerminalModeMixin, MessagingMixin, QDockWid
             "history",
         ):
             self._expire_approval()
-        if msg_type in ("tool_call", "tool_result", "approval_request"):
+            self._wire_turn = ""
+        if msg_type in ("session_info", "session_created"):
+            self._wire_session = data.get("session_id", "")
+        if msg_type in ("tool_call", "tool_result", "approval"):
             self._render_tool_frame(data)
             return
 
@@ -594,6 +600,12 @@ class ChatDockWidget(StreamingMixin, TerminalModeMixin, MessagingMixin, QDockWid
 
         elif msg_type == "history":
             self._populate_history(data.get("messages", []))
+            pending = data.get("pending_calls")
+            if isinstance(pending, list):
+                self._wire_turn = data.get("turn_id", "")
+                for frame in pending:
+                    if isinstance(frame, dict):
+                        self._render_tool_frame(frame)
 
         elif msg_type == "model_list":
             models = data.get("models", [])

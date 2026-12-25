@@ -19,13 +19,13 @@ from pathlib import Path
 from typing import Any
 
 from PyQt6 import sip
-from PyQt6.QtCore import QTimer
+from PyQt6.QtCore import Qt, QTimer
 from PyQt6.QtWidgets import QApplication, QFileDialog, QHBoxLayout, QPushButton
 
+from shared.python.sidekick.agent.action_audit import redact_secrets
 from shared.python.sidekick.agent.chat_surface import ActionChipModel, ActionChipState
 from shared.python.ui.owned_timer import restart_owned_single_shot
 
-from ..models import ApprovalResponse, ToolFrame
 from . import exports as _exports
 from . import sessions as _sessions
 from .bubbles import ChatMessageBubble
@@ -119,21 +119,40 @@ def format_action_chip_text(chip: ActionChipModel) -> str:
     return f"[ActionChip {badge}: {chip.action_id}{suffix}] {chip.summary}"
 
 
-def _tool_chip(frame: ToolFrame) -> ActionChipModel:
-    state = ActionChipState.RUNNING
-    if frame.type == "approval_request":
-        state = ActionChipState.LOCKED
-    elif frame.type == "tool_result":
-        state = ActionChipState.COMPLETED if frame.success else ActionChipState.ERROR
-    return ActionChipModel(
-        action_id=frame.name,
-        summary=frame.summary,
-        params={"call_id": frame.call_id},
-        side_effects="unknown",
-        reversible=False,
-        rationale="",
-        state=state,
+_WIRE_VERSION = 1
+_IDS = ("session_id", "turn_id", "call_id")
+_HEADER_WRAP_THRESHOLD = 28
+# Each valid transition binds its display text and optional decision.
+_TOOL_STATES = {
+    ("tool_call", "running"): ("Running", ...),
+    ("tool_result", "completed"): ("Completed", ...),
+    ("tool_result", "error"): ("Failed", ...),
+    ("approval", "locked"): ("Approval required", ...),
+    ("approval", "ready"): ("Approved", True),
+    ("approval", "error"): ("Denied", False),
+}
+
+
+def _tool_chip(frame: dict[str, Any]) -> tuple[str, ActionChipModel]:
+    """Project the redacted approval wire v1 payload into the shared model."""
+    kind, state = frame["type"], frame["state"]
+    label, decision = _TOOL_STATES[kind, state]
+    if frame.get("approved", ...) is not decision:
+        raise ValueError("Inconsistent decision")
+    if kind == "tool_result":
+        name, payload = frame["call_id"], frame["result"]
+    else:
+        name, payload = frame["tool"], frame["arguments"]
+        if not isinstance(name, str) or not name.strip():
+            raise ValueError("Missing tool")
+        if not isinstance(payload, dict):
+            raise ValueError("Missing arguments")
+    safe = json.loads(json.dumps(payload), object_hook=redact_secrets)
+    params = {"call_id": frame["call_id"]}
+    chip = ActionChipModel(
+        name, json.dumps(safe), params, "unknown", False, "", ActionChipState(state)
     )
+    return label, chip
 
 
 class MessagingMixin:
@@ -219,54 +238,73 @@ class MessagingMixin:
     def add_action_chip(self, chip: ActionChipModel) -> ChatMessageBubble:
         return self._add_bubble("assistant", format_action_chip_text(chip))
 
-    def _expire_approval(self) -> None:
-        for button in getattr(self, "_approval_buttons", ()):
-            if not sip.isdeleted(button):
-                button.setEnabled(False)
-        self._approval_buttons = ()
+    def _expire_approval(self, call_id: str | None = None) -> None:
+        if call_id is None:
+            self._answered.clear()
+        pending = self._approval_buttons
+        for key in list(pending) if call_id is None else [call_id]:
+            for button in pending.pop(key, ()):
+                if not sip.isdeleted(button):
+                    button.setEnabled(False)
 
-    def _render_tool_frame(self, data: dict[str, Any]) -> None:
-        self._expire_approval()
+    def _render_tool_frame(self, frame: dict[str, Any]) -> None:
         try:
-            frame = ToolFrame.model_validate(data)
-        except ValueError:
+            identity = {key: frame[key] for key in _IDS}
+            version = frame.get("version")
+            if (
+                type(version) is not int
+                or version != _WIRE_VERSION
+                or not all(
+                    isinstance(value, str) and value.strip()
+                    for value in identity.values()
+                )
+                or identity["session_id"] != self._wire_session
+                or self._wire_turn
+                and identity["turn_id"] != self._wire_turn
+            ):
+                raise ValueError("Stale or malformed tool identity")
+            label, chip = _tool_chip(frame)
+        except (KeyError, ValueError, TypeError):
             self._status_label.setText("Invalid tool activity")
             return
+        self._wire_turn = identity["turn_id"]
+        call_id = identity["call_id"]
+        if chip.state == ActionChipState.LOCKED and call_id in self._answered:
+            return
+        if chip.state not in (ActionChipState.RUNNING, ActionChipState.LOCKED):
+            self._answered.add(call_id)
+        self._expire_approval(call_id)
         self._flush_chunk_buffer()
         self._current_bubble = None
-        chip = _tool_chip(frame)
         bubble = self._add_bubble("assistant", chip.summary)
-        label = {
-            ActionChipState.RUNNING: "Running",
-            ActionChipState.COMPLETED: "Completed",
-            ActionChipState.ERROR: "Failed",
-            ActionChipState.LOCKED: "Approval required",
-        }[chip.state]
+        bubble._role_label.setTextFormat(Qt.TextFormat.PlainText)
         bubble._role_label.setText(f"{label}  ·  {chip.action_id}")
-        bubble._role_label.setWordWrap(len(chip.action_id) > 28)
-        bubble.setToolTip(f"Call {frame.call_id}")
-        if frame.type != "approval_request" or not frame.request_id:
-            return
-        self._show_approval(bubble, frame)
+        bubble._role_label.setWordWrap(len(chip.action_id) > _HEADER_WRAP_THRESHOLD)
+        if chip.state == ActionChipState.LOCKED:
+            self._show_approval(bubble, identity, chip.action_id)
 
-    def _show_approval(self, bubble: ChatMessageBubble, frame: ToolFrame) -> None:
+    def _show_approval(
+        self, bubble: ChatMessageBubble, identity: dict[str, str], tool: str
+    ) -> None:
         approve, deny = QPushButton("Approve"), QPushButton("Deny")
-        self._approval_buttons = (approve, deny)
+        call_id = identity["call_id"]
+        self._approval_buttons[call_id] = (approve, deny)
 
         def respond(approved: bool) -> None:
             if not approve.isEnabled():
                 return
-            self._expire_approval()
-            reply = ApprovalResponse(
+            self._expire_approval(call_id)
+            reply = dict(
+                identity,
                 action="approval_response",
-                call_id=frame.call_id,
-                request_id=frame.request_id,
+                version=_WIRE_VERSION,
                 approved=approved,
             )
             outcome = "Decision not sent"
-            if self._send_ws(reply.model_dump()):
+            if self._send_ws(reply):
+                self._answered.add(call_id)
                 outcome = "Approval sent" if approved else "Denial sent"
-            bubble._role_label.setText(f"{outcome}  ·  {frame.name}")
+            bubble._role_label.setText(f"{outcome}  ·  {tool}")
 
         approve.clicked.connect(lambda: respond(True))
         deny.clicked.connect(lambda: respond(False))

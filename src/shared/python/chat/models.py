@@ -7,8 +7,6 @@ integrates the shared chat system.
 
 from __future__ import annotations
 
-from typing import Literal
-
 from pydantic import BaseModel, Field, model_validator
 
 from shared.python.chat_contracts.models import (
@@ -34,8 +32,6 @@ __all__ = [
     "make_none_only_capabilities",
     "style_prompt",
     "ChatChunkResponse",
-    "ToolFrame",
-    "ApprovalResponse",
     "ChatHistoryResponse",
     "ChatIndexStatusResponse",
     "ChatMessageRequest",
@@ -178,34 +174,3 @@ class ChatIndexStatusResponse(BaseModel):
         description="Wall-clock elapsed seconds (set when state=='complete')",
     )
     error: str | None = Field(None, description="Error message when state=='error'")
-
-
-class ToolFrame(BaseModel, extra="forbid", strict=True, hide_input_in_errors=True):
-    """Display-safe activity from a service. Never send raw arguments or output."""
-
-    type: Literal["tool_call", "tool_result", "approval_request"]
-    call_id: str = Field(pattern=r"^[a-zA-Z0-9_.:-]{1,128}$")
-    name: str = Field(pattern=r"^[a-zA-Z0-9_.:-]{1,128}$")
-    summary: str = Field(min_length=1, max_length=1024, pattern=r"\S")
-    success: bool | None = None
-    request_id: str | None = Field(default=None, min_length=1, max_length=128)
-
-    @model_validator(mode="after")
-    def check_fields(self) -> ToolFrame:
-        """Require an explicit result status and reserve challenges for approvals."""
-        if (self.type == "tool_result") != (self.success is not None):
-            raise ValueError("only tool results require success")
-        if self.request_id is not None and self.type != "approval_request":
-            raise ValueError("unexpected approval challenge")
-        return self
-
-
-class ApprovalResponse(
-    BaseModel, extra="forbid", strict=True, hide_input_in_errors=True
-):
-    """One explicit decision for the challenge on the current connection."""
-
-    action: Literal["approval_response"]
-    call_id: str
-    request_id: str
-    approved: bool

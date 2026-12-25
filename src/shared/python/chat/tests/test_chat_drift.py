@@ -20,26 +20,26 @@ REPO_ROOT = Path(__file__).resolve().parents[5 if "tests" in __file__ else 4]
 TOOLS_BASELINE_HASHES: dict[str, str] = {
     "src/shared/python/chat/_chat_dock_widget_qt.py": "".join(
         (
-            "a5d68e4d",
-            "57afbc3b",
-            "c7f05437",
-            "9e360040",
-            "3dbffc4e",
-            "9700fe6d",
-            "f47d16fc",
-            "5f604c61",
+            "11dc9517",
+            "0261e592",
+            "1fa847ec",
+            "c72ea242",
+            "698ee57b",
+            "7f72d5b8",
+            "ae53fa81",
+            "813bdcd0",
         )
     ),
     "src/shared/python/chat/_qt/messaging.py": "".join(
         (
-            "a599c3c2",
-            "05eead32",
-            "4c97305e",
-            "b3de9066",
-            "21fb4e70",
-            "e87d1208",
-            "5fce3f80",
-            "c04547b9",
+            "175942f5",
+            "2b85b0f8",
+            "a3f36d37",
+            "482d31de",
+            "71a52e2c",
+            "14664138",
+            "f601e04a",
+            "057a132a",
         )
     ),
     "src/shared/python/chat/_qt/streaming.py": "".join(
@@ -68,18 +68,29 @@ TOOLS_BASELINE_HASHES: dict[str, str] = {
     ),
     "src/shared/python/chat/models.py": "".join(
         (
-            "16ab1eef",
-            "50cf3694",
-            "cd0245c8",
-            "ebfb5556",
-            "d259572b",
-            "3fafae84",
-            "5864d6a5",
-            "624ea646",
+            "d637e81d",
+            "11204f2a",
+            "01c77e81",
+            "5d2dd8ae",
+            "fc68033a",
+            "b6e96a0e",
+            "23739cf3",
+            "79a90c4f",
         )
     ),
     "src/shared/python/chat/tests/__init__.py": "5a0bba6299ce217de8cbfc2e20a354ccf479e8d45152f69ad2543d9183d07812",  # noqa: E501
-    "src/shared/python/chat/tests/test_chat.py": "b4974d0990034ef326453a39896a9c5ec68e8dfb2e57b1f5bc4deb9ccb125952",  # noqa: E501
+    "src/shared/python/chat/tests/test_chat.py": "".join(
+        (
+            "b4974d09",
+            "90034ef3",
+            "26453a39",
+            "896a9c5e",
+            "c68e8dfb",
+            "2e57b1f5",
+            "bc4deb9c",
+            "cb125952",
+        )
+    ),
 }
 
 

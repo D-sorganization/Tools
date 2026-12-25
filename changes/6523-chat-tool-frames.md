@@ -5,11 +5,7 @@ next_step: "Wire the bounded runner in #6522 to yield display-safe tool events a
 branch: "astra-tools-labs/6523-chat-tool-frames"
 ---
 
-Services yield tool_call, tool_result or approval_request dictionaries
-with call_id, name and a display-safe summary. A tool_result also needs
-a boolean success field. No raw arguments or result objects are accepted.
-
-The dock replies only to a specific approval challenge. It clears
-controls on disconnection, stop, completion, error or session changes.
-The #6522a lane owns the matching WebSocket service contract. The
-dock never executes a tool or treats a sent response as a tool result.
+The Qt client consumes #6530 wire v1 tool_call, tool_result and approval frames.
+Decisions include the session, turn and call ID. History restores pending
+calls on reconnect. Stop and disconnect invalidate prior controls.
+The authenticated service owns authorization and execution.
