@@ -239,6 +239,14 @@ def test_a_missing_os_family_exits_non_zero_from_the_cli(tmp_path: Path) -> None
         "fleet-mac-native-01",
         "d-sorg-win-docker-01",
         "D-SORG-WIN-NATIVE",
+        "d-sorg-win-Linux",
+        "d-sorg-win-Docker-01",
+        "d-sorg-win-WSL",
+        "d-sorg-win-VM",
+        "d-sorg-win-NATIVE",
+        "d-sorg-win-linux/1",
+        "d-sorg-win- docker",
+        "d-sorg-win-",
     ],
 )
 def test_runner_labels_outside_the_authorized_native_policy_are_refused(
@@ -250,6 +258,20 @@ def test_runner_labels_outside_the_authorized_native_policy_are_refused(
     assert {f.target_id for f in refused} == {
         f"windows-win_amd64-{py}" for py in PY_TAGS
     }
+    assert all(label in f.detail for f in refused)
+
+
+@pytest.mark.parametrize(
+    "label",
+    ["fleet-mac-Docker", "fleet-mac-wsl", "fleet-mac-vm/1", "fleet-mac-"],
+)
+def test_mac_runner_labels_with_a_refused_token_or_empty_suffix_are_refused(
+    label: str,
+) -> None:
+    report = evaluate_retention_snapshot(_retained_pair(mac_label=label), now_utc=NOW)
+    refused = [f for f in report.findings if f.code == "UNAUTHORIZED_RUNNER_LABEL"]
+    assert report.passed is False
+    assert {f.target_id for f in refused} == {f"macos-arm64-{py}" for py in PY_TAGS}
     assert all(label in f.detail for f in refused)
 
 

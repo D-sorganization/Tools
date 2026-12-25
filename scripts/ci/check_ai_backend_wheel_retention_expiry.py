@@ -57,6 +57,9 @@ _REFUSED_RUNNER_TOKENS: frozenset[str] = frozenset(
     {"docker", "podman", "qemu", "wsl", "vm", "kvm", "emul", "linux", "ubuntu"}
 )
 _LABEL_TOKEN_SPLIT = re.compile(r"[._-]+")
+# A runner label is a lowercase slug: uppercase, whitespace, "/" or any other
+# separator would otherwise evade the refused-token split below.
+_RUNNER_LABEL_SHAPE = re.compile(r"[a-z0-9][a-z0-9._-]*")
 
 _WheelTag = tuple[str, str, str]
 NUMERIC = "INVALID_NUMERIC_FIELD"
@@ -235,11 +238,15 @@ def _family_of(target: str) -> str:
 
 def _authorized_runner_label(family: str, label: str) -> bool:
     """Return True only for a lowercase label owned by an authorized pool."""
+    if _RUNNER_LABEL_SHAPE.fullmatch(label) is None:
+        return False
     tokens = [token for token in _LABEL_TOKEN_SPLIT.split(label) if token]
-    if any(token in _REFUSED_RUNNER_TOKENS for token in tokens):
+    if any(token.lower() in _REFUSED_RUNNER_TOKENS for token in tokens):
         return False
     for stem in AUTHORIZED_RUNNER_STEMS.get(family, ()):
-        if label == stem or label.startswith(f"{stem}-"):
+        if label == stem or (
+            label.startswith(f"{stem}-") and len(label) > len(stem) + 1
+        ):
             return True
     return False
 
