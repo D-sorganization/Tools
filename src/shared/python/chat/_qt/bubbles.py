@@ -200,20 +200,17 @@ def _tool_chip(frame: dict[str, Any]) -> tuple[str, ActionChipModel]:
     """Project the redacted approval wire v1 payload into the shared model."""
     kind, state = frame["type"], frame["state"]
     label, decision = _TOOL_STATES[kind, state]
-    approved = frame.get("approved", ...)
-    if kind == "tool_result" and type(approved) is bool:
-        # A settled result copies the decided call; a denied call cannot complete.
-        decision = ... if state == "completed" and not approved else approved
-    if approved is not decision:
-        raise ValueError("Inconsistent decision")
     if kind == "tool_result":
-        name, payload = frame["call_id"], frame["result"]
+        approved = frame.get("approved", True)
+        if type(approved) is not bool or (not approved and state == "completed"):
+            raise ValueError("Invalid decision")
+        name, payload = frame.get("tool", frame["call_id"]), frame["result"]
     else:
         name, payload = frame["tool"], frame["arguments"]
-        if not isinstance(name, str) or not name.strip():
-            raise ValueError("Missing tool")
-        if not isinstance(payload, dict):
-            raise ValueError("Missing arguments")
+        if frame.get("approved", ...) is not decision or not isinstance(payload, dict):
+            raise ValueError("Invalid tool request")
+    if not isinstance(name, str) or not name.strip():
+        raise ValueError("Missing tool")
     safe = json.loads(json.dumps(payload), object_hook=redact_secrets)
     params = {"call_id": frame["call_id"]}
     chip = ActionChipModel(
@@ -271,12 +268,8 @@ def _show_approval(
         if not approve.isEnabled():
             return
         dock._expire_approval(call_id)
-        reply = dict(
-            identity,
-            action="approval_response",
-            version=_WIRE_VERSION,
-            approved=approved,
-        )
+        reply = dict(identity, version=_WIRE_VERSION, action="approval_response")
+        reply["approved"] = approved
         outcome = "Decision not sent"
         if dock._send_ws(reply):
             dock._answered.add(call_id)

@@ -57,7 +57,7 @@ from PyQt6.QtWidgets import (
 
 from . import chat_dock_widget as _connection_contract
 from ._qt import ai_dropdowns as _ai
-from ._qt.bubbles import ChatMessageBubble
+from ._qt.bubbles import ChatMessageBubble, render_tool_frame
 from ._qt.history_sidebar import HistorySidebar
 
 # Backwards-compatible re-exports: existing tests and downstream code may
@@ -524,18 +524,17 @@ class ChatDockWidget(StreamingMixin, TerminalModeMixin, MessagingMixin, QDockWid
         if not isinstance(data, dict):
             return
         msg_type = data.get("type")
-        if getattr(self, "_wire_session", "") and msg_type in (
-            "complete",
-            "session_info",
-            "session_created",
-            "history",
+        reset = msg_type in ("complete", "session_info", "session_created", "history")
+        if getattr(self, "_wire_session", "") and (
+            reset or (msg_type == "error" and not self._approval_buttons)
         ):
             self._expire_approval()
+            self._answered.clear()
             self._wire_turn = ""
         if msg_type in ("session_info", "session_created"):
             self._wire_session = data.get("session_id", "")
         if msg_type in ("tool_call", "tool_result", "approval"):
-            self._render_tool_frame(data)
+            render_tool_frame(self, data)
             return
 
         if msg_type == "session_info":
@@ -606,7 +605,7 @@ class ChatDockWidget(StreamingMixin, TerminalModeMixin, MessagingMixin, QDockWid
                 self._wire_turn = data.get("turn_id", "")
                 for frame in pending:
                     if isinstance(frame, dict):
-                        self._render_tool_frame(frame)
+                        render_tool_frame(self, frame)
 
         elif msg_type == "model_list":
             models = data.get("models", [])
