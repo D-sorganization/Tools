@@ -8,6 +8,7 @@ from typing import Any, cast
 import numpy as np
 import pytest
 from model_generation.core.physics_validation import PhysicsValidator
+from model_generation.core.types import Inertia, Link
 from model_generation.tests.test_physics_validation import (
     MockInertia,
     MockInertial,
@@ -26,12 +27,14 @@ _BAD_SCALARS = [
 ]
 
 
+@pytest.fixture
+def validator() -> PhysicsValidator:
+    """One fresh validator per test; shared by every contract class below."""
+    return PhysicsValidator()
+
+
 class TestInertiaInputContract:
     """FC-020: inertia/mass inputs fail with typed errors, never crash or pass."""
-
-    @pytest.fixture
-    def validator(self) -> PhysicsValidator:
-        return PhysicsValidator()
 
     @pytest.mark.parametrize("component", _INERTIA_COMPONENTS)
     @pytest.mark.parametrize("value", _BAD_SCALARS)
@@ -167,6 +170,57 @@ class TestInertiaInputContract:
         assert math.isfinite(result.total_mass)
 
 
+class TestRealLinkContract:
+    """FC-020: the real ``Link`` carries its properties on ``.inertia``.
+
+    Mock-based tests exposed ``.inertial``, so ``validate_physics`` skipped
+    every real link and reported ``is_valid=True`` with ``total_mass=0``.
+    """
+
+    def _validate(self, validator: PhysicsValidator, link: Link):
+        return validator.validate_physics(
+            [link], check_stability=False, check_collisions=False
+        )
+
+    def test_negative_mass_is_rejected(self, validator: PhysicsValidator) -> None:
+        link = Link(name="base", inertia=Inertia(0.1, 0.1, 0.1, mass=-5.0))
+
+        with pytest.raises(ValueError, match="mass must be non-negative"):
+            self._validate(validator, link)
+
+    def test_impossible_tensor_is_invalid(self, validator: PhysicsValidator) -> None:
+        """izz=10 > ixx+iyy=2 violates the triangle inequality."""
+        link = Link(name="base", inertia=Inertia(ixx=1.0, iyy=1.0, izz=10.0, mass=5.0))
+
+        result = self._validate(validator, link)
+
+        assert not result.is_valid
+        assert result.errors
+        assert result.total_mass == pytest.approx(5.0)
+
+    def test_non_finite_component_is_a_typed_error(
+        self, validator: PhysicsValidator
+    ) -> None:
+        link = Link(name="base", inertia=Inertia(float("nan"), 0.1, 0.1, mass=1.0))
+
+        with pytest.raises(ValueError, match="ixx must be a finite number"):
+            self._validate(validator, link)
+
+    def test_valid_link_contributes_mass_and_com(
+        self, validator: PhysicsValidator
+    ) -> None:
+        link = Link(
+            name="base",
+            inertia=Inertia(0.2, 0.2, 0.2, mass=2.0, center_of_mass=(1.0, 2.0, 3.0)),
+        )
+
+        result = self._validate(validator, link)
+
+        assert result.is_valid
+        assert result.total_mass == pytest.approx(2.0)
+        assert result.center_of_mass == pytest.approx((1.0, 2.0, 3.0))
+
+
 def _audit_link(name: str, **inertial_kwargs: object) -> SimpleNamespace:
     return SimpleNamespace(name=name, inertial=SimpleNamespace(**inertial_kwargs))
 
@@ -177,10 +231,6 @@ def _audit_origin(x: float = 0.0, y: float = 0.0, z: float = 0.0) -> SimpleNames
 
 class TestAuditOverflowContract:
     """Gemini audit 2986 P0/P1: finite inputs must not overflow to NaN/inf."""
-
-    @pytest.fixture
-    def validator(self) -> PhysicsValidator:
-        return PhysicsValidator()
 
     @pytest.mark.parametrize("bad_bool", [np.bool_(True), np.bool_(False)])
     def test_numpy_bool_rejected_on_mass_and_inertia(
@@ -316,10 +366,6 @@ class TestAuditOverflowContract:
 class TestLinksInputContract:
     """Wrong-type ``links`` arguments fail closed with a typed error."""
 
-    @pytest.fixture
-    def validator(self) -> PhysicsValidator:
-        return PhysicsValidator()
-
     @pytest.mark.parametrize("links", ["ab", b"ab", {"a": 1}])
     def test_validate_physics_rejects_non_link_iterables(
         self, validator: PhysicsValidator, links: object
@@ -340,10 +386,6 @@ class TestLinksInputContract:
 
 class TestOverflowSupportAndCollisionContract:
     """Finite inputs that overflow aggregation fail closed, never inf/NaN."""
-
-    @pytest.fixture
-    def validator(self) -> PhysicsValidator:
-        return PhysicsValidator()
 
     def test_total_mass_overflow_fails_closed(
         self, validator: PhysicsValidator

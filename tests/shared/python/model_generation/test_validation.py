@@ -108,6 +108,13 @@ class TestValidateMass:
         assert result.is_valid
         assert result.warnings
 
+    @pytest.mark.parametrize("mass", [float("nan"), float("inf"), float("-inf")])
+    def test_non_finite_mass_errors(self, mass: float) -> None:
+        """FC-020: NaN/inf is not a positive mass, so it must not fall through."""
+        result = Validator.validate_mass(mass)
+        assert not result.is_valid
+        assert any("MASS_003" in m for m in result.get_error_messages())
+
     def test_none_mass_raises(self) -> None:
         with pytest.raises(ValueError):
             Validator.validate_mass(None)  # type: ignore[arg-type]
@@ -155,6 +162,26 @@ class TestValidateInertia:
         small = Inertia(ixx=1e-13, iyy=1e-13, izz=1e-13, mass=1.0)
         result = Validator.validate_inertia(small)
         assert any(w.code == "INERTIA_SMALL" for w in result.warnings)
+
+    @pytest.mark.parametrize(
+        "bad",
+        [
+            Inertia(ixx=float("inf"), iyy=float("inf"), izz=float("inf")),
+            Inertia(ixx=float("nan"), iyy=0.1, izz=0.1, mass=1.0),
+            Inertia(ixx=0.1, iyy=float("nan"), izz=0.1, mass=1.0),
+            Inertia(ixx=0.1, iyy=0.1, izz=float("nan"), mass=1.0),
+            Inertia(ixx=0.1, iyy=0.1, izz=0.1, ixy=float("inf"), mass=1.0),
+            Inertia(ixx=0.1, iyy=0.1, izz=0.1, ixz=float("nan"), mass=1.0),
+            Inertia(ixx=0.1, iyy=0.1, izz=0.1, iyz=float("inf"), mass=1.0),
+            Inertia(ixx=0.1, iyy=0.1, izz=0.1, mass=float("nan")),
+        ],
+    )
+    def test_non_finite_inertia_returns_invalid_without_raising(
+        self, bad: Inertia
+    ) -> None:
+        """FC-020: an infinite entry must be a verdict, not ``LinAlgError``."""
+        result = Validator.validate_inertia(bad)
+        assert not result.is_valid
 
     def test_infinite_inertia_returns_invalid_without_linalg_error(self) -> None:
         bad = Inertia(float("inf"), float("inf"), float("inf"))

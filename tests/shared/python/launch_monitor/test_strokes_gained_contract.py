@@ -54,12 +54,15 @@ from rate_of_closure.launch_monitor_strokes_gained_baseline import (
 from shared.python.launch_monitor import (
     BASELINE_CONTRACT_VERSION,
     CourseStateColumnsV1,
+    CourseStateValueV1,
     ExpectedStrokesBaselineLike,
     ExpectedStrokesStateLike,
     GroupingDimensionV1,
+    InterpolationV1,
     LongitudinalDimensionV1,
     OutcomeProxyRequestV1,
     StrokesGainedRequestV1,
+    StrokesGainedRowV1,
     analyze_outcome_proxy,
     analyze_source_backed_strokes_gained,
     strokes_gained_contract_json_schema,
@@ -67,11 +70,6 @@ from shared.python.launch_monitor import (
 from shared.python.launch_monitor._scoring_statistics import (
     _inference_units,
     longitudinal_summaries,
-)
-from shared.python.launch_monitor.strokes_gained_types import (
-    CourseStateValueV1,
-    InterpolationV1,
-    StrokesGainedRowV1,
 )
 
 pytestmark = [pytest.mark.unit, pytest.mark.headless_safe]
@@ -651,6 +649,51 @@ def test_canonical_cells_never_merge_two_players_sharing_a_session() -> None:
     (summary,) = result.longitudinal_summaries
     assert summary.sample_count == 6
     assert summary.slope == pytest.approx(float(expected.slope), rel=1e-9)
+
+
+def _session_row(index: int, session: str) -> StrokesGainedRowV1:
+    state = CourseStateValueV1(
+        lie="fairway", context="standard", target="hole-1", distance_yards=150.0
+    )
+    interpolation = InterpolationV1(
+        lower_distance_yards=140.0, upper_distance_yards=160.0, fraction=0.5
+    )
+    return StrokesGainedRowV1(
+        source_index=index,
+        input_record_sha256=f"{index:064x}",
+        start=state,
+        finish=state,
+        expected_start=4.0,
+        expected_finish=3.0,
+        strokes_gained=float(index % 5) / 10.0,
+        start_interpolation=interpolation,
+        finish_interpolation=interpolation,
+        groups={"player": "P1", "session": session},
+        longitudinal_order=float(index + 1),
+    )
+
+
+def test_inference_units_are_session_cells_not_shots() -> None:
+    """G1-D2: 20 shots across 2 sessions are 2 inference units, not 20."""
+    rows = [_session_row(index, "s1" if index < 10 else "s2") for index in range(20)]
+    spec = LongitudinalDimensionV1(
+        order_column="shot_order",
+        order_unit="session",
+        group_column="player_id",
+        group_dimension="player",
+        trust_level="explicit_user_attested",
+        evidence="Attested session identity and chronological order.",
+    )
+
+    order_values, metric_values = _inference_units(rows, spec)
+
+    assert len(order_values) == len(metric_values) == 2
+    assert order_values == pytest.approx([5.5, 15.5])
+
+    shot_values, _ = _inference_units(
+        rows, spec.model_copy(update={"method": "shot-level-sg-trend/1"})
+    )
+    assert len(shot_values) == 20
 
 
 # ── P13: the new target-error gate the plan requires ─────────────────────

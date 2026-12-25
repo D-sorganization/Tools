@@ -2704,6 +2704,7 @@
           }
         ],
         "test_paths": [
+          "src/shared/python/model_generation/tests/test_physics_validation_input_contract.py",
           "src/shared/python/model_generation/tests/test_physics_validation_real_link.py",
           "src/shared/python/model_generation/tests/test_unified_loader.py",
           "src/shared/python/model_generation/tests/test_urdf_roundtrip.py",
@@ -2720,6 +2721,7 @@
           "s"
         ],
         "validation_paths": [
+          "src/shared/python/model_generation/tests/test_physics_validation_input_contract.py",
           "src/shared/python/model_generation/tests/test_physics_validation_real_link.py",
           "tests/shared/python/model_generation/test_validation.py"
         ]
