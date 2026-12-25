@@ -33,8 +33,10 @@ _CONFLICT_MARKER = "<" * 7 + " HEAD"
 # Windows or macOS host reaches the same verdicts as CI (Repository_Management
 # issue #3293).
 CI_PLATFORM = "linux"
-# Mirrors the ``export MYPYPATH`` in the Type Check (Mypy) CI step.
-MYPYPATH_VALUE = "src:src/python/src"
+# Mirrors the ``export MYPYPATH`` in the Type Check (Mypy) CI step, joined
+# with the host path separator (``;`` on Windows, ``:`` elsewhere) so mypy
+# splits it the same way on every host.
+MYPYPATH_VALUE = os.pathsep.join(("src", "src/python/src"))
 
 RUFF_EXCLUDE = re.compile(
     r"^src/document_processing/|"
@@ -137,8 +139,8 @@ def changed_python_files(base_sha: str, root: Path) -> tuple[list[str], list[str
         check=False,
     )
     if proc.returncode != 0:
-        sys.stderr.write(proc.stderr)
-        return [], []
+        detail = (proc.stderr or proc.stdout or "unknown error").strip()
+        raise RuntimeError(f"git diff failed: {detail}")
     changed = [line.strip() for line in proc.stdout.splitlines() if line.strip()]
     mypy_candidates = [path for path in changed if not _is_test_path(path)]
     return changed, mypy_candidates
@@ -248,7 +250,11 @@ def run_mypy_delta(root: Path, base_ref: str) -> int:
             "type-check files this branch did not change\n"
         )
         return 1
-    _, mypy_changed = changed_python_files(base_sha, root)
+    try:
+        _, mypy_changed = changed_python_files(base_sha, root)
+    except RuntimeError as exc:
+        sys.stderr.write(f"::error::{exc}\n")
+        return 1
     mypy_paths = _filter_mypy(mypy_changed)
     if not mypy_paths:
         sys.stdout.write("pre_pr: no changed Python source files to type-check\n")
@@ -271,7 +277,11 @@ def run_delta_gates(root: Path, base_ref: str) -> int:
         sys.stderr.write(f"::error::Could not resolve merge base for {base_ref}\n")
         return 1
 
-    changed, _ = changed_python_files(base_sha, root)
+    try:
+        changed, _ = changed_python_files(base_sha, root)
+    except RuntimeError as exc:
+        sys.stderr.write(f"::error::{exc}\n")
+        return 1
     status = _run_policy(root, base_ref)
 
     ruff_paths = _filter_ruff(changed)

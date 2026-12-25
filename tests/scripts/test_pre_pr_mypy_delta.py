@@ -7,6 +7,7 @@ CI platform pinned so a Windows host agrees with the Linux CI runner.
 
 from __future__ import annotations
 
+import os
 import subprocess
 from pathlib import Path
 from typing import Any
@@ -66,8 +67,9 @@ class _MypyRunner:
         monkeypatch.setattr(
             pre_pr,
             "_run",
-            lambda cmd, root, env=None: self.calls.append((list(cmd), dict(env or {})))
-            or 0,
+            lambda cmd, root, env=None: (
+                self.calls.append((list(cmd), dict(env or {}))) or 0
+            ),
         )
 
     @property
@@ -106,7 +108,9 @@ def test_branch_src_file_is_checked_with_ci_flags(
     assert "--follow-imports=skip" not in joined
     assert "--ignore-missing-imports" in joined
     assert f"--platform={pre_pr.CI_PLATFORM}" in joined
-    assert runner.calls[0][1].get("MYPYPATH") == "src:src/python/src"
+    assert runner.calls[0][1].get("MYPYPATH") == os.pathsep.join(
+        ("src", "src/python/src")
+    )
 
 
 def test_merged_main_files_stay_out_of_scope(
@@ -200,6 +204,27 @@ def test_tests_and_legacy_dirs_stay_out_of_scope(
     runner.install(monkeypatch)
     assert pre_pr.run_mypy_delta(repo, "origin/main") == 0
     assert runner.commands == []
+
+
+def test_git_diff_failure_raises_instead_of_empty_scope(repo: Path) -> None:
+    """A failed git diff is unknown scope, not an empty (passing) scope."""
+    with pytest.raises(RuntimeError, match="git diff failed"):
+        pre_pr.changed_python_files("0" * 40, repo)
+
+
+def test_mypy_delta_fails_closed_when_diff_scope_unknown(
+    repo: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """run_mypy_delta must not exit 0 when the changed-file scope is unknown."""
+
+    def broken_diff(_base_sha: str, _root: Path) -> tuple[list[str], list[str]]:
+        raise RuntimeError("git diff failed: unknown revision")
+
+    monkeypatch.setattr(pre_pr, "changed_python_files", broken_diff)
+    assert pre_pr.run_mypy_delta(repo, "origin/main") == 1
+    assert "git diff failed" in capsys.readouterr().err
 
 
 def test_mypy_only_runs_exactly_the_mypy_delta(
