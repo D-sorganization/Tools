@@ -9875,10 +9875,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 6873,
+      "bytes_lf": 10414,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "0619987e228fe3c50d2f32f2e836a4eb1a37d66be9c40b9cd5d96f30dd6e728b",
+      "content_sha256_lf": "add8c307b117da1fb21e5d1f006e11b285cf13a083734f6fd39cad7fce3b44c1",
       "family": "repository-tooling-non-calculation",
       "id": "TOOLS-MODULE-SCRIPTS-PRE-PR-PY-CA987E60C06A",
       "language": "python",
@@ -9914,6 +9914,16 @@
         "public_surfaces": [
           {
             "kind": "constant",
+            "name": "CI_PLATFORM",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "MYPYPATH_VALUE",
+            "signature": null
+          },
+          {
+            "kind": "constant",
             "name": "MYPY_LEGACY_EXCLUDE",
             "signature": null
           },
@@ -9931,6 +9941,11 @@
             "kind": "constant",
             "name": "_CONFLICT_MARKER",
             "signature": null
+          },
+          {
+            "kind": "function",
+            "name": "base_ref_exists",
+            "signature": "base_ref: str, root: Path"
           },
           {
             "kind": "function",
@@ -9959,11 +9974,17 @@
           },
           {
             "kind": "function",
+            "name": "run_mypy_delta",
+            "signature": "root: Path, base_ref: str"
+          },
+          {
+            "kind": "function",
             "name": "scan_conflict_markers",
             "signature": "root: Path"
           }
         ],
         "test_paths": [
+          "tests/ops/test_pre_push_mypy_scope.py",
           "tests/scripts/test_pre_pr.py"
         ],
         "unit_mentions": [],
