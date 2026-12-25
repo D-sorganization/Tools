@@ -5489,6 +5489,130 @@
     },
     {
       "authority_status": "provisional",
+      "bytes_lf": 14373,
+      "classification": "calculation",
+      "classification_basis": "scientific-library-import",
+      "content_sha256_lf": "a1f4c9b3dc862758c12d07fe1a6f44b34e0977719609c456dc54355d47d7b119",
+      "family": "repository-tooling-calculation",
+      "id": "TOOLS-MODULE-SCRIPTS-CI-AI-BACKEND-NATIVE-MATRIX-SCHEMA-PY-C4760F5BBF78",
+      "language": "python",
+      "maintainer": "Repository tooling maintainers",
+      "path": "scripts/ci/ai_backend_native_matrix_schema.py",
+      "purpose": "Non-CLI evidence-document schema for the 3x4 ai_backend wheel matrix (#5684).",
+      "review_status": "review-required",
+      "risk_tags": [
+        "public-api",
+        "scientific-review-required",
+        "source-provenance-unmapped",
+        "test-evidence-unmapped",
+        "unit-contract-review"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "unmapped-pending-TOOLS-D7",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "unavailable",
+        "equation_pathway": "unmapped-pending-TOOLS-D4",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "unavailable",
+        "units": "unavailable",
+        "validation": "unavailable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "class",
+            "name": "CapacityBlocker",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "MatrixEvaluation",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "MatrixPolicy",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "MatrixValidationError",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "BLOCKED_NULL_FIELDS",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "BLOCKER_CODE_MISSING_CAPACITY",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "MAX_WHEEL_SIZE_BYTES",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "MIN_WHEEL_SIZE_BYTES",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "SCHEMA_VERSION",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "SYS_PLATFORMS",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_SHA256_RE",
+            "signature": null
+          },
+          {
+            "kind": "function",
+            "name": "extract_complete_evidence_digests",
+            "signature": "payload: Mapping[str, object], *, policy: MatrixPolicy"
+          },
+          {
+            "kind": "function",
+            "name": "format_evidence_precheck",
+            "signature": "input_path: Path, *, policy: MatrixPolicy"
+          },
+          {
+            "kind": "function",
+            "name": "load_evidence_document",
+            "signature": "input_path: Path"
+          },
+          {
+            "kind": "function",
+            "name": "validate_evidence_document",
+            "signature": "payload: Mapping[str, object], *, policy: MatrixPolicy"
+          }
+        ],
+        "test_paths": [],
+        "unit_mentions": [],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "provisional",
       "bytes_lf": 19980,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
@@ -6202,16 +6326,16 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 28421,
+      "bytes_lf": 31070,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "b26e38f938a08a5688fdec9d5913d02f79b7d9edb90cddbe0f70ebf11d80c944",
+      "content_sha256_lf": "bcd16773d406e09b053e0ca59d3d1def0c7641fa92999c49e12dcbb88d4dd868",
       "family": "repository-tooling-calculation",
       "id": "TOOLS-MODULE-SCRIPTS-CI-VALIDATE-AI-BACKEND-NATIVE-MATRIX-PY-6D9D21F76C3F",
       "language": "python",
       "maintainer": "Repository tooling maintainers",
       "path": "scripts/ci/validate_ai_backend_native_matrix.py",
-      "purpose": "Contract validator for the native ``ai_backend`` 3x4 wheel matrix (#5684).",
+      "purpose": "Sole acceptance gate for the native ``ai_backend`` 3x4 wheel matrix (#5684).",
       "review_status": "review-required",
       "risk_tags": [
         "public-api",
@@ -6255,6 +6379,11 @@
           {
             "kind": "class",
             "name": "WheelMatrixContractError",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "CANONICAL_MATRIX_POLICY",
             "signature": null
           },
           {
@@ -6474,6 +6603,11 @@
           },
           {
             "kind": "function",
+            "name": "validate_native_matrix_evidence",
+            "signature": "payload: Mapping[str, object]"
+          },
+          {
+            "kind": "function",
             "name": "validate_native_wheel_matrix",
             "signature": "cells: Sequence[Mapping[str, object]], sha256_manifest: Mapping[str, str], receipt_hmac_key: bytes, allowed_runner_labels: Mapping[str, Collection[str]] | None=None"
           }
@@ -6487,126 +6621,6 @@
         "unit_mentions": [
           "s"
         ],
-        "validation_paths": []
-      }
-    },
-    {
-      "authority_status": "provisional",
-      "bytes_lf": 12689,
-      "classification": "calculation",
-      "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "6c236e4d918cc6731b4358f9e7cf1f004c2747a6300d723a393589cb39b8821e",
-      "family": "repository-tooling-calculation",
-      "id": "TOOLS-MODULE-SCRIPTS-CI-VERIFY-AI-BACKEND-NATIVE-WHEEL-MATRIX-PY-4A1D9AEB9274",
-      "language": "python",
-      "maintainer": "Repository tooling maintainers",
-      "path": "scripts/ci/verify_ai_backend_native_wheel_matrix.py",
-      "purpose": "Fail-closed 3x4 native wheel matrix validator for ai_backend (#5684).",
-      "review_status": "review-required",
-      "risk_tags": [
-        "public-api",
-        "scientific-review-required",
-        "source-provenance-unmapped",
-        "unit-contract-review"
-      ],
-      "states": {
-        "adrs": "mapped",
-        "artifacts": "unmapped-pending-TOOLS-D7",
-        "chapters": "unmapped-pending-TOOLS-D4",
-        "citations": "unavailable",
-        "equation_pathway": "unmapped-pending-TOOLS-D4",
-        "public_surfaces": "mapped",
-        "publication": "blocked",
-        "routes": "not-applicable",
-        "tests": "mapped",
-        "units": "unavailable",
-        "validation": "unavailable"
-      },
-      "traceability": {
-        "adr_paths": [
-          "docs/adr/ADR-003-api-stability-policy.md"
-        ],
-        "artifact_sha256": [],
-        "chapter_paths": [],
-        "citation_refs": [],
-        "equation_refs": [],
-        "public_routes": [],
-        "public_surfaces": [
-          {
-            "kind": "class",
-            "name": "CapacityBlocker",
-            "signature": null
-          },
-          {
-            "kind": "class",
-            "name": "MatrixEvaluation",
-            "signature": null
-          },
-          {
-            "kind": "class",
-            "name": "MatrixValidationError",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "BLOCKED_NULL_FIELDS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "BLOCKER_CODE_MISSING_CAPACITY",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "EXPECTED_CELL_KEYS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "MAX_WHEEL_SIZE_BYTES",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "MIN_WHEEL_SIZE_BYTES",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "PYTHON_TO_CP_TAG",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "SCHEMA_VERSION",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "SYS_PLATFORMS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SHA256_RE",
-            "signature": null
-          },
-          {
-            "kind": "function",
-            "name": "main",
-            "signature": "argv: Sequence[str] | None=None"
-          },
-          {
-            "kind": "function",
-            "name": "verify_native_wheel_matrix",
-            "signature": "payload: Mapping[str, object]"
-          }
-        ],
-        "test_paths": [
-          "tests/unit/rust/test_ai_backend_native_wheel_matrix.py"
-        ],
-        "unit_mentions": [],
         "validation_paths": []
       }
     },
