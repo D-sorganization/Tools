@@ -6539,6 +6539,116 @@
       }
     },
     {
+      "authority_status": "provisional",
+      "bytes_lf": 6183,
+      "classification": "calculation",
+      "classification_basis": "scientific-library-import",
+      "content_sha256_lf": "1df5ccc8d12f907f096667897ba9107ab973f632ddf402cd36f1fa58ec1e80a2",
+      "family": "repository-tooling-calculation",
+      "id": "TOOLS-MODULE-SCRIPTS-CI-RETRY-TRANSIENT-NETWORK-PY-DD96F0885301",
+      "language": "python",
+      "maintainer": "Repository tooling maintainers",
+      "path": "scripts/ci_retry_transient_network.py",
+      "purpose": "Run a CI command with bounded retries on transient network errors (#6533).",
+      "review_status": "review-required",
+      "risk_tags": [
+        "public-api",
+        "scientific-review-required",
+        "source-provenance-unmapped",
+        "unit-contract-review"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "unmapped-pending-TOOLS-D7",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "unavailable",
+        "equation_pathway": "unmapped-pending-TOOLS-D4",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "mapped",
+        "units": "unavailable",
+        "validation": "unavailable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "class",
+            "name": "RetryConfig",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "RetryOutcome",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "DEFAULT_BACKOFF_SEC",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "DEFAULT_MAX_ATTEMPTS",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "MAX_ALLOWED_ATTEMPTS",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "MAX_BACKOFF_SEC",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "MISSING_EXECUTABLE_EXIT_CODE",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "TRANSIENT_NETWORK_PATTERNS",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_TRANSIENT_REGEXES",
+            "signature": null
+          },
+          {
+            "kind": "function",
+            "name": "classify_transient_network_error",
+            "signature": "output: str"
+          },
+          {
+            "kind": "function",
+            "name": "main",
+            "signature": "argv: Sequence[str] | None=None"
+          },
+          {
+            "kind": "function",
+            "name": "run_with_retry",
+            "signature": "command: Sequence[str], config: RetryConfig | None=None, *, runner: CommandRunner | None=None, sleep: Callable[[float], None]=time.sleep"
+          }
+        ],
+        "test_paths": [
+          "tests/ops/test_ci_retry_transient_network.py"
+        ],
+        "unit_mentions": [],
+        "validation_paths": []
+      }
+    },
+    {
       "authority_status": "not-applicable",
       "bytes_lf": 13591,
       "classification": "non-calculation",

@@ -219,6 +219,7 @@
           "tests/ode_solver/test_package_layout.py",
           "tests/ops/test_agent_docs_automerge_arm.py",
           "tests/ops/test_benchmark_suite_workflow.py",
+          "tests/ops/test_ci_retry_transient_network.py",
           "tests/ops/test_ci_standard_morris_dependencies.py",
           "tests/ops/test_ci_standard_tools_core_wheel.py",
           "tests/ops/test_ci_standard_web_dependencies.py",
