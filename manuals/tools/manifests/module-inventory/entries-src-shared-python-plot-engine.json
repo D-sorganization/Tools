@@ -556,10 +556,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 8319,
+      "bytes_lf": 8652,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "68f76269059d0bf5e6e84727b0084b2866b8721c95abbb90ac971b05029ad360",
+      "content_sha256_lf": "969ab2faaf40f7b8058b11bc0703366d5a5b70172ed6443958116dce35f4aa09",
       "family": "plot-engine-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-PLOT-ENGINE-TRENDLINE-PY-B8DF87BE68EB",
       "language": "python",

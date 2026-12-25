@@ -173,15 +173,22 @@ def _exponential(x: np.ndarray, y: np.ndarray, x_pred: np.ndarray) -> TrendlineR
 
     Small abscissas stay ``y = a * exp(b * x)``. Large abscissas (calendar
     years) keep ``y = scale * exp(rate * (x - origin))`` so the scale cannot
-    underflow to 0. Preconditions: finite ``x``, ``y``, ``x_pred`` and at
-    least two positive ``y`` values.
+    underflow to 0. Preconditions: finite ``x``, ``y``, ``x_pred`` and every
+    ``y`` > 0.
     """
-    mask = y > 0
-    if mask.sum() < 2:
-        raise ValueError("Exponential fit requires at least 2 positive y values")
+    # A log-linear fit is defined only on a positive ordinate, so a zero or
+    # negative y is a domain error rather than a row to drop: masking it away
+    # published a perfect R² for a series the model does not describe (#6548).
+    non_positive = y <= 0.0
+    if np.any(non_positive):
+        raise ValueError(
+            "Exponential fit requires all y > 0; "
+            f"{int(np.count_nonzero(non_positive))} of {y.size} points are zero "
+            "or negative"
+        )
 
-    x_pos = x[mask]
-    y_pos = y[mask]
+    x_pos = x
+    y_pos = y
     log_scale, log_rate, origin = fit_log_linear_exponential(x_pos, y_pos)
     x_check = np.concatenate((x_pos, x_pred))
 
