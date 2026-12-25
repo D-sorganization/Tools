@@ -225,6 +225,45 @@ def test_redact_secrets_masks_bytes_credentials_without_mutating() -> None:
         assert raw not in repr(redacted).encode("utf-8")
 
 
+def test_redact_secrets_masks_semicolon_and_encoded_url_params() -> None:
+    payload = {
+        "semi": (
+            "https://h/?page=1;api_key=SEMISECRET&page=2"  # pragma: allowlist secret
+        ),
+        "matrix": "https://h/;access_token=MATRIXSECRET",  # pragma: allowlist secret
+        "encoded_eq": "https://h/?api_key%3DENCODEDSECRET",  # pragma: allowlist secret
+        "safe_semi": "https://h/?page=1;author=Ada",
+    }
+
+    redacted = redact_secrets(payload)
+
+    assert redacted["semi"] == "https://h/?page=1;api_key=***&page=2"
+    assert redacted["matrix"] == "https://h/;access_token=***"
+    assert redacted["encoded_eq"] == "https://h/?api_key=***"
+    assert redacted["safe_semi"] == payload["safe_semi"]
+    for raw in ("SEMISECRET", "MATRIXSECRET", "ENCODEDSECRET"):
+        assert raw not in str(redacted)
+
+
+def test_redact_secrets_masks_padded_jwt_and_scheme_relative_userinfo() -> None:
+    padded_jwt = (
+        "eyJhbGciOiJIUzI1NiJ9=.eyJzdWIiOiIxIn0=."  # pragma: allowlist secret
+        "SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJVadQssw5c=="
+    )
+    payload = {
+        "detail": f"token was {padded_jwt} end",
+        "scheme_relative": "//user:RELPASS@host/path",  # pragma: allowlist secret
+        "plain_jwt_words": "plain.dot.text eyJhbGciOiJIUzI1NiJ9 only-a-header",
+    }
+
+    redacted = redact_secrets(payload)
+
+    assert redacted["detail"] == "token was *** end"
+    assert redacted["scheme_relative"] == "//user:***@host/path"
+    assert redacted["plain_jwt_words"] == payload["plain_jwt_words"]
+    assert "RELPASS" not in str(redacted)
+
+
 def test_memory_audit_records_immutable_snapshot_view() -> None:
     audit = MemoryActionAudit()
     call = _call(value=1)

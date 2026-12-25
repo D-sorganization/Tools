@@ -346,10 +346,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 10923,
+      "bytes_lf": 11001,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "c6e162ef68a726caccd37ad01ca02fdd865146f0a7e7a839ee57b57fe5952001",
+      "content_sha256_lf": "42dd08ee50db3f46c62b6a62160dcf995d906cbd4edff19d9994ce9f9d4c5573",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-SIDEKICK-AGENT-ACTION-AUDIT-PY-DDE2937D201A",
       "language": "python",

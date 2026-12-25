@@ -91,11 +91,14 @@ _AUTH_SCHEME_RE: re.Pattern[str] = re.compile(
     r"\b(Bearer|Basic)[\s:]+[A-Za-z0-9._\-+/=]+", re.IGNORECASE
 )
 _URL_USERINFO_RE: re.Pattern[str] = re.compile(
-    r"([a-zA-Z][a-zA-Z0-9+.-]*://)([^/\s@:?#]*):([^/\s@?#]+)@"
+    r"((?:[a-zA-Z][a-zA-Z0-9+.-]*:)?//)([^/\s@:?#]*):([^/\s@?#]+)@"
 )
-_URL_PARAM_RE: re.Pattern[str] = re.compile(r"([?&#])([^=&#\s]+)=([^&#\s]+)")
+_URL_PARAM_RE: re.Pattern[str] = re.compile(
+    r"([?&#;])([^=&#;\s]+)(?:=|%3d)([^&#;\s]+)", re.IGNORECASE
+)
 _JWT_RE: re.Pattern[str] = re.compile(
-    r"\beyJ[A-Za-z0-9_-]{2,}\.[A-Za-z0-9_-]{3,}\.[A-Za-z0-9_-]{3,}\b"
+    r"\beyJ[A-Za-z0-9_-]{2,}={0,2}\.[A-Za-z0-9_-]{3,}={0,2}"
+    r"\.[A-Za-z0-9_-]{3,}={0,2}(?![A-Za-z0-9_-])"
 )
 _SK_TOKEN_RE: re.Pattern[str] = re.compile(
     r"(?<![A-Za-z0-9_-])sk-(?:(?:proj|ant|live|test)-[A-Za-z0-9_-]{3,}|[A-Za-z0-9_-]{8,})(?![A-Za-z0-9_-])"
