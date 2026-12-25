@@ -371,6 +371,85 @@ async def test_consumed_decision_without_result_ends_the_turn(handler_kind):
     )
 
 
+class _ApprovalThenReplyService(_ChatService):
+    """First stream requests one approval; later streams answer normally."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.streams = 0
+
+    async def stream_response(self, _session_id):
+        self.streams += 1
+        if self.streams == 1:
+            yield {
+                "type": "approval",
+                "call_id": "call-1",
+                "tool": "write_file",
+                "arguments": {},
+                "state": "locked",
+            }
+            yield {"type": "complete"}
+            return
+        yield "reply"
+
+
+@pytest.mark.parametrize("trailing_invalid", [False, True])
+async def test_approval_callback_opening_a_call_does_not_brick_the_session(
+    trailing_invalid,
+):
+    from chat.turn_wire import WireStore
+
+    service, store = _ApprovalThenReplyService(), WireStore()
+    first = _FakeWebSocket(service, [{"action": "send", "message": "go"}])
+    await run_chat_websocket_protocol(first, "session-1", wire_store=store, **_OWNER)
+    pending = first.sent[-1]
+    assert pending["type"] == "approval"
+
+    async def open_another(decision, _state):
+        frames = [
+            {
+                "type": "tool_result",
+                "call_id": decision["call_id"],
+                "state": "completed",
+                "result": {"ok": True},
+            },
+            {
+                "type": "tool_call",
+                "call_id": "call-3",
+                "tool": "read_file",
+                "arguments": {},
+                "state": "running",
+            },
+        ]
+        if trailing_invalid:
+            frames.append(
+                {
+                    "type": "tool_result",
+                    "call_id": "call-3",
+                    "state": "bogus",
+                    "result": {},
+                }
+            )
+        return frames
+
+    response = {
+        key: pending[key] for key in ("version", "session_id", "turn_id", "call_id")
+    }
+    response.update(action="approval_response", approved=True)
+    second = _FakeWebSocket(service, [response, {"action": "send", "message": "again"}])
+    await run_chat_websocket_protocol(
+        second,
+        "session-1",
+        wire_store=store,
+        approval_handler=open_another,
+        **_OWNER,
+    )
+
+    assert second.sent[-2] == {"type": "chunk", "content": "reply"}
+    assert second.sent[-1]["type"] == "complete"
+    assert second.sent[-1]["session_id"] == "session-1"
+
+
 def test_golden_wire_lifecycle_and_validation():
     import json
     from pathlib import Path

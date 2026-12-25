@@ -627,7 +627,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-camera.json"
     },
     {
-      "content_sha256_lf": "700901860b99f3db2bc966f238d01ab91040a13e61d2e4ed6abdb3b180a3a103",
+      "content_sha256_lf": "3db8a7971129380ed06ad86ac2a120b6c31b45f46c4b70f46f0d7f3ddd1cfd46",
       "entry_count": 52,
       "package": "src/shared/python/chat",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-chat.json"

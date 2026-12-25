@@ -344,7 +344,7 @@ async def _handle_approval(
         return
 
     call_id = acknowledgement["call_id"]
-    orphan: dict[str, Any] | None = None
+    orphans: list[dict[str, Any]] = []
     failure: str | None = None
     wire.delivering.add(call_id)
     try:
@@ -370,12 +370,17 @@ async def _handle_approval(
             failure = _INTERNAL_ERROR_DETAIL
     finally:
         wire.delivering.discard(call_id)
-        orphan = wire.settle(call_id)
+        settled = wire.settle(call_id)
+        if settled is not None:
+            orphans.append(settled)
+        # Calls opened by the callback have no other owner once it returns.
+        if not wire.streaming:
+            orphans.extend(wire.end_stream())
         completed = wire.finish()
 
     if failure is not None:
         await websocket.send_json({"type": "error", "detail": failure})
-    if orphan is not None:
+    for orphan in orphans:
         await websocket.send_json(orphan)
     if completed:
         await websocket.send_json(_complete_frame(state))
