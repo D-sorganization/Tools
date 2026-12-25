@@ -717,7 +717,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-plane-tilts.json"
     },
     {
-      "content_sha256_lf": "4f4f8f172c511100e82765c8adcd69dfcfc52c612527e3f97749738b42ab8813",
+      "content_sha256_lf": "d7b1b2bcbed20692c2693c596778851a615a616acfefe729252191ba8de46894",
       "entry_count": 8,
       "package": "src/shared/python/plot_engine",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-plot-engine.json"

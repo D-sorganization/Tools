@@ -610,7 +610,7 @@
           }
         ],
         "test_paths": [
-          "src/p1am_control_system/backend/tests/test_data_explorer_stats.py",
+          "src/p1am_control_system/backend/tests/test_data_explorer_trendline.py",
           "src/shared/python/plot_engine/tests/test_trendline.py",
           "tests/shared/python/plot_engine/test_trendline.py"
         ],
