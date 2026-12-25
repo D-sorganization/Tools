@@ -289,7 +289,16 @@ jobs:
           mkdir -p src/shared/python vendor/ud-tools/src/shared/python tests/support
           touch src/shared/python/__init__.py vendor/ud-tools/src/shared/python/__init__.py
           touch tests/__init__.py tests/support/__init__.py
-          touch src/shared/python/contracts.py vendor/ud-tools/src/shared/python/contracts.py
+          # Never `touch` an empty contracts.py here: downstream src precedes
+          # Tools on sys.path in consumer tests, so an empty stub shadows the
+          # real Tools module and breaks `from shared.python.contracts import
+          # StateError` (Gasification_Model leg, 2026-12-25). Link the real
+          # module instead; a non-empty tracked downstream file stays as-is.
+          for contracts_stub in src/shared/python/contracts.py vendor/ud-tools/src/shared/python/contracts.py; do
+            if [ ! -s "$contracts_stub" ]; then
+              ln -sfn "${{ github.workspace }}/src/shared/python/contracts.py" "$contracts_stub"
+            fi
+          done
           if [ ! -f tests/support/suite_markers.py ]; then
             python -c "
           import pathlib

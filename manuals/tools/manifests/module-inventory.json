@@ -603,7 +603,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared.json"
     },
     {
-      "content_sha256_lf": "4c6f463ebd8ba88f7ac10484654f068c3d8d25f5783e3dc0ce7140f5b9960caf",
+      "content_sha256_lf": "300fc664f28521d73126f560a865de2200ac300cfd47757dae44df5966071bc7",
       "entry_count": 11,
       "package": "src/shared/python",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python.json"
