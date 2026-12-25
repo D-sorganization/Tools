@@ -47,3 +47,39 @@ def test_missing_pip_audit_step_yields_no_ignores(
     monkeypatch.setattr(fleet_hooks, "ROOT", tmp_path)
 
     assert fleet_hooks._ci_pip_audit_ignores() == []
+
+
+def test_undated_ignore_in_pip_audit_step_is_refused(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    step = "      - name: Security Scan (pip-audit)\n        run: |\n"
+    flag = (
+        "          python -m pip_audit -r requirements.txt"
+        " --ignore-vuln CVE-2030-0001\n"
+    )
+    _write_workflow(tmp_path, step + flag)
+    monkeypatch.setattr(fleet_hooks, "ROOT", tmp_path)
+    with pytest.raises(fleet_hooks.PipAuditIgnoreError, match="missing or undated"):
+        fleet_hooks._ci_pip_audit_ignores()
+
+
+def test_check_dependency_audit_refuses_undated_or_expired_ignore(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import argparse
+    import shutil
+
+    (tmp_path / "requirements.txt").write_text("pytest\n", encoding="utf-8")
+    _write_workflow(
+        tmp_path,
+        "      - name: Security Scan (pip-audit)\n        run: |\n"
+        "          # CVE-2020-0001: added 2020-01-01, expires 2020-01-10.\n"
+        "          python -m pip_audit -r requirements.txt"
+        " --ignore-vuln CVE-2020-0001\n",
+    )
+    monkeypatch.setattr(fleet_hooks, "ROOT", tmp_path)
+    monkeypatch.setattr(shutil, "which", lambda _name: "/usr/bin/pip-audit")
+    monkeypatch.setattr(
+        fleet_hooks, "_run", lambda *_a, **_k: pytest.fail("pip-audit must not run")
+    )
+    assert fleet_hooks.check_dependency_audit(argparse.Namespace(warn_only=False)) == 1

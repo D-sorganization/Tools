@@ -1449,10 +1449,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 21933,
+      "bytes_lf": 26713,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "7c687bc8908d194a128c9632356351fd818e31e8aec49eb89d2abc8916e5ae94",
+      "content_sha256_lf": "b13ca09b7d7b1689099d9424b1ea612fa79954a42e37c3445df65325f28746c9",
       "family": "repository-tooling-non-calculation",
       "id": "TOOLS-MODULE-SHARED-SCRIPTS-FLEET-HOOKS-PY-B72B87E03803",
       "language": "python",
@@ -1486,6 +1486,16 @@
         "equation_refs": [],
         "public_routes": [],
         "public_surfaces": [
+          {
+            "kind": "class",
+            "name": "PipAuditIgnore",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "PipAuditIgnoreError",
+            "signature": null
+          },
           {
             "kind": "constant",
             "name": "ALLOWED_WORKFLOW_TOKENS",
@@ -1524,6 +1534,11 @@
           {
             "kind": "constant",
             "name": "DOC_GOVERNANCE_PREFIXES",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "MAX_PIP_AUDIT_IGNORE_WINDOW_DAYS",
             "signature": null
           },
           {
@@ -1628,8 +1643,23 @@
           },
           {
             "kind": "function",
+            "name": "load_ci_pip_audit_ignores",
+            "signature": "root: Path | None=None, *, today: date | None=None"
+          },
+          {
+            "kind": "function",
             "name": "main",
             "signature": "argv: Sequence[str] | None=None"
+          },
+          {
+            "kind": "function",
+            "name": "parse_pip_audit_ignores",
+            "signature": "step: str, *, today: date | None=None, max_window_days: int=MAX_PIP_AUDIT_IGNORE_WINDOW_DAYS"
+          },
+          {
+            "kind": "function",
+            "name": "pip_audit_ignore_violations",
+            "signature": "step: str, today: date | None=None, *, max_window_days: int=MAX_PIP_AUDIT_IGNORE_WINDOW_DAYS"
           },
           {
             "kind": "function",

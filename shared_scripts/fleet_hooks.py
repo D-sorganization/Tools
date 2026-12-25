@@ -17,6 +17,8 @@ import shutil
 import subprocess
 import sys
 from collections.abc import Iterable, Sequence
+from dataclasses import dataclass
+from datetime import date
 from pathlib import Path
 from types import ModuleType
 
@@ -480,17 +482,155 @@ def check_dependency_direction(args: argparse.Namespace) -> int:
     return fail_or_warn("dependency direction ratchet failed", failures, args.warn_only)
 
 
-def _ci_pip_audit_ignores() -> list[str]:
-    """Return the ``--ignore-vuln`` ids declared by the CI pip-audit step.
+MAX_PIP_AUDIT_IGNORE_WINDOW_DAYS = 14
 
-    ``.github/workflows/ci-standard.yml`` is the single source of truth for
-    temporary vulnerability ignores: every id there must carry a dated,
-    expiring justification comment (enforced by
-    tests/ops/test_workflow_run_security_guards.py). Mirroring the ids here
-    keeps the local pre-push audit on the same set as CI without duplicating
-    CVE ids in this script.
+
+class PipAuditIgnoreError(ValueError):
+    """Raised when a CI pip-audit ignore is malformed, undated, or expired."""
+
+
+@dataclass(frozen=True)
+class PipAuditIgnore:
+    """Validated, time-bounded ``--ignore-vuln`` waiver from the CI workflow."""
+
+    vuln_id: str
+    added: date
+    expires: date
+    reason: str
+    comment_block: tuple[str, ...]
+
+
+def _extract_pip_audit_step(workflow_text: str) -> str:
+    _, sep, after = workflow_text.partition("- name: Security Scan (pip-audit)")
+    return after.partition("- name:")[0] if sep else ""
+
+
+def _raw_pip_audit_ignore_ids(step: str) -> list[str]:
+    command_lines = "\n".join(
+        line for line in step.splitlines() if not line.strip().startswith("#")
+    )
+    return re.findall(r"--ignore-vuln\s+(\S+)", command_lines)
+
+
+def _extract_comment_paragraph(lines: Sequence[str], anchor: int) -> tuple[str, ...]:
+    def _is_text_comment(idx: int) -> bool:
+        stripped = lines[idx].strip()
+        return stripped.startswith("#") and stripped != "#"
+
+    start = anchor
+    while start > 0 and _is_text_comment(start - 1):
+        start -= 1
+    end = anchor + 1
+    while end < len(lines) and _is_text_comment(end):
+        end += 1
+    return tuple(lines[start:end])
+
+
+def _find_dated_ignore_line(
+    lines: Sequence[str], vuln: str
+) -> tuple[int, str, str] | None:
+    date_text = r"\d{4}-\d{2}-\d{2}"
+    pattern = re.compile(
+        rf"{re.escape(vuln)}.*?(?:added|since|dated)\s+({date_text}).*?"
+        rf"(?:expires?|until)\s+({date_text})",
+        re.IGNORECASE,
+    )
+    for idx, line in enumerate(lines):
+        if line.strip().startswith("#") and (match := pattern.search(line)):
+            return idx, match.group(1), match.group(2)
+    return None
+
+
+def _parse_ignore_entry(
+    step: str, vuln: str, *, today: date | None, max_window_days: int
+) -> PipAuditIgnore:
+    vuln_id_re = re.compile(r"^(?:CVE-\d{4}-\d{4,7}|GHSA(?:-[a-z0-9]{4}){3})$")
+    if not vuln_id_re.fullmatch(vuln):
+        raise PipAuditIgnoreError(
+            f"{vuln}: only concrete CVE/GHSA ids may be ignored (no wildcards)"
+        )
+    lines = step.splitlines()
+    found = _find_dated_ignore_line(lines, vuln)
+    if found is None:
+        raise PipAuditIgnoreError(
+            f"{vuln}: missing or undated justification comment "
+            "(expected added and expires YYYY-MM-DD dates)"
+        )
+    anchor, added_text, expires_text = found
+    try:
+        added = date.fromisoformat(added_text)
+        expires = date.fromisoformat(expires_text)
+    except ValueError as exc:
+        raise PipAuditIgnoreError(f"{vuln}: invalid date in ignore comment") from exc
+    if not 0 <= (expires - added).days <= max_window_days:
+        raise PipAuditIgnoreError(
+            f"{vuln}: window {added} to {expires} is not within {max_window_days} days"
+        )
+    if today is not None and today > expires:
+        raise PipAuditIgnoreError(f"{vuln}: ignore expired on {expires}; remove it")
+    block = _extract_comment_paragraph(lines, anchor)
+    reason = ""
+    for line in block:
+        if match := re.match(r"\s*#\s*Reason:\s*(\S.*)", line):
+            reason = match.group(1).strip()
+            break
+    return PipAuditIgnore(vuln, added, expires, reason, block)
+
+
+def parse_pip_audit_ignores(
+    step: str,
+    *,
+    today: date | None = None,
+    max_window_days: int = MAX_PIP_AUDIT_IGNORE_WINDOW_DAYS,
+) -> list[PipAuditIgnore]:
+    """Parse and validate every ``--ignore-vuln`` entry in *step*.
+
+    Preconditions: ``step`` is a string and ``max_window_days >= 0``.
+    Postconditions: returns one validated entry per declared flag in order.
     """
-    workflow = ROOT / ".github" / "workflows" / "ci-standard.yml"
+    if not isinstance(step, str):
+        raise ValueError("step must be a string")
+    if max_window_days < 0:
+        raise ValueError("max_window_days must be non-negative")
+    raw_ids = _raw_pip_audit_ignore_ids(step)
+    if len(raw_ids) != len(set(raw_ids)):
+        raise PipAuditIgnoreError("duplicate --ignore-vuln entries")
+    entries = [
+        _parse_ignore_entry(step, vuln, today=today, max_window_days=max_window_days)
+        for vuln in raw_ids
+    ]
+    assert len(entries) == len(raw_ids)
+    return entries
+
+
+def pip_audit_ignore_violations(
+    step: str,
+    today: date | None = None,
+    *,
+    max_window_days: int = MAX_PIP_AUDIT_IGNORE_WINDOW_DAYS,
+) -> list[str]:
+    """Return one message per invalid, undated, or expired ignore in *step*."""
+    raw_ids = _raw_pip_audit_ignore_ids(step)
+    violations = (
+        ["duplicate --ignore-vuln entries"] if len(raw_ids) != len(set(raw_ids)) else []
+    )
+    for vuln in raw_ids:
+        try:
+            _parse_ignore_entry(
+                step, vuln, today=today, max_window_days=max_window_days
+            )
+        except PipAuditIgnoreError as exc:
+            violations.append(str(exc))
+    return violations
+
+
+def load_ci_pip_audit_ignores(
+    root: Path | None = None, *, today: date | None = None
+) -> list[PipAuditIgnore]:
+    """Load and validate ignores from ``.github/workflows/ci-standard.yml``."""
+    workflow = (
+        (ROOT if root is None else root) / ".github" / "workflows" / "ci-standard.yml"
+    )
     if not workflow.exists():
         return []
     try:
@@ -498,16 +638,14 @@ def _ci_pip_audit_ignores() -> list[str]:
     except OSError:
         logger.warning("could not read %s for pip-audit ignores", workflow)
         return []
-    # Scope to the one step: a flag elsewhere must not weaken the local audit.
-    _, _, after = text.partition("- name: Security Scan (pip-audit)")
-    step = after.partition("- name:")[0]
-    command_lines = "\n".join(
-        line for line in step.splitlines() if not line.strip().startswith("#")
-    )
-    return re.findall(
-        r"--ignore-vuln\s+(CVE-\d{4}-\d{4,7}|GHSA(?:-[a-z0-9]{4}){3})",
-        command_lines,
-    )
+    step = _extract_pip_audit_step(text)
+    if not step:
+        return []
+    return parse_pip_audit_ignores(step, today=date.today() if today is None else today)
+
+
+def _ci_pip_audit_ignores(*, today: date | None = None) -> list[str]:
+    return [entry.vuln_id for entry in load_ci_pip_audit_ignores(ROOT, today=today)]
 
 
 def check_dependency_audit(args: argparse.Namespace) -> int:
@@ -524,7 +662,15 @@ def check_dependency_audit(args: argparse.Namespace) -> int:
         cmd = ["pip-audit", "-r", "requirements.txt", "--progress-spinner", "off"]
     else:
         cmd = ["pip-audit", "--progress-spinner", "off"]
-    for vuln in _ci_pip_audit_ignores():
+    try:
+        ignores = _ci_pip_audit_ignores()
+    except PipAuditIgnoreError as exc:
+        return fail_or_warn(
+            "invalid pip-audit ignore in CI workflow",
+            [str(exc)],
+            args.warn_only,
+        )
+    for vuln in ignores:
         cmd.extend(["--ignore-vuln", vuln])
     result = _run(cmd)
     if result.returncode == 0:
