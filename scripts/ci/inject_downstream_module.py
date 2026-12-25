@@ -164,13 +164,18 @@ def _discard(staged: Path) -> None:
 
 
 def inject_module(
-    source: Path, destination: Path, requires: Sequence[str] = ()
+    source: Path,
+    destination: Path,
+    requires: Sequence[str] = (),
+    *,
+    replace: bool = False,
 ) -> InjectionRecord:
     """Bind ``destination`` to ``source``, never leaving an empty placeholder.
 
-    A non-empty real downstream file is preserved: the lane injects only where
-    the consumer checkout has no module of its own. Raises
-    :class:`InjectionError` with a named code instead.
+    A non-empty real downstream file is preserved unless ``replace`` is set:
+    the lane injects only where the consumer checkout has no module of its
+    own, except for a pinned vendor copy that must bind to the PR source.
+    Raises :class:`InjectionError` with a named code instead.
     """
     source_sha, _ = _inspect_source(source, requires)
     parent = destination.parent
@@ -178,7 +183,8 @@ def inject_module(
     # is never overwritten; a symlink (this helper's own output) is refreshed so
     # a moved source cannot survive as a stale shadow.
     if (
-        destination.exists()
+        not replace
+        and destination.exists()
         and not destination.is_symlink()
         and destination.stat().st_size > 0
     ):
@@ -281,7 +287,9 @@ def _document(kind: str, **fields: object) -> str:
 def _run_inject(args: argparse.Namespace) -> int:
     records: list[dict[str, object]] = []
     for destination in args.destination:
-        record = inject_module(args.source, Path(destination), args.requires)
+        record = inject_module(
+            args.source, Path(destination), args.requires, replace=args.replace
+        )
         records.append(asdict(record))
     sys.stdout.write(_document("injection", passed=True, records=records) + "\n")
     return 0
@@ -307,6 +315,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     inject.add_argument("--source", required=True, type=Path)
     inject.add_argument("--destination", required=True, action="append")
     inject.add_argument("--requires", action="append", default=[])
+    inject.add_argument(
+        "--replace",
+        action="store_true",
+        help="replace a non-empty regular file at the destination (vendor pin)",
+    )
     verify = commands.add_parser("verify", help="recompute the module resolution")
     verify.add_argument("--source", required=True, type=Path)
     verify.add_argument("--root", required=True, action="append")

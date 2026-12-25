@@ -297,12 +297,18 @@ jobs:
           # module, falls back to a copy on hosts that refuse symlinks, and
           # proves the destination digest before renaming it into place, so no
           # failure path can leave an empty placeholder behind. A non-empty
-          # tracked downstream file is left untouched.
+          # tracked downstream file is left untouched. The vendor pin is the
+          # exception: it is a pinned copy of this repo, so the replace flag binds it
+          # to the PR source instead of leaving a stale submodule copy.
           python "${{ github.workspace }}/scripts/ci/inject_downstream_module.py" inject \
             --source "${{ github.workspace }}/src/shared/python/contracts.py" \
             --destination src/shared/python/contracts.py \
-            --destination vendor/ud-tools/src/shared/python/contracts.py \
             --requires StateError
+          python "${{ github.workspace }}/scripts/ci/inject_downstream_module.py" inject \
+            --source "${{ github.workspace }}/src/shared/python/contracts.py" \
+            --destination vendor/ud-tools/src/shared/python/contracts.py \
+            --requires StateError \
+            --replace
           if [ ! -f tests/support/suite_markers.py ]; then
             python -c "
           import pathlib

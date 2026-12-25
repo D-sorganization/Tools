@@ -5948,10 +5948,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 12710,
+      "bytes_lf": 13078,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "b62173b84cd9e32ab3814c999c6d89f9df14595f6b5fb8f8bf716b3adcc4b0cc",
+      "content_sha256_lf": "f550621be9fb12932c48f549b7a31fadc63046d76b912335327b5ae48ca5a3af",
       "family": "repository-tooling-non-calculation",
       "id": "TOOLS-MODULE-SCRIPTS-CI-INJECT-DOWNSTREAM-MODULE-PY-B3E8EF8413E9",
       "language": "python",
@@ -6098,7 +6098,7 @@
           {
             "kind": "function",
             "name": "inject_module",
-            "signature": "source: Path, destination: Path, requires: Sequence[str]=()"
+            "signature": "source: Path, destination: Path, requires: Sequence[str]=(), *, replace: bool=False"
           },
           {
             "kind": "function",

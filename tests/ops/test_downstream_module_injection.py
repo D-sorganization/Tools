@@ -340,6 +340,143 @@ def test_cli_reports_a_finding_and_exits_nonzero(
     assert printed["passed"] is False
 
 
+def _verify_override(tools_root: Path, *roots: Path) -> Any:
+    return verify_resolution(
+        _source(tools_root),
+        roots=roots,
+        relative=CONTRACTS_RELATIVE,
+        requires=REQUIRES,
+        allow_downstream_override=True,
+    )
+
+
+def test_replace_binds_stale_vendor_pin_to_the_pr_source(
+    tools_root: Path, downstream: Path
+) -> None:
+    """A pinned submodule copy at the vendor destination must be replaced."""
+    vendor_root = downstream / "vendor" / "ud-tools" / "src"
+    destination = vendor_root / CONTRACTS_RELATIVE
+    destination.parent.mkdir(parents=True)
+    destination.write_text(
+        f"{STATE_ERROR_SOURCE}# pinned stale copy\n", encoding="utf-8"
+    )
+    record = inject_module(
+        _source(tools_root), destination, requires=REQUIRES, replace=True
+    )
+    assert record.mode in (LINKED, COPIED)
+    assert destination.read_text(encoding="utf-8") == STATE_ERROR_SOURCE
+    resolved = _verify(tools_root, vendor_root)
+    assert resolved.matches_source is True
+
+
+def test_without_replace_stale_vendor_pin_stays_preserved(
+    tools_root: Path, downstream: Path
+) -> None:
+    vendor_root = downstream / "vendor" / "ud-tools" / "src"
+    destination = vendor_root / CONTRACTS_RELATIVE
+    destination.parent.mkdir(parents=True)
+    destination.write_text(
+        f"{STATE_ERROR_SOURCE}# pinned stale copy\n", encoding="utf-8"
+    )
+    record = _inject(tools_root, destination)
+    assert record.mode == PRESERVED
+    assert "pinned stale" in destination.read_text(encoding="utf-8")
+
+
+def test_override_admits_differing_file_defining_required_name(
+    tools_root: Path, downstream: Path
+) -> None:
+    _stub(downstream, f"{STATE_ERROR_SOURCE}# downstream override\n")
+    record = _verify_override(tools_root, downstream / "src")
+    assert record.matches_source is False
+    assert record.defines == REQUIRES
+
+
+def test_override_still_rejects_file_missing_required_name(
+    tools_root: Path, downstream: Path
+) -> None:
+    _stub(downstream, "class OlderError(RuntimeError):\n    pass\n")
+    _refuses(
+        SHADOW_MISSING_NAME, lambda: _verify_override(tools_root, downstream / "src")
+    )
+
+
+def test_override_still_rejects_empty_file(tools_root: Path, downstream: Path) -> None:
+    _stub(downstream, "")
+    _refuses(SHADOW_EMPTY, lambda: _verify_override(tools_root, downstream / "src"))
+
+
+def test_override_still_rejects_wrong_target_link(
+    tools_root: Path, downstream: Path, tmp_path: Path
+) -> None:
+    stale = tmp_path / "stale_contracts.py"
+    stale.write_text(STATE_ERROR_SOURCE, encoding="utf-8")
+    _link(stale, downstream / "src" / CONTRACTS_RELATIVE)
+    _refuses(
+        SHADOW_WRONG_TARGET,
+        lambda: _verify_override(tools_root, downstream / "src", tools_root / "src"),
+    )
+
+
+def test_override_still_rejects_dangling_link(
+    tools_root: Path, downstream: Path, tmp_path: Path
+) -> None:
+    _link(tmp_path / "missing_contracts.py", downstream / "src" / CONTRACTS_RELATIVE)
+    _refuses(
+        SHADOW_DANGLING,
+        lambda: _verify_override(tools_root, downstream / "src", tools_root / "src"),
+    )
+
+
+def test_cli_override_flag_admits_differing_downstream_file(
+    tools_root: Path, downstream: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _stub(downstream, f"{STATE_ERROR_SOURCE}# downstream override\n")
+    code = main(
+        [
+            "verify",
+            "--source",
+            str(_source(tools_root)),
+            "--root",
+            str(downstream / "src"),
+            "--relative",
+            CONTRACTS_RELATIVE,
+            "--requires",
+            "StateError",
+            "--allow-downstream-override",
+        ]
+    )
+    assert code == 0
+    printed = json.loads(capsys.readouterr().out)
+    assert printed["passed"] is True
+    assert printed["matches_source"] is False
+
+
+def test_cli_replace_flag_binds_vendor_destination(
+    tools_root: Path, downstream: Path
+) -> None:
+    vendor_root = downstream / "vendor" / "ud-tools" / "src"
+    destination = vendor_root / CONTRACTS_RELATIVE
+    destination.parent.mkdir(parents=True)
+    destination.write_text(
+        f"{STATE_ERROR_SOURCE}# pinned stale copy\n", encoding="utf-8"
+    )
+    code = main(
+        [
+            "inject",
+            "--source",
+            str(_source(tools_root)),
+            "--destination",
+            str(destination),
+            "--requires",
+            "StateError",
+            "--replace",
+        ]
+    )
+    assert code == 0
+    assert destination.read_text(encoding="utf-8") == STATE_ERROR_SOURCE
+
+
 def test_prepare_step_uses_the_shared_injection_helper() -> None:
     run = _step("Prepare Tools workspace for downstream tests")["run"]
     assert "touch src/shared/python/contracts.py" not in run
@@ -368,6 +505,22 @@ def test_verification_step_is_required_and_precedes_the_install() -> None:
     assert "[ -e " not in run
     assert '--root "${{ github.workspace }}/src"' not in run
     assert "if [ ! -d " in run
+
+
+def test_workflow_override_and_replace_are_scoped() -> None:
+    """Override only for UpstreamDrift ``src``; replace only for the vendor pin."""
+    verify_run = _step("Verify injected Tools modules resolve to the real source")[
+        "run"
+    ]
+    assert verify_run.count("--allow-downstream-override") == 1
+    assert "D-sorganization/UpstreamDrift" in verify_run
+    assert '"$injected_root" = "src"' in verify_run
+    prepare_run = _step("Prepare Tools workspace for downstream tests")["run"]
+    assert prepare_run.count("--replace") == 1
+    after_vendor = prepare_run.split("vendor/ud-tools/src/shared/python/contracts.py")[
+        1
+    ]
+    assert "--replace" in after_vendor.split("if [ ! -f", 1)[0]
 
 
 def test_consumer_run_step_cannot_pass_vacuously() -> None:
