@@ -23,6 +23,28 @@ def test_root_is_required():
         register_file_tools(ToolRegistry())
 
 
+@pytest.mark.skipif(os.name != "nt", reason="Windows reparse mutation sharing")
+def test_pinned_directory_refuses_write_handles(tmp_path):
+    import ctypes
+    from ctypes import wintypes
+
+    from shared.python.ai.tools.workspace_io import open_workspace
+
+    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    create = kernel.CreateFileW
+    word, pointer = wintypes.DWORD, wintypes.HANDLE
+    create.argtypes = [wintypes.LPCWSTR, word, word, pointer, word, word, pointer]
+    create.restype = wintypes.HANDLE
+    close = kernel.CloseHandle
+    close.argtypes = [wintypes.HANDLE]
+    with open_workspace(tmp_path, ".", directory=True):
+        handle = create(str(tmp_path), 0x40000000, 3, None, 3, 0x02000000, None)
+        refused = handle == wintypes.HANDLE(-1).value
+        if not refused:
+            close(handle)
+        assert refused, "A write handle could mutate pinned directory reparse data"
+
+
 def test_relative_paths_use_workspace_not_cwd(tmp_path, monkeypatch):
     root = tmp_path / "workspace"
     root.mkdir()
