@@ -263,6 +263,7 @@
           "tests/scripts/test_check_wheel_manylinux_floor.py",
           "tests/scripts/test_generate_tools_json.py",
           "tests/scripts/test_no_hardcoded_user_paths.py",
+          "tests/scripts/test_pre_pr_mypy_delta.py",
           "tests/scripts/test_qualify_ai_backend_wheel.py",
           "tests/scripts/test_rate_web_trusted_gate.py",
           "tests/scripts/test_tool_registry_outputs.py",

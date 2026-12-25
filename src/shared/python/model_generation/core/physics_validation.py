@@ -357,27 +357,32 @@ class PhysicsValidator:
             dtype=float,
         )
 
-    @classmethod
-    def _link_inertial(cls, link: object) -> object | None:
-        """Return a link's inertial payload under either attribute spelling.
+    @staticmethod
+    def _link_inertial(link: object) -> object | None:
+        """Return a link's inertia/inertial payload, preferring real ``Link.inertia``.
 
-        :class:`~model_generation.core.types.Link` stores it as ``inertia``
-        (URDF's own spelling is ``inertial``); older callers and test doubles
-        expose only ``inertial``. Both are read, ``inertial`` first so the
-        existing mock-based contract keeps its behaviour.
+        Preconditions:
+            ``link`` is a link-like object.
+        Postconditions:
+            Returns ``link.inertia`` when present and non-None, else
+            ``link.inertial`` for duck-typed/legacy callers, else None.
         """
-        inertial = getattr(link, "inertial", None)
-        if inertial is not None:
-            return inertial
-        return getattr(link, "inertia", None)
+        inertia = getattr(link, "inertia", None)
+        if inertia is not None:
+            return inertia
+        return getattr(link, "inertial", None)
 
     @classmethod
     def _inertial_mass_and_position(cls, inertial: object) -> tuple[float, np.ndarray]:
-        """Return a link inertial's validated ``(mass, origin)``.
+        """Return a link inertial's validated ``(mass, position)``.
 
-        The position is an ``origin`` (URDF shape) when present, otherwise the
-        typed :class:`~model_generation.core.types.Inertia`'s
-        ``center_of_mass``.
+        Preconditions:
+            ``inertial`` exposes a finite non-negative ``mass`` and either an
+            ``origin`` (with ``xyz`` or ``x/y/z``) or a 3-vector
+            ``center_of_mass`` (as on ``core.types.Inertia``).
+        Postconditions:
+            Returns ``(mass, pos)`` with ``mass >= 0.0`` and ``pos.shape == (3,)``
+            all finite.
 
         Raises:
             ValueError: If the mass is bool/non-numeric/non-finite or negative
@@ -387,12 +392,22 @@ class PhysicsValidator:
         mass = cls._require_finite_number(getattr(inertial, "mass", None), "mass")
         if mass < 0.0:
             raise ValueError(f"mass must be non-negative, got {mass!r}")
-        origin = getattr(inertial, "origin", None)
-        if origin is None:
-            coordinates: object = getattr(inertial, "center_of_mass", None)
+        if hasattr(inertial, "origin"):
+            origin = getattr(inertial, "origin", None)
+            raw_origin = (
+                origin.xyz
+                if hasattr(origin, "xyz")
+                else [getattr(origin, axis, None) for axis in ("x", "y", "z")]
+            )
+            pos = cls._require_finite_vector(raw_origin, "origin", size=3)
+        elif hasattr(inertial, "center_of_mass"):
+            pos = cls._require_finite_vector(
+                getattr(inertial, "center_of_mass", None),
+                "center_of_mass",
+                size=3,
+            )
         else:
-            coordinates = [getattr(origin, axis, None) for axis in ("x", "y", "z")]
-        pos = cls._require_finite_vector(coordinates, "origin", size=3)
+            raise ValueError("origin must be a finite number")
         return mass, pos
 
     @staticmethod
@@ -771,6 +786,16 @@ class PhysicsValidator:
         check_collisions: bool = True,
     ) -> PhysicsValidationResult:
         """Comprehensive physics validation.
+
+        Preconditions:
+            ``links`` is an iterable of link-like objects (or a model exposing
+            ``.links``); each link's ``inertia`` (or legacy ``inertial``) has
+            finite non-negative mass and finite position/tensor components.
+        Postconditions:
+            Returns a ``PhysicsValidationResult`` with ``total_mass`` and
+            ``inertia_results`` populated for every link exposing ``inertia``
+            or ``inertial``; ``is_valid`` is False whenever any tensor check
+            or model check fails.
 
         Args:
             links: List of Link objects

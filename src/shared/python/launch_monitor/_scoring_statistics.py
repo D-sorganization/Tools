@@ -48,13 +48,19 @@ from shared.python.launch_monitor.strokes_gained_types import (
 
 
 def _require_finite(name: str, values: Iterable[float]) -> None:
-    """Reject a non-finite sample before it can poison a mean or an interval.
+    """Reject a non-finite or bool sample before it can poison a mean or an interval.
 
     ``EstimateSummaryV1`` bounds neither ``mean`` nor the interval endpoints,
     so a NaN would otherwise be reported as a successful estimate.
+
+    Preconditions:
+        ``values`` is an iterable of candidate real numeric samples.
+    Postconditions:
+        Returns None iff every element is a non-bool finite real value;
+        otherwise raises ``PreconditionError``.
     """
     for value in values:
-        if not isfinite(value):
+        if isinstance(value, (bool, np.bool_)) or not isfinite(value):
             raise PreconditionError(f"{name} must be finite", value)
 
 
@@ -112,51 +118,64 @@ def group_summaries(
     return tuple(output)
 
 
-def _cell_order_key(cell: tuple[str, str | float]) -> tuple[str, int, float, str]:
-    """Sort cells deterministically, keeping order-valued identities numeric."""
-    player, identity = cell
-    if isinstance(identity, str):
-        return (player, 1, 0.0, identity)
-    return (player, 0, identity, "")
-
-
 def _inference_units(
     complete: list[StrokesGainedRowV1],
     spec: LongitudinalDimensionV1,
 ) -> tuple[list[float], list[float]]:
     """Return the (order, value) pairs the requested estimand actually fits.
 
-    G1-D2: the canonical unit is the player-session cell, so shots sharing a
-    player and a session collapse to one equal-weight mean before the slope is
-    fitted; two players in one session stay two cells. A row with no declared
-    session identity falls back to its order value, and rows without a
-    declared player identity share one anonymous player. A cell's order is the
-    mean of its rows' orders, which is the shared session order whenever the
-    order column really is session-level. The ``shot-level-sg-trend/1``
-    variant keeps UpstreamDrift's original behaviour, where every shot is its
-    own observation.
+    G1-D2: the canonical unit is the player-session cell. When a non-empty
+    ``session`` group is declared, shots sharing ``(player, session)`` collapse
+    to one equal-weight mean (of both order and strokes gained) before the
+    slope is fitted; two players in one session stay two cells. Rows without a
+    declared ``session`` fall back to grouping by ``(player, longitudinal_order)``.
+    Rows without a declared player identity share one anonymous player. The
+    ``shot-level-sg-trend/1`` variant keeps UpstreamDrift's original behaviour,
+    where every shot is its own observation.
+
+    Preconditions:
+        ``complete`` and ``spec`` are not None; every row's ``strokes_gained``
+        is finite and ``longitudinal_order`` is None or finite.
+    Postconditions:
+        Returns equal-length lists ``(orders, values)`` of finite floats with
+        ``len(orders) <= len(complete)``.
     """
+    if complete is None:
+        raise PreconditionError("complete rows must be provided", complete)
+    if spec is None:
+        raise PreconditionError("longitudinal spec must be provided", spec)
 
     if spec.method == "shot-level-sg-trend/1":
         return (
             [float(row.longitudinal_order or 0.0) for row in complete],
             [row.strokes_gained for row in complete],
         )
-    cells: dict[tuple[str, str | float], list[StrokesGainedRowV1]] = {}
+
+    session_cells: dict[tuple[str, str], tuple[list[float], list[float]]] = {}
+    order_cells: dict[tuple[str, float], list[float]] = {}
     for row in complete:
-        session = row.groups.get("session")
-        identity: str | float = (
-            session if session else float(row.longitudinal_order or 0.0)
-        )
-        cells.setdefault((row.groups.get("player", ""), identity), []).append(row)
-    keys = sorted(cells, key=_cell_order_key)
-    return (
-        [
-            float(np.mean([float(row.longitudinal_order or 0.0) for row in cells[key]]))
-            for key in keys
-        ],
-        [float(np.mean([row.strokes_gained for row in cells[key]])) for key in keys],
+        player = row.groups.get("player", "").strip()
+        session = row.groups.get("session", "").strip()
+        order = 0.0 if row.longitudinal_order is None else float(row.longitudinal_order)
+        if session:
+            orders_acc, values_acc = session_cells.setdefault(
+                (player, session), ([], [])
+            )
+            orders_acc.append(order)
+            values_acc.append(row.strokes_gained)
+        else:
+            order_cells.setdefault((player, order), []).append(row.strokes_gained)
+
+    collapsed: list[tuple[str, float, str, float]] = [
+        (player, float(np.mean(orders_acc)), session, float(np.mean(values_acc)))
+        for (player, session), (orders_acc, values_acc) in session_cells.items()
+    ]
+    collapsed.extend(
+        (player, order, "", float(np.mean(values_acc)))
+        for (player, order), values_acc in order_cells.items()
     )
+    collapsed.sort(key=lambda item: (item[0], item[1], item[2]))
+    return [item[1] for item in collapsed], [item[3] for item in collapsed]
 
 
 def _trend(

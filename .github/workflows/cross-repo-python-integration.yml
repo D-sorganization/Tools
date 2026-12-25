@@ -99,7 +99,13 @@ jobs:
             # install from rebuilding its UI or packaging its pinned Tools
             # snapshot, which is a different release-authority boundary.
             install: CI= SKIP_UI_BUILD=1 pip install -e ".[dev,gui-test]"
-            test_command: xvfb-run --auto-servernum pytest tests/shared_contracts/ -n 0 --timeout=60 --timeout-method=thread -v --tb=short
+            # Tools #6539: xvfb-run already gives the leg its DISPLAY, while
+            # pytest-xvfb (pulled in by the dev extra) launches a second Xvfb
+            # child from pytest_configure. On the fleet that nested server never
+            # answers on its display fd, so the leg dies with INTERNALERROR
+            # before a single contract test runs (run 51804170418). Same guard
+            # the Gasification_Model leg carries from #5305.
+            test_command: xvfb-run --auto-servernum pytest -p no:xvfb tests/shared_contracts/ -n 0 --timeout=60 --timeout-method=thread -v --tb=short
             env_name: REQUIRE_REAL_TOOLS_REPO
             # UD #14986 / Tools #6024: conftest imports tests.helpers.suite_marker_reach.
             # UD #16683 / Tools #6375: physics/__init__ eagerly imports the
@@ -297,12 +303,18 @@ jobs:
           # module, falls back to a copy on hosts that refuse symlinks, and
           # proves the destination digest before renaming it into place, so no
           # failure path can leave an empty placeholder behind. A non-empty
-          # tracked downstream file is left untouched.
+          # tracked downstream file is left untouched. The vendor pin is the
+          # exception: it is a pinned copy of this repo, so the replace flag binds it
+          # to the PR source instead of leaving a stale submodule copy.
           python "${{ github.workspace }}/scripts/ci/inject_downstream_module.py" inject \
             --source "${{ github.workspace }}/src/shared/python/contracts.py" \
             --destination src/shared/python/contracts.py \
-            --destination vendor/ud-tools/src/shared/python/contracts.py \
             --requires StateError
+          python "${{ github.workspace }}/scripts/ci/inject_downstream_module.py" inject \
+            --source "${{ github.workspace }}/src/shared/python/contracts.py" \
+            --destination vendor/ud-tools/src/shared/python/contracts.py \
+            --requires StateError \
+            --replace
           if [ ! -f tests/support/suite_markers.py ]; then
             python -c "
           import pathlib
@@ -345,14 +357,20 @@ jobs:
           # never told what the injection step claims it wrote.
           injector="${{ github.workspace }}/scripts/ci/inject_downstream_module.py"
           for injected_root in src vendor/ud-tools/src; do
-            if [ -d "$injected_root/shared/python" ]; then
-              python "$injector" verify \
-                --source "${{ github.workspace }}/src/shared/python/contracts.py" \
-                --root "$injected_root" \
-                --root "${{ github.workspace }}/src" \
-                --relative shared/python/contracts.py \
-                --requires StateError
+            if [ ! -d "$injected_root/shared/python" ]; then
+              echo "::error::injected root $injected_root/shared/python is missing"
+              exit 1
             fi
+            override_flag=""
+            if [ "${{ matrix.downstream.repo }}" = "D-sorganization/UpstreamDrift" ] && [ "$injected_root" = "src" ]; then
+              override_flag="--allow-downstream-override"
+            fi
+            python "$injector" verify \
+              --source "${{ github.workspace }}/src/shared/python/contracts.py" \
+              --root "$injected_root" \
+              --relative shared/python/contracts.py \
+              --requires StateError \
+              $override_flag
           done
 
       - name: Install downstream dependencies
