@@ -240,7 +240,8 @@ async def test_pending_approval_replays_only_to_owner_and_blocks_new_send():
     assert all("pending_calls" not in frame for frame in thief.sent)
 
 
-async def test_duplicate_decision_is_delivered_once_and_never_completes():
+@pytest.mark.parametrize("terminal", [False, True])
+async def test_duplicate_decision_is_delivered_once_and_completion_waits(terminal):
     from chat.turn_wire import WireStore
 
     service, store = _ApprovalService(), WireStore()
@@ -255,8 +256,20 @@ async def test_duplicate_decision_is_delivered_once_and_never_completes():
     response.update(action="approval_response", approved=True)
     observed = []
 
-    async def accept(_socket, decision, _state):
+    async def accept(decision, _state):
         observed.append(decision)
+        frames = [{"type": "complete"}]
+        if terminal:
+            frames.insert(
+                0,
+                {
+                    "type": "tool_result",
+                    "call_id": "call-1",
+                    "state": "completed",
+                    "result": {"ok": True},
+                },
+            )
+        return frames
 
     second = _FakeWebSocket(service, [response, response])
     await run_chat_websocket_protocol(
@@ -264,7 +277,41 @@ async def test_duplicate_decision_is_delivered_once_and_never_completes():
         "session-1",
         wire_store=store,
         authorize_fn=lambda _: "owner",
-        action_handlers={"approval_response": accept},
+        approval_handler=accept,
     )
     assert len(observed) == 1
-    assert not any(frame["type"] == "complete" for frame in second.sent)
+    assert sum(frame["type"] == "complete" for frame in second.sent) == int(terminal)
+
+
+def test_golden_wire_lifecycle_and_validation():
+    import json
+    from pathlib import Path
+
+    from chat.turn_wire import TurnWire
+
+    fixture = json.loads(
+        (Path(__file__).parent / "fixtures/approval_wire.v1.json").read_text()
+    )
+    wire = TurnWire("session-1")
+    wire.begin()
+    wire.turn_id = "turn-1"
+    call = wire.ingest(fixture["tool_call"])
+    approval = wire.ingest(fixture["approval"])
+    assert approval == {**call, "type": "approval", "state": "locked"}
+    assert approval["arguments"] == {"password": "***"}
+    for invalid in (fixture["result"], fixture["tool_call"]):
+        with pytest.raises(ValueError):
+            wire.ingest(invalid)
+    for overrides in (
+        {"version": 2},
+        {"version": True},
+        {"approved": "true"},
+        {"turn_id": "stale"},
+        {"session_id": "other"},
+    ):
+        with pytest.raises(ValueError):
+            wire.decide({**fixture["decision"], **overrides})
+    assert wire.decide(fixture["decision"])[0] is True
+    assert wire.decide(fixture["decision"])[0] is False
+    assert wire.ingest(fixture["result"])["state"] == "completed"
+    assert wire.snapshot()["pending_calls"] == []

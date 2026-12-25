@@ -16,6 +16,8 @@ from typing import Any, TypeAlias
 
 from fastapi import WebSocket, WebSocketDisconnect
 
+from .turn_wire import WIRE_VERSION, TurnWire, WireStore
+
 logger = logging.getLogger(__name__)
 
 __all__ = [
@@ -35,6 +37,7 @@ class ChatWebSocketState:
     chat_service: Any
     session_id: str
     session: Any
+    wire: TurnWire | None = None
 
 
 AuthorizeFn: TypeAlias = Callable[[WebSocket], Awaitable[Any] | Any]
@@ -50,6 +53,9 @@ ActionHandler: TypeAlias = Callable[
     [WebSocket, dict[str, Any], ChatWebSocketState],
     Awaitable[None],
 ]
+ApprovalHandler: TypeAlias = Callable[
+    [dict[str, Any], ChatWebSocketState], Awaitable[list[dict[str, Any]]]
+]
 
 
 @dataclass(frozen=True)
@@ -61,6 +67,13 @@ class DisconnectLogConfig:
 
 
 _DEFAULT_DISCONNECT_LOG = DisconnectLogConfig()
+
+
+def _complete_frame(state: ChatWebSocketState) -> dict[str, Any]:
+    frame: dict[str, Any] = {"type": "complete", "session_id": state.session_id}
+    if state.wire:
+        frame.update(version=WIRE_VERSION, turn_id=state.wire.turn_id)
+    return frame
 
 
 async def _maybe_await(value: Awaitable[Any] | Any) -> Any:
@@ -89,6 +102,8 @@ async def run_chat_websocket_protocol(
     session_info_extra: SessionInfoExtraFn | None = None,
     log: logging.Logger = logger,
     disconnect_log: DisconnectLogConfig = _DEFAULT_DISCONNECT_LOG,
+    wire_store: WireStore | None = None,
+    approval_handler: ApprovalHandler | None = None,
 ) -> None:
     """Run the shared chat WebSocket protocol.
 
@@ -99,7 +114,8 @@ async def run_chat_websocket_protocol(
     if websocket is None:
         raise ValueError("websocket must be provided")
 
-    if authorize_fn is not None and not await _maybe_await(authorize_fn(websocket)):
+    principal = await _maybe_await(authorize_fn(websocket)) if authorize_fn else None
+    if authorize_fn is not None and not principal:
         return
 
     await websocket.accept()
@@ -113,6 +129,12 @@ async def run_chat_websocket_protocol(
         session_id=session.session_id,
         session=session,
     )
+    try:
+        if wire_store is not None:
+            state.wire = wire_store.bind(state.session_id, principal)
+    except ValueError:
+        await websocket.send_json({"type": "error", "detail": "Session unavailable"})
+        return
 
     session_info: dict[str, Any] = {
         "type": "session_info",
@@ -124,6 +146,8 @@ async def run_chat_websocket_protocol(
         )
         session_info["type"] = "session_info"
         session_info["session_id"] = state.session_id
+    if state.wire is not None:
+        session_info.update(state.wire.snapshot())
     await websocket.send_json(session_info)
 
     try:
@@ -131,7 +155,9 @@ async def run_chat_websocket_protocol(
             message = await websocket.receive_json()
             action = message.get("action")
 
-            if action == "send":
+            if action == "approval_response":
+                await _handle_approval(websocket, message, state, approval_handler)
+            elif action == "send":
                 await _handle_send_action(
                     websocket,
                     message,
@@ -142,10 +168,23 @@ async def run_chat_websocket_protocol(
                 )
             elif action == "history":
                 messages = chat_service.get_session_history(state.session_id)
-                await websocket.send_json({"type": "history", "messages": messages})
+                await websocket.send_json(
+                    {
+                        "type": "history",
+                        "messages": messages,
+                        **(state.wire.snapshot() if state.wire else {}),
+                    }
+                )
             elif action == "new_session":
+                if state.wire and state.wire.active:
+                    await websocket.send_json(
+                        {"type": "error", "detail": "Turn pending"}
+                    )
+                    continue
                 state.session = chat_service.get_or_create_session(None)
                 state.session_id = state.session.session_id
+                if wire_store is not None:
+                    state.wire = wire_store.bind(state.session_id, principal)
                 await websocket.send_json(
                     {"type": "session_created", "session_id": state.session_id}
                 )
@@ -186,25 +225,68 @@ async def _handle_send_action(
     if before_send is not None:
         await _maybe_await(before_send(state.session))
 
+    started = False
     try:
+        if state.wire is not None:
+            state.wire.begin()
+            started = True
         state.chat_service.add_user_message(
             state.session_id,
             user_message,
             message_context_getter(message),
         )
     except ValueError as exc:
+        if started and state.wire:
+            state.wire.active = False
         await websocket.send_json({"type": "error", "detail": str(exc)})
         return
 
     try:
         async for chunk in state.chat_service.stream_response(state.session_id):
             if isinstance(chunk, dict):
+                if chunk.get("type") == "complete":
+                    continue  # Only this protocol may complete a turn.
+                if chunk.get("type") in ("tool_call", "tool_result", "approval"):
+                    if state.wire is None:
+                        raise ValueError(
+                            "Tool frames require an authenticated wire store"
+                        )
+                    chunk = state.wire.ingest(chunk)
                 await websocket.send_json(chunk)
             else:
                 await websocket.send_json({"type": "chunk", "content": str(chunk)})
-        await websocket.send_json({"type": "complete", "session_id": state.session_id})
+        if state.wire is None or not state.wire.calls:
+            if state.wire:
+                state.wire.active = False
+            await websocket.send_json(_complete_frame(state))
     except WebSocketDisconnect:
         raise
     except Exception:  # noqa: BLE001
         log.exception("Error during streaming response")
         await websocket.send_json({"type": "error", "detail": _INTERNAL_ERROR_DETAIL})
+
+
+async def _handle_approval(
+    websocket: WebSocket,
+    message: dict[str, Any],
+    state: ChatWebSocketState,
+    handler: ApprovalHandler | None,
+) -> None:
+    """Deliver a decision once; the runtime must publish the actual result."""
+    try:
+        if state.wire is None:
+            raise ValueError("Approval wire unavailable")
+        first, acknowledgement = state.wire.decide(message)
+        await websocket.send_json(acknowledgement)
+        if first and handler:
+            for frame in await handler(acknowledgement, state):
+                if frame.get("type") == "complete":
+                    if state.wire.calls:
+                        continue
+                    state.wire.active = False
+                    frame = _complete_frame(state)
+                else:
+                    frame = state.wire.ingest(frame)
+                await websocket.send_json(frame)
+    except ValueError as exc:
+        await websocket.send_json({"type": "error", "detail": str(exc)})
