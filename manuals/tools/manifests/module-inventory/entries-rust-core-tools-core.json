@@ -2818,6 +2818,7 @@
           "tests/test_calculators_expanded.py",
           "tests/tools/test_scientific_auditor.py",
           "tests/unit/rate_of_closure/test_universal_joint_kernel_6407.py",
+          "tests/unit/rust/test_ai_backend_wheel_retention_expiry_5684.py",
           "tests/unit/sidekick/test_python_repl_widget.py",
           "tests/unit/test_syngas_water_nonfinite_oracle6.py",
           "tests/unit/wscg/test_wscg_caption_camera_6388.py",

@@ -129,7 +129,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-data-processor-core.json"
     },
     {
-      "content_sha256_lf": "2430a068edf053a4a5333df573372dfd60e9577133dee9a9de618691424f41a8",
+      "content_sha256_lf": "cff891f3272c949ae9008e842cb27e5a3d43951f810c8101b66ecd9bee76e96b",
       "entry_count": 5,
       "package": "rust_core/file_watcher",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-file-watcher.json"
@@ -147,7 +147,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-swing-core.json"
     },
     {
-      "content_sha256_lf": "28ecc0ce0990445a41f691daf72e7d8a866a1f1b06f6897f826c8b0d1c405cf1",
+      "content_sha256_lf": "21fa9fe4cecf5cffca7fb712024555360afbd77628fec7690f8ceb4d07775dd7",
       "entry_count": 38,
       "package": "rust_core/tools-core",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-tools-core.json"
@@ -159,8 +159,8 @@
       "path": "manuals/tools/manifests/module-inventory/entries-schemas.json"
     },
     {
-      "content_sha256_lf": "118f23018c7be7360eb9e41036a764c07588c60750a30e2593a18bf66beb4a5f",
-      "entry_count": 145,
+      "content_sha256_lf": "7f637befba3eaae271af56692b2b0878563e5abcc9056c8d1f3d287b147f7f07",
+      "entry_count": 146,
       "package": "scripts",
       "path": "manuals/tools/manifests/module-inventory/entries-scripts.json"
     },
@@ -171,7 +171,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-shared-scripts.json"
     },
     {
-      "content_sha256_lf": "eb9743e5e4dd6ab12bc860487093aff0cc24c85b4e07fc2ccc093f8616fe303a",
+      "content_sha256_lf": "f2c2614531032656bc6e15112a25da799ea9853a315bf2a6283e42b67c5f2bfb",
       "entry_count": 1,
       "package": "src",
       "path": "manuals/tools/manifests/module-inventory/entries-src.json"
@@ -447,7 +447,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-python.json"
     },
     {
-      "content_sha256_lf": "d826f88aad8bf1a5a05d5fb97d1ba6d507f3a7c5979873a55695693685edc928",
+      "content_sha256_lf": "7f3873ae6b64d75e7712601aef7e7dc212da54aab4fabf866bb6754086c81fd9",
       "entry_count": 63,
       "package": "src/rate_of_closure",
       "path": "manuals/tools/manifests/module-inventory/entries-src-rate-of-closure.json"
@@ -543,8 +543,8 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-rate-of-closure-web-src-hooks.json"
     },
     {
-      "content_sha256_lf": "c973ef1ce7e97da81db9c96d60689f42b7ed0080bef086305e8d438c9a427b96",
-      "entry_count": 435,
+      "content_sha256_lf": "0d7032042f958d47f49c49dd31ae965603347b7e33f0389a47df377af9a74d0b",
+      "entry_count": 436,
       "package": "src/rate_of_closure/web/src/model",
       "path": "manuals/tools/manifests/module-inventory/entries-src-rate-of-closure-web-src-model.json"
     },
@@ -603,13 +603,13 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared.json"
     },
     {
-      "content_sha256_lf": "748ae237447418465f25a890eae2a32074e85744fd7147194a34c9a8d040eee6",
+      "content_sha256_lf": "4c6f463ebd8ba88f7ac10484654f068c3d8d25f5783e3dc0ce7140f5b9960caf",
       "entry_count": 11,
       "package": "src/shared/python",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python.json"
     },
     {
-      "content_sha256_lf": "a4e960bb784fb624758d80f29027d3a9dc8749e26f74989d2e801ba3853c2f2e",
+      "content_sha256_lf": "a1367ab768e83e9248b8d5eee211978552888e25c3cddacfe4840ff179ac043e",
       "entry_count": 134,
       "package": "src/shared/python/ai",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-ai.json"
