@@ -310,3 +310,25 @@ def test_large_magnitude_never_emits_inf() -> None:
         return
     assert math.isfinite(res.offset_d_m) and math.isfinite(res.moving_axode_radius_m)
     assert all(math.isfinite(c) for c in res.offset_from_com_m)  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize(
+    "sample",
+    json.loads(FIXTURE_PATH.with_name("screw_thresholds_v1.json").read_text("utf-8")),
+    ids=lambda case: case["name"],
+)
+def test_com_threshold_parity(sample: dict[str, Any]) -> None:
+    """Exact dyadic cutoffs must survive a tiny intermediate product."""
+    from fractions import Fraction
+
+    relative = Fraction(sample["eps_rel"])
+    length = Fraction(sample["length_m"])
+    speed = sample["speed_m_s"]
+    spin = sample["omega_rad_s"]
+    floor = sample["abs_floor"]
+    assert max(floor, relative * Fraction(speed) / length) == sample["eps_omega_rad_s"]
+    assert max(floor, relative * length * Fraction(spin)) == sample["eps_v_m_s"]
+    config = ThresholdConfig(sample["length_m"], floor, floor, sample["eps_rel"])
+    result = analyze_com_twist_checked((0, 0, spin), (speed, 0, 0), config)
+    assert result.kind == sample["kind"]
+    assert result.body_point_curve == sample["curve"]

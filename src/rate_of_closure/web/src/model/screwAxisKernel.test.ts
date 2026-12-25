@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import goldenFixture from "./__fixtures__/screw_axis_golden_v1.json";
 import kernelFixture from "./__fixtures__/screw_axis_kernel_v1.json";
+import thresholdCases from "./__fixtures__/screw_thresholds_v1.json";
 import { jointMotionAt, type Twist6, type Vec3 } from "./screwAnalysis";
 import {
   analyzeComTwistChecked,
@@ -12,6 +13,7 @@ import {
   jointMotionSeries,
   projectMotionChecked,
   requireSampleIndex,
+  resolveScrewThresholds,
   screwAxisLabReadout,
 } from "./screwAxisKernel";
 
@@ -260,5 +262,27 @@ describe("screw axis lab readout", () => {
       close(readout.motion.angularRateRadS, testCase.expected.angular_rate_rad_s);
       expect(readout.glyph === null).toBe(testCase.glyph === null);
     }
+  });
+});
+
+describe("COM threshold parity with the Python kernel (#6391)", () => {
+  it.each(thresholdCases)("keeps the exact cutoff at $name", (sample) => {
+    const config = {
+      lengthScaleM: sample.length_m, epsRel: sample.eps_rel,
+      epsOmegaAbs: sample.abs_floor, epsVAbs: sample.abs_floor,
+    };
+    const spin: Vec3 = [0, 0, sample.omega_rad_s];
+    const velocity: Vec3 = [sample.speed_m_s, 0, 0];
+    expect(resolveScrewThresholds(spin, velocity, config)).toEqual({
+      epsOmegaRadS: sample.eps_omega_rad_s, epsVMps: sample.eps_v_m_s,
+    });
+    const result = analyzeComTwistChecked(spin, velocity, config);
+    expect(result.kind).toBe(sample.kind);
+    expect(result.bodyPointCurve).toBe(sample.curve);
+  });
+
+  it.each([-1, 1, 2])("rejects epsRel=%s in the displayed thresholds too", (epsRel) => {
+    const config = { lengthScaleM: 1, epsOmegaAbs: 1e-9, epsVAbs: 1e-9, epsRel };
+    expect(() => resolveScrewThresholds([0, 0, 1], [1, 0, 0], config)).toThrow(RangeError);
   });
 });
