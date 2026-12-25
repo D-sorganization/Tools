@@ -59,6 +59,8 @@ def test_one_decision_per_pending_call(dock: ChatDockWidget, decision: str) -> N
         dock._on_message('{"type":"complete"}')
     elif decision == "stop":
         dock._on_stop_agent()
+        dock._on_message(json.dumps(REQUEST))
+        assert not _buttons(dock)
     else:
         _buttons(dock, decision)[0].click()
     approve.click()
@@ -79,16 +81,29 @@ def test_history_replay_is_scoped_and_redacted(dock: ChatDockWidget) -> None:
     denied = dict(REQUEST, call_id="old", approved=False, state="error")
     replay = dict(type="history", version=1, turn_id="turn-1")
     dock._on_message(json.dumps(dict(replay, pending_calls=[REQUEST, other, denied])))
+    dock._on_message('{"type":"error","detail":"unrelated"}')
     assert len(_buttons(dock)) == 2
     dock._on_message(json.dumps(dict(REQUEST, approved=True, state="ready")))
     assert len(_buttons(dock)) == 1
     assert all(
         REDACTION_CANARY not in b._content for b in dock.findChildren(ChatMessageBubble)
     )
-    dock._on_message(
-        json.dumps(dict(IDENTITY, type="tool_result", state="error", result="failed"))
-    )
+    dock._on_message(json.dumps(dict(IDENTITY, type="tool_result", state="error", result="failed")))
     assert len(_buttons(dock)) == 1
+
+
+@pytest.mark.parametrize("approved", [True, False])
+def test_settled_decision(dock: ChatDockWidget, approved: bool) -> None:
+    """TurnWire.settle retains the decision on an orphaned result."""
+    dock._on_message(json.dumps(REQUEST))
+    ack = dict(REQUEST, approved=approved, state="ready" if approved else "error")
+    dock._on_message(json.dumps(ack))
+    error = {"error": "Call ended without a result"}
+    result = dict(ack, type="tool_result", state="error", result=error)
+    dock._on_message(json.dumps(result))
+    bubble = dock.findChildren(ChatMessageBubble)[-1]
+    assert bubble._role_label.text() == "Failed  ·  write_file"
+    assert error["error"] in bubble._content
 
 
 @pytest.mark.parametrize(
@@ -119,6 +134,8 @@ def test_chunks_resume_below_plain_text_tool_result(dock: ChatDockWidget) -> Non
     result = dict(IDENTITY, type="tool_result", state="completed")
     dock._on_message(json.dumps(dict(result, result="<b>done</b>")))
     dock._on_message('{"type":"chunk","content":"After"}')
+    dock._on_message('{"type":"error","detail":"stream interrupted"}')
+    assert not dock._wire_turn
     dock._on_message('{"type":"complete"}')
     bubbles = dock.findChildren(ChatMessageBubble)
     assert bubbles[-4]._content == "Before" and bubbles[-1]._content == "After"
