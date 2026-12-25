@@ -247,11 +247,9 @@ async def run_bounded_turn(
         raise TypeError("max_turns must be an int")
     if not 1 <= max_turns <= MAX_TURNS_HARD_CAP:
         raise ValueError(f"max_turns must be between 1 and {MAX_TURNS_HARD_CAP}")
-    ceiling = (
-        None
-        if max_tier is None
-        else tier_ceiling_for_access_mode(max_tier) or AccessTier(str(max_tier))
-    )
+    # Fail closed: ``None``/unknown/no-repo modes yield no visible tools
+    # rather than raising when coerced to AccessTier.
+    ceiling = None if max_tier is None else tier_ceiling_for_access_mode(max_tier)
     specs = {t.name: t for t in tools}
     visible = visible_tools(tools, ceiling)
     trace: list[TurnAuditRecord] = []
@@ -331,11 +329,18 @@ async def run_bounded_turn(
                 messages.append(TurnMessage("tool", f"Error: {error}", name=spec.name))
                 continue
             if spec.needs_approval:
-                approved = (
-                    bool(await _maybe_await(confirm(spec.name, params)))
-                    if confirm is not None
-                    else False
-                )
+                approval_error: str | None = None
+                if confirm is None:
+                    approved = False
+                else:
+                    try:
+                        approved = bool(await _maybe_await(confirm(spec.name, params)))
+                    except Exception as exc:  # noqa: BLE001 - fail closed, audited
+                        logger.warning(
+                            "confirmation for %s failed closed: %s", spec.name, exc
+                        )
+                        approved = False
+                        approval_error = str(exc)
                 if not approved:
                     _record(
                         TurnAuditRecord(
@@ -344,7 +349,12 @@ async def run_bounded_turn(
                             spec.tier_name,
                             DECISION_DENIED_CONFIRMATION,
                             redact_secrets(params),
-                            f"tool '{spec.name}' requires confirmation",
+                            f"tool '{spec.name}' requires confirmation"
+                            if approval_error is None
+                            else (
+                                f"tool '{spec.name}' confirmation failed: "
+                                f"{approval_error}"
+                            ),
                         )
                     )
                     messages.append(

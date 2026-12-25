@@ -531,6 +531,79 @@ async def test_run_bounded_turn_rejects_out_of_range_max_turns(
 
 
 @pytest.mark.asyncio
+@pytest.mark.asyncio
+@pytest.mark.parametrize("async_approver", [False, True])
+async def test_raising_approver_fails_closed_with_audit(async_approver: bool) -> None:
+    calls: list[dict[str, Any]] = []
+    audit: list[TurnAuditRecord] = []
+
+    def _raising_sync(name: str, params: Mapping[str, Any]) -> bool:
+        raise RuntimeError("approver boom")
+
+    async def _raising_async(name: str, params: Mapping[str, Any]) -> bool:
+        raise RuntimeError("approver boom")
+
+    model = _ScriptedModel(
+        [
+            ModelTurn(tool_calls=(ToolCall("wipe", {"value": 1}),)),
+            ModelTurn(content="cannot proceed"),
+        ]
+    )
+    outcome = await run_bounded_turn(
+        "goal",
+        model=model,
+        tools=(_spec("wipe", tier="write", requires_confirmation=True, calls=calls),),
+        confirm=_raising_async if async_approver else _raising_sync,
+        audit=audit.append,
+    )
+    assert calls == []
+    assert _trace(outcome.trace) == [("wipe", "denied_confirmation")]
+    assert _trace(audit) == [("wipe", "denied_confirmation")]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "bad_tier", [None, "", "   ", "unknown_mode", "no_repo_access"]
+)
+async def test_no_repo_or_unknown_max_tier_yields_no_tools(bad_tier: Any) -> None:
+    calls: list[dict[str, Any]] = []
+    model = _ScriptedModel(
+        [
+            ModelTurn(tool_calls=(ToolCall("echo", {"value": 1}),)),
+            ModelTurn(content="no tools"),
+        ]
+    )
+    outcome = await run_bounded_turn(
+        "goal", model=model, tools=(_spec("echo", calls=calls),), max_tier=bad_tier
+    )
+    assert model.seen_tools[0] == ()
+    assert calls == []
+    assert _trace(outcome.trace) == [("echo", "denied_access")]
+
+
+@pytest.mark.asyncio
+async def test_chat_access_mode_enum_as_max_tier_yields_no_tools() -> None:
+    from shared.python.ai.access_policy import ChatAccessMode
+
+    calls: list[dict[str, Any]] = []
+    model = _ScriptedModel(
+        [
+            ModelTurn(tool_calls=(ToolCall("echo", {"value": 1}),)),
+            ModelTurn(content="no tools"),
+        ]
+    )
+    outcome = await run_bounded_turn(
+        "goal",
+        model=model,
+        tools=(_spec("echo", calls=calls),),
+        max_tier=ChatAccessMode.NO_REPO_ACCESS,
+    )
+    assert model.seen_tools[0] == ()
+    assert calls == []
+    assert _trace(outcome.trace) == [("echo", "denied_access")]
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize("bad_goal", ["", "   "])
 async def test_run_bounded_turn_rejects_blank_goal(bad_goal: str) -> None:
     model = _ScriptedModel([ModelTurn(content="done")])
