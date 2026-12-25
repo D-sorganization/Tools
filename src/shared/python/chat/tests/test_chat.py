@@ -16,7 +16,7 @@ from __future__ import annotations
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import pytest
 
@@ -281,11 +281,13 @@ class TestChatDockDisconnectLifecycle:
             _is_closing=True,
             _is_streaming=True,
             _send_btn=_FakeButton(),
+            _expire_approval=Mock(),
             _reconnect_timer=timer,
             _status_label=_FakeLabel(),
         )
 
         qt_module.ChatDockWidget._on_disconnected(widget)
+        widget._expire_approval.assert_called_once_with()
 
         assert widget._is_streaming is False
         assert widget._send_btn.enabled is True
@@ -299,11 +301,13 @@ class TestChatDockDisconnectLifecycle:
             _is_closing=False,
             _is_streaming=True,
             _send_btn=_FakeButton(),
+            _expire_approval=Mock(),
             _reconnect_timer=timer,
             _status_label=_FakeLabel(),
         )
 
         qt_module.ChatDockWidget._on_disconnected(widget)
+        widget._expire_approval.assert_called_once_with()
 
         assert widget._is_streaming is False
         assert widget._send_btn.enabled is True
@@ -399,6 +403,7 @@ class TestChatDockControls:
 
         widget = SimpleNamespace(
             _session_file=Path("dummy_session.txt"),
+            _expire_approval=Mock(),
             _message_layout=layout,
             _message_history=["some", "old", "messages"],
             _add_bubble=lambda role, text: bubbles.append((role, text)),
@@ -421,6 +426,7 @@ class TestChatDockControls:
                 "new-session-xyz", widget._session_file
             )
 
+        widget._expire_approval.assert_called_once_with()
         assert layout.count() == 1
         assert widget._message_history == []
         assert bubbles == [("assistant", "Hello! How can I help you today?")]
