@@ -200,26 +200,226 @@ def visible_tools(
     return tuple(t for t in tools if _TIER_ORDER.index(t.tier_name) <= ceiling)
 
 
+def _redact_detail(text: str) -> str:
+    """Mask credential-shaped substrings in audit details and log lines."""
+    return str(redact_secrets({"detail": text})["detail"])
+
+
+_INF = float("inf")
+
+
+def _is_finite_float(value: float) -> bool:
+    return abs(value) < _INF
+
+
+_TYPE_CHECKS: dict[str, Callable[[Any], bool]] = {
+    "string": lambda v: isinstance(v, str),
+    "boolean": lambda v: isinstance(v, bool),
+    "integer": lambda v: isinstance(v, int) and not isinstance(v, bool),
+    "number": lambda v: (
+        not isinstance(v, bool)
+        and (isinstance(v, int) or (isinstance(v, float) and _is_finite_float(v)))
+    ),
+    "array": lambda v: isinstance(v, list),
+    "object": lambda v: isinstance(v, Mapping),
+    "null": lambda v: v is None,
+}
+
+
+def _validate_param(
+    tool_name: str, key: str, value: Any, prop: Mapping[str, Any]
+) -> str | None:
+    declared = prop.get("type")
+    if declared is not None:
+        allowed = (declared,) if isinstance(declared, str) else tuple(declared)
+        if not any(
+            (check := _TYPE_CHECKS.get(str(t))) is not None and check(value)
+            for t in allowed
+        ):
+            if (
+                "number" in allowed
+                and isinstance(value, float)
+                and not _is_finite_float(value)
+            ):
+                return f"tool '{tool_name}' param '{key}' must be finite"
+            expected = "|".join(str(t) for t in allowed)
+            return (
+                f"tool '{tool_name}' param '{key}' expected {expected}, "
+                f"got {type(value).__name__}"
+            )
+    enum_vals = prop.get("enum")
+    if isinstance(enum_vals, (list, tuple)) and not any(
+        type(value) is type(opt) and value == opt for opt in enum_vals
+    ):
+        return f"tool '{tool_name}' param '{key}' is not an allowed value"
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        lo, hi = prop.get("minimum"), prop.get("maximum")
+        ex_lo, ex_hi = prop.get("exclusiveMinimum"), prop.get("exclusiveMaximum")
+        if (
+            (lo is not None and value < lo)
+            or (hi is not None and value > hi)
+            or (ex_lo is not None and value <= ex_lo)
+            or (ex_hi is not None and value >= ex_hi)
+        ):
+            return f"tool '{tool_name}' param '{key}' out of allowed range"
+    return None
+
+
 def _validate_call(spec: TurnToolSpec, params: Any) -> str | None:
     if not isinstance(params, Mapping):
         return f"params for '{spec.name}' must be a mapping"
-    required = spec.parameters_schema.get("required") or ()
-    missing = sorted(set(required) - set(params.keys()))
+    schema = spec.parameters_schema
+    missing = sorted(set(schema.get("required") or ()) - set(params.keys()))
     if missing:
         return f"tool '{spec.name}' missing required params: {', '.join(missing)}"
+    properties = schema.get("properties")
+    if isinstance(properties, Mapping):
+        if schema.get("additionalProperties") is False:
+            unknown = sorted(set(params.keys()) - set(properties.keys()))
+            if unknown:
+                return f"tool '{spec.name}' unexpected params: {', '.join(unknown)}"
+        for key, value in params.items():
+            prop = properties.get(key)
+            if isinstance(prop, Mapping):
+                if err := _validate_param(spec.name, key, value, prop):
+                    return err
     return None
 
 
 def _serialize_result(value: Any) -> str:
-    if isinstance(value, str):
-        return value
-    return json.dumps(value, default=str, sort_keys=True)
+    return (
+        value
+        if isinstance(value, str)
+        else json.dumps(value, default=str, sort_keys=True)
+    )
 
 
 async def _maybe_await(value: Any) -> Any:
-    if inspect.isawaitable(value):
-        return await value
-    return value
+    return await value if inspect.isawaitable(value) else value
+
+
+def _outcome_pair(
+    turn_index: int,
+    name: str,
+    tier: str | None,
+    decision: str,
+    redacted: Mapping[str, Any],
+    detail: str,
+    tool_content: str,
+) -> tuple[TurnAuditRecord, TurnMessage]:
+    return (
+        TurnAuditRecord(turn_index, name, tier, decision, redacted, detail),
+        TurnMessage("tool", tool_content, name=name),
+    )
+
+
+async def _check_approval(
+    spec: TurnToolSpec, params: dict[str, Any], confirm: ConfirmCallback | None
+) -> tuple[bool, str]:
+    if confirm is None:
+        return False, f"tool '{spec.name}' requires confirmation"
+    try:
+        approved = bool(await _maybe_await(confirm(spec.name, params)))
+    except Exception as exc:  # noqa: BLE001 - fail closed, audited
+        safe_err = _redact_detail(str(exc))
+        logger.warning("confirmation for %s failed closed: %s", spec.name, safe_err)
+        return False, f"tool '{spec.name}' confirmation failed: {safe_err}"
+    return (
+        (True, "") if approved else (False, f"tool '{spec.name}' requires confirmation")
+    )
+
+
+async def _execute_spec(
+    turn_index: int,
+    spec: TurnToolSpec,
+    params: dict[str, Any],
+    redacted: Mapping[str, Any],
+) -> tuple[TurnAuditRecord, TurnMessage]:
+    try:
+        result = await _maybe_await(spec.executor(params))  # type: ignore[misc]
+    except Exception as exc:  # noqa: BLE001 - surfaced to model + audit
+        safe_err = _redact_detail(str(exc))
+        logger.warning("turn tool %s failed: %s", spec.name, safe_err)
+        return _outcome_pair(
+            turn_index,
+            spec.name,
+            spec.tier_name,
+            DECISION_EXECUTION_FAILED,
+            redacted,
+            safe_err,
+            f"Error: tool '{spec.name}' failed: {safe_err}",
+        )
+    return _outcome_pair(
+        turn_index,
+        spec.name,
+        spec.tier_name,
+        DECISION_EXECUTED,
+        redacted,
+        "",
+        _serialize_result(result),
+    )
+
+
+async def _dispatch_call(
+    turn_index: int,
+    call: ToolCall,
+    *,
+    specs: Mapping[str, TurnToolSpec],
+    visible: tuple[TurnToolSpec, ...],
+    ceiling: AccessTier | None,
+    confirm: ConfirmCallback | None,
+) -> tuple[TurnAuditRecord, TurnMessage]:
+    spec = specs.get(call.action_id)
+    params = dict(call.params) if isinstance(call.params, Mapping) else {}
+    redacted = redact_secrets(params)
+    if spec is None:
+        detail = f"unknown tool '{call.action_id}'"
+        return _outcome_pair(
+            turn_index,
+            call.action_id,
+            None,
+            DECISION_UNKNOWN_TOOL,
+            redacted,
+            detail,
+            f"Error: {detail}",
+        )
+    if spec not in visible:
+        detail = (
+            f"tool '{spec.name}' tier {spec.tier_name} exceeds access ceiling {ceiling}"
+        )
+        return _outcome_pair(
+            turn_index,
+            spec.name,
+            spec.tier_name,
+            DECISION_DENIED_ACCESS,
+            redacted,
+            detail,
+            f"Error: access denied for tool '{spec.name}'",
+        )
+    if error := _validate_call(spec, call.params):
+        safe_err = _redact_detail(error)
+        return _outcome_pair(
+            turn_index,
+            spec.name,
+            spec.tier_name,
+            DECISION_VALIDATION_FAILED,
+            redacted,
+            safe_err,
+            f"Error: {safe_err}",
+        )
+    if spec.needs_approval:
+        approved, detail = await _check_approval(spec, params, confirm)
+        if not approved:
+            return _outcome_pair(
+                turn_index,
+                spec.name,
+                spec.tier_name,
+                DECISION_DENIED_CONFIRMATION,
+                redacted,
+                detail,
+                f"Error: confirmation denied for '{spec.name}'",
+            )
+    return await _execute_spec(turn_index, spec, params, redacted)
 
 
 async def run_bounded_turn(
@@ -247,18 +447,11 @@ async def run_bounded_turn(
         raise TypeError("max_turns must be an int")
     if not 1 <= max_turns <= MAX_TURNS_HARD_CAP:
         raise ValueError(f"max_turns must be between 1 and {MAX_TURNS_HARD_CAP}")
-    # Fail closed: ``None``/unknown/no-repo modes yield no visible tools
-    # rather than raising when coerced to AccessTier.
+    # Fail closed: ``None``/unknown/no-repo modes yield no visible tools.
     ceiling = None if max_tier is None else tier_ceiling_for_access_mode(max_tier)
     specs = {t.name: t for t in tools}
     visible = visible_tools(tools, ceiling)
     trace: list[TurnAuditRecord] = []
-
-    def _record(record: TurnAuditRecord) -> None:
-        trace.append(record)
-        if audit is not None:
-            audit(record)
-
     messages: list[TurnMessage] = [*initial_messages, TurnMessage("user", goal)]
     for turn_index in range(1, max_turns + 1):
         model_turn = await _maybe_await(model.complete(tuple(messages), visible))
@@ -273,132 +466,18 @@ async def run_bounded_turn(
             )
         messages.append(TurnMessage("assistant", model_turn.content or ""))
         for call in model_turn.tool_calls:
-            spec = specs.get(call.action_id)
-            params = dict(call.params) if isinstance(call.params, Mapping) else {}
-            if spec is None:
-                _record(
-                    TurnAuditRecord(
-                        turn_index,
-                        call.action_id,
-                        None,
-                        DECISION_UNKNOWN_TOOL,
-                        redact_secrets(params),
-                        f"unknown tool '{call.action_id}'",
-                    )
-                )
-                messages.append(
-                    TurnMessage(
-                        "tool",
-                        f"Error: unknown tool '{call.action_id}'",
-                        name=call.action_id,
-                    )
-                )
-                continue
-            if spec not in visible:
-                _record(
-                    TurnAuditRecord(
-                        turn_index,
-                        spec.name,
-                        spec.tier_name,
-                        DECISION_DENIED_ACCESS,
-                        redact_secrets(params),
-                        f"tool '{spec.name}' tier {spec.tier_name} exceeds "
-                        f"access ceiling {ceiling}",
-                    )
-                )
-                messages.append(
-                    TurnMessage(
-                        "tool",
-                        f"Error: access denied for tool '{spec.name}'",
-                        name=spec.name,
-                    )
-                )
-                continue
-            error = _validate_call(spec, call.params)
-            if error is not None:
-                _record(
-                    TurnAuditRecord(
-                        turn_index,
-                        spec.name,
-                        spec.tier_name,
-                        DECISION_VALIDATION_FAILED,
-                        redact_secrets(params),
-                        error,
-                    )
-                )
-                messages.append(TurnMessage("tool", f"Error: {error}", name=spec.name))
-                continue
-            if spec.needs_approval:
-                approval_error: str | None = None
-                if confirm is None:
-                    approved = False
-                else:
-                    try:
-                        approved = bool(await _maybe_await(confirm(spec.name, params)))
-                    except Exception as exc:  # noqa: BLE001 - fail closed, audited
-                        logger.warning(
-                            "confirmation for %s failed closed: %s", spec.name, exc
-                        )
-                        approved = False
-                        approval_error = str(exc)
-                if not approved:
-                    _record(
-                        TurnAuditRecord(
-                            turn_index,
-                            spec.name,
-                            spec.tier_name,
-                            DECISION_DENIED_CONFIRMATION,
-                            redact_secrets(params),
-                            f"tool '{spec.name}' requires confirmation"
-                            if approval_error is None
-                            else (
-                                f"tool '{spec.name}' confirmation failed: "
-                                f"{approval_error}"
-                            ),
-                        )
-                    )
-                    messages.append(
-                        TurnMessage(
-                            "tool",
-                            f"Error: confirmation denied for '{spec.name}'",
-                            name=spec.name,
-                        )
-                    )
-                    continue
-            try:
-                result = await _maybe_await(spec.executor(params))  # type: ignore[misc]
-            except Exception as exc:  # noqa: BLE001 - surfaced to model + audit
-                logger.warning("turn tool %s failed: %s", spec.name, exc)
-                _record(
-                    TurnAuditRecord(
-                        turn_index,
-                        spec.name,
-                        spec.tier_name,
-                        DECISION_EXECUTION_FAILED,
-                        redact_secrets(params),
-                        str(exc),
-                    )
-                )
-                messages.append(
-                    TurnMessage(
-                        "tool",
-                        f"Error: tool '{spec.name}' failed: {exc}",
-                        name=spec.name,
-                    )
-                )
-                continue
-            _record(
-                TurnAuditRecord(
-                    turn_index,
-                    spec.name,
-                    spec.tier_name,
-                    DECISION_EXECUTED,
-                    redact_secrets(params),
-                )
+            record, tool_msg = await _dispatch_call(
+                turn_index,
+                call,
+                specs=specs,
+                visible=visible,
+                ceiling=ceiling,
+                confirm=confirm,
             )
-            messages.append(
-                TurnMessage("tool", _serialize_result(result), name=spec.name)
-            )
+            trace.append(record)
+            if audit is not None:
+                audit(record)
+            messages.append(tool_msg)
     return TurnOutcome(
         "budget_exhausted",
         "Turn budget exhausted.",

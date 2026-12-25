@@ -3457,6 +3457,12 @@
               "annotation": "Any",
               "default": "None",
               "kind": "kwonlyarg"
+            },
+            {
+              "name": "allow_unconfirmed_mcp",
+              "annotation": "Collection[str]",
+              "default": "()",
+              "kind": "kwonlyarg"
             }
           ],
           "returns": "tuple[TurnToolSpec, ...]"

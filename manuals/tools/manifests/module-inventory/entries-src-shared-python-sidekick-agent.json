@@ -1346,10 +1346,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 14745,
+      "bytes_lf": 16720,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "a703250de80279c49e9a061aac959959609f2d2cc8740a6430b042a93d74d7fe",
+      "content_sha256_lf": "3a78efd609f7c8fc5e0deb22cdc4ff1e93823dd4eaa7ad3502c9c9f32c8a5305",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-SIDEKICK-AGENT-TURN-RUNNER-PY-AA61ADD6B126",
       "language": "python",
@@ -1460,10 +1460,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 5496,
+      "bytes_lf": 5982,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "151eeed85615da6822ed801028deda4c3bddfbddba5e9d531230a43fa9ff0b9a",
+      "content_sha256_lf": "c3f1603cf29bd230ade1a14ec8949a86c5860f4e17a49190f9723a44958e9d37",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-SIDEKICK-AGENT-TURN-RUNNER-ADAPTERS-PY-104C45B7697A",
       "language": "python",
@@ -1512,7 +1512,7 @@
           {
             "kind": "function",
             "name": "specs_from_registry",
-            "signature": "registry: Any, *, mcp_pool: Any | None=None, access_mode: Any=None"
+            "signature": "registry: Any, *, mcp_pool: Any | None=None, access_mode: Any=None, allow_unconfirmed_mcp: Collection[str]=()"
           }
         ],
         "test_paths": [

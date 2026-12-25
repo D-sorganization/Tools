@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import json
 import time
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from typing import Any
 
 from .turn_runner import (
@@ -66,16 +66,23 @@ def specs_from_registry(
     *,
     mcp_pool: Any | None = None,
     access_mode: Any = None,
+    allow_unconfirmed_mcp: Collection[str] = (),
 ) -> tuple[TurnToolSpec, ...]:
     """Build runner specs from a ``ToolRegistry``, MCP tools included.
 
     MCP-sourced tools (``_mcp_source`` set by ``ToolRegistry.refresh``)
     execute through ``mcp_pool.call_tool`` — the same validate/policy/
     approval/audit path as local tools in :func:`run_bounded_turn`.
-    Without a pool they fail closed at execution time. When
-    ``access_mode`` is given, tools are first filtered with the existing
-    ``allowed_tools_for_access_mode`` policy.
+    External MCP tools require confirmation by default unless their name
+    is explicitly listed in ``allow_unconfirmed_mcp``. Without a pool
+    they fail closed at execution time. When ``access_mode`` is given,
+    tools are first filtered with ``allowed_tools_for_access_mode``.
     """
+    if isinstance(allow_unconfirmed_mcp, (str, bytes)):
+        raise TypeError(
+            "allow_unconfirmed_mcp must be a collection of tool names, not str/bytes"
+        )
+    allowlisted = frozenset(allow_unconfirmed_mcp)
     if access_mode is not None:
         from shared.python.ai.access_policy import allowed_tools_for_access_mode
 
@@ -102,10 +109,11 @@ def specs_from_registry(
     specs: list[TurnToolSpec] = []
     for tool in selected:
         is_mcp = "_mcp_source" in getattr(tool, "__dict__", {})
+        requires_confirmation = (
+            tool.name not in allowlisted if is_mcp else bool(tool.requires_confirmation)
+        )
         tier = (
-            AccessTier.WRITE
-            if (is_mcp or tool.requires_confirmation)
-            else AccessTier.READ
+            AccessTier.WRITE if (is_mcp or requires_confirmation) else AccessTier.READ
         )
         specs.append(
             TurnToolSpec(
@@ -113,7 +121,7 @@ def specs_from_registry(
                 description=tool.description,
                 parameters_schema=tool.to_json_schema().get("parameters", {}),
                 tier=tier,
-                requires_confirmation=bool(tool.requires_confirmation),
+                requires_confirmation=requires_confirmation,
                 executor=_make_executor(tool.name, is_mcp),
             )
         )

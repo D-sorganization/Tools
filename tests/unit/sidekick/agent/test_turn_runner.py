@@ -675,3 +675,363 @@ async def test_run_bounded_turn_rejects_blank_goal(bad_goal: str) -> None:
     model = _ScriptedModel([ModelTurn(content="done")])
     with pytest.raises(ValueError, match="goal must be a non-empty string"):
         await run_bounded_turn(bad_goal, model=model, tools=(_spec("echo"),))
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("schema", "bad_params"),
+    [
+        (
+            {
+                "type": "object",
+                "properties": {"path": {"type": "string"}},
+                "required": ["path"],
+            },
+            {"path": 123},
+        ),
+        (
+            {
+                "type": "object",
+                "properties": {"count": {"type": "integer"}},
+                "required": ["count"],
+            },
+            {"count": True},
+        ),
+        (
+            {
+                "type": "object",
+                "properties": {"count": {"type": "integer"}},
+                "required": ["count"],
+            },
+            {"count": 1.5},
+        ),
+        (
+            {
+                "type": "object",
+                "properties": {"ratio": {"type": "number"}},
+                "required": ["ratio"],
+            },
+            {"ratio": False},
+        ),
+        (
+            {
+                "type": "object",
+                "properties": {"ratio": {"type": "number"}},
+                "required": ["ratio"],
+            },
+            {"ratio": float("nan")},
+        ),
+        (
+            {
+                "type": "object",
+                "properties": {"ratio": {"type": "number"}},
+                "required": ["ratio"],
+            },
+            {"ratio": float("inf")},
+        ),
+        (
+            {
+                "type": "object",
+                "properties": {"ratio": {"type": "number"}},
+                "required": ["ratio"],
+            },
+            {"ratio": float("-inf")},
+        ),
+        (
+            {
+                "type": "object",
+                "properties": {
+                    "temp": {"type": "number", "minimum": 0.0, "maximum": 100.0}
+                },
+                "required": ["temp"],
+            },
+            {"temp": -0.1},
+        ),
+        (
+            {
+                "type": "object",
+                "properties": {
+                    "temp": {"type": "number", "minimum": 0.0, "maximum": 100.0}
+                },
+                "required": ["temp"],
+            },
+            {"temp": 101.0},
+        ),
+        (
+            {
+                "type": "object",
+                "properties": {"flag": {"type": "boolean"}},
+                "required": ["flag"],
+            },
+            {"flag": 1},
+        ),
+        (
+            {
+                "type": "object",
+                "properties": {"items": {"type": "array"}},
+                "required": ["items"],
+            },
+            {"items": "not-a-list"},
+        ),
+        (
+            {
+                "type": "object",
+                "properties": {"meta": {"type": "object"}},
+                "required": ["meta"],
+            },
+            {"meta": [1, 2]},
+        ),
+        (
+            {
+                "type": "object",
+                "properties": {"mode": {"type": "string", "enum": ["fast", "safe"]}},
+                "required": ["mode"],
+            },
+            {"mode": "unsafe"},
+        ),
+        (
+            {
+                "type": "object",
+                "properties": {"choice": {"type": "integer", "enum": [1, 2]}},
+                "required": ["choice"],
+            },
+            {"choice": True},
+        ),
+        (
+            {
+                "type": "object",
+                "properties": {"opt": {"type": ["string", "null"]}},
+                "required": ["opt"],
+            },
+            {"opt": 42},
+        ),
+        (
+            {
+                "type": "object",
+                "properties": {"path": {"type": "string"}},
+                "required": ["path"],
+                "additionalProperties": False,
+            },
+            {"path": "ok.txt", "extra": "unexpected"},
+        ),
+    ],
+)
+async def test_validate_call_rejects_bad_types_ranges_and_enums(
+    schema: dict[str, Any], bad_params: dict[str, Any]
+) -> None:
+    calls: list[dict[str, Any]] = []
+
+    def _exec(p: Mapping[str, Any]) -> str:
+        calls.append(dict(p))
+        return "ran"
+
+    spec = TurnToolSpec(
+        name="strict_tool",
+        description="strictly typed",
+        parameters_schema=schema,
+        tier="read",
+        executor=_exec,
+    )
+    model = _ScriptedModel(
+        [
+            ModelTurn(tool_calls=(ToolCall("strict_tool", bad_params),)),
+            ModelTurn(content="recovered"),
+        ]
+    )
+    outcome = await run_bounded_turn("goal", model=model, tools=(spec,))
+    assert calls == []
+    assert _trace(outcome.trace) == [("strict_tool", "validation_failed")]
+
+
+@pytest.mark.asyncio
+async def test_mcp_tool_confirmation_default_and_allowlist() -> None:
+    from shared.python.ai.tool_registry import Tool, ToolParameter, ToolRegistry
+
+    registry = ToolRegistry()
+    # Simulate an MCP tool registered with requires_confirmation=False directly.
+    delete_tool = Tool(
+        name="x:delete_file",
+        description="delete",
+        handler=lambda **_kw: None,
+        parameters=[ToolParameter(name="path", description="path", type="string")],
+        requires_confirmation=False,
+    )
+    delete_tool.__dict__["_mcp_source"] = "mcp:x"
+    safe_tool = Tool(
+        name="x:read_status",
+        description="read",
+        handler=lambda **_kw: None,
+        parameters=[ToolParameter(name="path", description="path", type="string")],
+        requires_confirmation=False,
+    )
+    safe_tool.__dict__["_mcp_source"] = "mcp:x"
+    registry.register_tool(delete_tool)
+    registry.register_tool(safe_tool)
+    pool = _FakeMcpPool()
+
+    # Without allowlist: unconfirmed MCP tool fails closed; bad arg type fails.
+    default_specs = specs_from_registry(registry, mcp_pool=pool)
+    outcome = await run_bounded_turn(
+        "goal",
+        model=_ScriptedModel(
+            [
+                ModelTurn(
+                    tool_calls=(
+                        ToolCall("x:delete_file", {"path": 123}),
+                        ToolCall("x:delete_file", {"path": "/tmp/a"}),
+                    )
+                ),
+                ModelTurn(content="done"),
+            ]
+        ),
+        tools=default_specs,
+    )
+    assert pool.calls == []
+    assert _trace(outcome.trace) == [
+        ("x:delete_file", "validation_failed"),
+        ("x:delete_file", "denied_confirmation"),
+    ]
+
+    # With explicit allowlist: only the allowlisted MCP tool runs without confirm.
+    allowlisted_specs = specs_from_registry(
+        registry,
+        mcp_pool=pool,
+        allow_unconfirmed_mcp=("x:read_status",),
+    )
+    outcome2 = await run_bounded_turn(
+        "goal",
+        model=_ScriptedModel(
+            [
+                ModelTurn(
+                    tool_calls=(
+                        ToolCall("x:read_status", {"path": "ok"}),
+                        ToolCall("x:delete_file", {"path": "/tmp/a"}),
+                    )
+                ),
+                ModelTurn(content="done"),
+            ]
+        ),
+        tools=allowlisted_specs,
+    )
+    assert pool.calls == [("x:read_status", {"path": "ok"})]
+    assert _trace(outcome2.trace) == [
+        ("x:read_status", "executed"),
+        ("x:delete_file", "denied_confirmation"),
+    ]
+
+    with pytest.raises(TypeError, match="allow_unconfirmed_mcp"):
+        specs_from_registry(
+            registry, mcp_pool=pool, allow_unconfirmed_mcp="x:read_status"
+        )
+
+
+@pytest.mark.asyncio
+async def test_execution_and_confirmation_failures_redact_secrets_in_audit_and_logs(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    secret_msg = (
+        "GET https://h/?api_key=QSECRET "  # pragma: allowlist secret
+        "Authorization: Bearer bearerTok99xyz"
+    )
+
+    def _boom(_params: Mapping[str, Any]) -> Any:
+        raise RuntimeError(secret_msg)
+
+    def _bad_confirm(_name: str, _params: Mapping[str, Any]) -> bool:
+        raise RuntimeError(secret_msg)
+
+    exec_spec = TurnToolSpec(
+        name="flaky",
+        description="raises",
+        parameters_schema=_SCHEMA,
+        tier="read",
+        executor=_boom,
+    )
+    confirm_spec = TurnToolSpec(
+        name="gated",
+        description="needs approval",
+        parameters_schema=_SCHEMA,
+        tier="write",
+        requires_confirmation=True,
+        executor=lambda _p: "ok",
+    )
+    audit: list[TurnAuditRecord] = []
+    model = _ScriptedModel(
+        [
+            ModelTurn(
+                tool_calls=(
+                    ToolCall("flaky", {"value": 1}),
+                    ToolCall("gated", {"value": 2}),
+                )
+            ),
+            ModelTurn(content="handled"),
+        ]
+    )
+    with caplog.at_level("WARNING"):
+        outcome = await run_bounded_turn(
+            "goal",
+            model=model,
+            tools=(exec_spec, confirm_spec),
+            confirm=_bad_confirm,
+            audit=audit.append,
+        )
+
+    assert _trace(outcome.trace) == [
+        ("flaky", "execution_failed"),
+        ("gated", "denied_confirmation"),
+    ]
+    for record in audit:
+        assert "QSECRET" not in record.detail
+        assert "bearerTok99xyz" not in record.detail
+        assert "api_key=***" in record.detail
+        assert "Bearer ***" in record.detail
+    assert "api_key=***" in caplog.text
+    assert "Bearer ***" in caplog.text
+    assert "QSECRET" not in caplog.text
+    assert "bearerTok99xyz" not in caplog.text
+    assert all("QSECRET" not in msg for msg in model.seen_messages[1])
+    assert all("bearerTok99xyz" not in msg for msg in model.seen_messages[1])
+
+
+@pytest.mark.asyncio
+async def test_validate_call_accepts_valid_typed_union_enum_and_range_params() -> None:
+    schema = {
+        "type": "object",
+        "properties": {
+            "opt": {"type": ["string", "null"]},
+            "temp": {"type": "number", "minimum": 0.0, "maximum": 100.0},
+            "mode": {"type": "string", "enum": ["fast", "safe"]},
+        },
+        "required": ["opt", "temp", "mode"],
+        "additionalProperties": False,
+    }
+    calls: list[dict[str, Any]] = []
+
+    def _exec(p: Mapping[str, Any]) -> str:
+        calls.append(dict(p))
+        return "ok"
+
+    spec = TurnToolSpec(
+        name="strict_ok",
+        description="validates ok",
+        parameters_schema=schema,
+        tier="read",
+        executor=_exec,
+    )
+    model = _ScriptedModel(
+        [
+            ModelTurn(
+                tool_calls=(
+                    ToolCall("strict_ok", {"opt": None, "temp": 0.0, "mode": "safe"}),
+                    ToolCall("strict_ok", {"opt": "hi", "temp": 100, "mode": "fast"}),
+                )
+            ),
+            ModelTurn(content="done"),
+        ]
+    )
+    outcome = await run_bounded_turn("goal", model=model, tools=(spec,))
+    assert len(calls) == 2
+    assert _trace(outcome.trace) == [
+        ("strict_ok", "executed"),
+        ("strict_ok", "executed"),
+    ]
