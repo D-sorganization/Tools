@@ -301,3 +301,23 @@ def test_consumer_run_step_cannot_pass_vacuously() -> None:
     assert "continue-on-error" not in run_step
     assert "|| true" not in run_step["run"]
     assert "steps.injection.outcome == 'success'" in run_step["if"]
+
+
+def test_each_consumer_command_keeps_the_suite_required() -> None:
+    """Tools #6539: no downstream may skip its way to a green consumer lane.
+
+    A matrix ``test_command`` that swallows pytest's exit status (``|| true``)
+    or suppresses the zero-collection status (xdist's
+    ``--suppress-no-test-exit-code``) turns an uncollected or skipped-away suite
+    into a pass, which is the vacuous green #4920 removed for a missing suite.
+    """
+    downstreams = _workflow()["jobs"]["downstream-consumer-contracts"]["strategy"][
+        "matrix"
+    ]["downstream"]
+    commands = {item["name"]: item["test_command"] for item in downstreams}
+
+    assert set(commands) == {"Gasification_Model", "UpstreamDrift"}
+    for name, command in commands.items():
+        assert "|| true" not in command, name
+        assert "suppress-no-test-exit-code" not in command, name
+        assert not command.rstrip().endswith("; true"), name
