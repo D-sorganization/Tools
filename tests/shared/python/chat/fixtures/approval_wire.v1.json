@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "approval": {"type":"approval","call_id":"call-1","tool":"write_file","arguments":{"password":"secret"},"state":"locked"},
+  "tool_call": {"type":"tool_call","call_id":"call-1","tool":"write_file","arguments":{"password":"secret"},"state":"running"},
+  "result": {"type":"tool_result","call_id":"call-1","result":{"ok":true},"state":"completed"},
+  "decision": {"action":"approval_response","version":1,"session_id":"session-1","turn_id":"turn-1","call_id":"call-1","approved":true}
+}

@@ -8,10 +8,16 @@ Two implementations:
   long-running sessions. Degrades to memory on filesystem failure so a
   full disk or read-only mount can't bring down dispatch.
 
-Both sinks redact a small allowlist of obviously-sensitive parameter
-keys (``password``, ``api_key``, ``secret``, ``token``, ``auth``) before
-recording. The list is intentionally short — adding more keys requires
-a deliberate change here, not a per-call decision at the call site.
+Both sinks redact obviously-sensitive parameter keys before
+recording. Matching is token-based (case-insensitive, splitting on
+``_``/``-``/``.`` and camel-case boundaries), so compound names such
+as ``access_token``, ``client_secret``, ``Authorization`` and
+``x-api-key`` are masked while benign keys that merely contain a
+sensitive substring (``author``, ``monkey``) are not. Redaction
+recurses into nested mappings and sequences, and masks
+``Bearer``/``Basic`` credential values under any key. Adding a new
+sensitive token requires a deliberate change here, not a per-call
+decision at the call site.
 
 Design contracts:
 
@@ -30,6 +36,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 from collections.abc import Mapping
 from datetime import datetime
 from pathlib import Path
@@ -49,6 +56,37 @@ __all__ = [
 _SENSITIVE_KEYS: frozenset[str] = frozenset(
     {"password", "api_key", "secret", "token", "auth", "credential"}
 )
+_SENSITIVE_TOKENS: frozenset[str] = frozenset(
+    {
+        "apikey",
+        "auth",
+        "cookie",
+        "authorization",
+        "authorisation",
+        "credential",
+        "credentials",
+        "pass",
+        "passcode",
+        "passphrase",
+        "passwd",
+        "password",
+        "passwords",
+        "pwd",
+        "secret",
+        "secrets",
+        "token",
+        "tokens",
+    }
+)
+# A bare ``key`` token is ambiguous (ids, lookup keys); ``key`` only
+# becomes sensitive next to one of these companions (``api_key``,
+# ``private_key``, ``x-api-key`` ...).
+_KEY_COMPANIONS: frozenset[str] = frozenset(
+    {"access", "api", "apikey", "encryption", "master", "private", "secret", "signing"}
+)
+_AUTH_SCHEME_RE: re.Pattern[str] = re.compile(
+    r"\b(Bearer|Basic)[\s:]+[A-Za-z0-9._\-+/=]+", re.IGNORECASE
+)
 _REDACTED = "***"
 _MEMORY_TAIL_SIZE = 64
 
@@ -58,22 +96,55 @@ _MEMORY_TAIL_SIZE = 64
 # ---------------------------------------------------------------------------
 
 
+def _key_tokens(key: str) -> list[str]:
+    """Split a parameter name into lowercase word tokens."""
+    spaced = re.sub(r"([A-Z]+)([A-Z][a-z])", r"\1 \2", key)
+    spaced = re.sub(r"([a-z0-9])([A-Z])", r"\1 \2", spaced)
+    return [token.lower() for token in re.split(r"[^A-Za-z0-9]+", spaced) if token]
+
+
+def _is_sensitive_key(key: str) -> bool:
+    """Return True when any token of ``key`` names a secret."""
+    tokens = _key_tokens(key)
+    if any(token in _SENSITIVE_TOKENS for token in tokens):
+        return True
+    return "key" in tokens and any(token in _KEY_COMPANIONS for token in tokens)
+
+
+def _redact_value(value: Any) -> Any:
+    """Recurse into mappings/sequences; mask auth-scheme credentials."""
+    if isinstance(value, Mapping):
+        return redact_secrets(value)
+    if isinstance(value, list):
+        return [_redact_value(item) for item in value]
+    if isinstance(value, tuple):
+        return tuple(_redact_value(item) for item in value)
+    if isinstance(value, frozenset):
+        return frozenset(_redact_value(item) for item in value)
+    if isinstance(value, set):
+        return {_redact_value(item) for item in value}
+    if isinstance(value, str):
+        return _AUTH_SCHEME_RE.sub(rf"\1 {_REDACTED}", value)
+    return value
+
+
 def redact_secrets(payload: Mapping[str, Any]) -> dict[str, Any]:
     """Return a deep copy of ``payload`` with sensitive keys masked.
 
-    Comparison is case-insensitive. Nested mappings are recursed into so
-    a ``params={"creds": {"password": "..."}}`` payload gets its
-    ``creds.password`` masked.
+    Key matching is token-based and case-insensitive, so compound
+    names (``access_token``, ``client_secret``, ``Authorization``,
+    ``apiKey``, ``x-api-key``) are masked while benign keys that only
+    contain a sensitive substring (``author``, ``monkey``) are not.
+    Nested mappings and sequences (lists/tuples/sets) are recursed
+    into, and ``Bearer``/``Basic`` credential values are masked under
+    any key. The input is never mutated.
     """
     out: dict[str, Any] = {}
     for key, value in payload.items():
-        if isinstance(key, str) and key.lower() in _SENSITIVE_KEYS:
+        if isinstance(key, str) and _is_sensitive_key(key):
             out[key] = _REDACTED
             continue
-        if isinstance(value, Mapping):
-            out[key] = redact_secrets(value)
-        else:
-            out[key] = value
+        out[key] = _redact_value(value)
     return out
 
 
