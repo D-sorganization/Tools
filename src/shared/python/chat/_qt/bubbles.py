@@ -201,9 +201,10 @@ def _tool_chip(frame: dict[str, Any]) -> tuple[str, ActionChipModel]:
     kind, state = frame["type"], frame["state"]
     label, decision = _TOOL_STATES[kind, state]
     if kind == "tool_result":
-        approved = frame.get("approved", True)
-        if type(approved) is not bool or (not approved and state == "completed"):
-            raise ValueError("Invalid decision")
+        if "approved" in frame:
+            approved = frame["approved"]
+            if type(approved) is not bool or (not approved and state == "completed"):
+                raise ValueError("Invalid decision")
         name, payload = frame.get("tool", frame["call_id"]), frame["result"]
     else:
         name, payload = frame["tool"], frame["arguments"]

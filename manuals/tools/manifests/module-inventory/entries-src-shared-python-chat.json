@@ -393,10 +393,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 11577,
+      "bytes_lf": 11611,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "d5693830ff6972b2330fecfb86488da476548204a8b7cb1b6c3cfaa29a4a7486",
+      "content_sha256_lf": "519090f04ae439fcd838f6184df899993c9e493cc49378ecf96ebc87f665b5cf",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CHAT-QT-BUBBLES-PY-D76297681004",
       "language": "python",
