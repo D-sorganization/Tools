@@ -357,9 +357,8 @@ class TestChatDockControls:
         assert sidebar._visible is False  # type: ignore[unreachable,unused-ignore]
         assert sidebar.refreshed is False  # type: ignore[unreachable,unused-ignore]
 
-    def test_session_created_message_handling(self) -> None:
-        qt_module = pytest.importorskip("chat._chat_dock_widget_qt")
-
+    @staticmethod
+    def _make_fake_layout_and_sidebar(item_count: int) -> tuple[Any, Any]:
         class FakeLayoutItem:
             def __init__(self, widget: Any) -> None:
                 self._widget = widget
@@ -376,13 +375,7 @@ class TestChatDockControls:
 
         class FakeLayout:
             def __init__(self) -> None:
-                # The first item (idx 0) and second item (idx 1) will be removed
-                # because the layout count has to remain > 1.
-                self.items = [
-                    FakeLayoutItem(FakeWidget()),
-                    FakeLayoutItem(FakeWidget()),
-                    FakeLayoutItem(FakeWidget()),
-                ]
+                self.items = [FakeLayoutItem(FakeWidget()) for _ in range(item_count)]
 
             def count(self) -> int:
                 return len(self.items)
@@ -397,8 +390,11 @@ class TestChatDockControls:
             def refresh_lists(self) -> None:
                 self.refreshed = True
 
-        layout = FakeLayout()
-        sidebar = FakeSidebar()
+        return FakeLayout(), FakeSidebar()
+
+    def test_session_created_message_handling(self) -> None:
+        qt_module = pytest.importorskip("chat._chat_dock_widget_qt")
+        layout, sidebar = self._make_fake_layout_and_sidebar(3)
         bubbles: list[tuple[str, str]] = []
 
         widget = SimpleNamespace(
@@ -434,43 +430,7 @@ class TestChatDockControls:
 
     def test_load_session(self) -> None:
         qt_module = pytest.importorskip("chat._chat_dock_widget_qt")
-
-        class FakeLayoutItem:
-            def __init__(self, widget: Any) -> None:
-                self._widget = widget
-
-            def widget(self) -> Any:
-                return self._widget
-
-        class FakeWidget:
-            def __init__(self) -> None:
-                self.deleted = False
-
-            def deleteLater(self) -> None:
-                self.deleted = True
-
-        class FakeLayout:
-            def __init__(self) -> None:
-                self.items = [
-                    FakeLayoutItem(FakeWidget()),
-                    FakeLayoutItem(FakeWidget()),
-                ]
-
-            def count(self) -> int:
-                return len(self.items)
-
-            def takeAt(self, idx: int) -> Any:
-                return self.items.pop(idx)
-
-        class FakeSidebar:
-            def __init__(self) -> None:
-                self.refreshed = False
-
-            def refresh_lists(self) -> None:
-                self.refreshed = True
-
-        layout = FakeLayout()
-        sidebar = FakeSidebar()
+        layout, sidebar = self._make_fake_layout_and_sidebar(2)
         connected = False
 
         def mock_connect() -> None:

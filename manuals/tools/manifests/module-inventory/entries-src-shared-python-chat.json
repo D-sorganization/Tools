@@ -643,10 +643,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 21652,
+      "bytes_lf": 16970,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "175942f52b85b0f8a3f36d37482d31de71a52e2c14664138f601e04a057a132a",
+      "content_sha256_lf": "046e00f21fcc267aeb924e36cfe5be0cb98d487bdc97974328532ce970950940",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CHAT-QT-MESSAGING-PY-75F0D893F0A0",
       "language": "python",
@@ -719,32 +719,12 @@
           },
           {
             "kind": "constant",
-            "name": "_HEADER_WRAP_THRESHOLD",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_IDS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
             "name": "_SCROLL_DEFER_MS",
             "signature": null
           },
           {
             "kind": "constant",
             "name": "_SCROLL_TIMER_NAME",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_TOOL_STATES",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_WIRE_VERSION",
             "signature": null
           },
           {

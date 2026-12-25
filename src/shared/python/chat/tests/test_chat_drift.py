@@ -32,14 +32,14 @@ TOOLS_BASELINE_HASHES: dict[str, str] = {
     ),
     "src/shared/python/chat/_qt/messaging.py": "".join(
         (
-            "175942f5",
-            "2b85b0f8",
-            "a3f36d37",
-            "482d31de",
-            "71a52e2c",
-            "14664138",
-            "f601e04a",
-            "057a132a",
+            "046e00f2",
+            "1fcc267a",
+            "eb924e36",
+            "cfe5be0c",
+            "b98d487b",
+            "dc979743",
+            "28532ce9",
+            "70950940",
         )
     ),
     "src/shared/python/chat/_qt/streaming.py": "".join(
@@ -81,14 +81,14 @@ TOOLS_BASELINE_HASHES: dict[str, str] = {
     "src/shared/python/chat/tests/__init__.py": "5a0bba6299ce217de8cbfc2e20a354ccf479e8d45152f69ad2543d9183d07812",  # noqa: E501
     "src/shared/python/chat/tests/test_chat.py": "".join(
         (
-            "b4974d09",
-            "90034ef3",
-            "26453a39",
-            "896a9c5e",
-            "c68e8dfb",
-            "2e57b1f5",
-            "bc4deb9c",
-            "cb125952",
+            "013fd873",
+            "abb412a6",
+            "248aa756",
+            "b21dccc1",
+            "03ab1ae5",
+            "86c327b7",
+            "ee1d4e5e",
+            "eb3108a6",
         )
     ),
 }

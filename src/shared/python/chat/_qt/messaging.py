@@ -19,15 +19,15 @@ from pathlib import Path
 from typing import Any
 
 from PyQt6 import sip
-from PyQt6.QtCore import Qt, QTimer
-from PyQt6.QtWidgets import QApplication, QFileDialog, QHBoxLayout, QPushButton
+from PyQt6.QtCore import QTimer
+from PyQt6.QtWidgets import QApplication, QFileDialog
 
-from shared.python.sidekick.agent.action_audit import redact_secrets
 from shared.python.sidekick.agent.chat_surface import ActionChipModel, ActionChipState
 from shared.python.ui.owned_timer import restart_owned_single_shot
 
 from . import exports as _exports
 from . import sessions as _sessions
+from . import tool_frames as _tool_frames
 from .bubbles import ChatMessageBubble
 
 logger = logging.getLogger(__name__)
@@ -119,42 +119,6 @@ def format_action_chip_text(chip: ActionChipModel) -> str:
     return f"[ActionChip {badge}: {chip.action_id}{suffix}] {chip.summary}"
 
 
-_WIRE_VERSION = 1
-_IDS = ("session_id", "turn_id", "call_id")
-_HEADER_WRAP_THRESHOLD = 28
-# Each valid transition binds its display text and optional decision.
-_TOOL_STATES = {
-    ("tool_call", "running"): ("Running", ...),
-    ("tool_result", "completed"): ("Completed", ...),
-    ("tool_result", "error"): ("Failed", ...),
-    ("approval", "locked"): ("Approval required", ...),
-    ("approval", "ready"): ("Approved", True),
-    ("approval", "error"): ("Denied", False),
-}
-
-
-def _tool_chip(frame: dict[str, Any]) -> tuple[str, ActionChipModel]:
-    """Project the redacted approval wire v1 payload into the shared model."""
-    kind, state = frame["type"], frame["state"]
-    label, decision = _TOOL_STATES[kind, state]
-    if frame.get("approved", ...) is not decision:
-        raise ValueError("Inconsistent decision")
-    if kind == "tool_result":
-        name, payload = frame["call_id"], frame["result"]
-    else:
-        name, payload = frame["tool"], frame["arguments"]
-        if not isinstance(name, str) or not name.strip():
-            raise ValueError("Missing tool")
-        if not isinstance(payload, dict):
-            raise ValueError("Missing arguments")
-    safe = json.loads(json.dumps(payload), object_hook=redact_secrets)
-    params = {"call_id": frame["call_id"]}
-    chip = ActionChipModel(
-        name, json.dumps(safe), params, "unknown", False, "", ActionChipState(state)
-    )
-    return label, chip
-
-
 class MessagingMixin:
     """Messaging, input affordances, export and session helpers for the chat dock."""
 
@@ -239,87 +203,15 @@ class MessagingMixin:
         return self._add_bubble("assistant", format_action_chip_text(chip))
 
     def _expire_approval(self, call_id: str | None = None) -> None:
-        if call_id is None:
-            self._answered.clear()
-        pending = self._approval_buttons
-        for key in list(pending) if call_id is None else [call_id]:
-            for button in pending.pop(key, ()):
-                if not sip.isdeleted(button):
-                    button.setEnabled(False)
+        _tool_frames.expire_approval(self, call_id)
 
     def _render_tool_frame(self, frame: dict[str, Any]) -> None:
-        try:
-            identity = {key: frame[key] for key in _IDS}
-            version = frame.get("version")
-            if (
-                type(version) is not int
-                or version != _WIRE_VERSION
-                or not all(
-                    isinstance(value, str) and value.strip()
-                    for value in identity.values()
-                )
-                or identity["session_id"] != self._wire_session
-                or self._wire_turn
-                and identity["turn_id"] != self._wire_turn
-            ):
-                raise ValueError("Stale or malformed tool identity")
-            label, chip = _tool_chip(frame)
-        except (KeyError, ValueError, TypeError):
-            self._status_label.setText("Invalid tool activity")
-            return
-        self._wire_turn = identity["turn_id"]
-        call_id = identity["call_id"]
-        if chip.state == ActionChipState.LOCKED and call_id in self._answered:
-            return
-        if chip.state not in (ActionChipState.RUNNING, ActionChipState.LOCKED):
-            self._answered.add(call_id)
-        self._expire_approval(call_id)
-        self._flush_chunk_buffer()
-        self._current_bubble = None
-        bubble = self._add_bubble("assistant", chip.summary)
-        bubble._role_label.setTextFormat(Qt.TextFormat.PlainText)
-        bubble._role_label.setText(f"{label}  ·  {chip.action_id}")
-        bubble._role_label.setWordWrap(len(chip.action_id) > _HEADER_WRAP_THRESHOLD)
-        if chip.state == ActionChipState.LOCKED:
-            self._show_approval(bubble, identity, chip.action_id)
+        _tool_frames.render_tool_frame(self, frame)
 
     def _show_approval(
         self, bubble: ChatMessageBubble, identity: dict[str, str], tool: str
     ) -> None:
-        approve, deny = QPushButton("Approve"), QPushButton("Deny")
-        call_id = identity["call_id"]
-        self._approval_buttons[call_id] = (approve, deny)
-
-        def respond(approved: bool) -> None:
-            if not approve.isEnabled():
-                return
-            self._expire_approval(call_id)
-            reply = dict(
-                identity,
-                action="approval_response",
-                version=_WIRE_VERSION,
-                approved=approved,
-            )
-            outcome = "Decision not sent"
-            if self._send_ws(reply):
-                self._answered.add(call_id)
-                outcome = "Approval sent" if approved else "Denial sent"
-            bubble._role_label.setText(f"{outcome}  ·  {tool}")
-
-        approve.clicked.connect(lambda: respond(True))
-        deny.clicked.connect(lambda: respond(False))
-        controls = QHBoxLayout()
-        for button, color in ((approve, "#17643b"), (deny, "#454850")):
-            button.setStyleSheet(
-                f"QPushButton {{ color: white; background: {color};"
-                " padding: 6px 14px; border-radius: 4px; }"
-                "QPushButton:focus { border: 2px solid #82bcff; }"
-                "QPushButton:disabled { color: #bbbbbb; background: #333333; }"
-            )
-            controls.addWidget(button)
-        controls.addStretch()
-        bubble.layout().addLayout(controls)
-        self._scroll_to_bottom()
+        _tool_frames.show_approval(self, bubble, identity, tool)
 
     def _on_upload(self) -> None:
         file_path, _ = QFileDialog.getOpenFileName(
@@ -389,7 +281,7 @@ class MessagingMixin:
         if not self._socket or not self._socket.isValid():
             return False
         written = self._socket.sendTextMessage(json.dumps(payload))
-        return isinstance(written, int) and written > 0
+        return type(written) is int and written > 0
 
     def _format_agent_label(self) -> str:
         """Return the human-readable label for the current AI agent.
