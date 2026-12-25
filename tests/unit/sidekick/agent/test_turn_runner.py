@@ -253,6 +253,43 @@ async def test_audit_redacts_secret_params() -> None:
     assert audit[0].params["api_key"] == "***"
 
 
+@pytest.mark.asyncio
+async def test_audit_redacts_value_shaped_secrets_end_to_end() -> None:
+    audit: list[TurnAuditRecord] = []
+    jwt_val = (
+        "eyJhbGciOiJIUzI1NiJ9"  # pragma: allowlist secret
+        ".eyJzdWIiOiIxMjM0NTYifQ"
+        ".TJVA95OrM7E2cBab30RMHrHDcEfxjoYZgeFONFh7HgQ"
+    )
+    sk_val = "sk-proj-e2eSyntheticSecret9911"  # pragma: allowlist secret
+    params: dict[str, Any] = {
+        "value": 1,
+        "url": "https://h/?api_key=QSECRET&page=2",  # pragma: allowlist secret
+        "dsn": "https://user:PASS99@host/path",  # pragma: allowlist secret
+        "detail": f"jwt={jwt_val} key={sk_val}",
+        "blob": b"Bearer bytesE2ESecret77",
+    }
+    model = _ScriptedModel(
+        [
+            ModelTurn(tool_calls=(ToolCall("echo", params),)),
+            ModelTurn(content="done"),
+        ]
+    )
+    outcome = await run_bounded_turn(
+        "goal", model=model, tools=(_spec("echo"),), audit=audit.append
+    )
+    assert len(audit) == 1
+    assert outcome.trace == tuple(audit)
+    recorded = audit[0].params
+    assert recorded["url"] == "https://h/?api_key=***&page=2"
+    assert recorded["dsn"] == "https://user:***@host/path"
+    assert recorded["detail"] == "jwt=*** key=***"
+    assert recorded["blob"] == b"Bearer ***"
+    serialized = repr(recorded)
+    for raw in ("QSECRET", "PASS99", jwt_val, sk_val, "bytesE2ESecret77"):
+        assert raw not in serialized
+
+
 def test_tier_ceiling_mapping() -> None:
     assert tier_ceiling_for_access_mode("no_repo_access") is None
     assert tier_ceiling_for_access_mode("read_only_diagnostics") == AccessTier.READ

@@ -771,7 +771,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-sidekick.json"
     },
     {
-      "content_sha256_lf": "e486d3d9ecb95562e948f6d5ad295bc297f24ae63bb3c1818a0b4b9cbd550c10",
+      "content_sha256_lf": "9631b7a3b6c8b56b7e1d4d42ce26caef39356e71787d2810cb085e1d6e06824f",
       "entry_count": 17,
       "package": "src/shared/python/sidekick/agent",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-sidekick-agent.json"

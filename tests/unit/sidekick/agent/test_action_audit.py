@@ -134,6 +134,97 @@ def test_redact_secrets_masks_secrets_in_list_nested_under_compound_key() -> Non
     assert "listed-token" not in str(redacted)
 
 
+def test_redact_secrets_masks_sensitive_url_query_and_fragment_params() -> None:
+    payload = {
+        "url": (
+            "https://h/?api_key=QSECRET&page=2&author=Ada"  # pragma: allowlist secret
+        ),
+        "nested": (
+            "see https://api.example.com/v1?access_token=TOK99&keyword=ok"
+            "#client_secret=FRAGSEC"  # pragma: allowlist secret
+        ),
+        "safe_url": "https://example.com/search?page=2&author=Ada&keyword=test",
+    }
+
+    redacted = redact_secrets(payload)
+
+    assert redacted["url"] == "https://h/?api_key=***&page=2&author=Ada"
+    assert (
+        redacted["nested"]
+        == "see https://api.example.com/v1?access_token=***&keyword=ok#client_secret=***"
+    )
+    assert redacted["safe_url"] == payload["safe_url"]
+    assert "QSECRET" not in str(redacted)
+    assert "TOK99" not in str(redacted)
+    assert "FRAGSEC" not in str(redacted)
+
+
+def test_redact_secrets_masks_url_userinfo_passwords_without_overmasking() -> None:
+    payload = {
+        "url": "https://user:PASS99@host/path",  # pragma: allowlist secret
+        "redis": "redis://:REDISPASS@cache.local:6379/0",  # pragma: allowlist secret
+        "user_only": "https://user@host/path",
+        "with_port": "https://example.com:8080/users/me@example.com",
+        "port_and_query_email": "https://example.com:8080?email=me@example.com",
+    }
+
+    redacted = redact_secrets(payload)
+
+    assert redacted["url"] == "https://user:***@host/path"
+    assert redacted["redis"] == "redis://:***@cache.local:6379/0"
+    assert redacted["user_only"] == payload["user_only"]
+    assert redacted["with_port"] == payload["with_port"]
+    assert redacted["port_and_query_email"] == payload["port_and_query_email"]
+    assert "PASS99" not in str(redacted)
+    assert "REDISPASS" not in str(redacted)
+
+
+def test_redact_secrets_masks_jwt_and_sk_tokens_under_benign_keys() -> None:
+    jwt_val = (
+        "eyJhbGciOiJIUzI1NiJ9"  # pragma: allowlist secret
+        ".eyJzdWIiOiJ1c2VyMTIzIn0"
+        ".SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c"
+    )
+    sk_proj = "sk-proj-syntheticTokenValue9988"  # pragma: allowlist secret
+    sk_ant = "sk-ant-api03-syntheticAntKey77"  # pragma: allowlist secret
+    sk_plain = "sk-syntheticPlainKey12345"  # pragma: allowlist secret
+    payload = {
+        "detail": f"jwt={jwt_val} key={sk_proj}",
+        "other": f"{sk_ant} and {sk_plain}",
+        "benign": "task-1234567890 disk-proj-12345 sk-01 plain.dot.text",
+    }
+
+    redacted = redact_secrets(payload)
+
+    assert redacted["detail"] == "jwt=*** key=***"
+    assert redacted["other"] == "*** and ***"
+    assert redacted["benign"] == payload["benign"]
+    for raw in (jwt_val, sk_proj, sk_ant, sk_plain):
+        assert raw not in str(redacted)
+
+
+def test_redact_secrets_masks_bytes_credentials_without_mutating() -> None:
+    raw_buf = bytearray(b"Basic dXNlcjpwYXNz")  # pragma: allowlist secret
+    payload: dict[str, Any] = {
+        "blob": b"Bearer bytesToken99",
+        "buf": raw_buf,
+        "url_bytes": b"https://user:BPASS@h/?api_key=BQSEC",  # pragma: allowlist secret
+        "binary_prefix": b"\xff\xfeBearer binSecret42",
+        "plain": b"plain bytes",
+    }
+
+    redacted = redact_secrets(payload)
+
+    assert redacted["blob"] == b"Bearer ***"
+    assert redacted["buf"] == bytearray(b"Basic ***")
+    assert raw_buf == bytearray(b"Basic dXNlcjpwYXNz")  # pragma: allowlist secret
+    assert redacted["url_bytes"] == b"https://user:***@h/?api_key=***"
+    assert redacted["binary_prefix"] == b"\xff\xfeBearer ***"
+    assert redacted["plain"] == b"plain bytes"
+    for raw in (b"bytesToken99", b"dXNlcjpwYXNz", b"BPASS", b"BQSEC", b"binSecret42"):
+        assert raw not in repr(redacted).encode("utf-8")
+
+
 def test_memory_audit_records_immutable_snapshot_view() -> None:
     audit = MemoryActionAudit()
     call = _call(value=1)
