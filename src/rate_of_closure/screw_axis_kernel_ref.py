@@ -19,6 +19,7 @@ rolling axis.
 from __future__ import annotations
 
 import math
+import sys
 from dataclasses import dataclass
 
 from .screw_axis_kernel_contract import (
@@ -292,6 +293,24 @@ def _result(
     )
 
 
+def _motion_thresholds(
+    cfg: ThresholdConfig, spin: float, speed: float
+) -> tuple[float, float]:
+    """Preserve a finite cutoff when the relative factor would underflow early."""
+    rel, length = cfg.eps_rel, cfg.length_scale_m
+    angular = rel * speed / length
+    linear = rel * length * spin
+    # Apply the dimensionless tolerance last unless the physical scale overflows.
+    if rel * speed < sys.float_info.min and length < 1:
+        rate = speed / length
+        angular = rel * rate if math.isfinite(rate) else (rel / length) * speed
+    if rel * length < sys.float_info.min and spin > 1:
+        velocity = length * spin
+        linear = rel * velocity if math.isfinite(velocity) else (rel * spin) * length
+    _require_finite_outputs([angular, linear])
+    return max(cfg.eps_omega_abs, angular), max(cfg.eps_v_abs, linear)
+
+
 def analyze_com_twist_checked(
     omega_rad_s: object, v_cm_m_s: object, thresholds: ThresholdConfig | None = None
 ) -> ComTwistResult:
@@ -323,9 +342,7 @@ def analyze_com_twist_checked(
     w_norm, v_norm = _norm(omega), _norm(v_cm)
     if not (math.isfinite(w_norm) and math.isfinite(v_norm)):
         raise ScrewKernelContractError("NON_FINITE_SCALAR", "magnitude overflows")
-    eps_w = max(cfg.eps_omega_abs, cfg.eps_rel * v_norm / cfg.length_scale_m)
-    eps_v = max(cfg.eps_v_abs, cfg.eps_rel * cfg.length_scale_m * w_norm)
-    _require_finite_outputs([eps_w, eps_v])
+    eps_w, eps_v = _motion_thresholds(cfg, w_norm, v_norm)
     zero: Vec3 = (0.0, 0.0, 0.0)
     if w_norm > eps_w:
         axis_hat = _cv([c / w_norm for c in omega])

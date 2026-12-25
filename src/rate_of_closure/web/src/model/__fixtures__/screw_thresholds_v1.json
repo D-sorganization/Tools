@@ -58,5 +58,41 @@
     "eps_v_m_s": 5.125332723668738e-143,
     "kind": "screw",
     "curve": "helix"
+  },
+  {
+    "name": "subnormal relative factor at angular equality",
+    "eps_rel": 5e-324,
+    "length_m": 0.75,
+    "abs_floor": 5e-324,
+    "omega_rad_s": 5.562684646268003e-309,
+    "speed_m_s": 844424930131968.0,
+    "eps_omega_rad_s": 5.562684646268003e-309,
+    "eps_v_m_s": 5e-324,
+    "kind": "pure-translation",
+    "curve": "straight-line"
+  },
+  {
+    "name": "subnormal relative factor at speed equality",
+    "eps_rel": 5e-324,
+    "length_m": 1125899906842624.0,
+    "abs_floor": 5e-324,
+    "omega_rad_s": 1.25,
+    "speed_m_s": 6.953355807835004e-309,
+    "eps_omega_rad_s": 5e-324,
+    "eps_v_m_s": 6.953355807835004e-309,
+    "kind": "screw",
+    "curve": "helix"
+  },
+  {
+    "name": "velocity scale above binary64 range",
+    "eps_rel": 5e-324,
+    "length_m": 1125899906842624.5,
+    "abs_floor": 5e-324,
+    "omega_rad_s": 1.0715086071862673e+301,
+    "speed_m_s": 5.960464477539065e-08,
+    "eps_omega_rad_s": 5e-324,
+    "eps_v_m_s": 5.960464477539065e-08,
+    "kind": "screw",
+    "curve": "helix"
   }
 ]

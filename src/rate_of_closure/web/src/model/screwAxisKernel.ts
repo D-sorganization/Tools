@@ -34,6 +34,7 @@ import {
 
 export const RECONSTRUCTION_TOLERANCE_MPS = 1e-9;
 const EPSILON = 1e-10;
+const MIN_NORMAL = 2 ** -1022; // Smallest normal IEEE 754 binary64 value.
 
 export interface JointMotionSeriesTs {
   jointIds: string[];
@@ -330,19 +331,6 @@ export const DEFAULT_SCREW_THRESHOLDS: ScrewThresholdConfigTs = { lengthScaleM: 
  */
 export function resolveScrewThresholds(omegaRadS: Vec3, vCmMps: Vec3, thresholds: ScrewThresholdConfigTs = DEFAULT_SCREW_THRESHOLDS): { epsOmegaRadS: number; epsVMps: number } {
   if (!isFiniteVec3(omegaRadS) || !isFiniteVec3(vCmMps)) throw new RangeError("COM twist vectors must be finite numbers");
-  const { lengthScaleM, epsOmegaAbs, epsVAbs, epsRel } = thresholds ?? DEFAULT_SCREW_THRESHOLDS;
-  if (![lengthScaleM, epsOmegaAbs, epsVAbs, epsRel].every(isFiniteNumber) || !(lengthScaleM > 0) || !(epsOmegaAbs > 0) || !(epsVAbs > 0)) {
-    throw new RangeError("invalid screw threshold config");
-  }
-  const epsOmegaRadS = Math.max(epsOmegaAbs, (epsRel * norm(vCmMps)) / lengthScaleM);
-  const epsVMps = Math.max(epsVAbs, epsRel * lengthScaleM * norm(omegaRadS));
-  if (!Number.isFinite(epsOmegaRadS) || !Number.isFinite(epsVMps)) throw new RangeError("screw thresholds overflow float64");
-  return { epsOmegaRadS, epsVMps };
-}
-
-/** Scale-aware 3-state COM twist decomposition (pitch m/rad vs lead m/turn). */
-export function analyzeComTwistChecked(omegaRadS: Vec3, vCmMps: Vec3, thresholds: ScrewThresholdConfigTs = DEFAULT_SCREW_THRESHOLDS): ComTwistResultTs {
-  if (!isFiniteVec3(omegaRadS) || !isFiniteVec3(vCmMps)) throw new RangeError("COM twist vectors must be finite numbers");
   if (thresholds === null || typeof thresholds !== "object" || Array.isArray(thresholds)) {
     throw new RangeError("invalid screw threshold config");
   }
@@ -350,9 +338,30 @@ export function analyzeComTwistChecked(omegaRadS: Vec3, vCmMps: Vec3, thresholds
   if (![lengthScaleM, epsOmegaAbs, epsVAbs, epsRel].every(isFiniteNumber) || !(lengthScaleM > 0) || !(epsOmegaAbs > 0) || !(epsVAbs > 0) || epsRel < 0 || epsRel >= 1) {
     throw new RangeError("invalid screw threshold config");
   }
-  const wNorm = norm(omegaRadS); const vNorm = norm(vCmMps);
-  if (!Number.isFinite(wNorm) || !Number.isFinite(vNorm)) throw new RangeError("twist magnitude overflows float64");
+  const speed = norm(vCmMps);
+  const spin = norm(omegaRadS);
+  if (!Number.isFinite(speed) || !Number.isFinite(spin)) throw new RangeError("twist magnitude overflows float64");
+  // Apply the dimensionless tolerance last if it loses precision before scaling.
+  let angular = (epsRel * speed) / lengthScaleM;
+  let linear = epsRel * lengthScaleM * spin;
+  if (epsRel * speed < MIN_NORMAL && lengthScaleM < 1) {
+    const rate = speed / lengthScaleM;
+    angular = Number.isFinite(rate) ? epsRel * rate : (epsRel / lengthScaleM) * speed;
+  }
+  if (epsRel * lengthScaleM < MIN_NORMAL && spin > 1) {
+    const velocity = lengthScaleM * spin;
+    linear = Number.isFinite(velocity) ? epsRel * velocity : (epsRel * spin) * lengthScaleM;
+  }
+  const epsOmegaRadS = Math.max(epsOmegaAbs, angular);
+  const epsVMps = Math.max(epsVAbs, linear);
+  if (!Number.isFinite(epsOmegaRadS) || !Number.isFinite(epsVMps)) throw new RangeError("screw thresholds overflow float64");
+  return { epsOmegaRadS, epsVMps };
+}
+
+/** Scale-aware 3-state COM twist decomposition (pitch m/rad vs lead m/turn). */
+export function analyzeComTwistChecked(omegaRadS: Vec3, vCmMps: Vec3, thresholds: ScrewThresholdConfigTs = DEFAULT_SCREW_THRESHOLDS): ComTwistResultTs {
   const { epsOmegaRadS: epsOmega, epsVMps: epsV } = resolveScrewThresholds(omegaRadS, vCmMps, thresholds);
+  const wNorm = norm(omegaRadS); const vNorm = norm(vCmMps);
   const zero: Vec3 = [0, 0, 0];
   const base = { pitchUnit: "m/rad" as const, leadUnit: "m/turn" as const, referenceLabel: "from the COM" as const, fixedAxode: "planar" as const, movingAxode: "cylindrical" as const };
   if (wNorm > epsOmega) {

@@ -23,6 +23,7 @@ from rate_of_closure.screw_axis_kernel_ref import (
     ScrewKernelContractError,
     ThresholdConfig,
     _cross,
+    _motion_thresholds,
     analyze_com_twist_checked,
     validate_fixture_payload,
 )
@@ -328,7 +329,11 @@ def test_com_threshold_parity(sample: dict[str, Any]) -> None:
     floor = sample["abs_floor"]
     assert max(floor, relative * Fraction(speed) / length) == sample["eps_omega_rad_s"]
     assert max(floor, relative * length * Fraction(spin)) == sample["eps_v_m_s"]
-    config = ThresholdConfig(sample["length_m"], floor, floor, sample["eps_rel"])
-    result = analyze_com_twist_checked((0, 0, spin), (speed, 0, 0), config)
+    thresholds = ThresholdConfig(sample["length_m"], floor, floor, sample["eps_rel"])
+    assert _motion_thresholds(thresholds, spin, speed) == (
+        sample["eps_omega_rad_s"],
+        sample["eps_v_m_s"],
+    )
+    result = analyze_com_twist_checked((0, 0, spin), (speed, 0, 0), thresholds)
     assert result.kind == sample["kind"]
     assert result.body_point_curve == sample["curve"]
