@@ -10,12 +10,18 @@ from shared.python.chat._chat_dock_widget_qt import ChatDockWidget
 from shared.python.chat._qt.bubbles import ChatMessageBubble
 
 
+@pytest.fixture
+def dock(qapp: QApplication, monkeypatch: pytest.MonkeyPatch) -> ChatDockWidget:
+    """Exercise the real dock without probing a local model server."""
+    monkeypatch.setattr(ChatDockWidget, "_get_active_ai_adapter", lambda self: None)
+    return ChatDockWidget()
+
+
 @pytest.mark.parametrize("decision", ["Approve", "Deny", "disconnect", "complete"])
 def test_dock_tool_frames_and_single_use_approval(
-    qapp: QApplication, decision: str
+    dock: ChatDockWidget, decision: str
 ) -> None:
     """A decision is local to one active request and never sent twice."""
-    dock = ChatDockWidget()
     send = Mock()
     dock._send_ws = send
     event = {"call_id": "job1", "name": "save", "summary": "Save a report"}
@@ -55,9 +61,8 @@ def test_dock_tool_frames_and_single_use_approval(
         )
 
 
-def test_chunks_resume_below_plain_text_tool_summary(qapp: QApplication) -> None:
+def test_chunks_resume_below_plain_text_tool_summary(dock: ChatDockWidget) -> None:
     """Tool activity separates text runs and never renders untrusted markup."""
-    dock = ChatDockWidget()
     dock._is_streaming = True
     dock._current_bubble = dock._add_bubble("assistant", "")
     dock._on_message('{"type":"chunk","content":"Before"}')
@@ -75,9 +80,8 @@ def test_chunks_resume_below_plain_text_tool_summary(qapp: QApplication) -> None
     assert "Completed" in bubbles[-2]._role_label.text()
 
 
-def test_stopping_dismisses_pending_approval(qapp: QApplication) -> None:
+def test_stopping_dismisses_pending_approval(dock: ChatDockWidget) -> None:
     """Stop must remove the ability to approve an abandoned turn."""
-    dock = ChatDockWidget()
     send = Mock()
     dock._send_ws = send
     dock._on_message(
@@ -89,3 +93,24 @@ def test_stopping_dismisses_pending_approval(qapp: QApplication) -> None:
     assert not approve.isEnabled()
     approve.click()
     send.assert_not_called()
+
+
+@pytest.mark.parametrize("valid, written", [(False, 0), (True, -1), (True, 0)])
+def test_approval_requires_a_successful_socket_write(
+    dock: ChatDockWidget, valid: bool, written: int
+) -> None:
+    """A socket failure before the disconnect signal cannot display success."""
+    socket = Mock()
+    socket.isValid.return_value = valid
+    socket.sendTextMessage.return_value = written
+    dock._socket = socket
+    dock._on_message(
+        '{"type":"approval_request","name":"save","call_id":"save1",'
+        '"summary":"Save results","request_id":"once"}'
+    )
+    approve = next(b for b in dock.findChildren(QPushButton) if b.text() == "Approve")
+    approve.click()
+    assert not approve.isEnabled()
+    assert socket.sendTextMessage.call_count == int(valid)
+    prompt = dock.findChildren(ChatMessageBubble)[-1]
+    assert "Decision not sent" in prompt._role_label.text()

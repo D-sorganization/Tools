@@ -3457,6 +3457,7 @@
           "tests/shared/python/ai/test_providers_tab_signal.py",
           "tests/shared/python/ai/test_rust_adapter.py",
           "tests/shared/python/chat/test_ollama_latency_tuning.py",
+          "tests/shared/python/chat/test_tool_frames.py",
           "tests/shared/python/data_processing/test_data_processing_contract.py",
           "tests/shared/python/data_processing/test_processor.py",
           "tests/shared/python/plot_engine/test_matplotlib_renderer.py",

@@ -643,10 +643,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 19569,
+      "bytes_lf": 19817,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "37a37886d439aeb8795248ab645df7b2985ca4773e30646c6567a34075bdef98",
+      "content_sha256_lf": "a599c3c205eead324c97305eb3de906621fb4e70e87d12085fce3f80c04547b9",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CHAT-QT-MESSAGING-PY-75F0D893F0A0",
       "language": "python",

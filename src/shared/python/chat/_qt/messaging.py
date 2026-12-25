@@ -263,8 +263,9 @@ class MessagingMixin:
                 request_id=frame.request_id,
                 approved=approved,
             )
-            self._send_ws(reply.model_dump())
-            outcome = "Approved" if approved else "Denied"
+            outcome = "Decision not sent"
+            if self._send_ws(reply.model_dump()):
+                outcome = "Approval sent" if approved else "Denial sent"
             bubble._role_label.setText(f"{outcome}  ·  {frame.name}")
 
         approve.clicked.connect(lambda: respond(True))
@@ -345,9 +346,12 @@ class MessagingMixin:
 
     # ── Messaging helpers ───────────────────────────────────────────
 
-    def _send_ws(self, payload: dict) -> None:
-        if self._socket and self._socket.isValid():
-            self._socket.sendTextMessage(json.dumps(payload))
+    def _send_ws(self, payload: dict[str, Any]) -> bool:
+        """Return whether Qt accepted the frame, independent of server handling."""
+        if not self._socket or not self._socket.isValid():
+            return False
+        written = self._socket.sendTextMessage(json.dumps(payload))
+        return isinstance(written, int) and written > 0
 
     def _format_agent_label(self) -> str:
         """Return the human-readable label for the current AI agent.
