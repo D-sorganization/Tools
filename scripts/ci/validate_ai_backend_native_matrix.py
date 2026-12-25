@@ -468,6 +468,47 @@ def _runner_label(
         _fail(_S, "runner_label is not bound to the target operating system")
 
 
+def platform_tag_is_supported(
+    target_os: str, plat_tag: object, runner_arch: object
+) -> bool:
+    """Return whether ``plat_tag`` is a supported native tag for the target.
+
+    Public predicate for evidence validators that must apply this gate's
+    platform-tag policy instead of re-implementing the glibc range, macOS
+    floor or architecture congruence.
+    """
+    if (
+        target_os not in REQUIRED_OSES
+        or not isinstance(plat_tag, str)
+        or not isinstance(runner_arch, str)
+        or runner_arch not in _RUNNER_ARCH[target_os]
+    ):
+        return False
+    try:
+        _platform(target_os, plat_tag, runner_arch)
+    except WheelMatrixContractError:
+        return False
+    return True
+
+
+def runner_label_is_native(
+    target_os: str, label: object, allowed: frozenset[str] | None = None
+) -> bool:
+    """Return whether ``label`` names a native runner for ``target_os``.
+
+    Public predicate mirroring :func:`_runner_label`: exact allowlist
+    membership when ``allowed`` is supplied, otherwise the hardened
+    pool/OS/host and non-native token checks.
+    """
+    if target_os not in REQUIRED_OSES or not isinstance(label, str):
+        return False
+    try:
+        _runner_label(target_os, label, allowed)
+    except WheelMatrixContractError:
+        return False
+    return True
+
+
 def _parity(receipt: Mapping[str, object], name: str) -> float:
     value = receipt.get(name)
     if isinstance(value, bool) or not isinstance(value, (int, float)):

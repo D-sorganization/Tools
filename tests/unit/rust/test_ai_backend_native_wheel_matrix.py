@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import ast
 import copy
+import hashlib
 import json
 import subprocess
 import sys
@@ -12,6 +13,10 @@ from typing import Any
 
 import pytest
 
+from scripts.ci.validate_ai_backend_native_matrix import (
+    platform_tag_is_supported,
+    runner_label_is_native,
+)
 from scripts.ci.verify_ai_backend_native_wheel_matrix import (
     MatrixEvaluation,
     MatrixValidationError,
@@ -21,28 +26,37 @@ from scripts.ci.verify_ai_backend_native_wheel_matrix import (
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 MODULE_PATH = REPO_ROOT / "scripts" / "ci" / "verify_ai_backend_native_wheel_matrix.py"
-SHA = "a" * 64
 PY_TAGS = {"3.10": "cp310", "3.11": "cp311", "3.12": "cp312", "3.13": "cp313"}
+# sys_platform, runner arch, runner label, and platform tag per target OS. The
+# labels and tags are ones the canonical gate accepts, so the differential
+# tests below compare like with like.
+OS_SPECS = {
+    "linux": ("linux", "x86_64", "fleet-linux-01", "manylinux_2_17_x86_64"),
+    "windows": ("win32", "AMD64", "fleet-win-native-01", "win_amd64"),
+    "macos": ("darwin", "arm64", "fleet-mac-native-01", "macosx_11_0_arm64"),
+}
+
+
+def _digest(os_name: str, py_ver: str) -> str:
+    """Distinct 64-hex digest per cell; reuse across cells is a spoof class."""
+    return hashlib.sha256(f"{os_name}-{py_ver}".encode()).hexdigest()
 
 
 def _qualified_cell(os_name: str, py_ver: str) -> dict[str, Any]:
     cp = PY_TAGS[py_ver]
-    tag_map = {
-        "linux": ("linux", f"{cp}-{cp}-manylinux_2_17_x86_64", "d-sorg-fleet"),
-        "windows": ("win32", f"{cp}-{cp}-win_amd64", "d-sorg-win-native"),
-        "macos": ("darwin", f"{cp}-{cp}-macosx_11_0_arm64", "d-sorg-mac-native"),
-    }
-    sys_plat, wtag, runner = tag_map[os_name]
+    sys_plat, runner_arch, runner, plat = OS_SPECS[os_name]
     return {
         "os": os_name,
         "python_version": py_ver,
         "status": "QUALIFIED",
         "sys_platform": sys_plat,
-        "wheel_tag": wtag,
+        "wheel_tag": f"{cp}-{cp}-{plat}",
         "runner_label": runner,
-        "sha256": SHA,
+        "runner_arch": runner_arch,
+        "sha256": _digest(os_name, py_ver),
         "size_bytes": 4096,
         "parity_max_abs_diff": 1e-6,
+        "parity_max_rel_diff": 1e-12,
         "blocker": None,
     }
 
@@ -55,9 +69,11 @@ def _blocked_cell(os_name: str, py_ver: str) -> dict[str, Any]:
         "sys_platform": None,
         "wheel_tag": None,
         "runner_label": None,
+        "runner_arch": None,
         "sha256": None,
         "size_bytes": None,
         "parity_max_abs_diff": None,
+        "parity_max_rel_diff": None,
         "blocker": {
             "code": "MISSING_NATIVE_RUNNER_CAPACITY",
             "reason": f"No {os_name} runner",
@@ -239,6 +255,8 @@ def test_ac4_rejects_governance_policy_violations(gov_field: str, bad_val: Any) 
         ("size_bytes", 512),
         ("size_bytes", "4096"),
         ("size_bytes", float("inf")),
+        ("size_bytes", 2**31),
+        ("size_bytes", 10**400),
         ("parity_max_abs_diff", True),
         ("parity_max_abs_diff", float("nan")),
         ("parity_max_abs_diff", float("inf")),
@@ -248,6 +266,16 @@ def test_ac4_rejects_governance_policy_violations(gov_field: str, bad_val: Any) 
         ("parity_max_abs_diff", 10**400),
         ("parity_max_abs_diff", "0.0"),
         ("parity_max_abs_diff", None),
+        ("parity_max_rel_diff", True),
+        ("parity_max_rel_diff", float("nan")),
+        ("parity_max_rel_diff", float("inf")),
+        ("parity_max_rel_diff", float("-inf")),
+        ("parity_max_rel_diff", -1e-9),
+        ("parity_max_rel_diff", 1.0001e-9),
+        ("parity_max_rel_diff", 1e-8),
+        ("parity_max_rel_diff", 10**400),
+        ("parity_max_rel_diff", "0.0"),
+        ("parity_max_rel_diff", None),
     ],
 )
 def test_ac5_rejects_bool_nan_inf_out_of_range_and_wrong_type(
@@ -279,10 +307,18 @@ def test_ac6_ast_no_assert_and_python_o_cli_exit_codes(
         json.dumps(_make_payload(blocked_oses={"macos"})), encoding="utf-8"
     )
     proc = subprocess.run(
-        [sys.executable, "-O", str(MODULE_PATH), "--input", str(blocked_file)],
+        [
+            sys.executable,
+            "-O",
+            "-m",
+            "scripts.ci.verify_ai_backend_native_wheel_matrix",
+            "--input",
+            str(blocked_file),
+        ],
         capture_output=True,
         text=True,
         check=False,
+        cwd=REPO_ROOT,
     )
     assert proc.returncode == 0
     out = json.loads(proc.stdout)
@@ -324,3 +360,78 @@ def test_ac3_ac6_rejects_invalid_status_and_unreadable_or_non_object_cli_input(
     list_file.write_text("[]", encoding="utf-8")
     assert main(["--input", str(list_file)]) == 1
     assert json.loads(capsys.readouterr().err)["code"] == "INCOMPLETE_MATRIX"
+
+
+@pytest.mark.parametrize(
+    ("target_os", "plat_tag"),
+    [
+        ("linux", "manylinux_bogus"),
+        ("linux", "manylinux1_x86_64"),
+        ("linux", "manylinux_2_5_x86_64"),
+        ("linux", "linux_x86_64"),
+        ("macos", "macosx_10_9_arm64"),
+        ("windows", "win_arm64"),
+    ],
+)
+def test_ac2_platform_tag_policy_matches_canonical_gate(
+    target_os: str, plat_tag: str
+) -> None:
+    runner_arch = OS_SPECS[target_os][1]
+    assert not platform_tag_is_supported(target_os, plat_tag, runner_arch)
+    payload = _make_payload(blocked_oses=set())
+    cell = next(
+        c
+        for c in payload["cells"]
+        if c["os"] == target_os and c["python_version"] == "3.12"
+    )
+    cell["wheel_tag"] = f"cp312-cp312-{plat_tag}"
+    with pytest.raises(MatrixValidationError) as exc:
+        verify_native_wheel_matrix(payload)
+    assert exc.value.code == "SPOOFED_NATIVE_PROVENANCE"
+
+
+@pytest.mark.parametrize(
+    ("target_os", "label"),
+    [
+        ("windows", "windows"),
+        ("linux", "ubuntu"),
+        ("macos", "macos"),
+        ("windows", "windows-latest"),
+        ("linux", "matlab-runner"),
+        ("linux", "d-sorg-fleet"),
+        ("linux", "self-hosted-ubuntu-linux"),
+    ],
+)
+def test_ac4_runner_label_policy_matches_canonical_gate(
+    target_os: str, label: str
+) -> None:
+    assert not runner_label_is_native(target_os, label)
+    payload = _make_payload(blocked_oses=set())
+    cell = next(
+        c
+        for c in payload["cells"]
+        if c["os"] == target_os and c["python_version"] == "3.12"
+    )
+    cell["runner_label"] = label
+    with pytest.raises(MatrixValidationError) as exc:
+        verify_native_wheel_matrix(payload)
+    assert exc.value.code == "FORBIDDEN_RUNNER_POLICY"
+
+
+def test_ac2_rejects_reused_sha256_across_cells() -> None:
+    payload = _make_payload(blocked_oses=set())
+    digest = payload["cells"][0]["sha256"]
+    for cell in payload["cells"][1:]:
+        cell["sha256"] = digest
+    with pytest.raises(MatrixValidationError) as exc:
+        verify_native_wheel_matrix(payload)
+    assert exc.value.code == "SPOOFED_NATIVE_PROVENANCE"
+
+
+@pytest.mark.parametrize("bad_arch", [None, 123, "sparc"])
+def test_ac2_rejects_invalid_runner_arch(bad_arch: Any) -> None:
+    payload = _make_payload(blocked_oses=set())
+    payload["cells"][0]["runner_arch"] = bad_arch
+    with pytest.raises(MatrixValidationError) as exc:
+        verify_native_wheel_matrix(payload)
+    assert exc.value.code == "SPOOFED_NATIVE_PROVENANCE"

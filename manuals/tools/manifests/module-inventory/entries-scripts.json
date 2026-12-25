@@ -6030,10 +6030,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 27096,
+      "bytes_lf": 28421,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "1fc0b01b2719ebecc946b9f59982a03e6c0498ed8e4f861a3b30a896ef3d01ff",
+      "content_sha256_lf": "b26e38f938a08a5688fdec9d5913d02f79b7d9edb90cddbe0f70ebf11d80c944",
       "family": "repository-tooling-calculation",
       "id": "TOOLS-MODULE-SCRIPTS-CI-VALIDATE-AI-BACKEND-NATIVE-MATRIX-PY-6D9D21F76C3F",
       "language": "python",
@@ -6287,6 +6287,16 @@
           },
           {
             "kind": "function",
+            "name": "platform_tag_is_supported",
+            "signature": "target_os: str, plat_tag: object, runner_arch: object"
+          },
+          {
+            "kind": "function",
+            "name": "runner_label_is_native",
+            "signature": "target_os: str, label: object, allowed: frozenset[str] | None=None"
+          },
+          {
+            "kind": "function",
             "name": "seal_smoke_receipt",
             "signature": "receipt: Mapping[str, object], key: bytes"
           },
@@ -6298,7 +6308,8 @@
         ],
         "test_paths": [
           "tests/scripts/test_qualify_ai_backend_wheel.py",
-          "tests/unit/rust/test_ai_backend_native_matrix_5684.py"
+          "tests/unit/rust/test_ai_backend_native_matrix_5684.py",
+          "tests/unit/rust/test_ai_backend_native_wheel_matrix.py"
         ],
         "unit_mentions": [
           "s"
@@ -6308,10 +6319,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 11673,
+      "bytes_lf": 12689,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "5a2cf32395ebd90349bf6f02941dc87a60f643644b94e71a56a7682d7ec0b46e",
+      "content_sha256_lf": "6c236e4d918cc6731b4358f9e7cf1f004c2747a6300d723a393589cb39b8821e",
       "family": "repository-tooling-calculation",
       "id": "TOOLS-MODULE-SCRIPTS-CI-VERIFY-AI-BACKEND-NATIVE-WHEEL-MATRIX-PY-4A1D9AEB9274",
       "language": "python",
@@ -6380,7 +6391,7 @@
           },
           {
             "kind": "constant",
-            "name": "MAX_PARITY_ABS_DIFF",
+            "name": "MAX_WHEEL_SIZE_BYTES",
             "signature": null
           },
           {
@@ -6390,22 +6401,7 @@
           },
           {
             "kind": "constant",
-            "name": "OS_PLATFORM_RULES",
-            "signature": null
-          },
-          {
-            "kind": "constant",
             "name": "PYTHON_TO_CP_TAG",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "REQUIRED_OSES",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "REQUIRED_PYTHONS",
             "signature": null
           },
           {
@@ -6415,12 +6411,7 @@
           },
           {
             "kind": "constant",
-            "name": "_HOSTED_RUNNER_RE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_MATLAB_RUNNER_RE",
+            "name": "SYS_PLATFORMS",
             "signature": null
           },
           {

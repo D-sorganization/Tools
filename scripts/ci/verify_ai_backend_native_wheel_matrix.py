@@ -1,4 +1,12 @@
-"""Fail-closed 3x4 native wheel matrix validator for ai_backend (#5684)."""
+"""Fail-closed 3x4 native wheel matrix validator for ai_backend (#5684).
+
+This module validates the matrix *evidence document* shape (including BLOCKED
+cells for unprovisioned runners) and recomputes the qualification verdict from
+validated cells. It is not a second acceptance authority for #5684:
+platform-tag, runner-label and parity policy are imported from
+:mod:`scripts.ci.validate_ai_backend_native_matrix`, which remains the
+receipt- and manifest-backed gate for closing the issue.
+"""
 
 from __future__ import annotations
 
@@ -12,37 +20,43 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import NoReturn
 
+from scripts.ci.validate_ai_backend_native_matrix import (
+    MAX_PARITY_DIFF,
+    MAX_PARITY_REL_DIFF,
+    REQUIRED_OSES,
+    REQUIRED_PYTHONS,
+    platform_tag_is_supported,
+    runner_label_is_native,
+)
+
 SCHEMA_VERSION: int = 1
-REQUIRED_OSES: tuple[str, ...] = ("linux", "windows", "macos")
-REQUIRED_PYTHONS: tuple[str, ...] = ("3.10", "3.11", "3.12", "3.13")
 EXPECTED_CELL_KEYS: frozenset[tuple[str, str]] = frozenset(
     (os_name, py_ver) for os_name in REQUIRED_OSES for py_ver in REQUIRED_PYTHONS
 )
 PYTHON_TO_CP_TAG: dict[str, str] = {
     py: f"cp{py.replace('.', '')}" for py in REQUIRED_PYTHONS
 }
-OS_PLATFORM_RULES: dict[str, tuple[str, re.Pattern[str]]] = {
-    "linux": (
-        "linux",
-        re.compile(r"^(?:manylinux[0-9a-z_]+|linux_x86_64|linux_aarch64)$"),
-    ),
-    "windows": ("win32", re.compile(r"^win_amd64$")),
-    "macos": ("darwin", re.compile(r"^macosx_\d+_\d+_(?:arm64|x86_64|universal2)$")),
+SYS_PLATFORMS: dict[str, str] = {
+    "linux": "linux",
+    "windows": "win32",
+    "macos": "darwin",
 }
 MIN_WHEEL_SIZE_BYTES: int = 1024
-MAX_PARITY_ABS_DIFF: float = 1e-5
+# GitHub Releases caps a single asset at 2 GiB, so a larger wheel cannot be
+# distributed; the bound also keeps arbitrary-precision ints out of reports.
+MAX_WHEEL_SIZE_BYTES: int = 2**31 - 1
 BLOCKER_CODE_MISSING_CAPACITY: str = "MISSING_NATIVE_RUNNER_CAPACITY"
 BLOCKED_NULL_FIELDS: tuple[str, ...] = (
     "sys_platform",
     "wheel_tag",
     "runner_label",
+    "runner_arch",
     "sha256",
     "size_bytes",
     "parity_max_abs_diff",
+    "parity_max_rel_diff",
 )
 _SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
-_HOSTED_RUNNER_RE = re.compile(r"^(?:ubuntu|windows|macos)-", re.IGNORECASE)
-_MATLAB_RUNNER_RE = re.compile(r"matlab", re.IGNORECASE)
 
 
 class MatrixValidationError(ValueError):
@@ -133,15 +147,15 @@ def _validate_governance(payload: Mapping[str, object]) -> None:
             _fail("FORBIDDEN_RUNNER_POLICY", f"governance.{key} must be strictly False")
 
 
-def _check_runner_label(label: object) -> str:
-    if not isinstance(label, str) or not label.strip():
-        _fail("FORBIDDEN_RUNNER_POLICY", "runner_label must be a non-empty string")
-    if _MATLAB_RUNNER_RE.search(label) or _HOSTED_RUNNER_RE.match(label):
+def _check_runner_label(os_name: str, label: object) -> str:
+    if not isinstance(label, str) or not runner_label_is_native(os_name, label):
         _fail("FORBIDDEN_RUNNER_POLICY", f"forbidden runner_label: {label!r}")
     return label
 
 
-def _validate_wheel_tag(os_name: str, py_ver: str, wheel_tag: object) -> None:
+def _validate_wheel_tag(
+    os_name: str, py_ver: str, wheel_tag: object, runner_arch: object
+) -> None:
     if not isinstance(wheel_tag, str) or len(wheel_tag.split("-")) != 3:
         _fail("SPOOFED_NATIVE_PROVENANCE", f"malformed wheel_tag: {wheel_tag!r}")
     py_tag, abi_tag, plat_tag = wheel_tag.split("-")
@@ -150,30 +164,46 @@ def _validate_wheel_tag(os_name: str, py_ver: str, wheel_tag: object) -> None:
         _fail("SPOOFED_NATIVE_PROVENANCE", f"pure-Python tag forbidden: {wheel_tag!r}")
     if py_tag != cp_tag or abi_tag != cp_tag:
         _fail("SPOOFED_NATIVE_PROVENANCE", f"ABI mismatch for {py_ver}: {wheel_tag!r}")
-    if not OS_PLATFORM_RULES[os_name][1].match(plat_tag):
-        _fail("SPOOFED_NATIVE_PROVENANCE", f"platform {plat_tag!r} != {os_name}")
+    if not platform_tag_is_supported(os_name, plat_tag, runner_arch):
+        _fail(
+            "SPOOFED_NATIVE_PROVENANCE",
+            f"platform {plat_tag!r} is not a supported {os_name} native tag",
+        )
 
 
 def _validate_qualified_cell(
     cell: Mapping[str, object], os_name: str, py_ver: str
-) -> None:
+) -> str:
+    """Validate one QUALIFIED cell and return its wheel digest."""
     if cell.get("blocker") is not None:
         _fail("INVALID_BLOCKER_RECORD", f"qualified ({os_name}, {py_ver}) has blocker")
-    expected_sys = OS_PLATFORM_RULES[os_name][0]
+    expected_sys = SYS_PLATFORMS[os_name]
     if cell.get("sys_platform") != expected_sys:
         _fail("SPOOFED_NATIVE_PROVENANCE", f"sys_platform != {expected_sys!r}")
-    _validate_wheel_tag(os_name, py_ver, cell.get("wheel_tag"))
-    _check_runner_label(cell.get("runner_label"))
+    _validate_wheel_tag(os_name, py_ver, cell.get("wheel_tag"), cell.get("runner_arch"))
+    _check_runner_label(os_name, cell.get("runner_label"))
     sha = cell.get("sha256")
     if not isinstance(sha, str) or not _SHA256_RE.match(sha):
         _fail("SPOOFED_NATIVE_PROVENANCE", f"invalid sha256 for ({os_name}, {py_ver})")
-    _require_int("size_bytes", cell.get("size_bytes"), min_v=MIN_WHEEL_SIZE_BYTES)
+    _require_int(
+        "size_bytes",
+        cell.get("size_bytes"),
+        min_v=MIN_WHEEL_SIZE_BYTES,
+        max_v=MAX_WHEEL_SIZE_BYTES,
+    )
     _require_finite_float(
         "parity_max_abs_diff",
         cell.get("parity_max_abs_diff"),
         min_v=0.0,
-        max_v=MAX_PARITY_ABS_DIFF,
+        max_v=MAX_PARITY_DIFF,
     )
+    _require_finite_float(
+        "parity_max_rel_diff",
+        cell.get("parity_max_rel_diff"),
+        min_v=0.0,
+        max_v=MAX_PARITY_REL_DIFF,
+    )
+    return sha
 
 
 def _validate_blocked_cell(
@@ -203,6 +233,7 @@ def _evaluate_cells(
     raw_cells: Sequence[object],
 ) -> tuple[int, tuple[CapacityBlocker, ...]]:
     seen: set[tuple[str, str]] = set()
+    digests: dict[str, tuple[str, str]] = {}
     qualified = 0
     blockers: list[CapacityBlocker] = []
     for cell in raw_cells:
@@ -217,7 +248,14 @@ def _evaluate_cells(
         seen.add(key)
         status = cell.get("status")
         if status == "QUALIFIED":
-            _validate_qualified_cell(cell, os_name, py_ver)
+            digest = _validate_qualified_cell(cell, os_name, py_ver)
+            holder = digests.get(digest)
+            if holder is not None:
+                _fail(
+                    "SPOOFED_NATIVE_PROVENANCE",
+                    f"sha256 reused by {holder[0]}/{holder[1]} and {os_name}/{py_ver}",
+                )
+            digests[digest] = (os_name, py_ver)
             qualified += 1
         elif status == "BLOCKED":
             blockers.append(_validate_blocked_cell(cell, os_name, py_ver))
