@@ -307,6 +307,34 @@ def test_prepare_workspace_never_shadows_real_contracts_module() -> None:
     assert '[ ! -s "$contracts_stub" ]' in run
 
 
+def test_prepare_workspace_fails_loudly_when_real_contracts_missing() -> None:
+    """A missing real contracts.py must fail the lane, not link a dangling stub.
+
+    ``ln -sfn`` succeeds on a dangling target, so without a guard the
+    prepare step traded the old empty-stub crash for a silent no-op:
+    downstream collection then fails (or worse, passes against a stub)
+    far from the cause. The real module must be present and non-empty
+    before linking, and every stub must resolve non-empty afterwards.
+    """
+    workflow: dict[str, Any] = _workflow()
+    steps = workflow["jobs"]["downstream-consumer-contracts"]["steps"]
+    prepare = next(
+        step
+        for step in steps
+        if step.get("name") == "Prepare Tools workspace for downstream tests"
+    )
+    run = prepare["run"]
+
+    guard = 'if [ ! -s "$real_contracts" ]; then'
+    assert guard in run
+    assert run.index(guard) < run.index("ln -sfn")
+    assert "exit 1" in run[run.index(guard) :]
+    # Post-link verification catches a link that resolves to nothing
+    # (e.g. the Tools checkout was wiped mid-run).
+    assert 'if [ ! -s "$contracts_stub" ]; then' in run
+    assert run.count("exit 1") >= 2
+
+
 def test_gasification_test_command_disables_nested_xvfb() -> None:
     workflow = _workflow()
     downstreams = workflow["jobs"]["downstream-consumer-contracts"]["strategy"][

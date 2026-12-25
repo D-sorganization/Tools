@@ -294,9 +294,18 @@ jobs:
           # real Tools module and breaks `from shared.python.contracts import
           # StateError` (Gasification_Model leg, 2026-12-25). Link the real
           # module instead; a non-empty tracked downstream file stays as-is.
+          real_contracts="${{ github.workspace }}/src/shared/python/contracts.py"
+          if [ ! -s "$real_contracts" ]; then
+            echo "::error::Real Tools contracts.py is missing or empty at $real_contracts; refusing to create a dangling downstream stub (the consumer-contract lane cannot pass without the real module)."
+            exit 1
+          fi
           for contracts_stub in src/shared/python/contracts.py vendor/ud-tools/src/shared/python/contracts.py; do
             if [ ! -s "$contracts_stub" ]; then
-              ln -sfn "${{ github.workspace }}/src/shared/python/contracts.py" "$contracts_stub"
+              ln -sfn "$real_contracts" "$contracts_stub"
+            fi
+            if [ ! -s "$contracts_stub" ]; then
+              echo "::error::Downstream contracts stub $contracts_stub is still missing or empty after linking the real Tools contracts.py; failing closed instead of running the consumer contracts against a stub."
+              exit 1
             fi
           done
           if [ ! -f tests/support/suite_markers.py ]; then
