@@ -300,11 +300,15 @@ def test_prepare_workspace_never_shadows_real_contracts_module() -> None:
         "vendor/ud-tools/src/shared/python/contracts.py",
     ):
         assert stub in run
-    assert "ln -sfn" in run
     assert "${{ github.workspace }}/src/shared/python/contracts.py" in run
-    # A pre-existing non-empty downstream contracts.py is left untouched:
-    # ``-s`` guards the link so tracked downstream files are not replaced.
-    assert '[ ! -s "$contracts_stub" ]' in run
+    # Tools #6539: the linking is delegated to the shared, digest-verified
+    # injection helper instead of an open-coded `ln -sfn` loop, so a host that
+    # refuses symlinks falls back to a verified copy rather than silently
+    # leaving an empty stub in place.
+    assert "scripts/ci/inject_downstream_module.py" in run
+    assert "--requires StateError" in run
+    # The only remaining `ln -sfn` is the Tools repository symlink itself.
+    assert run.count("ln -sfn") == 1
 
 
 def test_gasification_test_command_disables_nested_xvfb() -> None:
