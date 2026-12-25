@@ -12,7 +12,9 @@ never believed, since the job that wrote that field is the job that benefits
 from a pass. A non-compliant retention window suppresses that artifact's
 expiry/staleness verdicts -- a record that can never reach its retention floor
 already failed, and recounting it would inflate the backlog the warning window
-measures.
+measures. An absent OS family is a finding rather than a smaller matrix, and a
+runner label must belong to an authorized native pool, so neither a shortened
+snapshot nor an unknown build host can read as compliant.
 """
 
 from __future__ import annotations
@@ -40,6 +42,21 @@ DEFAULT_MIN_RETENTION_DAYS: int = 90
 DEFAULT_WARN_BEFORE_EXPIRY_DAYS: float = 14.0
 DEFAULT_MAX_AGE_DAYS: float = 76.0
 DEFAULT_WINDOW_TOLERANCE_DAYS: float = 1.0
+# Runner pools whose hosts may attest a native Windows/Darwin wheel build.
+# Membership is an allowlist: a label that no registered pool owns is refused,
+# so an unregistered or renamed pool can never turn a foreign build into
+# retained native evidence. Extend deliberately when a pool is registered.
+AUTHORIZED_RUNNER_STEMS: dict[str, tuple[str, ...]] = {
+    "windows": ("d-sorg-win", "fleet-win"),
+    "macos": ("d-sorg-mac", "fleet-mac"),
+}
+# Tokens that describe a host which is not the native machine (#5684): a
+# container, emulator or Linux box cannot evidence a native wheel even when it
+# carries an authorized pool stem.
+_REFUSED_RUNNER_TOKENS: frozenset[str] = frozenset(
+    {"docker", "podman", "qemu", "wsl", "vm", "kvm", "emul", "linux", "ubuntu"}
+)
+_LABEL_TOKEN_SPLIT = re.compile(r"[._-]+")
 
 _WheelTag = tuple[str, str, str]
 NUMERIC = "INVALID_NUMERIC_FIELD"
@@ -55,8 +72,10 @@ SOON = "EXPIRING_SOON"
 STALE = "ARTIFACT_STALE"
 BAD_OPEN = "INVALID_OPEN_CELL"
 INCOMPLETE = "INCOMPLETE_INTERPRETER_MATRIX"
+MISSING_FAMILY = "MISSING_OS_FAMILY"
 MATLAB_RUNNER = "FORBIDDEN_MATLAB_RUNNER"
 HOSTED_RUNNER = "FORBIDDEN_HOSTED_RUNNER"
+UNAUTHORIZED_RUNNER = "UNAUTHORIZED_RUNNER_LABEL"
 IDENTITY = "CELL_ARTIFACT_IDENTITY_MISMATCH"
 
 _MACOS_PLATFORM = re.compile(r"^macosx_\d+_\d+_(arm64|x86_64|universal2)$")
@@ -210,6 +229,21 @@ def _native_violation(tag: _WheelTag | None, claimed: str, os_name: str) -> str:
     return ""
 
 
+def _family_of(target: str) -> str:
+    return target.partition("-")[0]
+
+
+def _authorized_runner_label(family: str, label: str) -> bool:
+    """Return True only for a lowercase label owned by an authorized pool."""
+    tokens = [token for token in _LABEL_TOKEN_SPLIT.split(label) if token]
+    if any(token in _REFUSED_RUNNER_TOKENS for token in tokens):
+        return False
+    for stem in AUTHORIZED_RUNNER_STEMS.get(family, ()):
+        if label == stem or label.startswith(f"{stem}-"):
+            return True
+    return False
+
+
 def _governance_findings(
     target: str, record: Mapping[str, Any]
 ) -> list[RetentionFinding]:
@@ -218,7 +252,11 @@ def _governance_findings(
         return [_found(target, MATLAB_RUNNER, f"reserved runner '{label}'")]
     if _HOSTED_PATTERN.match(label):
         return [_found(target, HOSTED_RUNNER, f"hosted spending '{label}'")]
-    return []
+    family = _family_of(target)
+    if _authorized_runner_label(family, label):
+        return []
+    detail = f"'{label}' is not an authorized {family or 'native'} runner label"
+    return [_found(target, UNAUTHORIZED_RUNNER, detail)]
 
 
 def _authenticity_findings(
@@ -336,6 +374,10 @@ def _evaluate_cell(
 def _matrix_findings(families: Mapping[str, set[str]]) -> list[RetentionFinding]:
     required = set(SUPPORTED_PYTHON_TAGS)
     findings: list[RetentionFinding] = []
+    declared = {_family_of(name) for name in families}
+    for missing in sorted(set(CELL_OS_FAMILIES) - declared):
+        detail = f"no {missing} cells were captured in this snapshot"
+        findings.append(_found(missing, MISSING_FAMILY, detail))
     for name, seen in sorted(families.items()):
         if not required <= seen:
             detail = f"covers {sorted(seen)}, needs {sorted(required)}"

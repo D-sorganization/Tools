@@ -5489,10 +5489,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 17533,
+      "bytes_lf": 19642,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "b22250d914c3880bb65c80c24bcdbe1c0b2cf92f7faed7d6058a3e1f53bb9355",
+      "content_sha256_lf": "e920c2a737a5657bee81461f10e58e6e9ef14d0054c52c93b39f9431b2f9ace4",
       "family": "repository-tooling-calculation",
       "id": "TOOLS-MODULE-SCRIPTS-CI-CHECK-AI-BACKEND-WHEEL-RETENTION-EXPIRY-PY-E8C68BD5C069",
       "language": "python",
@@ -5547,6 +5547,11 @@
           {
             "kind": "class",
             "name": "RetentionPolicy",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "AUTHORIZED_RUNNER_STEMS",
             "signature": null
           },
           {
@@ -5626,6 +5631,11 @@
           },
           {
             "kind": "constant",
+            "name": "MISSING_FAMILY",
+            "signature": null
+          },
+          {
+            "kind": "constant",
             "name": "NATIVE_OS_FAMILIES",
             "signature": null
           },
@@ -5686,12 +5696,22 @@
           },
           {
             "kind": "constant",
+            "name": "UNAUTHORIZED_RUNNER",
+            "signature": null
+          },
+          {
+            "kind": "constant",
             "name": "WINDOWS_PLATFORM",
             "signature": null
           },
           {
             "kind": "constant",
             "name": "_HOSTED_PATTERN",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_LABEL_TOKEN_SPLIT",
             "signature": null
           },
           {
@@ -5707,6 +5727,11 @@
           {
             "kind": "constant",
             "name": "_MATLAB_PATTERN",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_REFUSED_RUNNER_TOKENS",
             "signature": null
           },
           {

@@ -46,15 +46,17 @@ def _artifact(
     artifact_id: Any = 1001,
     cross_compiled: bool = False,
     expired: bool = False,
+    platform: str = "win_amd64",
+    os_name: str = "Windows",
 ) -> dict[str, Any]:
-    tag = f"{py}-{py}-win_amd64"
+    tag = f"{py}-{py}-{platform}"
     return {
         "artifact_id": artifact_id,
-        "name": f"ai-backend-wheel-windows-win_amd64-{py}",
+        "name": f"ai-backend-wheel-{os_name.lower()}-{platform}-{py}",
         "wheel_filename": f"ai_backend-0.1.0-{tag}.whl",
         "wheel_metadata_tag": meta_tag or tag,
-        "os_family": "Windows",
-        "arch": "win_amd64",
+        "os_family": os_name,
+        "arch": platform,
         "python_tag": py,
         "runner_label": runner_label,
         "created_at": created_at,
@@ -90,6 +92,46 @@ def _snapshot(win_overrides: dict[str, dict[str, Any]] | None = None) -> dict[st
 
 def _codes(report: Any) -> set[str]:
     return {finding.code for finding in report.findings}
+
+
+def _retained_pair(
+    win_label: str = "d-sorg-win-native", mac_label: str = "fleet-mac-native-01"
+) -> dict[str, Any]:
+    """Both declared families fully RETAINED, so only the label under test bites."""
+    cells: list[dict[str, Any]] = []
+    for index, py in enumerate(PY_TAGS, start=1):
+        cells.append(
+            _cell(
+                f"windows-win_amd64-{py}",
+                "RETAINED",
+                artifact=_artifact(
+                    py, artifact_id=1000 + index, runner_label=win_label
+                ),
+            )
+        )
+        cells.append(
+            _cell(
+                f"macos-arm64-{py}",
+                "RETAINED",
+                artifact=_artifact(
+                    py,
+                    artifact_id=3000 + index,
+                    runner_label=mac_label,
+                    platform="macosx_11_0_arm64",
+                    os_name="Darwin",
+                ),
+            )
+        )
+    return _payload(cells)
+
+
+def _drop_family(family: str) -> dict[str, Any]:
+    cells = [
+        cell
+        for cell in _snapshot()["cells"]
+        if not cell["target_id"].startswith(f"{family}-")
+    ]
+    return _payload(cells)
 
 
 def test_healthy_windows_retention_and_honest_open_macos_passes() -> None:
@@ -165,6 +207,57 @@ def test_matrix_must_cover_all_interpreters_per_declared_family() -> None:
     report = evaluate_retention_snapshot(_payload(kept), now_utc=NOW)
     assert report.passed is False
     assert _codes(report) == {"INCOMPLETE_INTERPRETER_MATRIX"}
+
+
+@pytest.mark.parametrize("family", ["windows", "macos"])
+def test_every_declared_os_family_must_be_present_in_the_snapshot(
+    family: str,
+) -> None:
+    # Dropping a whole OS family is the fail-open hole this gate exists to
+    # close: the surviving cells are individually clean, so only a
+    # family-completeness rule can refuse the snapshot.
+    report = evaluate_retention_snapshot(_drop_family(family), now_utc=NOW)
+    assert report.passed is False
+    assert _codes(report) == {"MISSING_OS_FAMILY"}
+    assert [f.target_id for f in report.findings] == [family]
+
+
+def test_a_missing_os_family_exits_non_zero_from_the_cli(tmp_path: Path) -> None:
+    snapshot = tmp_path / "no-windows.json"
+    snapshot.write_text(json.dumps(_drop_family("windows")), encoding="utf-8")
+    result = _run_cli(snapshot)
+    assert result.returncode == 1
+    assert json.loads(result.stdout)["passed"] is False
+
+
+@pytest.mark.parametrize(
+    "label",
+    [
+        "unknown-runner-xyz",
+        "d-sorg-fleet",
+        "self-hosted-linux-x64",
+        "fleet-mac-native-01",
+        "d-sorg-win-docker-01",
+        "D-SORG-WIN-NATIVE",
+    ],
+)
+def test_runner_labels_outside_the_authorized_native_policy_are_refused(
+    label: str,
+) -> None:
+    report = evaluate_retention_snapshot(_retained_pair(win_label=label), now_utc=NOW)
+    refused = [f for f in report.findings if f.code == "UNAUTHORIZED_RUNNER_LABEL"]
+    assert report.passed is False
+    assert {f.target_id for f in refused} == {
+        f"windows-win_amd64-{py}" for py in PY_TAGS
+    }
+    assert all(label in f.detail for f in refused)
+
+
+def test_authorized_native_labels_are_accepted_for_both_os_families() -> None:
+    report = evaluate_retention_snapshot(_retained_pair(), now_utc=NOW)
+    assert report.findings == ()
+    assert report.passed is True
+    assert report.retained_count == 8
 
 
 def test_open_cell_must_be_artifactless_with_the_honest_blocker() -> None:
