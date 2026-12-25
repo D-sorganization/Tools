@@ -123,7 +123,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-ai-backend.json"
     },
     {
-      "content_sha256_lf": "68f5ed60fd04f075636aec0f4153cbc7163528968ebb1c7b9240356b78f022f3",
+      "content_sha256_lf": "393a33a54c4cce5e1d99b189f39aaf9f9f3b4ad1ae078e4bb6b8f260ad8363d5",
       "entry_count": 5,
       "package": "rust_core/data-processor-core",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-data-processor-core.json"
@@ -603,7 +603,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared.json"
     },
     {
-      "content_sha256_lf": "9d1807be2d2df9ab7f10cb6e8ac7b9f2e410f5a48d1167c6568dea8b8cd142b2",
+      "content_sha256_lf": "2d9d248b2a6c1394e6f84f28ec6c54ac41173f87bc8d17a91648cdeb447a716c",
       "entry_count": 11,
       "package": "src/shared/python",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python.json"
@@ -717,7 +717,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-plane-tilts.json"
     },
     {
-      "content_sha256_lf": "0c939ad64f5f7d00be8730baf82b7037eb6933004b245f2b487d8a2ce3f04c30",
+      "content_sha256_lf": "90408cafc45b76d1bb510a2031014682f33e3b564dcaf757df071b9196c5ba7e",
       "entry_count": 8,
       "package": "src/shared/python/plot_engine",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-plot-engine.json"
