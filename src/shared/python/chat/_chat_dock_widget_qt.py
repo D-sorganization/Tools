@@ -487,7 +487,9 @@ class ChatDockWidget(StreamingMixin, TerminalModeMixin, MessagingMixin, QDockWid
         self._memory_panel_window = panel
 
     def _on_disconnected(self) -> None:
-        self._expire_approval()
+        if getattr(self, "_wire_session", ""):
+            self._expire_approval()
+            self._wire_session = ""
         if bool(getattr(self, "_intentional_disconnect", False)) or bool(
             getattr(self, "_is_closing", False)
         ):
@@ -522,7 +524,7 @@ class ChatDockWidget(StreamingMixin, TerminalModeMixin, MessagingMixin, QDockWid
         if not isinstance(data, dict):
             return
         msg_type = data.get("type")
-        if msg_type in (
+        if getattr(self, "_wire_session", "") and msg_type in (
             "complete",
             "error",
             "session_info",

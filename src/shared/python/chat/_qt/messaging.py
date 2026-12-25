@@ -27,8 +27,7 @@ from shared.python.ui.owned_timer import restart_owned_single_shot
 
 from . import exports as _exports
 from . import sessions as _sessions
-from . import tool_frames as _tool_frames
-from .bubbles import ChatMessageBubble
+from .bubbles import ChatMessageBubble, render_tool_frame
 
 logger = logging.getLogger(__name__)
 
@@ -203,15 +202,16 @@ class MessagingMixin:
         return self._add_bubble("assistant", format_action_chip_text(chip))
 
     def _expire_approval(self, call_id: str | None = None) -> None:
-        _tool_frames.expire_approval(self, call_id)
+        if call_id is None:
+            self._answered.clear()
+        pending = self._approval_buttons
+        for key in list(pending) if call_id is None else [call_id]:
+            for button in pending.pop(key, ()):
+                if not sip.isdeleted(button):
+                    button.setEnabled(False)
 
     def _render_tool_frame(self, frame: dict[str, Any]) -> None:
-        _tool_frames.render_tool_frame(self, frame)
-
-    def _show_approval(
-        self, bubble: ChatMessageBubble, identity: dict[str, str], tool: str
-    ) -> None:
-        _tool_frames.show_approval(self, bubble, identity, tool)
+        render_tool_frame(self, frame)
 
     def _on_upload(self) -> None:
         file_path, _ = QFileDialog.getOpenFileName(

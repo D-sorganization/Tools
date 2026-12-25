@@ -165,10 +165,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 35517,
+      "bytes_lf": 35643,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "11dc95170261e5921fa847ecc72ea242698ee57b7f72d5b8ae53fa81813bdcd0",
+      "content_sha256_lf": "707c3eb871bc708e15702872aeeb9a2c0b16fe4a0f4004ca8bd7b6bbf3c3f4ad",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CHAT-CHAT-DOCK-WIDGET-QT-PY-DD8B1382BB92",
       "language": "python",
@@ -393,10 +393,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 6771,
+      "bytes_lf": 11481,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "a65c5fe8d9828fd60c2abf6f0271769d3a98e1cccdd0befe00090401ce1c5cb9",
+      "content_sha256_lf": "2dbb58f5b6f9031a28197a9e2bd3bc201aa7b0fb1cbc57572ac67d80fbdd6eb2",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CHAT-QT-BUBBLES-PY-D76297681004",
       "language": "python",
@@ -436,6 +436,31 @@
             "kind": "class",
             "name": "ChatMessageBubble",
             "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_HEADER_WRAP_THRESHOLD",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_IDS",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_TOOL_STATES",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_WIRE_VERSION",
+            "signature": null
+          },
+          {
+            "kind": "function",
+            "name": "render_tool_frame",
+            "signature": "dock: Any, frame: dict[str, Any]"
           }
         ],
         "test_paths": [
@@ -643,10 +668,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 16970,
+      "bytes_lf": 17011,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "046e00f21fcc267aeb924e36cfe5be0cb98d487bdc97974328532ce970950940",
+      "content_sha256_lf": "9ccb20874e5c27009bbc5f2325e83aa03e26e2ccadcb4036de503f398867e36c",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CHAT-QT-MESSAGING-PY-75F0D893F0A0",
       "language": "python",

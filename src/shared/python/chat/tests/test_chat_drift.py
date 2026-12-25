@@ -20,26 +20,26 @@ REPO_ROOT = Path(__file__).resolve().parents[5 if "tests" in __file__ else 4]
 TOOLS_BASELINE_HASHES: dict[str, str] = {
     "src/shared/python/chat/_chat_dock_widget_qt.py": "".join(
         (
-            "11dc9517",
-            "0261e592",
-            "1fa847ec",
-            "c72ea242",
-            "698ee57b",
-            "7f72d5b8",
-            "ae53fa81",
-            "813bdcd0",
+            "707c3eb8",
+            "71bc708e",
+            "15702872",
+            "aeeb9a2c",
+            "0b16fe4a",
+            "0f4004ca",
+            "8bd7b6bb",
+            "f3c3f4ad",
         )
     ),
     "src/shared/python/chat/_qt/messaging.py": "".join(
         (
-            "046e00f2",
-            "1fcc267a",
-            "eb924e36",
-            "cfe5be0c",
-            "b98d487b",
-            "dc979743",
-            "28532ce9",
-            "70950940",
+            "9ccb2087",
+            "4e5c2700",
+            "9bbc5f23",
+            "25e83aa0",
+            "3e26e2cc",
+            "adcb4036",
+            "de503f39",
+            "8867e36c",
         )
     ),
     "src/shared/python/chat/_qt/streaming.py": "".join(
@@ -79,18 +79,7 @@ TOOLS_BASELINE_HASHES: dict[str, str] = {
         )
     ),
     "src/shared/python/chat/tests/__init__.py": "5a0bba6299ce217de8cbfc2e20a354ccf479e8d45152f69ad2543d9183d07812",  # noqa: E501
-    "src/shared/python/chat/tests/test_chat.py": "".join(
-        (
-            "013fd873",
-            "abb412a6",
-            "248aa756",
-            "b21dccc1",
-            "03ab1ae5",
-            "86c327b7",
-            "ee1d4e5e",
-            "eb3108a6",
-        )
-    ),
+    "src/shared/python/chat/tests/test_chat.py": "59fa5f6e09f1e2b5e3a21f2b54f20efdbaede1977b791b9331aa584ed14f3ffc",  # noqa: E501
 }
 
 
