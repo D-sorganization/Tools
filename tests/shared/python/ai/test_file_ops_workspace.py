@@ -16,9 +16,15 @@ def tools(root: Path, **limits):
     return {name: registry.get_tool(name).handler for name in names}
 
 
-def test_root_is_required():
-    with pytest.raises(TypeError):
-        register_file_tools(ToolRegistry())
+def test_root_defaults_to_cwd_without_env(tmp_path, monkeypatch):
+    (tmp_path / "note").write_text("inside", encoding="utf-8")
+    monkeypatch.delenv("SIDEKICK_FILE_TOOLS_ROOT", raising=False)
+    monkeypatch.chdir(tmp_path)
+    registry = ToolRegistry()
+    register_file_tools(registry)
+    handler = registry.get_tool("read_file").handler
+    assert handler("note") == "inside"
+    assert handler("../secret").startswith("Error:")
 
 
 @pytest.mark.skipif(os.name != "nt", reason="Windows reparse mutation sharing")

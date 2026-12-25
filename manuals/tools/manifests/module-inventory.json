@@ -111,7 +111,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-matlab.json"
     },
     {
-      "content_sha256_lf": "c10c4cd8c6c017bd59f860464fb70d839921d2f7f792fa4750ea0e2bbbaeb704",
+      "content_sha256_lf": "c29f22583b034143107e0bfbc055cb7be4901e3c30a564ac7c381558a72661c2",
       "entry_count": 13,
       "package": "root",
       "path": "manuals/tools/manifests/module-inventory/entries-root.json"
@@ -129,7 +129,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-data-processor-core.json"
     },
     {
-      "content_sha256_lf": "49d04a66c8ebe73a4ca7641b792410fb0a5be25b0675ab998582d6ae35c68e90",
+      "content_sha256_lf": "2430a068edf053a4a5333df573372dfd60e9577133dee9a9de618691424f41a8",
       "entry_count": 5,
       "package": "rust_core/file_watcher",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-file-watcher.json"
@@ -147,7 +147,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-swing-core.json"
     },
     {
-      "content_sha256_lf": "0573b79a89917b5c85420673e8a68a962bb7c497a8d363238e66b1214db5cbf1",
+      "content_sha256_lf": "28ecc0ce0990445a41f691daf72e7d8a866a1f1b06f6897f826c8b0d1c405cf1",
       "entry_count": 38,
       "package": "rust_core/tools-core",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-tools-core.json"
@@ -159,8 +159,8 @@
       "path": "manuals/tools/manifests/module-inventory/entries-schemas.json"
     },
     {
-      "content_sha256_lf": "4cfab32ea57acdbfdab299e7cf588e70b4145ac8578106fc7b5ff59eef0b22b2",
-      "entry_count": 144,
+      "content_sha256_lf": "118f23018c7be7360eb9e41036a764c07588c60750a30e2593a18bf66beb4a5f",
+      "entry_count": 145,
       "package": "scripts",
       "path": "manuals/tools/manifests/module-inventory/entries-scripts.json"
     },
@@ -447,7 +447,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-python.json"
     },
     {
-      "content_sha256_lf": "d826f88aad8bf1a5a05d5fb97d1ba6d507f3a7c5979873a55695693685edc928",
+      "content_sha256_lf": "7f3873ae6b64d75e7712601aef7e7dc212da54aab4fabf866bb6754086c81fd9",
       "entry_count": 63,
       "package": "src/rate_of_closure",
       "path": "manuals/tools/manifests/module-inventory/entries-src-rate-of-closure.json"
@@ -543,7 +543,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-rate-of-closure-web-src-hooks.json"
     },
     {
-      "content_sha256_lf": "c973ef1ce7e97da81db9c96d60689f42b7ed0080bef086305e8d438c9a427b96",
+      "content_sha256_lf": "cc829b58c1af32dd7a78b4ecccf4d4b6c6b3955a7b31369fddd5d04d1fcfa01b",
       "entry_count": 435,
       "package": "src/rate_of_closure/web/src/model",
       "path": "manuals/tools/manifests/module-inventory/entries-src-rate-of-closure-web-src-model.json"
@@ -591,7 +591,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-rotation-transforms.json"
     },
     {
-      "content_sha256_lf": "cd5865fe23e20949ce0516a615184f4d626f6f33b9d79495393710e5e4602e67",
+      "content_sha256_lf": "b357d6944357b76c0a97e02edae51f6c359a787b91681ffed65457cd53efad5f",
       "entry_count": 26,
       "package": "src/rrt_path_planner",
       "path": "manuals/tools/manifests/module-inventory/entries-src-rrt-path-planner.json"
@@ -609,7 +609,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python.json"
     },
     {
-      "content_sha256_lf": "e4dd6e3f2c5e607f679bbdba0139734dffa08ba81e6b0e39c5c899a1576d48eb",
+      "content_sha256_lf": "718c3579d8e438537e647565254135623befec70fe4a3eb317925665b902c970",
       "entry_count": 135,
       "package": "src/shared/python/ai",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-ai.json"
@@ -627,7 +627,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-camera.json"
     },
     {
-      "content_sha256_lf": "a23ff3d15e1fedb0f61b59044f910a9a887bfd1f3261ac59cb4e499062dd29a3",
+      "content_sha256_lf": "909e633aa59ac7de97e80180d7d1157ba9daad5f858fbe93249ab9731b678740",
       "entry_count": 51,
       "package": "src/shared/python/chat",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-chat.json"
@@ -771,7 +771,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-sidekick.json"
     },
     {
-      "content_sha256_lf": "d575c227a81b3563a6e0f6b79a7d6f2e4ac3eee2d2d7bae6f43f3dad3135d149",
+      "content_sha256_lf": "d865487ff79007d932dfe83470b31c4b7d39c7a12b50cfc79fc2e1cd793abe70",
       "entry_count": 15,
       "package": "src/shared/python/sidekick/agent",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-sidekick-agent.json"

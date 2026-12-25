@@ -16,6 +16,7 @@ references for back-compatibility.
 from __future__ import annotations
 
 import contextlib
+import os
 from datetime import datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -66,7 +67,10 @@ from shared.python.ai.thread_condensation import (
 )
 from shared.python.ai.tool_registry import get_global_registry
 from shared.python.ai.tools.codemap_tools import register_codemap_tools
-from shared.python.ai.tools.file_ops import register_file_tools
+from shared.python.ai.tools.file_ops import (
+    FILE_TOOLS_ROOT_ENV,
+    register_file_tools,
+)
 from shared.python.logging_pkg.logging_config import get_logger
 
 if TYPE_CHECKING:
@@ -290,7 +294,12 @@ class AIAssistantPanel(QWidget):
     # Tools registration
     # ------------------------------------------------------------------
     def _init_tools(self) -> None:
-        register_file_tools(self._tools_registry, self._project_root)
+        # Explicit configuration wins; otherwise confine to the project, not to
+        # whatever directory the process happened to start in.
+        file_roots = (
+            None if os.environ.get(FILE_TOOLS_ROOT_ENV) else [self._project_root]
+        )
+        register_file_tools(self._tools_registry, allowed_roots=file_roots)
         register_codemap_tools(self._tools_registry)
         register_panel_tools(
             self._tools_registry, self._rag_store, project_root=self._project_root

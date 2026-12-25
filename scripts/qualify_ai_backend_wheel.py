@@ -488,16 +488,22 @@ def platform_verdicts(
 
     Qualification is recomputed from each record's oracle results rather than
     its stored flag, so a record claiming ``qualified`` over a failed or
-    missing oracle stays ``OPEN`` (#5684).
+    missing oracle stays ``OPEN`` (#5684). Passing versions additionally come
+    only from :func:`_trusted_native_records`, so all-PASS oracles over a
+    foreign, other-project, other-release or host-mismatched wheel cannot
+    qualify either; the raw attempts are kept only to name the OPEN reason.
     """
+    trusted = _trusted_native_records(records)
     verdicts: dict[str, str] = {}
     for system in systems:
-        attempts = [r for r in records if r.get("system") == system]
+        attempts = [
+            r for r in records if isinstance(r, dict) and r.get("system") == system
+        ]
         passing = sorted(
             {
                 str(r["python_requested"])
-                for r in attempts
-                if "python_requested" in r and not _failed_oracles(r)
+                for r in trusted
+                if r.get("system") == system and "python_requested" in r
             }
         )
         missing = [v for v in python_versions if v not in passing]
@@ -509,7 +515,9 @@ def platform_verdicts(
             )
         elif attempts:
             detail = ", ".join(_failed_oracles(attempts[0]))
-            verdict = f"{OPEN} - native build failed ({detail or 'no native wheel'})"
+            verdict = (
+                f"{OPEN} - native build failed ({detail or 'no trusted native wheel'})"
+            )
         else:
             verdict = f"{OPEN} - no native build evidence from this host"
         verdicts[system] = verdict

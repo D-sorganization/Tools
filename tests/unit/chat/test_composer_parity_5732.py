@@ -24,8 +24,8 @@ if importlib.util.find_spec("PyQt6") is None:
     ):
         sys.modules.setdefault(_mod, _qt)
 
+from shared.python.sidekick.agent.chat_surface import ActionChipModel, ActionChipState
 from src.shared.python.chat._qt.messaging import (
-    ActionChipModel,
     MessagingMixin,
     attachment_bubble_implies_accepted,
     compute_attachment_intake,
@@ -115,9 +115,12 @@ def test_attachment_intake_rejects_missing_empty_and_oversized(tmp_path: Path) -
 def test_action_chip_rendering_and_validation() -> None:
     dock = _FakeDock()
     ok_chip = ActionChipModel(
-        action_id="c1",
-        name="run_simulation",
-        status="ok",
+        action_id="run_simulation",
+        params={"call_id": "c1"},
+        side_effects="read",
+        reversible=False,
+        rationale="",
+        state=ActionChipState.COMPLETED,
         summary="H2/CO=2.14 converged in 12 iterations",
     )
     dock.add_action_chip(ok_chip)
@@ -127,18 +130,20 @@ def test_action_chip_rendering_and_validation() -> None:
     )
 
     confirm_chip = ActionChipModel(
-        action_id="c2",
-        name="apply_reactor_preset",
-        status="pending_confirmation",
+        action_id="apply_reactor_preset",
+        params={"call_id": "c2"},
+        side_effects="destructive",
+        reversible=False,
+        rationale="",
+        state=ActionChipState.LOCKED,
         summary="Set T=1150 C, P=30 bar",
-        requires_confirmation=True,
     )
     dock.add_action_chip(confirm_chip)
     assert "CONFIRM REQUIRED" in dock.bubbles[-1][1]
 
     with pytest.raises(ValueError, match="non-empty"):
         format_action_chip_text(
-            ActionChipModel(action_id="c3", name="", status="ok", summary="bad")
+            ActionChipModel("", "bad", {}, "read", False, "", ActionChipState.ERROR)
         )
 
 

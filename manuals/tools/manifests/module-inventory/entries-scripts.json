@@ -5758,10 +5758,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 26991,
+      "bytes_lf": 27096,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "77c2d07605be49e9d2167a756aa422cabe431f9148c0abdbd6a17f65789f9320",
+      "content_sha256_lf": "1fc0b01b2719ebecc946b9f59982a03e6c0498ed8e4f861a3b30a896ef3d01ff",
       "family": "repository-tooling-calculation",
       "id": "TOOLS-MODULE-SCRIPTS-CI-VALIDATE-AI-BACKEND-NATIVE-MATRIX-PY-6D9D21F76C3F",
       "language": "python",
@@ -6291,6 +6291,116 @@
         ],
         "test_paths": [
           "tests/ops/test_ci_bounded_apt_install.py"
+        ],
+        "unit_mentions": [],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "provisional",
+      "bytes_lf": 6183,
+      "classification": "calculation",
+      "classification_basis": "scientific-library-import",
+      "content_sha256_lf": "1df5ccc8d12f907f096667897ba9107ab973f632ddf402cd36f1fa58ec1e80a2",
+      "family": "repository-tooling-calculation",
+      "id": "TOOLS-MODULE-SCRIPTS-CI-RETRY-TRANSIENT-NETWORK-PY-DD96F0885301",
+      "language": "python",
+      "maintainer": "Repository tooling maintainers",
+      "path": "scripts/ci_retry_transient_network.py",
+      "purpose": "Run a CI command with bounded retries on transient network errors (#6533).",
+      "review_status": "review-required",
+      "risk_tags": [
+        "public-api",
+        "scientific-review-required",
+        "source-provenance-unmapped",
+        "unit-contract-review"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "unmapped-pending-TOOLS-D7",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "unavailable",
+        "equation_pathway": "unmapped-pending-TOOLS-D4",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "mapped",
+        "units": "unavailable",
+        "validation": "unavailable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "class",
+            "name": "RetryConfig",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "RetryOutcome",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "DEFAULT_BACKOFF_SEC",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "DEFAULT_MAX_ATTEMPTS",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "MAX_ALLOWED_ATTEMPTS",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "MAX_BACKOFF_SEC",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "MISSING_EXECUTABLE_EXIT_CODE",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "TRANSIENT_NETWORK_PATTERNS",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_TRANSIENT_REGEXES",
+            "signature": null
+          },
+          {
+            "kind": "function",
+            "name": "classify_transient_network_error",
+            "signature": "output: str"
+          },
+          {
+            "kind": "function",
+            "name": "main",
+            "signature": "argv: Sequence[str] | None=None"
+          },
+          {
+            "kind": "function",
+            "name": "run_with_retry",
+            "signature": "command: Sequence[str], config: RetryConfig | None=None, *, runner: CommandRunner | None=None, sleep: Callable[[float], None]=time.sleep"
+          }
+        ],
+        "test_paths": [
+          "tests/ops/test_ci_retry_transient_network.py"
         ],
         "unit_mentions": [],
         "validation_paths": []
@@ -9418,10 +9528,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 42663,
+      "bytes_lf": 43057,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "5383245190601e8d683b87ed9d698ad27cdbfebcc215cba970a915ad570f19c2",
+      "content_sha256_lf": "950c930a5abc8a05d75e2e62ceb0514301ee67c77fdd68a6cdd8d59cfccb4788",
       "family": "repository-tooling-non-calculation",
       "id": "TOOLS-MODULE-SCRIPTS-QUALIFY-AI-BACKEND-WHEEL-PY-DE55E8688E53",
       "language": "python",
