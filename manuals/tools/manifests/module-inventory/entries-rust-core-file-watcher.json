@@ -344,6 +344,7 @@
           "tests/unit/codemap/test_codemap_parsers.py",
           "tests/unit/codemap/test_codemap_python_parser.py",
           "tests/unit/rust/test_ai_backend_smoke_matrix_5684.py",
+          "tests/unit/rust/test_ai_backend_wheel_retention_expiry_5684.py",
           "tests/unit/rust/test_ai_backend_workspace.py",
           "tests/unit/rust/test_movement_optimizer_maturin_workflow.py",
           "tests/unit/rust/test_verify_ai_backend_wheel_manifest_5684.py",

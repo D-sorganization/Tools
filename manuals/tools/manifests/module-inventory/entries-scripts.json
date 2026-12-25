@@ -5488,6 +5488,238 @@
       }
     },
     {
+      "authority_status": "provisional",
+      "bytes_lf": 16346,
+      "classification": "calculation",
+      "classification_basis": "scientific-library-import",
+      "content_sha256_lf": "c85cd830755ef6fcf15c48d333fcf88f7eff92d5530b329098889a6133891a24",
+      "family": "repository-tooling-calculation",
+      "id": "TOOLS-MODULE-SCRIPTS-CI-CHECK-AI-BACKEND-WHEEL-RETENTION-EXPIRY-PY-E8C68BD5C069",
+      "language": "python",
+      "maintainer": "Repository tooling maintainers",
+      "path": "scripts/ci/check_ai_backend_wheel_retention_expiry.py",
+      "purpose": "Offline retention-window, expiry and staleness gate for ai_backend wheels.",
+      "review_status": "review-required",
+      "risk_tags": [
+        "public-api",
+        "scientific-review-required",
+        "source-provenance-unmapped",
+        "unit-contract-review"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "unmapped-pending-TOOLS-D7",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "unavailable",
+        "equation_pathway": "unmapped-pending-TOOLS-D4",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "mapped",
+        "units": "mapped",
+        "validation": "unavailable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "class",
+            "name": "RetentionFinding",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "RetentionGateContractError",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "RetentionGateReport",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "RetentionPolicy",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "BAD_OPEN",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "CELL_STATUSES",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "DEFAULT_MAX_AGE_DAYS",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "DEFAULT_MIN_RETENTION_DAYS",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "DEFAULT_WARN_BEFORE_EXPIRY_DAYS",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "DEFAULT_WINDOW_TOLERANCE_DAYS",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "DRIFT",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "EXPIRED",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "HONEST_OPEN_BLOCKER",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "HOSTED_RUNNER",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "INCOMPLETE",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "INCONSISTENT",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "MATLAB_RUNNER",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "NATIVE_OS_FAMILIES",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "NO_METADATA",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "NUMERIC",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "SCHEMA",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "SCHEMA_VERSION",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "SECONDS_PER_DAY",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "SOON",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "SPOOF",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "STALE",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "SUPPORTED_PYTHON_TAGS",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "TIMESTAMP",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "TOO_SHORT",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "WINDOWS_PLATFORM",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_HOSTED_PATTERN",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_LINUX_MARKERS",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_MACOS_PLATFORM",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_MATLAB_PATTERN",
+            "signature": null
+          },
+          {
+            "kind": "function",
+            "name": "evaluate_retention_snapshot",
+            "signature": "payload: Mapping[str, Any], *, now_utc: dt.datetime, policy: RetentionPolicy | None=None"
+          },
+          {
+            "kind": "function",
+            "name": "main",
+            "signature": "argv: Sequence[str] | None=None"
+          }
+        ],
+        "test_paths": [
+          "tests/unit/rust/test_ai_backend_wheel_retention_expiry_5684.py"
+        ],
+        "unit_mentions": [
+          "s"
+        ],
+        "validation_paths": []
+      }
+    },
+    {
       "authority_status": "not-applicable",
       "bytes_lf": 5414,
       "classification": "non-calculation",
