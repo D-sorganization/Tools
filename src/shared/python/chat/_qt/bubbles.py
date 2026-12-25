@@ -200,7 +200,11 @@ def _tool_chip(frame: dict[str, Any]) -> tuple[str, ActionChipModel]:
     """Project the redacted approval wire v1 payload into the shared model."""
     kind, state = frame["type"], frame["state"]
     label, decision = _TOOL_STATES[kind, state]
-    if frame.get("approved", ...) is not decision:
+    approved = frame.get("approved", ...)
+    if kind == "tool_result" and type(approved) is bool:
+        # A settled result copies the decided call; a denied call cannot complete.
+        decision = ... if state == "completed" and not approved else approved
+    if approved is not decision:
         raise ValueError("Inconsistent decision")
     if kind == "tool_result":
         name, payload = frame["call_id"], frame["result"]

@@ -20,14 +20,14 @@ REPO_ROOT = Path(__file__).resolve().parents[5 if "tests" in __file__ else 4]
 TOOLS_BASELINE_HASHES: dict[str, str] = {
     "src/shared/python/chat/_chat_dock_widget_qt.py": "".join(
         (
-            "707c3eb8",
-            "71bc708e",
-            "15702872",
-            "aeeb9a2c",
-            "0b16fe4a",
-            "0f4004ca",
-            "8bd7b6bb",
-            "f3c3f4ad",
+            "839e4c2c",
+            "e0ce80f2",
+            "9e6cbcc0",
+            "aa08bafd",
+            "e3e901fb",
+            "70d98eec",
+            "dd8c83ac",
+            "d26f9f50",
         )
     ),
     "src/shared/python/chat/_qt/messaging.py": "".join(

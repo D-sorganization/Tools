@@ -526,7 +526,6 @@ class ChatDockWidget(StreamingMixin, TerminalModeMixin, MessagingMixin, QDockWid
         msg_type = data.get("type")
         if getattr(self, "_wire_session", "") and msg_type in (
             "complete",
-            "error",
             "session_info",
             "session_created",
             "history",

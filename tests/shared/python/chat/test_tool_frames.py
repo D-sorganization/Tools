@@ -140,3 +140,40 @@ def test_failed_socket_write(dock: ChatDockWidget, valid: bool, written: int) ->
     assert socket.sendTextMessage.call_count == int(valid)
     prompt = dock.findChildren(ChatMessageBubble)[-1]
     assert "Decision not sent" in prompt._role_label.text()
+
+
+@pytest.mark.parametrize("approved", [True, False])
+def test_settled_error_result_after_decision_is_shown(
+    dock: ChatDockWidget, approved: bool
+) -> None:
+    """TurnWire.settle copies the decided call, so results carry ``approved``."""
+    dock._send_ws = Mock()
+    dock._on_message(json.dumps(REQUEST))
+    state = "ready" if approved else "error"
+    dock._on_message(json.dumps(dict(REQUEST, approved=approved, state=state)))
+    settled = dict(REQUEST, approved=approved, type="tool_result", state="error")
+    settled["result"] = {"error": "Call ended without a result"}
+    dock._on_message(json.dumps(settled))
+    bubble = dock.findChildren(ChatMessageBubble)[-1]
+    assert "Failed" in bubble._role_label.text()
+    assert "Call ended without a result" in bubble._content
+
+
+@pytest.mark.parametrize(
+    "change", [dict(approved=None), dict(approved=False, state="completed")]
+)
+def test_inconsistent_result_decision_is_rejected(
+    dock: ChatDockWidget, change: dict[str, Any]
+) -> None:
+    """A result decision must be boolean, and a denied call cannot complete."""
+    result = dict(IDENTITY, type="tool_result", state="error", result="x")
+    dock._on_message(json.dumps(dict(result, **change)))
+    assert dock._status_label.text() == "Invalid tool activity"
+
+
+def test_generic_error_keeps_pending_approvals(dock: ChatDockWidget) -> None:
+    """The server keeps undecided approvals pending after an error frame."""
+    dock._on_message(json.dumps(REQUEST))
+    dock._on_message(json.dumps(dict(REQUEST, call_id="call-2")))
+    dock._on_message('{"type":"error","detail":"unrelated"}')
+    assert len(_buttons(dock)) == 2
