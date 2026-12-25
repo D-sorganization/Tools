@@ -4092,10 +4092,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 40169,
+      "bytes_lf": 40189,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "6550eeffd705aa14028478f6a56e91a98f0f9546101b56332f7bcb4c6123ed9e",
+      "content_sha256_lf": "1716460d2ec9caf0b9601f9a53ebf5b02cea368cd2bc7820f8eac5d819147799",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-AI-GUI-ASSISTANT-PANEL-PY-410C1925A399",
       "language": "python",
@@ -10178,6 +10178,7 @@
           "tests/shared/python/ai/integrations/test_linear_client.py",
           "tests/shared/python/ai/integrations/test_notion_client.py",
           "tests/shared/python/ai/integrations/test_obsidian_client.py",
+          "tests/shared/python/ai/test_file_ops_workspace.py",
           "tests/shared/python/ai/test_sample_tools_placeholder_honesty.py",
           "tests/shared/python/ai/test_sidekick_analytics_registration.py",
           "tests/unit/ai/integrations/test_obsidian_vault.py",
@@ -10544,16 +10545,16 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 2432,
+      "bytes_lf": 3795,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "82730cf5a8bcc1ba5a655bd9e1d65f2c5932247f6fb1eec6deaffdc3de2d9c20",
+      "content_sha256_lf": "d6cb34b4fb2848be1595aa0d8462ce90de85817ca7b782b8ecbfe4f9d9fb6643",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-AI-TOOLS-FILE-OPS-PY-1AAC548FF8BE",
       "language": "python",
       "maintainer": "Tools module maintainers",
       "path": "src/shared/python/ai/tools/file_ops.py",
-      "purpose": "File system operations for AI agents (Read-Only).",
+      "purpose": "Bounded, workspace-confined read-only file tools for AI agents.",
       "review_status": "inventory-baseline",
       "risk_tags": [
         "downstream-consumer-risk",
@@ -10584,14 +10585,30 @@
         "public_routes": [],
         "public_surfaces": [
           {
+            "kind": "class",
+            "name": "WorkspaceFiles",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "DEFAULT_MAX_BYTES",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "DEFAULT_MAX_ENTRIES",
+            "signature": null
+          },
+          {
             "kind": "function",
             "name": "register_file_tools",
-            "signature": "registry: ToolRegistry"
+            "signature": "registry: ToolRegistry, workspace_root: Path, *, max_bytes: int=DEFAULT_MAX_BYTES, max_entries: int=DEFAULT_MAX_ENTRIES"
           }
         ],
         "test_paths": [
           "tests/architecture/test_ai_tools_imports_3316.py",
-          "tests/folder_packer_pro/test_file_ops.py"
+          "tests/folder_packer_pro/test_file_ops.py",
+          "tests/shared/python/ai/test_file_ops_workspace.py"
         ],
         "unit_mentions": [],
         "validation_paths": []
@@ -10665,6 +10682,58 @@
         "unit_mentions": [
           "s"
         ],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "not-applicable",
+      "bytes_lf": 3784,
+      "classification": "non-calculation",
+      "classification_basis": "no-conservative-calculation-signal",
+      "content_sha256_lf": "8310da26976a742ce7abcbbea2fb54a251d4e40e649bbb03fb7552c6e8975f00",
+      "family": "shared-tools-non-calculation",
+      "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-AI-TOOLS-WORKSPACE-IO-PY-4B2371BA0D04",
+      "language": "python",
+      "maintainer": "Tools module maintainers",
+      "path": "src/shared/python/ai/tools/workspace_io.py",
+      "purpose": "Open workspace objects without following links or racing path replacement.",
+      "review_status": "inventory-baseline",
+      "risk_tags": [
+        "downstream-consumer-risk",
+        "public-api"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "not-applicable",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "not-applicable",
+        "equation_pathway": "not-applicable",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "not-applicable",
+        "units": "not-applicable",
+        "validation": "not-applicable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md",
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "function",
+            "name": "open_workspace",
+            "signature": "root: Path, requested: str, *, directory: bool"
+          }
+        ],
+        "test_paths": [],
+        "unit_mentions": [],
         "validation_paths": []
       }
     },

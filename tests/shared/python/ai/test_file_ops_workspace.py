@@ -50,6 +50,47 @@ def test_byte_and_entry_caps(tmp_path):
     assert handlers["read_file"]("large").startswith("Error:")
     assert handlers["read_file"]("small") == "ok"
     assert handlers["list_directory"]().startswith("Error:")
+    assert tools(tmp_path, max_entries=1)["list_directory"]().startswith("Error:")
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Windows path normalization")
+@pytest.mark.parametrize("path", [".. /secret", "../secret", "note:stream"])
+def test_windows_aliases_are_refused(tmp_path, path):
+    assert tools(tmp_path)["read_file"](path).startswith("Error:")
+
+
+def test_read_boundary_and_invalid_text(tmp_path):
+    (tmp_path / "exact").write_bytes(b"12345678")
+    (tmp_path / "binary").write_bytes(b"\xff")
+    handler = tools(tmp_path, max_bytes=8)["read_file"]
+    assert handler("exact") == "12345678"
+    assert handler("binary").startswith("Error:")
+    assert handler(".").startswith("Error:")
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Windows ancestor locking")
+@pytest.mark.parametrize(
+    "tool,operation", [("read_file", "open"), ("list_directory", "scandir")]
+)
+def test_ancestors_are_pinned_at_io_time(tmp_path, monkeypatch, tool, operation):
+    root = tmp_path / "workspace"
+    root.mkdir()
+    (root / "note").write_text("safe", encoding="utf-8")
+    handler = tools(root)[tool]
+    original = getattr(os, operation)
+    observed = []
+
+    def attempt_swap(*args, **kwargs):
+        with pytest.raises(OSError):
+            root.rename(tmp_path / "moved")
+        observed.append(True)
+        return original(*args, **kwargs)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(os, operation, attempt_swap)
+        result = handler("note" if tool == "read_file" else ".")
+    assert observed
+    assert not result.startswith("Error:")
 
 
 @pytest.mark.parametrize("limits", [{"max_bytes": 0}, {"max_entries": -1}])

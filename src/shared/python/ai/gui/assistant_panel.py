@@ -290,7 +290,7 @@ class AIAssistantPanel(QWidget):
     # Tools registration
     # ------------------------------------------------------------------
     def _init_tools(self) -> None:
-        register_file_tools(self._tools_registry)
+        register_file_tools(self._tools_registry, self._project_root)
         register_codemap_tools(self._tools_registry)
         register_panel_tools(
             self._tools_registry, self._rag_store, project_root=self._project_root

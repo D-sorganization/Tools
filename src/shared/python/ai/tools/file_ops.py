@@ -1,74 +1,90 @@
-"""File system operations for AI agents (Read-Only)."""
+"""Bounded, workspace-confined read-only file tools for AI agents."""
 
+import os
+import stat
 from pathlib import Path
 
 from shared.python.ai.tool_registry import ToolCategory, ToolRegistry
+from shared.python.ai.tools.workspace_io import open_workspace
+
+DEFAULT_MAX_BYTES = 1_048_576
+DEFAULT_MAX_ENTRIES = 1_000
 
 
-def register_file_tools(registry: ToolRegistry) -> None:  # noqa: C901
-    """Register file system tools."""
+class WorkspaceFiles:
+    """Read-only workspace capability with positive byte and entry limits."""
 
-    @registry.register(
-        name="read_file",
-        description="Read the contents of a file.",
-        category=ToolCategory.CONFIGURATION,
-        expertise_level=1,
-    )
-    def read_file(file_path: str) -> str:
-        """Read a file from disk.
+    def __init__(self, root: Path, max_bytes: int, max_entries: int) -> None:
+        self.root = Path(root).resolve(strict=True)
+        if not self.root.is_dir():
+            raise ValueError("workspace_root must be a directory")
+        if any(type(cap) is not int or cap <= 0 for cap in (max_bytes, max_entries)):
+            raise ValueError("File-tool limits must be positive integers")
+        self.max_bytes = max_bytes
+        self.max_entries = max_entries
 
-        Args:
-            file_path: Absolute path to the file.
-        """
-        path = Path(file_path)
-        if not path.is_absolute():
-            # Security: Prevent relative path traversal if not careful,
-            # though user is local. Better to assume relative to cwd if not absolute?
-            # For now, require absolute or resolve relative to CWD.
-            path = Path.cwd() / file_path
-
-        if not path.exists():
-            return f"Error: File not found: {path}"
-
-        if not path.is_file():
-            return f"Error: Not a file: {path}"
-
-        # Basic text file check
+    def read_file(self, file_path: str) -> str:
+        """Read a regular workspace file only when its bytes fit the cap."""
         try:
-            with open(path, encoding="utf-8") as f:
-                return f.read()
-        except UnicodeDecodeError:
-            return "Error: File appears to be binary."
-        except (FileNotFoundError, PermissionError, OSError) as e:
-            return f"Error reading file: {e}"
+            with open_workspace(self.root, file_path, directory=False) as descriptor:
+                assert isinstance(descriptor, int)
+                metadata = os.fstat(descriptor)
+                if not stat.S_ISREG(metadata.st_mode):
+                    raise ValueError("Not a regular file")
+                if metadata.st_size > self.max_bytes:
+                    raise ValueError("File byte limit exceeded")
+                data = bytearray()
+                while len(data) <= self.max_bytes:
+                    chunk = os.read(descriptor, self.max_bytes + 1 - len(data))
+                    if not chunk:
+                        break
+                    data.extend(chunk)
+                if len(data) > self.max_bytes:
+                    raise ValueError("File byte limit exceeded")
+                return data.decode("utf-8")
+        except (OSError, ValueError):
+            return "Error: Workspace file unavailable, unsafe, non-text or over limit."
 
-    @registry.register(
-        name="list_directory",
-        description="List files and directories in a path.",
-        category=ToolCategory.CONFIGURATION,
-        expertise_level=1,
-    )
-    def list_directory(directory_path: str = ".") -> str:
-        """List contents of a directory.
-
-        Args:
-            directory_path: Path to listing.
-        """
-        path = Path(directory_path)
-        if not path.is_absolute():
-            path = Path.cwd() / directory_path
-
-        if not path.exists():
-            return f"Error: Path not found: {path}"
-
-        if not path.is_dir():
-            return f"Error: Not a directory: {path}"
-
+    def list_directory(self, directory_path: str = ".") -> str:
+        """List entries without following child links or exceeding either cap."""
         try:
-            items = []
-            for item in path.iterdir():
-                type_str = "<DIR>" if item.is_dir() else "<FILE>"
-                items.append(f"{type_str:6} {item.name}")
-            return "\n".join(sorted(items))
-        except (RuntimeError, ValueError, OSError) as e:
-            return f"Error listing directory: {e}"
+            with open_workspace(self.root, directory_path, directory=True) as target:
+                items: list[str] = []
+                total_bytes = 0
+                with os.scandir(target) as entries:
+                    for entry in entries:
+                        kind = (
+                            "<DIR>" if entry.is_dir(follow_symlinks=False) else "<FILE>"
+                        )
+                        item = f"{kind:6} {entry.name}"
+                        total_bytes += len(item.encode("utf-8")) + 1
+                        if (
+                            len(items) >= self.max_entries
+                            or total_bytes > self.max_bytes
+                        ):
+                            raise ValueError("Directory limit exceeded")
+                        items.append(item)
+                return "\n".join(sorted(items))
+        except (OSError, ValueError):
+            return "Error: Workspace directory unavailable, unsafe or over limit."
+
+
+def register_file_tools(
+    registry: ToolRegistry,
+    workspace_root: Path,
+    *,
+    max_bytes: int = DEFAULT_MAX_BYTES,
+    max_entries: int = DEFAULT_MAX_ENTRIES,
+) -> None:
+    """Register bounded file tools relative to an explicit root, never cwd."""
+    workspace = WorkspaceFiles(workspace_root, max_bytes, max_entries)
+    for name, handler in (
+        ("read_file", workspace.read_file),
+        ("list_directory", workspace.list_directory),
+    ):
+        registry.register(
+            name=name,
+            description=handler.__doc__ or name,
+            category=ToolCategory.CONFIGURATION,
+            expertise_level=1,
+        )(handler)
