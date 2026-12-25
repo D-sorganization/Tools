@@ -1753,6 +1753,7 @@
           "src/web_applications/urdf_viewer/tests/conftest.py",
           "src/web_applications/urdf_viewer/tests/test_urdf_viewer.py",
           "tests/data_processor_io/test_rust_engine_contract.py",
+          "tests/ops/test_ci_retry_transient_network.py",
           "tests/ops/test_full_suite_nightly_workflow.py",
           "tests/ops/test_heavy_integration_workflows.py",
           "tests/ops/test_heavy_tool_cache_seed.py",
