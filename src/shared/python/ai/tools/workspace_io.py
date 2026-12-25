@@ -78,8 +78,13 @@ def open_workspace(
                 stack.callback(os.close, fd)
                 yield fd
         else:
-            flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW") | getattr(os, "O_NONBLOCK")
-            directory_flag = getattr(os, "O_DIRECTORY")
+            platform_flags = vars(os)
+            flags = (
+                os.O_RDONLY
+                | platform_flags["O_NOFOLLOW"]
+                | platform_flags["O_NONBLOCK"]
+            )
+            directory_flag = platform_flags["O_DIRECTORY"]
             fd = os.open(root.anchor, flags | directory_flag)
             stack.callback(os.close, fd)
             parts = (*root.parts[1:], *relative.parts)
