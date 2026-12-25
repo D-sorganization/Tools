@@ -5948,6 +5948,163 @@
     },
     {
       "authority_status": "not-applicable",
+      "bytes_lf": 11011,
+      "classification": "non-calculation",
+      "classification_basis": "no-conservative-calculation-signal",
+      "content_sha256_lf": "c34abe317ffbca1dd4e0cf4c48ce00dab6d065995041170c609df21f001f7db2",
+      "family": "repository-tooling-non-calculation",
+      "id": "TOOLS-MODULE-SCRIPTS-CI-INJECT-DOWNSTREAM-MODULE-PY-B3E8EF8413E9",
+      "language": "python",
+      "maintainer": "Repository tooling maintainers",
+      "path": "scripts/ci/inject_downstream_module.py",
+      "purpose": "Inject and verify real sibling-repo modules in a cross-repo test workspace.",
+      "review_status": "inventory-baseline",
+      "risk_tags": [
+        "public-api"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "not-applicable",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "not-applicable",
+        "equation_pathway": "not-applicable",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "mapped",
+        "units": "not-applicable",
+        "validation": "not-applicable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "class",
+            "name": "InjectionError",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "InjectionRecord",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "ResolutionRecord",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "CONTENT_MISMATCH",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "COPIED",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "EMPTY_SOURCE",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "LINKED",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "MECHANISM_FAILED",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "MISSING_SOURCE",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "MODULE_NOT_FOUND",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "PARENT_MISSING",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "PRESERVED",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "SHADOW_EMPTY",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "SHADOW_MISSING_NAME",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "SHADOW_UNPARSEABLE",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "SOURCE_MISSING_NAME",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "SOURCE_UNPARSEABLE",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_READ_CHUNK",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_STAGE_MARK",
+            "signature": null
+          },
+          {
+            "kind": "function",
+            "name": "inject_module",
+            "signature": "source: Path, destination: Path, requires: Sequence[str]=()"
+          },
+          {
+            "kind": "function",
+            "name": "main",
+            "signature": "argv: Sequence[str] | None=None"
+          },
+          {
+            "kind": "function",
+            "name": "verify_resolution",
+            "signature": "source: Path, roots: Sequence[Path], relative: str, requires: Sequence[str]=()"
+          }
+        ],
+        "test_paths": [
+          "tests/ops/test_downstream_module_injection.py"
+        ],
+        "unit_mentions": [],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "not-applicable",
       "bytes_lf": 7341,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
