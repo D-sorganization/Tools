@@ -159,7 +159,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-schemas.json"
     },
     {
-      "content_sha256_lf": "6027e1938ca810f89a77ecf2e8b5a898c76cf1fcdbc98065dba5337ec44fed73",
+      "content_sha256_lf": "6515af421f77ac7188d8514d4527e4b67a1b326907a8b876e64a0a2e8b7e89bd",
       "entry_count": 148,
       "package": "scripts",
       "path": "manuals/tools/manifests/module-inventory/entries-scripts.json"
@@ -603,7 +603,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared.json"
     },
     {
-      "content_sha256_lf": "8718b4c0e9396899853c0b3a46f03335aa2d1c83297220de7cac97f66f67bfea",
+      "content_sha256_lf": "9443c4dd8037b72b80eb4d18819de38b98da5b4e29de28ca3fd7cf56a7588d48",
       "entry_count": 11,
       "package": "src/shared/python",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python.json"
@@ -717,7 +717,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-plane-tilts.json"
     },
     {
-      "content_sha256_lf": "0c939ad64f5f7d00be8730baf82b7037eb6933004b245f2b487d8a2ce3f04c30",
+      "content_sha256_lf": "90408cafc45b76d1bb510a2031014682f33e3b564dcaf757df071b9196c5ba7e",
       "entry_count": 8,
       "package": "src/shared/python/plot_engine",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-plot-engine.json"

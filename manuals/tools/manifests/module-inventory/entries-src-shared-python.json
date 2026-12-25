@@ -1051,10 +1051,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 5338,
+      "bytes_lf": 5777,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "a9f6693f2f8c03a2272cb18c91d1cf8b8c02ac1cd7eaabeaf15945dbc3ce8411",
+      "content_sha256_lf": "81bff7db77d3f38ff28110b0645623d08954b732cd24de86a116e1e82c08d0a5",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-EXPONENTIAL-TREND-PY-B263E0E8D214",
       "language": "python",
@@ -1101,7 +1101,7 @@
           },
           {
             "kind": "constant",
-            "name": "_MAX_EXPONENT",
+            "name": "_MAX_FOLD_EXPONENT",
             "signature": null
           },
           {
