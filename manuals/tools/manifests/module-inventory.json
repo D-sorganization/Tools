@@ -147,7 +147,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-swing-core.json"
     },
     {
-      "content_sha256_lf": "0573b79a89917b5c85420673e8a68a962bb7c497a8d363238e66b1214db5cbf1",
+      "content_sha256_lf": "28ecc0ce0990445a41f691daf72e7d8a866a1f1b06f6897f826c8b0d1c405cf1",
       "entry_count": 38,
       "package": "rust_core/tools-core",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-tools-core.json"
@@ -627,7 +627,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-camera.json"
     },
     {
-      "content_sha256_lf": "a23ff3d15e1fedb0f61b59044f910a9a887bfd1f3261ac59cb4e499062dd29a3",
+      "content_sha256_lf": "909e633aa59ac7de97e80180d7d1157ba9daad5f858fbe93249ab9731b678740",
       "entry_count": 51,
       "package": "src/shared/python/chat",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-chat.json"
@@ -771,7 +771,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-sidekick.json"
     },
     {
-      "content_sha256_lf": "d575c227a81b3563a6e0f6b79a7d6f2e4ac3eee2d2d7bae6f43f3dad3135d149",
+      "content_sha256_lf": "d865487ff79007d932dfe83470b31c4b7d39c7a12b50cfc79fc2e1cd793abe70",
       "entry_count": 15,
       "package": "src/shared/python/sidekick/agent",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-sidekick-agent.json"
