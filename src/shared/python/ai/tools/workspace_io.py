@@ -9,7 +9,7 @@ from typing import Any, cast
 
 @contextmanager
 def _windows_handle(path: Path) -> Iterator[int]:
-    """Pin an object against rename/delete and reject every reparse point."""
+    """Pin against mutation/rename and reject every reparse point."""
     import ctypes
     from ctypes import wintypes
 
@@ -35,9 +35,9 @@ def _windows_handle(path: Path) -> Iterator[int]:
     close.argtypes = [wintypes.HANDLE]
     info = kernel.GetFileInformationByHandleEx
     info.argtypes = [wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD]
-    # GENERIC_READ; share read/write but NEVER delete; OPEN_EXISTING;
+    # GENERIC_READ; FILE_SHARE_READ only (no write/delete); OPEN_EXISTING;
     # BACKUP_SEMANTICS (directories) | OPEN_REPARSE_POINT (never follow).
-    handle = create(str(path), 0x80000000, 3, None, 3, 0x02200000, None)
+    handle = create(str(path), 0x80000000, 1, None, 3, 0x02200000, None)
     if handle == wintypes.HANDLE(-1).value:
         raise win_error(get_last_error())
     try:

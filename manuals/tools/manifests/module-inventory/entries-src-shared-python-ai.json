@@ -10687,10 +10687,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 4384,
+      "bytes_lf": 4381,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "2a4f47969d81fdba528069397632ea7e7aca2bb03123d78ea528ac76f4f6ab5d",
+      "content_sha256_lf": "6c2d44a8846fc8538ed279a37215d4b758cb8f68e9ddab6c72bf4b246db85d8f",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-AI-TOOLS-WORKSPACE-IO-PY-4B2371BA0D04",
       "language": "python",
@@ -10711,7 +10711,7 @@
         "public_surfaces": "mapped",
         "publication": "blocked",
         "routes": "not-applicable",
-        "tests": "not-applicable",
+        "tests": "mapped",
         "units": "not-applicable",
         "validation": "not-applicable"
       },
@@ -10732,7 +10732,9 @@
             "signature": "root: Path, requested: str, *, directory: bool"
           }
         ],
-        "test_paths": [],
+        "test_paths": [
+          "tests/shared/python/ai/test_file_ops_workspace.py"
+        ],
         "unit_mentions": [],
         "validation_paths": []
       }
