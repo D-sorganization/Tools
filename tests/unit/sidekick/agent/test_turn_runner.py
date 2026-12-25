@@ -1,0 +1,451 @@
+"""Bounded provider-agnostic turn runner (#6522).
+
+Scripted fake-model transcripts with golden tool traces. The runner is the
+single model -> validate -> policy -> approval -> execute -> result-back
+loop shared by ``AIAssistantPanel`` (via Sidekick action specs) and
+``ChatServiceBase`` (via registry/MCP specs).
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping, Sequence
+from typing import Any
+
+import pytest
+from sidekick.agent.action_service import (
+    ActionDescriptor,
+    ActionResult,
+    SidekickActionService,
+)
+from sidekick.agent.planner import ToolCall
+from sidekick.agent.turn_runner import (
+    AccessTier,
+    ModelTurn,
+    TurnAuditRecord,
+    TurnToolSpec,
+    run_bounded_turn,
+    tier_ceiling_for_access_mode,
+)
+from sidekick.agent.turn_runner_adapters import (
+    specs_from_action_service,
+    specs_from_registry,
+)
+
+pytestmark = pytest.mark.unit
+
+_SCHEMA = {
+    "type": "object",
+    "properties": {"value": {"type": "integer"}},
+    "required": ["value"],
+}
+
+
+class _ScriptedModel:
+    """Fake model: pops one scripted ModelTurn per call, records inputs."""
+
+    def __init__(self, turns: Sequence[ModelTurn]) -> None:
+        self._turns = list(turns)
+        self.seen_tools: list[tuple[str, ...]] = []
+        self.seen_messages: list[tuple[str, ...]] = []
+
+    async def complete(self, messages: Any, tools: Any) -> ModelTurn:
+        self.seen_tools.append(tuple(t.name for t in tools))
+        self.seen_messages.append(tuple(f"{m.role}:{m.content}" for m in messages))
+        if not self._turns:
+            return ModelTurn(content="done")
+        return self._turns.pop(0)
+
+
+def _spec(
+    name: str,
+    *,
+    tier: str = "read",
+    requires_confirmation: bool = False,
+    result: str = "ok-result",
+    calls: list[dict[str, Any]] | None = None,
+) -> TurnToolSpec:
+    def _execute(params: Mapping[str, Any]) -> str:
+        if calls is not None:
+            calls.append(dict(params))
+        return result
+
+    return TurnToolSpec(
+        name=name,
+        description=f"tool {name}",
+        parameters_schema=_SCHEMA,
+        tier=tier,
+        requires_confirmation=requires_confirmation,
+        executor=_execute,
+    )
+
+
+def _trace(records: Sequence[TurnAuditRecord]) -> list[tuple[str, str]]:
+    return [(r.tool_name, r.decision) for r in records]
+
+
+@pytest.mark.asyncio
+async def test_happy_path_executes_and_feeds_result_back() -> None:
+    calls: list[dict[str, Any]] = []
+    audit: list[TurnAuditRecord] = []
+    model = _ScriptedModel(
+        [
+            ModelTurn(
+                content="",
+                tool_calls=(ToolCall("echo", {"value": 7}, "check"),),
+            ),
+            ModelTurn(content="final answer"),
+        ]
+    )
+    outcome = await run_bounded_turn(
+        "goal",
+        model=model,
+        tools=(_spec("echo", calls=calls),),
+        audit=audit.append,
+    )
+    assert outcome.status == "completed"
+    assert outcome.final_text == "final answer"
+    assert calls == [{"value": 7}]
+    assert _trace(outcome.trace) == [("echo", "executed")]
+    assert _trace(audit) == [("echo", "executed")]
+    # The tool result was fed back to the model on the second turn.
+    assert any("ok-result" in msg for msg in model.seen_messages[1])
+
+
+@pytest.mark.asyncio
+async def test_iteration_cap_bounds_the_loop() -> None:
+    calls: list[dict[str, Any]] = []
+    model = _ScriptedModel(
+        [ModelTurn(tool_calls=(ToolCall("echo", {"value": 1}),))] * 50
+    )
+    outcome = await run_bounded_turn(
+        "goal", model=model, tools=(_spec("echo", calls=calls),), max_turns=3
+    )
+    assert outcome.status == "budget_exhausted"
+    assert outcome.turns_used == 3
+    assert len(calls) == 3
+
+
+@pytest.mark.asyncio
+async def test_access_tier_filtering_hides_and_denies_higher_tiers() -> None:
+    write_calls: list[dict[str, Any]] = []
+    audit: list[TurnAuditRecord] = []
+    model = _ScriptedModel(
+        [
+            ModelTurn(tool_calls=(ToolCall("delete", {"value": 1}),)),
+            ModelTurn(content="understood"),
+        ]
+    )
+    outcome = await run_bounded_turn(
+        "goal",
+        model=model,
+        tools=(
+            _spec("read_it"),
+            _spec("delete", tier="destructive", calls=write_calls),
+        ),
+        audit=audit.append,
+        max_tier=AccessTier.READ,
+    )
+    assert model.seen_tools[0] == ("read_it",)
+    assert write_calls == []
+    assert _trace(outcome.trace) == [("delete", "denied_access")]
+
+
+@pytest.mark.asyncio
+async def test_confirmation_is_fail_closed_without_callback() -> None:
+    calls: list[dict[str, Any]] = []
+    model = _ScriptedModel(
+        [
+            ModelTurn(tool_calls=(ToolCall("wipe", {"value": 1}),)),
+            ModelTurn(content="cannot proceed"),
+        ]
+    )
+    outcome = await run_bounded_turn(
+        "goal",
+        model=model,
+        tools=(_spec("wipe", tier="write", requires_confirmation=True, calls=calls),),
+    )
+    assert calls == []
+    assert _trace(outcome.trace) == [("wipe", "denied_confirmation")]
+
+
+@pytest.mark.asyncio
+async def test_confirmation_callback_gates_execution() -> None:
+    calls: list[dict[str, Any]] = []
+    seen: list[tuple[str, dict[str, Any]]] = []
+
+    async def _confirm(name: str, params: Mapping[str, Any]) -> bool:
+        seen.append((name, dict(params)))
+        return params.get("value") == 2
+
+    model = _ScriptedModel(
+        [
+            ModelTurn(
+                tool_calls=(
+                    ToolCall("wipe", {"value": 1}),
+                    ToolCall("wipe", {"value": 2}),
+                )
+            ),
+            ModelTurn(content="done"),
+        ]
+    )
+    outcome = await run_bounded_turn(
+        "goal",
+        model=model,
+        tools=(_spec("wipe", tier="write", requires_confirmation=True, calls=calls),),
+        confirm=_confirm,
+    )
+    assert seen == [("wipe", {"value": 1}), ("wipe", {"value": 2})]
+    assert calls == [{"value": 2}]
+    assert _trace(outcome.trace) == [
+        ("wipe", "denied_confirmation"),
+        ("wipe", "executed"),
+    ]
+
+
+@pytest.mark.asyncio
+async def test_validation_failure_is_audited_not_executed() -> None:
+    calls: list[dict[str, Any]] = []
+    model = _ScriptedModel(
+        [
+            ModelTurn(tool_calls=(ToolCall("echo", {}),)),
+            ModelTurn(content="fixed"),
+        ]
+    )
+    outcome = await run_bounded_turn(
+        "goal", model=model, tools=(_spec("echo", calls=calls),)
+    )
+    assert calls == []
+    assert _trace(outcome.trace) == [("echo", "validation_failed")]
+    assert any("missing" in msg for msg in model.seen_messages[1])
+
+
+@pytest.mark.asyncio
+async def test_unknown_tool_is_denied_not_executed() -> None:
+    model = _ScriptedModel(
+        [
+            ModelTurn(tool_calls=(ToolCall("ghost", {"value": 1}),)),
+            ModelTurn(content="sorry"),
+        ]
+    )
+    outcome = await run_bounded_turn("goal", model=model, tools=(_spec("echo"),))
+    assert _trace(outcome.trace) == [("ghost", "unknown_tool")]
+
+
+@pytest.mark.asyncio
+async def test_audit_redacts_secret_params() -> None:
+    audit: list[TurnAuditRecord] = []
+    model = _ScriptedModel(
+        [
+            ModelTurn(
+                tool_calls=(
+                    ToolCall("echo", {"value": 1, "api_key": "hunter2"}),  # noqa: S106
+                )
+            ),
+            ModelTurn(content="done"),
+        ]
+    )
+    await run_bounded_turn(
+        "goal", model=model, tools=(_spec("echo"),), audit=audit.append
+    )
+    assert audit[0].params["api_key"] == "***"
+
+
+def test_tier_ceiling_mapping() -> None:
+    assert tier_ceiling_for_access_mode("no_repo_access") is None
+    assert tier_ceiling_for_access_mode("read_only_diagnostics") == AccessTier.READ
+    assert tier_ceiling_for_access_mode("agent_tools") == AccessTier.DESTRUCTIVE
+    assert tier_ceiling_for_access_mode("bogus") is None
+
+
+class _EchoHandler:
+    namespace = "probe"
+
+    def describe(self) -> Sequence[ActionDescriptor]:
+        return (
+            ActionDescriptor(
+                action_id="probe.echo",
+                summary="Echo.",
+                params_schema=_SCHEMA,
+                side_effects="read",
+                reversible=False,
+            ),
+            ActionDescriptor(
+                action_id="probe.wipe",
+                summary="Wipe.",
+                params_schema=_SCHEMA,
+                side_effects="destructive",
+                reversible=False,
+            ),
+        )
+
+    def invoke(self, action_id: str, params: Mapping[str, Any]) -> ActionResult:
+        return ActionResult(ok=True, value={"ran": action_id, **dict(params)})
+
+
+@pytest.mark.asyncio
+async def test_action_service_specs_run_through_runner() -> None:
+    service = SidekickActionService()
+    service.register(_EchoHandler())
+    specs = specs_from_action_service(service)
+    by_name = {s.name: s for s in specs}
+    assert by_name["probe.wipe"].tier == AccessTier.DESTRUCTIVE
+    assert by_name["probe.wipe"].requires_confirmation is True
+
+    model = _ScriptedModel(
+        [
+            ModelTurn(tool_calls=(ToolCall("probe.echo", {"value": 3}),)),
+            ModelTurn(content="done"),
+        ]
+    )
+    outcome = await run_bounded_turn("goal", model=model, tools=specs)
+    assert outcome.status == "completed"
+    assert any("probe.echo" in msg for msg in model.seen_messages[1])
+
+
+class _FakeMcpPool:
+    def __init__(self) -> None:
+        self.calls: list[tuple[str, dict[str, Any]]] = []
+
+    async def call_tool(self, namespaced: str, args: dict[str, Any]) -> dict[str, Any]:
+        self.calls.append((namespaced, dict(args)))
+        return {"echoed": args}
+
+
+@pytest.mark.asyncio
+async def test_registry_and_mcp_specs_share_the_runner_path() -> None:
+    from shared.python.ai.tool_registry import Tool, ToolRegistry
+
+    registry = ToolRegistry()
+    registry.register_tool(
+        Tool(
+            name="local_echo",
+            description="local",
+            handler=lambda args: {"value": args.get("value")},
+            parameters=[],
+        )
+    )
+    pool = _FakeMcpPool()
+
+    async def _refresh() -> list[dict[str, Any]]:
+        return [
+            {
+                "namespaced_name": "srv:remote_echo",
+                "description": "remote",
+                "input_schema": _SCHEMA,
+                "source": "mcp:srv",
+            }
+        ]
+
+    pool.refresh_all = _refresh  # type: ignore[attr-defined]
+    await registry.refresh(pool)
+    specs = specs_from_registry(registry, mcp_pool=pool)
+    by_name = {s.name: s for s in specs}
+    assert by_name["srv:remote_echo"].tier == AccessTier.WRITE
+
+    audit: list[TurnAuditRecord] = []
+    model = _ScriptedModel(
+        [
+            ModelTurn(tool_calls=(ToolCall("srv:remote_echo", {"value": 9}),)),
+            ModelTurn(content="done"),
+        ]
+    )
+    outcome = await run_bounded_turn(
+        "goal", model=model, tools=specs, audit=audit.append
+    )
+    assert outcome.status == "completed"
+    assert pool.calls == [("srv:remote_echo", {"value": 9})]
+    assert _trace(audit) == [("srv:remote_echo", "executed")]
+
+
+@pytest.mark.asyncio
+async def test_chat_tool_bridge_executes_mcp_through_pool() -> None:
+    from shared.python.ai.tool_bridge import ChatToolBridge
+    from shared.python.ai.tool_registry import ToolRegistry
+
+    registry = ToolRegistry()
+    pool = _FakeMcpPool()
+
+    async def _refresh() -> list[dict[str, Any]]:
+        return [
+            {
+                "namespaced_name": "srv:remote_echo",
+                "description": "remote",
+                "input_schema": _SCHEMA,
+                "source": "mcp:srv",
+            }
+        ]
+
+    pool.refresh_all = _refresh  # type: ignore[attr-defined]
+    await registry.refresh(pool)
+    bridge = ChatToolBridge(registry=registry, mcp_pool=pool)
+    result = await bridge.handle_tool_call("s1", "srv:remote_echo", {"value": 5})
+    assert result["success"] is True
+    assert pool.calls == [("srv:remote_echo", {"value": 5})]
+
+
+def test_panel_runs_bounded_sidekick_turn() -> None:
+    """AIAssistantPanel delegates to the same runner (#6522)."""
+    qt = pytest.importorskip("PyQt6.QtWidgets")
+    app = qt.QApplication.instance() or qt.QApplication([])
+    assert app is not None
+
+    from shared.python.ai.access_policy import ChatAccessMode
+    from shared.python.ai.gui.assistant_panel import AIAssistantPanel
+
+    service = SidekickActionService()
+    service.register(_EchoHandler())
+    panel = AIAssistantPanel()
+    panel.set_action_service(service)
+    panel._access_mode = ChatAccessMode.AGENT_TOOLS
+
+    class _SyncModel:
+        def __init__(self, turns: Sequence[ModelTurn]) -> None:
+            self._turns = list(turns)
+
+        def complete(self, messages: Any, tools: Any) -> ModelTurn:
+            return self._turns.pop(0) if self._turns else ModelTurn(content="done")
+
+    model = _SyncModel(
+        [
+            ModelTurn(tool_calls=(ToolCall("probe.wipe", {"value": 1}),)),
+            ModelTurn(tool_calls=(ToolCall("probe.echo", {"value": 2}),)),
+            ModelTurn(content="finished"),
+        ]
+    )
+    outcome = panel.run_bounded_sidekick_turn("goal", model=model)
+    assert outcome.status == "completed"
+    assert _trace(outcome.trace) == [
+        ("probe.wipe", "denied_confirmation"),
+        ("probe.echo", "executed"),
+    ]
+
+
+@pytest.mark.asyncio
+async def test_chat_service_base_runs_bounded_turn_into_session() -> None:
+    from shared.python.chat.service_base import ChatServiceBase
+
+    class _Svc(ChatServiceBase):
+        async def stream_response(self, session_id: str) -> Any:
+            yield "unused"  # pragma: no cover
+            return
+
+    svc = _Svc()
+    session = svc.get_or_create_session(None)
+    calls: list[dict[str, Any]] = []
+    model = _ScriptedModel(
+        [
+            ModelTurn(tool_calls=(ToolCall("echo", {"value": 4}),)),
+            ModelTurn(content="final from service"),
+        ]
+    )
+    outcome = await svc.run_bounded_turn(
+        session.session_id,
+        "do the thing",
+        model=model,
+        tools=(_spec("echo", calls=calls),),
+    )
+    assert outcome.final_text == "final from service"
+    assert calls == [{"value": 4}]
+    contents = [m.content for m in session.messages]
+    assert any("ok-result" in c for c in contents)
+    assert "final from service" in contents

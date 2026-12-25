@@ -614,12 +614,41 @@ class ToolRegistry:
                 name=namespaced,
                 description=entry.get("description", ""),
                 handler=_unsupported_local_handler,
+                parameters=_parameters_from_mcp_schema(entry.get("input_schema")),
             )
             tool._mcp_source = entry.get("source")  # type: ignore[attr-defined]
             self._tools[namespaced] = tool
             count += 1
         logger.info("Merged %d MCP tools into registry", count)
         return count
+
+
+def _parameters_from_mcp_schema(input_schema: Any) -> list[ToolParameter]:
+    """Project an MCP ``input_schema`` onto ``ToolParameter`` definitions.
+
+    So MCP tools get the same argument validation as local tools before
+    dispatch (``ChatToolBridge`` / bounded turn runner). Malformed
+    schemas yield no parameters rather than raising during refresh.
+    """
+    if not isinstance(input_schema, dict):
+        return []
+    properties = input_schema.get("properties")
+    if not isinstance(properties, dict):
+        return []
+    required = set(input_schema.get("required") or ())
+    parameters: list[ToolParameter] = []
+    for name, spec in properties.items():
+        if not isinstance(name, str) or not isinstance(spec, dict):
+            continue
+        parameters.append(
+            ToolParameter(
+                name=name,
+                description=str(spec.get("description", "")),
+                type=str(spec.get("type", "string")),
+                required=name in required,
+            )
+        )
+    return parameters
 
 
 def _unsupported_local_handler(*_args: Any, **_kwargs: Any) -> ToolResult:
