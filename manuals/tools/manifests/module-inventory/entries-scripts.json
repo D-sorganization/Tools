@@ -5948,10 +5948,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 11011,
+      "bytes_lf": 13078,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "c34abe317ffbca1dd4e0cf4c48ce00dab6d065995041170c609df21f001f7db2",
+      "content_sha256_lf": "f550621be9fb12932c48f549b7a31fadc63046d76b912335327b5ae48ca5a3af",
       "family": "repository-tooling-non-calculation",
       "id": "TOOLS-MODULE-SCRIPTS-CI-INJECT-DOWNSTREAM-MODULE-PY-B3E8EF8413E9",
       "language": "python",
@@ -6047,6 +6047,16 @@
           },
           {
             "kind": "constant",
+            "name": "SHADOW_CONTENT_MISMATCH",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "SHADOW_DANGLING",
+            "signature": null
+          },
+          {
+            "kind": "constant",
             "name": "SHADOW_EMPTY",
             "signature": null
           },
@@ -6058,6 +6068,11 @@
           {
             "kind": "constant",
             "name": "SHADOW_UNPARSEABLE",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "SHADOW_WRONG_TARGET",
             "signature": null
           },
           {
@@ -6083,7 +6098,7 @@
           {
             "kind": "function",
             "name": "inject_module",
-            "signature": "source: Path, destination: Path, requires: Sequence[str]=()"
+            "signature": "source: Path, destination: Path, requires: Sequence[str]=(), *, replace: bool=False"
           },
           {
             "kind": "function",
@@ -6093,7 +6108,7 @@
           {
             "kind": "function",
             "name": "verify_resolution",
-            "signature": "source: Path, roots: Sequence[Path], relative: str, requires: Sequence[str]=()"
+            "signature": "source: Path, roots: Sequence[Path], relative: str, requires: Sequence[str]=(), *, allow_downstream_override: bool=False"
           }
         ],
         "test_paths": [
