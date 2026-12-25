@@ -93,10 +93,30 @@ def test_ancestors_are_pinned_at_io_time(tmp_path, monkeypatch, tool, operation)
     assert not result.startswith("Error:")
 
 
-@pytest.mark.parametrize("limits", [{"max_bytes": 0}, {"max_entries": -1}])
+@pytest.mark.parametrize(
+    "limits",
+    [
+        {"max_bytes": 0},
+        {"max_entries": -1},
+        {"max_bytes": True},
+        {"max_entries": False},
+        {"max_bytes": float("nan")},
+        {"max_bytes": float("inf")},
+        {"max_bytes": 8.0},
+        {"max_entries": "10"},
+        {"max_bytes": None},
+    ],
+)
 def test_limits_must_be_positive(tmp_path, limits):
     with pytest.raises(ValueError):
         tools(tmp_path, **limits)
+
+
+@pytest.mark.parametrize("bad_path", [None, 123, 1.5, True, b"note", Path("note")])
+@pytest.mark.parametrize("name", ["read_file", "list_directory"])
+def test_non_string_paths_fail_closed(tmp_path, name, bad_path):
+    (tmp_path / "note").write_text("inside", encoding="utf-8")
+    assert tools(tmp_path)[name](bad_path).startswith("Error:")
 
 
 def test_symlink_escape_and_swap_after_registration(tmp_path):

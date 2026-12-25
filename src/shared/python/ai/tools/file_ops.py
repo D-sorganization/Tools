@@ -42,7 +42,7 @@ class WorkspaceFiles:
                 if len(data) > self.max_bytes:
                     raise ValueError("File byte limit exceeded")
                 return data.decode("utf-8")
-        except (OSError, ValueError):
+        except (OSError, TypeError, ValueError):
             return "Error: Workspace file unavailable, unsafe, non-text or over limit."
 
     def list_directory(self, directory_path: str = ".") -> str:
@@ -65,7 +65,7 @@ class WorkspaceFiles:
                             raise ValueError("Directory limit exceeded")
                         items.append(item)
                 return "\n".join(sorted(items))
-        except (OSError, ValueError):
+        except (OSError, TypeError, ValueError):
             return "Error: Workspace directory unavailable, unsafe or over limit."
 
 

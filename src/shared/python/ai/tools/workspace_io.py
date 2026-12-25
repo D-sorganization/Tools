@@ -4,6 +4,7 @@ import os
 from collections.abc import Iterator
 from contextlib import ExitStack, contextmanager
 from pathlib import Path
+from typing import Any, cast
 
 
 @contextmanager
@@ -12,7 +13,13 @@ def _windows_handle(path: Path) -> Iterator[int]:
     import ctypes
     from ctypes import wintypes
 
-    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    # WinDLL/WinError/get_last_error exist only on Windows; view ctypes as
+    # Any so mypy on POSIX (CI quality gate) sees no missing attributes.
+    ctypes_any: Any = cast(Any, ctypes)
+    win_dll: Any = ctypes_any.WinDLL
+    win_error: Any = ctypes_any.WinError
+    get_last_error: Any = ctypes_any.get_last_error
+    kernel = win_dll("kernel32", use_last_error=True)
     create = kernel.CreateFileW
     create.argtypes = [
         wintypes.LPCWSTR,
@@ -32,11 +39,11 @@ def _windows_handle(path: Path) -> Iterator[int]:
     # BACKUP_SEMANTICS (directories) | OPEN_REPARSE_POINT (never follow).
     handle = create(str(path), 0x80000000, 3, None, 3, 0x02200000, None)
     if handle == wintypes.HANDLE(-1).value:
-        raise ctypes.WinError(ctypes.get_last_error())
+        raise win_error(get_last_error())
     try:
         attributes = (wintypes.DWORD * 2)()
         if not info(handle, 9, attributes, ctypes.sizeof(attributes)):
-            raise ctypes.WinError(ctypes.get_last_error())
+            raise win_error(get_last_error())
         if attributes[0] & 0x400:  # FILE_ATTRIBUTE_REPARSE_POINT
             raise PermissionError("Workspace links are refused")
         yield handle
@@ -54,6 +61,8 @@ def open_workspace(
     it. Every path component is opened without link following. Windows pins
     all ancestors without delete sharing; POSIX traverses directory descriptors.
     """
+    if type(requested) is not str:
+        raise TypeError("Workspace path must be a string")
     candidate = Path(requested)
     if ".." in candidate.parts or candidate.drive and not candidate.is_absolute():
         raise PermissionError("Workspace traversal is refused")
