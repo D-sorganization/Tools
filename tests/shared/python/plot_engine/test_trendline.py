@@ -97,10 +97,10 @@ def test_exponential_trendline_fits_positive_values() -> None:
     assert result.y_pred == pytest.approx(y, rel=1e-5)
 
 
-def test_exponential_trendline_rejects_too_few_positive_y_values() -> None:
+def test_exponential_trendline_rejects_nonpositive_y_values() -> None:
     with pytest.raises(
         ValueError,
-        match="Exponential fit requires at least 2 positive y values",
+        match="Exponential fit requires all y > 0",
     ):
         compute_trendline(
             np.array([0.0, 1.0, 2.0]),
