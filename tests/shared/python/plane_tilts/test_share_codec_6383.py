@@ -35,19 +35,18 @@ DEFAULT_URL = (
 
 def _state(**overrides: Any) -> PlaneTiltsShareState:
     """Return a valid non-default state with ``overrides`` applied."""
-    base = {
-        "yaw_deg": 12.5,
-        "side_tilt_deg": -4.25,
-        "forward_tilt_deg": 7.0,
-        "ball_speed_mps": 71.3,
-        "launch_angle_rad": 0.31,
-        "azimuth_rad": -0.05,
-        "spin_rad_s": 310.0,
-        "spin_axis_tilt_rad": 0.12,
-        "club_mesh_id": "iron-7",
-    }
-    base.update(overrides)
-    return PlaneTiltsShareState(**base)
+    base = PlaneTiltsShareState(
+        yaw_deg=12.5,
+        side_tilt_deg=-4.25,
+        forward_tilt_deg=7.0,
+        ball_speed_mps=71.3,
+        launch_angle_rad=0.31,
+        azimuth_rad=-0.05,
+        spin_rad_s=310.0,
+        spin_axis_tilt_rad=0.12,
+        club_mesh_id="iron-7",
+    )
+    return dataclasses.replace(base, **overrides)
 
 
 # Expected values are String(x) from Node (ECMAScript Number::toString).
@@ -247,7 +246,9 @@ def test_shared_spin_boundaries(case: dict[str, str]) -> None:
         assert encode_plane_tilts_url_v1(result.state) == expected
 
 
-@pytest.mark.parametrize("number", [10**400, np.timedelta64(1, "s")])
+@pytest.mark.parametrize(
+    "number", [10**400, np.timedelta64(1, "s")], ids=["overflow", "duration"]
+)
 def test_invalid_numeric_type_has_a_share_error(number: Any) -> None:
     """Both public encoders reject values outside the binary64 real domain."""
     with pytest.raises(PlaneTiltsShareError, match="SHARE_INVALID_NUMBER"):

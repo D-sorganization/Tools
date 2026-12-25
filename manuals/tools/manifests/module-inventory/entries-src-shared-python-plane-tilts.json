@@ -743,10 +743,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 9691,
+      "bytes_lf": 10068,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "561dd071145e452423f77fcbd1086875a7a560e21b2c1740e03aa485c09f2589",
+      "content_sha256_lf": "bf25076c26eaed65031d73ed8280f528d6cdfd360265ed2e57fa0edbff9f1429",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-PLANE-TILTS-SHARE-CODEC-PY-1541161C20CD",
       "language": "python",
