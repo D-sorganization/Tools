@@ -528,6 +528,30 @@ def test_parity_requires_both_absolute_and_relative_bounds(
         assert _code(cells, manifest) == "INVALID_SMOKE_RECEIPT"
 
 
+@pytest.mark.parametrize("field", ["parity_max_abs_diff", "parity_max_rel_diff"])
+def test_huge_int_parity_rejected_without_overflow_escape(field: str) -> None:
+    """An int beyond float range is a contract violation, not a crash (#5684)."""
+    cells, manifest = _full_matrix()
+    cells[3]["smoke_receipt"][field] = 10**400
+    _reseal(cells[3])
+    assert _code(cells, manifest) == "INVALID_SMOKE_RECEIPT"
+
+
+def test_cli_huge_int_parity_is_contract_error_not_traceback(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    monkeypatch.setenv(KEY_ENV, TEST_KEY.decode("ascii"))
+    cells, manifest = _full_matrix()
+    cells[3]["smoke_receipt"]["parity_max_abs_diff"] = 10**400
+    _reseal(cells[3])
+    assert validator_module.main(_cli_args(tmp_path, cells, manifest)) == 1
+    captured = capsys.readouterr()
+    assert "INVALID_SMOKE_RECEIPT" in captured.err
+    assert "OverflowError" not in captured.out + captured.err
+
+
 @pytest.mark.parametrize(
     ("manifest_text", "expected_code"),
     [
