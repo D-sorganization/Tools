@@ -1222,6 +1222,7 @@
           "tests/shared/python/chat/test_panel_header.py",
           "tests/shared/python/chat/test_router_error_logging.py",
           "tests/shared/python/chat/test_thinking_indicator.py",
+          "tests/shared/python/chat/test_turn_wire_redaction.py",
           "tests/shared/python/chat/test_websocket_protocol.py",
           "tests/shared/python/data_processing/test_data_processing_contract.py",
           "tests/shared/python/data_processing/test_processor.py",

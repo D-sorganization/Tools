@@ -48,6 +48,92 @@ def test_redact_secrets_masks_nested_sensitive_keys_without_mutating_input() -> 
     assert payload["nested"]["password"] == "pw"  # type: ignore[index]
 
 
+@pytest.mark.parametrize(
+    "key",
+    [
+        "access_token",
+        "Authorization",
+        "client_secret",
+        "apiKey",
+        "x-api-key",
+        "refreshToken",
+        "AUTH_TOKEN",
+        "private_key",
+        "secretKey",
+        "password_confirmation",
+        "credentials.access_token",
+    ],
+)
+def test_redact_secrets_masks_compound_sensitive_key_names(key: str) -> None:
+    payload = {key: "raw-secret-value", "visible": "ok"}
+
+    redacted = redact_secrets(payload)
+
+    assert redacted[key] == "***"
+    assert redacted["visible"] == "ok"
+    assert "raw-secret-value" not in str(redacted)
+
+
+def test_redact_secrets_keeps_benign_keys_that_contain_sensitive_substrings() -> None:
+    payload = {"author": "Ada", "monkey": "banana", "tokenizer": "cfg"}
+
+    redacted = redact_secrets(payload)
+
+    assert redacted == {"author": "Ada", "monkey": "banana", "tokenizer": "cfg"}
+
+
+def test_redact_secrets_recurses_into_lists_and_tuples_without_mutating_input() -> None:
+    payload: dict[str, Any] = {
+        "items": [
+            {"password": "pw-list"},  # pragma: allowlist secret
+            [{"access_token": "tok-list"}],  # pragma: allowlist secret
+            "plain",
+        ],
+        "pair": ({"client_secret": "cs-tuple"}, 2),  # pragma: allowlist secret
+    }
+
+    redacted = redact_secrets(payload)
+
+    assert redacted["items"] == [
+        {"password": "***"},
+        [{"access_token": "***"}],
+        "plain",
+    ]
+    assert redacted["pair"] == ({"client_secret": "***"}, 2)
+    assert payload["items"][0]["password"] == "pw-list"  # pragma: allowlist secret
+    assert payload["items"][1][0]["access_token"] == "tok-list"
+    assert "pw-list" not in str(redacted)
+    assert "tok-list" not in str(redacted)
+
+
+def test_redact_secrets_masks_bearer_and_basic_values_under_benign_keys() -> None:
+    payload = {
+        "header": "Bearer abc123token",
+        "note": "sent Bearer xyz789token then done",
+        "basic": "Basic dXNlcjpwYXNz",
+        "visible": "hello",
+    }
+
+    redacted = redact_secrets(payload)
+
+    assert redacted["header"] == "Bearer ***"
+    assert redacted["note"] == "sent Bearer *** then done"
+    assert redacted["basic"] == "Basic ***"
+    assert redacted["visible"] == "hello"
+    assert "abc123token" not in str(redacted)
+    assert "xyz789token" not in str(redacted)
+    assert "dXNlcjpwYXNz" not in str(redacted)
+
+
+def test_redact_secrets_masks_secrets_in_list_nested_under_compound_key() -> None:
+    payload = {"auth_tokens": [{"value": "tok"}, "Bearer listed-token"]}
+
+    redacted = redact_secrets(payload)
+
+    assert redacted == {"auth_tokens": "***"} or "tok" not in str(redacted)
+    assert "listed-token" not in str(redacted)
+
+
 def test_memory_audit_records_immutable_snapshot_view() -> None:
     audit = MemoryActionAudit()
     call = _call(value=1)
