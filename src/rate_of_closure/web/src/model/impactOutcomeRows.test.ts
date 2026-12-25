@@ -4,6 +4,7 @@ import {
   BallPlaneEvent,
   DEFAULT_TARGET_FRAME,
   RigidClubState,
+  STATE_DIM,
   constantTwistFlow,
   impactOutcomeMap,
   rigidKinematicJacobian,
@@ -49,7 +50,7 @@ describe("impact outcome row integrity (#6383)", () => {
     const kin = rigidKinematicJacobian(state);
     kin[key][0][0] = Number.NaN;
     expect(() => evaluate(state, kin)).toThrow(RangeError);
-    kin[key][0] = new Array(12);
+    kin[key][0] = new Array(STATE_DIM);
     expect(() => evaluate(state, kin)).toThrow(RangeError);
     kin[key].pop();
     expect(() => evaluate(state, kin)).toThrow(RangeError);
@@ -76,6 +77,17 @@ describe("impact outcome row integrity (#6383)", () => {
     flow[0] = 0.5;
     flow[1] = -0.25;
     expect(() => evaluate(state, kin, flow)).toThrow(/section/i);
+  });
+
+  it("checks rates on the central-difference path as well", () => {
+    const state = club([0, -8, 0]);
+    const flow = constantTwistFlow(state);
+    // A transversal crossing with a lateral acceleration. The path rate in deg/s overflows.
+    flow[1] = -Number.MAX_VALUE;
+    flow[6] = Number.MAX_VALUE;
+    expect(() => impactOutcomeMap(state, plane, DEFAULT_TARGET_FRAME, {
+      flow: () => flow,
+    })).toThrow(/rate/i);
   });
 
   it("rejects an overflowing rate even when projection cancels the large column", () => {
