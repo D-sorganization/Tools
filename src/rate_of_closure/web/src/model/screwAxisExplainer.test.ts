@@ -254,3 +254,24 @@ describe("correction 7: the AffineDrift caveat is linked, not copied", () => {
     );
   });
 });
+
+describe.each([{ path: tracerPath }, { path: frozenScrewPath }])("$path.name geometry contract", ({ path }) => {
+  const { com } = football();
+
+  it("rejects a COM offset parallel to the spin axis", () => {
+    const axial: Vec3 = [0, 0, com.offsetDM];
+    expect(() => path({ ...com, offsetFromComM: axial }, 0.1)).toThrow(RangeError);
+  });
+
+  it("requires a valid radius and at least two samples", () => {
+    expect(() => path(com, -1)).toThrow(RangeError);
+    expect(() => path(com, 0.1, 1)).toThrow(RangeError);
+  });
+
+  it("refuses nonfinite positions for rotation and translation", () => {
+    const wide = analyzeComTwistChecked([0, 0, 1], [1e308, 0, 0], { ...METRE, epsRel: 0 });
+    const translation = analyzeComTwistChecked([0, 0, 0], [1, 0, 0]);
+    expect(() => path(wide, 0, 2)).toThrow(RangeError);
+    expect(() => path(translation, Number.MAX_VALUE)).toThrow(RangeError);
+  });
+});
