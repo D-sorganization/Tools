@@ -460,6 +460,7 @@
           "tests/unit/agent_context/test_integrity.py",
           "tests/unit/chat/conftest.py",
           "tests/unit/repo_hygiene/test_agents_md_hygiene_6369.py",
+          "tests/unit/rust/test_ai_backend_native_wheel_matrix.py",
           "tests/unit/sidekick/agent/test_turn_runner.py",
           "tests/unit/sidekick/test_dock_keyboard_shortcuts.py",
           "tests/unit/sidekick/test_standalone_canonical_package.py",
