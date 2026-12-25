@@ -248,7 +248,7 @@ def test_redact_secrets_masks_semicolon_and_encoded_url_params() -> None:
 def test_redact_secrets_masks_padded_jwt_and_scheme_relative_userinfo() -> None:
     padded_jwt = (
         "eyJhbGciOiJIUzI1NiJ9=.eyJzdWIiOiIxIn0=."  # pragma: allowlist secret
-        "SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJVadQssw5c=="
+        "SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJVadQssw5c=="  # pragma: allowlist secret
     )
     payload = {
         "detail": f"token was {padded_jwt} end",
