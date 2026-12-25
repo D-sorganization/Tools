@@ -195,7 +195,9 @@ def _exponential(x: np.ndarray, y: np.ndarray, x_pred: np.ndarray) -> TrendlineR
     def _centered(
         shift: np.ndarray, fitted_scale: float, fitted_rate: float
     ) -> np.ndarray:
-        return fitted_scale * np.exp(fitted_rate * shift)
+        # np.asarray pins the declared return type: numpy's stubs leave the
+        # scaled product at Any under the repo's --ignore-missing-imports run.
+        return np.asarray(fitted_scale * np.exp(fitted_rate * shift))
 
     fit_method: FitMethod = "least_squares"
     try:
