@@ -784,15 +784,30 @@ jobs:
           echo "PLAYWRIGHT_BROWSERS_PATH=$PLAYWRIGHT_BROWSERS_PATH" >> "$GITHUB_ENV"
           playwright_python="$RUNNER_TEMP/ci-venv/bin/python"
           if [ "$(id -u)" -eq 0 ]; then
-            flock /tmp/d-sorg-apt-install.lock \
-              "$playwright_python" -m playwright install-deps chromium
+            locked_install=(flock /tmp/d-sorg-apt-install.lock)
           elif command -v sudo >/dev/null 2>&1 && sudo -n true 2>/dev/null; then
-            sudo -n flock /tmp/d-sorg-apt-install.lock \
-              "$playwright_python" -m playwright install-deps chromium
+            locked_install=(sudo -n flock /tmp/d-sorg-apt-install.lock)
           else
             echo "::error::Cannot install Chromium system dependencies without root or passwordless sudo"
             exit 1
           fi
+          # A transient apt connection failure can surface as a missing Release file.
+          # Retry only with network evidence and release the shared lock before waiting.
+          install_log=$(mktemp "$RUNNER_TEMP/chromium-deps.XXXXXX")
+          trap 'rm -f -- "$install_log"' EXIT
+          retry_delay_seconds=10
+          for attempt in 1 2; do
+            if "${locked_install[@]}" "$playwright_python" -m playwright install-deps chromium 2>&1 | tee "$install_log"; then
+              break
+            else
+              status=$?
+            fi
+            if [[ "$attempt" == 2 ]] || ! grep -Eiq 'Network is unreachable|Temporary failure resolving|Connection timed out' "$install_log"; then
+              exit "$status"
+            fi
+            echo "::warning::Chromium dependency download failed. Retrying once in ${retry_delay_seconds}s."
+            sleep "$retry_delay_seconds"
+          done
           "$playwright_python" -m playwright install chromium
 
       - name: Build tools_core Rust wheel
