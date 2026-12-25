@@ -7,7 +7,7 @@ import hashlib
 import json
 import sys
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 from .baseline_query import (
     DEFAULT_MAX_QUERY_BYTES as DEFAULT_MAX_QUERY_BYTES,
@@ -237,7 +237,9 @@ def query_baseline(
                 row = {**{k: b.get(k) for k in ("name", "fullname")}, "stats": stats}
                 row.update({k: b[k] for k in ("params", "extra_info") if b.get(k)})
                 matches.append(row)
-        return paginate_matches((b_id, query), matches, False, opts)
+        return cast(
+            dict[str, Any], paginate_matches((b_id, query), matches, False, opts)
+        )
 
     if b_id in {"sidekick_api_baseline", "swing_sim_api_baseline"}:
         raw_api = json.loads(fp.read_text(encoding="utf-8"))
@@ -252,14 +254,18 @@ def query_baseline(
                     ks = ("__all__", "explicit_all")
                     keep = {k: content[k] for k in ks if k in content}
                     matched_mods.append((mod, {**keep, "symbols": syms}))
-        return paginate_matches((b_id, query), matched_mods, True, opts)
+        return cast(
+            dict[str, Any], paginate_matches((b_id, query), matched_mods, True, opts)
+        )
 
     if b_id == "spec_changelog":
         lines = fp.read_text(encoding="utf-8").splitlines()
         s_matches = [[i, line] for i, line in enumerate(lines, 1) if q in line.lower()]
-        return paginate_matches((b_id, query), s_matches, False, opts)
+        return cast(
+            dict[str, Any], paginate_matches((b_id, query), s_matches, False, opts)
+        )
 
-    return paginate_matches((b_id, query), [], False, opts)
+    return cast(dict[str, Any], paginate_matches((b_id, query), [], False, opts))
 
 
 def main(argv: list[str] | None = None) -> int:
