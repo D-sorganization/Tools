@@ -243,10 +243,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 14039,
+      "bytes_lf": 13698,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "a4a8bc32b4a9f72dc0e040aa8a2c8aeddad0d5155681480155a4a596008f6918",
+      "content_sha256_lf": "9d0cfdafd589619013b4d936c18f9453e3962ba47a62a061aaf8486e5541ff5d",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-TOOLS-GENERATED-BASELINES-PY-0EBC02F7E104",
       "language": "python",

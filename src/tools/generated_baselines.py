@@ -7,7 +7,7 @@ import hashlib
 import json
 import sys
 from pathlib import Path
-from typing import Any, cast
+from typing import Any
 
 from .baseline_query import (
     DEFAULT_MAX_QUERY_BYTES as DEFAULT_MAX_QUERY_BYTES,
@@ -225,9 +225,10 @@ def query_baseline(
     entry = _resolve_entry(path_or_id, load_inventory(root))
     fp, b_id, q = root / entry["path"], str(entry.get("id", "")), query.lower()
 
+    matches: list[Any] = []
+    as_mapping = False
     if b_id == "benchmarks_baseline":
         b_raw = json.loads(fp.read_text(encoding="utf-8")).get("benchmarks", [])
-        matches: list[Any] = []
         for b in b_raw:
             if q in b.get("name", "").lower() or q in b.get("fullname", "").lower():
                 if opts.full_data:
@@ -237,35 +238,25 @@ def query_baseline(
                 row = {**{k: b.get(k) for k in ("name", "fullname")}, "stats": stats}
                 row.update({k: b[k] for k in ("params", "extra_info") if b.get(k)})
                 matches.append(row)
-        return cast(
-            dict[str, Any], paginate_matches((b_id, query), matches, False, opts)
-        )
-
-    if b_id in {"sidekick_api_baseline", "swing_sim_api_baseline"}:
+    elif b_id in {"sidekick_api_baseline", "swing_sim_api_baseline"}:
         raw_api = json.loads(fp.read_text(encoding="utf-8"))
-        matched_mods: list[tuple[str, Any]] = []
+        as_mapping = True
         for mod, content in sorted(raw_api.items()):
             if q in mod.lower():
-                matched_mods.append((mod, content))
+                matches.append((mod, content))
             elif isinstance(content, dict) and "symbols" in content:
                 s_map = content["symbols"]
                 syms = {s: d for s, d in sorted(s_map.items()) if q in s.lower()}
                 if syms:
                     ks = ("__all__", "explicit_all")
                     keep = {k: content[k] for k in ks if k in content}
-                    matched_mods.append((mod, {**keep, "symbols": syms}))
-        return cast(
-            dict[str, Any], paginate_matches((b_id, query), matched_mods, True, opts)
-        )
-
-    if b_id == "spec_changelog":
+                    matches.append((mod, {**keep, "symbols": syms}))
+    elif b_id == "spec_changelog":
         lines = fp.read_text(encoding="utf-8").splitlines()
-        s_matches = [[i, line] for i, line in enumerate(lines, 1) if q in line.lower()]
-        return cast(
-            dict[str, Any], paginate_matches((b_id, query), s_matches, False, opts)
-        )
+        matches = [[i, line] for i, line in enumerate(lines, 1) if q in line.lower()]
 
-    return cast(dict[str, Any], paginate_matches((b_id, query), [], False, opts))
+    result: dict[str, Any] = paginate_matches((b_id, query), matches, as_mapping, opts)
+    return result
 
 
 def main(argv: list[str] | None = None) -> int:
