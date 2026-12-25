@@ -3370,9 +3370,9 @@
         "public_surfaces": "mapped",
         "publication": "blocked",
         "routes": "not-applicable",
-        "tests": "mapped",
+        "tests": "not-applicable",
         "units": "not-applicable",
-        "validation": "mapped"
+        "validation": "not-applicable"
       },
       "traceability": {
         "adr_paths": [
@@ -3512,13 +3512,9 @@
             "signature": null
           }
         ],
-        "test_paths": [
-          "tests/shared/python/launch_monitor/test_strokes_gained_contract.py"
-        ],
+        "test_paths": [],
         "unit_mentions": [],
-        "validation_paths": [
-          "tests/shared/python/launch_monitor/test_strokes_gained_contract.py"
-        ]
+        "validation_paths": []
       }
     },
     {

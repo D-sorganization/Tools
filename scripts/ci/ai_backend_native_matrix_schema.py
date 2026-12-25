@@ -1,41 +1,23 @@
-"""Fail-closed 3x4 native wheel matrix validator for ai_backend (#5684).
+"""Non-CLI evidence-document schema for the 3x4 ai_backend wheel matrix (#5684).
 
 This module validates the matrix *evidence document* shape (including BLOCKED
-cells for unprovisioned runners) and recomputes the qualification verdict from
-validated cells. It is not a second acceptance authority for #5684:
-platform-tag, runner-label and parity policy are imported from
-:mod:`scripts.ci.validate_ai_backend_native_matrix`, which remains the
-receipt- and manifest-backed gate for closing the issue.
+cells for unprovisioned runners) and recomputes cell counts strictly from
+validated cells. It has no CLI entrypoint and cannot issue a closure verdict:
+:mod:`scripts.ci.validate_ai_backend_native_matrix` supplies the canonical
+policy and remains the sole receipt- and manifest-backed closure authority.
 """
 
 from __future__ import annotations
 
-import argparse
 import json
 import math
 import re
-import sys
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import NoReturn
 
-from scripts.ci.validate_ai_backend_native_matrix import (
-    MAX_PARITY_DIFF,
-    MAX_PARITY_REL_DIFF,
-    REQUIRED_OSES,
-    REQUIRED_PYTHONS,
-    platform_tag_is_supported,
-    runner_label_is_native,
-)
-
 SCHEMA_VERSION: int = 1
-EXPECTED_CELL_KEYS: frozenset[tuple[str, str]] = frozenset(
-    (os_name, py_ver) for os_name in REQUIRED_OSES for py_ver in REQUIRED_PYTHONS
-)
-PYTHON_TO_CP_TAG: dict[str, str] = {
-    py: f"cp{py.replace('.', '')}" for py in REQUIRED_PYTHONS
-}
 SYS_PLATFORMS: dict[str, str] = {
     "linux": "linux",
     "windows": "win32",
@@ -57,6 +39,30 @@ BLOCKED_NULL_FIELDS: tuple[str, ...] = (
     "parity_max_rel_diff",
 )
 _SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
+
+
+@dataclass(frozen=True, slots=True)
+class MatrixPolicy:
+    """Canonical gate policy injected by ``validate_ai_backend_native_matrix``."""
+
+    required_oses: tuple[str, ...]
+    required_pythons: tuple[str, ...]
+    max_parity_abs_diff: float
+    max_parity_rel_diff: float
+    platform_tag_is_supported: Callable[[str, object, object], bool]
+    runner_label_is_native: Callable[[str, object], bool]
+
+    def expected_cell_keys(self) -> frozenset[tuple[str, str]]:
+        """Return the exact OS x Python matrix bijection keys."""
+        return frozenset(
+            (os_name, py_ver)
+            for os_name in self.required_oses
+            for py_ver in self.required_pythons
+        )
+
+    def python_cp_tag(self, py_ver: str) -> str:
+        """Return the expected CPython ABI tag for ``py_ver``."""
+        return f"cp{py_ver.replace('.', '')}"
 
 
 class MatrixValidationError(ValueError):
@@ -93,20 +99,29 @@ class CapacityBlocker:
 
 @dataclass(frozen=True, slots=True)
 class MatrixEvaluation:
-    """Recomputed evaluation of the 3x4 native wheel qualification matrix."""
+    """Recomputed shape evaluation of a 3x4 evidence document (never a closure)."""
 
     qualified_count: int
     blocked_count: int
-    ready_to_close: bool
+    all_cells_qualified: bool
     blockers: tuple[CapacityBlocker, ...]
+    is_closure: bool = False
+
+    def __post_init__(self) -> None:
+        if self.is_closure is not False:
+            _fail(
+                "NON_AUTHORITATIVE_CLOSURE",
+                "evidence-document schema evaluation cannot issue a closure verdict",
+            )
 
     def to_dict(self) -> dict[str, object]:
         """Serialize evaluation into a canonical JSON-ready dictionary."""
         return {
+            "all_cells_qualified": self.all_cells_qualified,
             "blocked_count": self.blocked_count,
             "blockers": [b.to_dict() for b in self.blockers],
+            "is_closure": False,
             "qualified_count": self.qualified_count,
-            "ready_to_close": self.ready_to_close,
         }
 
 
@@ -147,24 +162,26 @@ def _validate_governance(payload: Mapping[str, object]) -> None:
             _fail("FORBIDDEN_RUNNER_POLICY", f"governance.{key} must be strictly False")
 
 
-def _check_runner_label(os_name: str, label: object) -> str:
-    if not isinstance(label, str) or not runner_label_is_native(os_name, label):
+def _check_runner_label(os_name: str, label: object, policy: MatrixPolicy) -> str:
+    if not isinstance(label, str) or not policy.runner_label_is_native(os_name, label):
         _fail("FORBIDDEN_RUNNER_POLICY", f"forbidden runner_label: {label!r}")
     return label
 
 
 def _validate_wheel_tag(
-    os_name: str, py_ver: str, wheel_tag: object, runner_arch: object
+    cell: Mapping[str, object], os_name: str, py_ver: str, policy: MatrixPolicy
 ) -> None:
+    wheel_tag = cell.get("wheel_tag")
+    runner_arch = cell.get("runner_arch")
     if not isinstance(wheel_tag, str) or len(wheel_tag.split("-")) != 3:
         _fail("SPOOFED_NATIVE_PROVENANCE", f"malformed wheel_tag: {wheel_tag!r}")
     py_tag, abi_tag, plat_tag = wheel_tag.split("-")
-    cp_tag = PYTHON_TO_CP_TAG[py_ver]
+    cp_tag = policy.python_cp_tag(py_ver)
     if {"any", "none"} & {py_tag, abi_tag, plat_tag}:
         _fail("SPOOFED_NATIVE_PROVENANCE", f"pure-Python tag forbidden: {wheel_tag!r}")
     if py_tag != cp_tag or abi_tag != cp_tag:
         _fail("SPOOFED_NATIVE_PROVENANCE", f"ABI mismatch for {py_ver}: {wheel_tag!r}")
-    if not platform_tag_is_supported(os_name, plat_tag, runner_arch):
+    if not policy.platform_tag_is_supported(os_name, plat_tag, runner_arch):
         _fail(
             "SPOOFED_NATIVE_PROVENANCE",
             f"platform {plat_tag!r} is not a supported {os_name} native tag",
@@ -172,7 +189,7 @@ def _validate_wheel_tag(
 
 
 def _validate_qualified_cell(
-    cell: Mapping[str, object], os_name: str, py_ver: str
+    cell: Mapping[str, object], os_name: str, py_ver: str, policy: MatrixPolicy
 ) -> str:
     """Validate one QUALIFIED cell and return its wheel digest."""
     if cell.get("blocker") is not None:
@@ -180,8 +197,8 @@ def _validate_qualified_cell(
     expected_sys = SYS_PLATFORMS[os_name]
     if cell.get("sys_platform") != expected_sys:
         _fail("SPOOFED_NATIVE_PROVENANCE", f"sys_platform != {expected_sys!r}")
-    _validate_wheel_tag(os_name, py_ver, cell.get("wheel_tag"), cell.get("runner_arch"))
-    _check_runner_label(os_name, cell.get("runner_label"))
+    _validate_wheel_tag(cell, os_name, py_ver, policy)
+    _check_runner_label(os_name, cell.get("runner_label"), policy)
     sha = cell.get("sha256")
     if not isinstance(sha, str) or not _SHA256_RE.match(sha):
         _fail("SPOOFED_NATIVE_PROVENANCE", f"invalid sha256 for ({os_name}, {py_ver})")
@@ -195,13 +212,13 @@ def _validate_qualified_cell(
         "parity_max_abs_diff",
         cell.get("parity_max_abs_diff"),
         min_v=0.0,
-        max_v=MAX_PARITY_DIFF,
+        max_v=policy.max_parity_abs_diff,
     )
     _require_finite_float(
         "parity_max_rel_diff",
         cell.get("parity_max_rel_diff"),
         min_v=0.0,
-        max_v=MAX_PARITY_REL_DIFF,
+        max_v=policy.max_parity_rel_diff,
     )
     return sha
 
@@ -230,8 +247,9 @@ def _validate_blocked_cell(
 
 
 def _evaluate_cells(
-    raw_cells: Sequence[object],
+    raw_cells: Sequence[object], policy: MatrixPolicy
 ) -> tuple[int, tuple[CapacityBlocker, ...]]:
+    expected_keys = policy.expected_cell_keys()
     seen: set[tuple[str, str]] = set()
     digests: dict[str, tuple[str, str]] = {}
     qualified = 0
@@ -243,12 +261,12 @@ def _evaluate_cells(
         if not isinstance(os_name, str) or not isinstance(py_ver, str):
             _fail("INCOMPLETE_MATRIX", "cell os and python_version must be strings")
         key = (os_name, py_ver)
-        if key not in EXPECTED_CELL_KEYS or key in seen:
+        if key not in expected_keys or key in seen:
             _fail("INCOMPLETE_MATRIX", f"invalid or duplicate cell key: {key!r}")
         seen.add(key)
         status = cell.get("status")
         if status == "QUALIFIED":
-            digest = _validate_qualified_cell(cell, os_name, py_ver)
+            digest = _validate_qualified_cell(cell, os_name, py_ver, policy)
             holder = digests.get(digest)
             if holder is not None:
                 _fail(
@@ -261,22 +279,24 @@ def _evaluate_cells(
             blockers.append(_validate_blocked_cell(cell, os_name, py_ver))
         else:
             _fail("INVALID_BLOCKER_RECORD", f"invalid status {status!r} for {key!r}")
-    if seen != EXPECTED_CELL_KEYS:
+    if seen != expected_keys:
         _fail("INCOMPLETE_MATRIX", "matrix does not cover exact 3x4 OS x Python keys")
     ordered = tuple(
         sorted(
             blockers,
             key=lambda b: (
-                REQUIRED_OSES.index(b.os),
-                REQUIRED_PYTHONS.index(b.python_version),
+                policy.required_oses.index(b.os),
+                policy.required_pythons.index(b.python_version),
             ),
         )
     )
     return qualified, ordered
 
 
-def verify_native_wheel_matrix(payload: Mapping[str, object]) -> MatrixEvaluation:
-    """Validate the 3x4 native wheel matrix and recompute qualification verdicts."""
+def validate_evidence_document(
+    payload: Mapping[str, object], *, policy: MatrixPolicy
+) -> MatrixEvaluation:
+    """Validate a 3x4 evidence document and recompute non-closure cell counts."""
     if not isinstance(payload, Mapping):
         _fail("INCOMPLETE_MATRIX", "payload must be a mapping")
     _require_int(
@@ -286,19 +306,21 @@ def verify_native_wheel_matrix(payload: Mapping[str, object]) -> MatrixEvaluatio
         max_v=SCHEMA_VERSION,
     )
     _validate_governance(payload)
+    expected_count = len(policy.expected_cell_keys())
     raw_cells = payload.get("cells")
-    if not isinstance(raw_cells, list) or len(raw_cells) != len(EXPECTED_CELL_KEYS):
+    if not isinstance(raw_cells, list) or len(raw_cells) != expected_count:
         _fail(
             "INCOMPLETE_MATRIX",
-            f"cells must be a list of {len(EXPECTED_CELL_KEYS)} entries",
+            f"cells must be a list of {expected_count} entries",
         )
-    qualified, blockers = _evaluate_cells(raw_cells)
+    qualified, blockers = _evaluate_cells(raw_cells, policy)
     blocked = len(blockers)
     return MatrixEvaluation(
         qualified_count=qualified,
         blocked_count=blocked,
-        ready_to_close=blocked == 0 and qualified == len(EXPECTED_CELL_KEYS),
+        all_cells_qualified=blocked == 0 and qualified == expected_count,
         blockers=blockers,
+        is_closure=False,
     )
 
 
@@ -306,10 +328,20 @@ def _reject_json_constant(token: str) -> NoReturn:
     _fail("INVALID_NUMERIC_FIELD", f"non-finite JSON constant forbidden: {token!r}")
 
 
-def _load_payload(input_path: Path) -> Mapping[str, object]:
+def _unique_json_object(pairs: list[tuple[str, object]]) -> dict[str, object]:
+    result = dict(pairs)
+    if len(result) != len(pairs):
+        _fail("INVALID_INPUT", "duplicate key in JSON object")
+    return result
+
+
+def load_evidence_document(input_path: Path) -> Mapping[str, object]:
+    """Load an evidence-document JSON object with strict numeric and key checks."""
     try:
         data = json.loads(
-            input_path.read_text(encoding="utf-8"), parse_constant=_reject_json_constant
+            input_path.read_text(encoding="utf-8"),
+            parse_constant=_reject_json_constant,
+            object_pairs_hook=_unique_json_object,
         )
     except MatrixValidationError:
         raise
@@ -320,28 +352,32 @@ def _load_payload(input_path: Path) -> Mapping[str, object]:
     return data
 
 
-def main(argv: Sequence[str] | None = None) -> int:
-    """CLI entrypoint emitting canonical JSON and deterministic exit codes."""
-    parser = argparse.ArgumentParser(
-        description="Validate 3x4 ai_backend native wheel matrix."
-    )
-    parser.add_argument("--input", type=Path, required=True, help="Matrix JSON path.")
-    parser.add_argument(
-        "--require-complete", action="store_true", help="Exit 2 if blockers remain."
-    )
-    args = parser.parse_args(argv)
+def extract_complete_evidence_digests(
+    payload: Mapping[str, object], *, policy: MatrixPolicy
+) -> tuple[MatrixEvaluation, dict[tuple[str, str], str]]:
+    """Validate an evidence document and return its evaluation and qualified digests."""
+    evaluation = validate_evidence_document(payload, policy=policy)
+    raw_cells = payload.get("cells")
+    digests: dict[tuple[str, str], str] = {}
+    if isinstance(raw_cells, list):
+        for cell in raw_cells:
+            if isinstance(cell, Mapping) and cell.get("status") == "QUALIFIED":
+                digests[(str(cell["os"]), str(cell["python_version"]))] = str(
+                    cell["sha256"]
+                )
+    return evaluation, digests
+
+
+def format_evidence_precheck(
+    input_path: Path, *, policy: MatrixPolicy
+) -> tuple[int, str, str]:
+    """Run non-authoritative evidence-document pre-check and return (rc, out, err)."""
     try:
-        report = verify_native_wheel_matrix(_load_payload(args.input))
-    except MatrixValidationError as exc:
-        sys.stderr.write(
-            json.dumps(exc.to_dict(), sort_keys=True, allow_nan=False) + "\n"
+        report = validate_evidence_document(
+            load_evidence_document(input_path), policy=policy
         )
-        return 1
-    sys.stdout.write(
-        json.dumps(report.to_dict(), sort_keys=True, allow_nan=False) + "\n"
-    )
-    return 2 if args.require_complete and not report.ready_to_close else 0
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())
+    except MatrixValidationError as exc:
+        err = json.dumps(exc.to_dict(), sort_keys=True, allow_nan=False) + "\n"
+        return 1, "", err
+    out = json.dumps(report.to_dict(), sort_keys=True, allow_nan=False) + "\n"
+    return 0, out, ""

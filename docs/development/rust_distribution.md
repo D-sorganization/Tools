@@ -143,6 +143,13 @@ beside an AMD64 host or a tag set from another wheel (#5684).
 `CLAUDE.md` matches this contract (Linux fleet runner only for
 `maturin-ai-backend.yml`).
 
+For closing the full 3x4 native wheel matrix (#5684), the sole acceptance gate
+authority is `scripts/ci/validate_ai_backend_native_matrix.py` (keyed
+HMAC-SHA256 smoke receipts plus the SHA-256 manifest, #6542). Its optional
+`--evidence-doc` flag runs the non-authoritative document-shape pre-check
+(`is_closure: false`) and cannot close #5684 on its own. No workflow invokes
+this gate until authorized native capacity covers all three operating systems.
+
 ## Distribution gap (pip installs)
 
 Downstream `pip install` of the root Tools distribution still does **not**
