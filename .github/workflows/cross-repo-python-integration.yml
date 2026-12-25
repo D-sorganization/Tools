@@ -345,14 +345,20 @@ jobs:
           # never told what the injection step claims it wrote.
           injector="${{ github.workspace }}/scripts/ci/inject_downstream_module.py"
           for injected_root in src vendor/ud-tools/src; do
-            if [ -d "$injected_root/shared/python" ]; then
-              python "$injector" verify \
-                --source "${{ github.workspace }}/src/shared/python/contracts.py" \
-                --root "$injected_root" \
-                --root "${{ github.workspace }}/src" \
-                --relative shared/python/contracts.py \
-                --requires StateError
+            if [ ! -d "$injected_root/shared/python" ]; then
+              echo "::error::injected root $injected_root/shared/python is missing"
+              exit 1
             fi
+            override_flag=""
+            if [ "${{ matrix.downstream.repo }}" = "D-sorganization/UpstreamDrift" ] && [ "$injected_root" = "src" ]; then
+              override_flag="--allow-downstream-override"
+            fi
+            python "$injector" verify \
+              --source "${{ github.workspace }}/src/shared/python/contracts.py" \
+              --root "$injected_root" \
+              --relative shared/python/contracts.py \
+              --requires StateError \
+              $override_flag
           done
 
       - name: Install downstream dependencies

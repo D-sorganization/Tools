@@ -28,8 +28,11 @@ from scripts.ci.inject_downstream_module import (
     MODULE_NOT_FOUND,
     PARENT_MISSING,
     PRESERVED,
+    SHADOW_CONTENT_MISMATCH,
+    SHADOW_DANGLING,
     SHADOW_EMPTY,
     SHADOW_MISSING_NAME,
+    SHADOW_WRONG_TARGET,
     SOURCE_MISSING_NAME,
     InjectionError,
     inject_module,
@@ -47,11 +50,23 @@ REQUIRES = ("StateError",)
 
 
 def _workflow() -> dict[str, Any]:
-    return yaml.safe_load(WORKFLOW_PATH.read_text(encoding="utf-8"))
+    loaded = yaml.safe_load(WORKFLOW_PATH.read_text(encoding="utf-8"))
+    if not isinstance(loaded, dict):
+        raise TypeError("workflow YAML must be a mapping")
+    return loaded
 
 
 def _steps() -> list[dict[str, Any]]:
-    return _workflow()["jobs"]["downstream-consumer-contracts"]["steps"]
+    jobs = _workflow()["jobs"]
+    if not isinstance(jobs, dict):
+        raise TypeError("workflow jobs must be a mapping")
+    job = jobs["downstream-consumer-contracts"]
+    if not isinstance(job, dict):
+        raise TypeError("downstream-consumer-contracts must be a mapping")
+    steps = job["steps"]
+    if not isinstance(steps, list):
+        raise TypeError("downstream-consumer-contracts steps must be a list")
+    return steps
 
 
 def _step(name: str) -> dict[str, Any]:
@@ -213,6 +228,60 @@ def test_stale_shadow_without_the_name_is_a_named_failure(
     _refuses(SHADOW_MISSING_NAME, lambda: _verify(tools_root, downstream / "src"))
 
 
+def _link(target: Path, destination: Path) -> Path:
+    try:
+        destination.symlink_to(target)
+    except OSError as exc:
+        pytest.skip(f"symlinks unavailable on this host: {exc}")
+    return destination
+
+
+def test_wrong_module_defining_required_name_fails_closed(
+    tools_root: Path, downstream: Path
+) -> None:
+    """A different module that merely binds StateError is not the Tools source."""
+    _stub(downstream, "StateError = None\n")
+    _refuses(
+        SHADOW_CONTENT_MISMATCH,
+        lambda: _verify(tools_root, downstream / "src", tools_root / "src"),
+    )
+
+
+def test_stale_link_defining_required_name_fails_closed(
+    tools_root: Path, downstream: Path, tmp_path: Path
+) -> None:
+    stale = tmp_path / "stale_contracts.py"
+    stale.write_text(f"{STATE_ERROR_SOURCE}# stale\n", encoding="utf-8")
+    _link(stale, downstream / "src" / CONTRACTS_RELATIVE)
+    _refuses(
+        SHADOW_WRONG_TARGET,
+        lambda: _verify(tools_root, downstream / "src", tools_root / "src"),
+    )
+
+
+def test_different_checkout_link_fails_closed(
+    tools_root: Path, downstream: Path, tmp_path: Path
+) -> None:
+    other = tmp_path / "OtherCheckout" / "src" / CONTRACTS_RELATIVE
+    other.parent.mkdir(parents=True)
+    other.write_text(STATE_ERROR_SOURCE, encoding="utf-8")
+    _link(other, downstream / "src" / CONTRACTS_RELATIVE)
+    _refuses(
+        SHADOW_WRONG_TARGET,
+        lambda: _verify(tools_root, downstream / "src", tools_root / "src"),
+    )
+
+
+def test_dangling_link_fails_closed_instead_of_falling_through(
+    tools_root: Path, downstream: Path, tmp_path: Path
+) -> None:
+    _link(tmp_path / "missing_contracts.py", downstream / "src" / CONTRACTS_RELATIVE)
+    _refuses(
+        SHADOW_DANGLING,
+        lambda: _verify(tools_root, downstream / "src", tools_root / "src"),
+    )
+
+
 def test_unfindable_module_is_reported(tools_root: Path, downstream: Path) -> None:
     _refuses(MODULE_NOT_FOUND, lambda: _verify(tools_root, downstream / "nope"))
 
@@ -293,7 +362,12 @@ def test_verification_step_is_required_and_precedes_the_install() -> None:
     run = verify["run"]
     assert "scripts/ci/inject_downstream_module.py" in run
     assert "--requires StateError" in run
+    assert '--root "$injected_root"' in run
     assert "|| true" not in run
+    assert "[ -d " not in run
+    assert "[ -e " not in run
+    assert '--root "${{ github.workspace }}/src"' not in run
+    assert "if [ ! -d " in run
 
 
 def test_consumer_run_step_cannot_pass_vacuously() -> None:

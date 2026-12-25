@@ -47,6 +47,9 @@ MODULE_NOT_FOUND = "MODULE_NOT_FOUND"
 SHADOW_EMPTY = "SHADOW_MODULE_EMPTY"
 SHADOW_MISSING_NAME = "SHADOW_MISSING_NAME"
 SHADOW_UNPARSEABLE = "SHADOW_MODULE_UNPARSEABLE"
+SHADOW_CONTENT_MISMATCH = "SHADOW_CONTENT_MISMATCH"
+SHADOW_WRONG_TARGET = "SHADOW_WRONG_TARGET"
+SHADOW_DANGLING = "SHADOW_DANGLING_LINK"
 
 _STAGE_MARK = ".inject-tmp"
 _READ_CHUNK = 1 << 20
@@ -197,24 +200,42 @@ def inject_module(
     return InjectionRecord(str(destination), mode, source_sha, _sha256(destination))
 
 
+def _is_dangling_link(candidate: Path) -> bool:
+    return candidate.is_symlink() and not candidate.exists()
+
+
 def _verify_candidate(
-    candidate: Path, source_sha: str, requires: Sequence[str]
+    candidate: Path,
+    source: Path,
+    source_sha: str,
+    requires: Sequence[str],
+    *,
+    allow_downstream_override: bool,
 ) -> ResolutionRecord:
+    if _is_dangling_link(candidate):
+        _reject(SHADOW_DANGLING, f"{candidate} is a dangling link")
+    if candidate.is_symlink() and candidate.resolve() != source.resolve():
+        detail = f"{candidate} resolves to {candidate.resolve()}, not {source}"
+        _reject(SHADOW_WRONG_TARGET, detail)
     if candidate.stat().st_size == 0:
         detail = f"{candidate} shadows the real module and defines nothing"
         _reject(SHADOW_EMPTY, detail)
     names = _defined_names(candidate, SHADOW_UNPARSEABLE)
     digest = _sha256(candidate)
-    if digest != source_sha:
+    matches_source = digest == source_sha
+    if not matches_source:
         missing = sorted(set(requires) - names)
         if missing:
             detail = f"{candidate} differs from the source and lacks {missing}"
             _reject(SHADOW_MISSING_NAME, detail)
+        if not (allow_downstream_override and not candidate.is_symlink()):
+            detail = f"{candidate} differs from {source} (digest mismatch)"
+            _reject(SHADOW_CONTENT_MISMATCH, detail)
     return ResolutionRecord(
         str(candidate),
         source_sha,
         digest,
-        digest == source_sha,
+        matches_source,
         tuple(sorted(set(requires) & names)),
     )
 
@@ -224,15 +245,30 @@ def verify_resolution(
     roots: Sequence[Path],
     relative: str,
     requires: Sequence[str] = (),
+    *,
+    allow_downstream_override: bool = False,
 ) -> ResolutionRecord:
-    """Recompute which file ``relative`` binds under ``roots`` in path order."""
+    """Recompute which file ``relative`` binds under ``roots`` in path order.
+
+    A dangling link on an earlier root fails closed instead of falling through
+    to a later root. Digest or symlink-target mismatches fail unless
+    ``allow_downstream_override`` admits a preserved downstream-owned file.
+    """
     if not relative or relative.startswith("/") or ".." in Path(relative).parts:
         _reject(MODULE_NOT_FOUND, f"{relative!r} is not a relative module path")
     source_sha, _ = _inspect_source(source, requires)
     for root in roots:
         candidate = Path(root) / relative
+        if _is_dangling_link(candidate):
+            _reject(SHADOW_DANGLING, f"{candidate} is a dangling link")
         if candidate.is_file():
-            return _verify_candidate(candidate, source_sha, requires)
+            return _verify_candidate(
+                candidate,
+                source,
+                source_sha,
+                requires,
+                allow_downstream_override=allow_downstream_override,
+            )
     _reject(
         MODULE_NOT_FOUND, f"no root in {[str(r) for r in roots]} resolves {relative}"
     )
@@ -253,7 +289,11 @@ def _run_inject(args: argparse.Namespace) -> int:
 
 def _run_verify(args: argparse.Namespace) -> int:
     record = verify_resolution(
-        args.source, [Path(root) for root in args.root], args.relative, args.requires
+        args.source,
+        [Path(root) for root in args.root],
+        args.relative,
+        args.requires,
+        allow_downstream_override=args.allow_downstream_override,
     )
     sys.stdout.write(_document("resolution", passed=True, **asdict(record)) + "\n")
     return 0
@@ -272,6 +312,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     verify.add_argument("--root", required=True, action="append")
     verify.add_argument("--relative", required=True)
     verify.add_argument("--requires", action="append", default=[])
+    verify.add_argument(
+        "--allow-downstream-override",
+        action="store_true",
+        help="admit a preserved downstream-owned regular file that defines the required names",
+    )
     args = parser.parse_args(argv)
     runner = _run_inject if args.command == "inject" else _run_verify
     try:
