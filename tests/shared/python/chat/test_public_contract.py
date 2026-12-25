@@ -66,6 +66,7 @@ def test_websocket_protocol_declares_exact_public_api() -> None:
     protocol = importlib.import_module("chat.websocket_protocol")
 
     assert protocol.__all__ == [
+        "ApprovalContext",
         "ChatWebSocketState",
         "DisconnectLogConfig",
         "run_chat_websocket_protocol",

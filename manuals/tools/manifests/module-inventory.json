@@ -135,7 +135,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-file-watcher.json"
     },
     {
-      "content_sha256_lf": "f215931235701f208b99e3d7747565b3e551f9a244802bb58b21e7e11518e786",
+      "content_sha256_lf": "dcc2a06346d169be802ac87710cb2631c45ec2852065b4b681f060599b41c096",
       "entry_count": 9,
       "package": "rust_core/math-primitives",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-math-primitives.json"
@@ -171,7 +171,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-shared-scripts.json"
     },
     {
-      "content_sha256_lf": "cbb64bdfd1b7b6989fea3a874830678a6b353fbe987b6568a457abc34d4266ef",
+      "content_sha256_lf": "143430435658d82a61ddc0695b55aa43e793ef337a84b9f2d0278b697c5cc288",
       "entry_count": 1,
       "package": "src",
       "path": "manuals/tools/manifests/module-inventory/entries-src.json"
@@ -273,7 +273,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-file-watcher.json"
     },
     {
-      "content_sha256_lf": "0e192d8d384b48fadbc7264ac8e172b26d641359a2e9686afa2f558bdf2a3ec4",
+      "content_sha256_lf": "a78156ae76cb614b147a73597737b6ffc64613e570a37e1ec152638a610df3f8",
       "entry_count": 18,
       "package": "src/financial_calculator",
       "path": "manuals/tools/manifests/module-inventory/entries-src-financial-calculator.json"
@@ -303,7 +303,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-folder-tool-pro.json"
     },
     {
-      "content_sha256_lf": "36b96e501c9d0b06e0eb2a9b72e0bbba141316df31964abbe4dbc6fc84e4656c",
+      "content_sha256_lf": "3ce7a0c679339690ae7225838731d4315845490fbd5e7765fd4e04cde684f9d8",
       "entry_count": 17,
       "package": "src/function_generator",
       "path": "manuals/tools/manifests/module-inventory/entries-src-function-generator.json"
@@ -399,7 +399,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-p1am-control-system.json"
     },
     {
-      "content_sha256_lf": "d11d8bf228fd3c9e50cd4a6cc1ee25f837ad5db3450454a04725f4d0a6bd6f15",
+      "content_sha256_lf": "e96354a85c56fb73ae1f0ebc64013996fb194c55a728a8de61d6579dc943931a",
       "entry_count": 171,
       "package": "src/pendulum_simulator",
       "path": "manuals/tools/manifests/module-inventory/entries-src-pendulum-simulator.json"
@@ -417,7 +417,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-plant-simulator.json"
     },
     {
-      "content_sha256_lf": "2cd4179d1a0e6d394b4cb5e48f56526999b0c83f1a0cfba67d1282b456ec4a43",
+      "content_sha256_lf": "ab3b5c689184868e155e5336026bea0925acdbb48e650edd1af1db2eb22420af",
       "entry_count": 18,
       "package": "src/pressure_drop_calculator",
       "path": "manuals/tools/manifests/module-inventory/entries-src-pressure-drop-calculator.json"
@@ -591,7 +591,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-rotation-transforms.json"
     },
     {
-      "content_sha256_lf": "8a8bfb522dc27938028d831a54af84cdcb64fd4beef528aa9e4318d5fb32fe46",
+      "content_sha256_lf": "5ce4d3da2b3f1b457bf88625fcc537cc6cbb9a2831603b4b0d85ff9043208ee3",
       "entry_count": 26,
       "package": "src/rrt_path_planner",
       "path": "manuals/tools/manifests/module-inventory/entries-src-rrt-path-planner.json"
@@ -603,7 +603,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared.json"
     },
     {
-      "content_sha256_lf": "72869dd858b9dd91d55002d00c9da1ecd490f0005e12b17bc8e8e46baaf85300",
+      "content_sha256_lf": "dbe7cd71219c71ef9d3dcb510c6d817f5cae6e9d271232195b5d594c841470db",
       "entry_count": 11,
       "package": "src/shared/python",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python.json"
@@ -627,8 +627,8 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-camera.json"
     },
     {
-      "content_sha256_lf": "f1577e0cc2af075905656c735ae2d873650327a8fc0a6dabfa441f5df0b2e5b9",
-      "entry_count": 51,
+      "content_sha256_lf": "1f28a9287e5a3c67f244de118b1d773ab40e2f6aa7954a83aafd84da11c0ab66",
+      "entry_count": 52,
       "package": "src/shared/python/chat",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-chat.json"
     },

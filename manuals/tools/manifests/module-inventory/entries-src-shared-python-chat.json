@@ -3475,6 +3475,81 @@
     },
     {
       "authority_status": "not-applicable",
+      "bytes_lf": 8435,
+      "classification": "non-calculation",
+      "classification_basis": "no-conservative-calculation-signal",
+      "content_sha256_lf": "fd8988112be658fe2233ae6b1d26071cee4d9af2ea505e015fe1244cef1cf432",
+      "family": "shared-tools-non-calculation",
+      "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CHAT-TURN-WIRE-PY-5274B7A43C73",
+      "language": "python",
+      "maintainer": "Tools module maintainers",
+      "path": "src/shared/python/chat/turn_wire.py",
+      "purpose": "Version 1 transport contract; runtime execution/policy belongs to 6522b.",
+      "review_status": "inventory-baseline",
+      "risk_tags": [
+        "downstream-consumer-risk",
+        "public-api"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "not-applicable",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "not-applicable",
+        "equation_pathway": "not-applicable",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "mapped",
+        "units": "not-applicable",
+        "validation": "not-applicable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md",
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "class",
+            "name": "TurnWire",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "WireStore",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "MAX_WIRE_CALLS",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "MAX_WIRE_SESSIONS",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "WIRE_VERSION",
+            "signature": null
+          }
+        ],
+        "test_paths": [
+          "tests/shared/python/chat/test_turn_wire_redaction.py",
+          "tests/shared/python/chat/test_websocket_protocol.py"
+        ],
+        "unit_mentions": [],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "not-applicable",
       "bytes_lf": 9502,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
@@ -3537,10 +3612,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 7050,
+      "bytes_lf": 13345,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "97315713e7dee36d856e87a64ab960bf17515c8d5492693cf54e5612ac46bd63",
+      "content_sha256_lf": "bbd0d57ce3e35207008acddd469cb642320eab030e5646926f7e2e6b13f8acda",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CHAT-WEBSOCKET-PROTOCOL-PY-31C30ECBE0BA",
       "language": "python",
@@ -3578,6 +3653,11 @@
         "public_surfaces": [
           {
             "kind": "class",
+            "name": "ApprovalContext",
+            "signature": null
+          },
+          {
+            "kind": "class",
             "name": "ChatWebSocketState",
             "signature": null
           },
@@ -3589,11 +3669,12 @@
           {
             "kind": "function",
             "name": "run_chat_websocket_protocol",
-            "signature": "websocket: WebSocket, session_id: str='new', *, authorize_fn: AuthorizeFn | None=None, chat_service_getter: ChatServiceGetter=_default_chat_service_getter, before_send: BeforeSendHook | None=None, action_handlers: Mapping[str, ActionHandler] | None=None, message_context_getter: MessageContextGetter=_default_message_context, session_info_extra: SessionInfoExtraFn | None=None, log: logging.Logger=logger, disconnect_log: DisconnectLogConfig=_DEFAULT_DISCONNECT_LOG"
+            "signature": "websocket: WebSocket, session_id: str='new', *, authorize_fn: AuthorizeFn | None=None, chat_service_getter: ChatServiceGetter=_default_chat_service_getter, before_send: BeforeSendHook | None=None, action_handlers: Mapping[str, ActionHandler] | None=None, message_context_getter: MessageContextGetter=_default_message_context, session_info_extra: SessionInfoExtraFn | None=None, log: logging.Logger=logger, disconnect_log: DisconnectLogConfig=_DEFAULT_DISCONNECT_LOG, wire_store: WireStore | None=None, approval_handler: ApprovalHandler | None=None"
           }
         ],
         "test_paths": [
           "tests/shared/python/chat/test_public_contract.py",
+          "tests/shared/python/chat/test_turn_wire_redaction.py",
           "tests/shared/python/chat/test_websocket_protocol.py"
         ],
         "unit_mentions": [],
