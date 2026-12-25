@@ -27,9 +27,13 @@ export function finiteVec3(value: readonly number[], name: string): Vec3 {
 
 export function unitVec3(value: readonly number[], name: string): Vec3 {
   const vector = finiteVec3(value, name);
-  const magnitude = norm(vector);
+  // A finite plane normal may have an unrepresentable length. Scale down
+  // before measuring it, without enlarging vectors below the absolute cutoff.
+  const divisor = Math.max(1, ...vector.map(Math.abs));
+  const scaled = vector.map((component) => component / divisor);
+  const magnitude = norm(scaled);
   if (magnitude < 1e-9) throw new RangeError(`${name} must be nonzero`);
-  return scale(vector, 1 / magnitude) as Vec3;
+  return scaled.map((component) => component / magnitude) as Vec3;
 }
 
 export function requireRotation(
@@ -43,7 +47,8 @@ export function requireRotation(
   const orthoError = Math.max(
     ...product.flatMap((row, i) => row.map((entry, j) => Math.abs(entry - (i === j ? 1 : 0)))),
   );
-  if (orthoError > 1e-9 || Math.abs(determinant(matrix) - 1) > 1e-9) {
+  // Overflow can yield NaN for both errors. Require proof of both bounds.
+  if (!(orthoError <= 1e-9 && Math.abs(determinant(matrix) - 1) <= 1e-9)) {
     throw new RangeError(`${name} must be a proper rotation matrix`);
   }
   return matrix;
