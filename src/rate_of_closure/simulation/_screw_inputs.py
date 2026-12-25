@@ -130,3 +130,15 @@ def _vector3(value: np.ndarray, name: str) -> np.ndarray:
     require(vector.shape == (3,), f"{name} must have shape (3,)", vector.shape)
     require(bool(np.all(np.isfinite(vector))), f"{name} must be finite", vector)
     return vector
+
+
+def _unit_direction(value: np.ndarray, name: str, epsilon: float) -> np.ndarray:
+    """Normalize a finite direction without requiring its norm to fit float64."""
+    direction = _vector3(value, name)
+    # Scale down only. Small directions must still pass the original cutoff.
+    divisor = max(1.0, float(np.max(np.abs(direction))))
+    scaled = direction / divisor
+    magnitude = math.hypot(*scaled)
+    require(magnitude > epsilon, f"{name} must be nonzero", direction)
+    unit: np.ndarray = scaled / magnitude
+    return unit

@@ -7,6 +7,8 @@
 import { describe, expect, it } from "vitest";
 
 import fixture from "./__fixtures__/screw_axis_golden_v1.json";
+import projections from "./__fixtures__/screw_projection_v1.json";
+import { projectMotionChecked } from "./screwAxisKernel";
 import {
   analyzeTwist,
   buildScrewGlyph,
@@ -34,6 +36,26 @@ function close(actual: unknown, expected: unknown): void {
 }
 
 describe("screw-axis golden fixture", () => {
+  it.each(projections.cases)("preserves signed projection along $id", (sample) => {
+    const motion = analyzeTwist(projections.twist as Twist6, projections.reference_m as Vec3);
+    const { probe } = projectMotionChecked(motion, { probe: sample.raw as Vec3 });
+    expect(probe.direction).toEqual(sample.unit);
+    expect([probe.totalMps, probe.orbitalMps, probe.axialMps]).toEqual(sample.total_orbital_axial_m_s);
+  });
+
+  it("rejects unrepresentable signed velocity", () => {
+    const motion = analyzeTwist([0, 0, 0, 0, 0, 0], [0, 0, 0]);
+    motion.referenceVelocityMps = [Number.MAX_VALUE, Number.MAX_VALUE, Number.MAX_VALUE];
+    expect(() => projectMotionChecked(motion, { probe: [1, 1, 1] })).toThrow(/projection/);
+  });
+
+  it("rejects holes in projection directions", () => {
+    const motion = analyzeTwist([0, 0, 0, 0, 0, 0], [0, 0, 0]);
+    const sparse = Array(3) as Vec3;
+    sparse[0] = 1;
+    expect(() => projectMotionChecked(motion, { probe: sparse })).toThrow(/finite/);
+  });
+
   it("pins the shared app-frame convention", () => {
     expect(fixture.schema).toBe("rate-of-closure/screw-axis-golden/v1");
     expect(fixture.convention.axes).toEqual({ x: "target", y: "up", z: "right_of_target" });

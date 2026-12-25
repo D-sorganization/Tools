@@ -66,7 +66,7 @@ const cross = (first: Vec3, second: Vec3): Vec3 => [
 const norm = (vector: Vec3): number => Math.sqrt(vector[0] * vector[0] + vector[1] * vector[1] + vector[2] * vector[2]);
 
 function finiteVector(vector: Vec3, name: string): void {
-  if (vector.length !== 3 || vector.some((value) => !Number.isFinite(value))) {
+  if (vector.length !== 3 || ![vector[0], vector[1], vector[2]].every(Number.isFinite)) {
     throw new Error(`${name} must be a finite three-vector`);
   }
 }
@@ -133,22 +133,30 @@ const DEFAULT_DIRECTIONS = {
   lateral: [0, 0, 1] as Vec3,
 };
 
+function unitDirection(raw: Vec3, name: string): Vec3 {
+  finiteVector(raw, name);
+  // The raw norm can exceed float64. Leave small vectors at their original scale for the cutoff.
+  const divisor = Math.max(1, Math.abs(raw[0]), Math.abs(raw[1]), Math.abs(raw[2]));
+  const scaled: Vec3 = [raw[0] / divisor, raw[1] / divisor, raw[2] / divisor];
+  const magnitude = Math.hypot(...scaled);
+  if (magnitude <= EPSILON) throw new Error(`${name} must be nonzero`);
+  return [scaled[0] / magnitude, scaled[1] / magnitude, scaled[2] / magnitude];
+}
+
 /** Return signed total, orbital, and axial velocity projections. */
 export function projectMotion(
   motion: ScrewMotionTs,
   directions: Record<string, Vec3> = DEFAULT_DIRECTIONS,
 ): Record<string, MotionProjectionTs> {
   return Object.fromEntries(Object.entries(directions).map(([name, rawDirection]) => {
-    finiteVector(rawDirection, `direction[${name}]`);
-    const magnitude = norm(rawDirection);
-    if (magnitude <= EPSILON) throw new Error(`direction[${name}] must be nonzero`);
-    const direction = scale(rawDirection, 1 / magnitude);
-    return [name, {
-      direction,
-      totalMps: dot(motion.referenceVelocityMps, direction),
-      orbitalMps: dot(motion.orbitalVelocityMps, direction),
-      axialMps: dot(motion.axialVelocityMps, direction),
-    }];
+    const direction = unitDirection(rawDirection, `direction[${name}]`);
+    const totalMps = dot(motion.referenceVelocityMps, direction);
+    const orbitalMps = dot(motion.orbitalVelocityMps, direction);
+    const axialMps = dot(motion.axialVelocityMps, direction);
+    if (![totalMps, orbitalMps, axialMps].every(Number.isFinite)) {
+      throw new RangeError(`projection[${name}] must be finite`);
+    }
+    return [name, { direction, totalMps, orbitalMps, axialMps }];
   }));
 }
 
