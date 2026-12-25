@@ -189,6 +189,12 @@ def test_tests_and_legacy_dirs_stay_out_of_scope(
     _commit_on(
         repo, "feature", "tests/test_widget.py", "def t() -> None: ...\n", new=True
     )
+    _commit_on(
+        repo,
+        "feature",
+        "src/shared/python/model_generation/tests/test_physics_validation.py",
+        "def p() -> None: ...\n",
+    )
     _commit_on(repo, "feature", "src/electrode_advisor/legacy.py", "Z: int = 3\n")
     runner = _MypyRunner()
     runner.install(monkeypatch)

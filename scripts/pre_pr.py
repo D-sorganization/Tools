@@ -113,6 +113,11 @@ def merge_base_sha(base_ref: str, root: Path) -> str | None:
     return sha or None
 
 
+def _is_test_path(path: str) -> bool:
+    """Whether ``path`` is a test module (mirrors CI's tests grep exclusion)."""
+    return path.startswith("tests/") or "/tests/" in path
+
+
 def changed_python_files(base_sha: str, root: Path) -> tuple[list[str], list[str]]:
     """Return changed ``*.py`` paths and the mypy subset (non-test paths)."""
     proc = subprocess.run(
@@ -135,9 +140,7 @@ def changed_python_files(base_sha: str, root: Path) -> tuple[list[str], list[str
         sys.stderr.write(proc.stderr)
         return [], []
     changed = [line.strip() for line in proc.stdout.splitlines() if line.strip()]
-    mypy_candidates = [
-        path for path in changed if not (path.startswith("tests/") or "/tests/" in path)
-    ]
+    mypy_candidates = [path for path in changed if not _is_test_path(path)]
     return changed, mypy_candidates
 
 

@@ -238,7 +238,7 @@ repos:
         entry: python -m scripts.pre_pr --mypy-only --base origin/main
         language: python
         additional_dependencies:
-          - mypy==1.13.0
+          - mypy==1.15.0
           - types-requests
           - types-PyYAML
           - pydantic

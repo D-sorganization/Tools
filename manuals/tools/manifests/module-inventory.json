@@ -117,19 +117,19 @@
       "path": "manuals/tools/manifests/module-inventory/entries-root.json"
     },
     {
-      "content_sha256_lf": "056da4619b1475cfe5e93e5c1d1a6d9ce7cf3dd9971625ff1cc342ae0bd8c003",
+      "content_sha256_lf": "c9cc616d0210f2a399bda592666cbce04921a1a00d3e96313393133d0ec92628",
       "entry_count": 8,
       "package": "rust_core/ai_backend",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-ai-backend.json"
     },
     {
-      "content_sha256_lf": "27436c5274d764863b82f208a4e85203e97c0aa53f013979b24ee111d6dae5e6",
+      "content_sha256_lf": "4656351ca25f5163f685de675ad3fd611919a5c763490049f0a41be85f2044d3",
       "entry_count": 5,
       "package": "rust_core/data-processor-core",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-data-processor-core.json"
     },
     {
-      "content_sha256_lf": "2430a068edf053a4a5333df573372dfd60e9577133dee9a9de618691424f41a8",
+      "content_sha256_lf": "485a83eaa72cfb781bc104530e37efa8526b7e960b5e784e25a23fcc16cbb75c",
       "entry_count": 5,
       "package": "rust_core/file_watcher",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-file-watcher.json"
@@ -159,7 +159,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-schemas.json"
     },
     {
-      "content_sha256_lf": "118f23018c7be7360eb9e41036a764c07588c60750a30e2593a18bf66beb4a5f",
+      "content_sha256_lf": "7332ca008f6ecc585516838c968a8f878a82b74e9e7f786cceb183b431dc8e9f",
       "entry_count": 145,
       "package": "scripts",
       "path": "manuals/tools/manifests/module-inventory/entries-scripts.json"
@@ -273,7 +273,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-file-watcher.json"
     },
     {
-      "content_sha256_lf": "1834f66c090825e1269bc11cc74add0f4c0ef7c5bc55b4bbfbd4c5d77ab70217",
+      "content_sha256_lf": "c56fb3160384ccd5dc4422c2e3ce0b8538b7547511caf01d9cce8fc5750e4088",
       "entry_count": 18,
       "package": "src/financial_calculator",
       "path": "manuals/tools/manifests/module-inventory/entries-src-financial-calculator.json"
@@ -303,7 +303,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-folder-tool-pro.json"
     },
     {
-      "content_sha256_lf": "295a755b86e1c161951ec63d82d7e6eae286cbeb1efd35d7038361866430f05a",
+      "content_sha256_lf": "a9d74e5c0a0399ae59ee329fa71a61b4d15083c8d1a28ba47ad5a61aa4ab08b2",
       "entry_count": 17,
       "package": "src/function_generator",
       "path": "manuals/tools/manifests/module-inventory/entries-src-function-generator.json"
@@ -399,7 +399,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-p1am-control-system.json"
     },
     {
-      "content_sha256_lf": "baad6bb6939e53de2cb4d9543a251c8dd3e260a2d54d4df8b6af42ba24912f73",
+      "content_sha256_lf": "2a7d1a97b9804e2748975ebb689a1c9e1007376d1e84fe91bfc8e7730ae30655",
       "entry_count": 171,
       "package": "src/pendulum_simulator",
       "path": "manuals/tools/manifests/module-inventory/entries-src-pendulum-simulator.json"
@@ -417,7 +417,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-plant-simulator.json"
     },
     {
-      "content_sha256_lf": "cff19a2ecc2b65044c302207054beb71b4990872c57adefdb275abd9c0984ab9",
+      "content_sha256_lf": "00bf5b85269f1e9a4f30773563e95d0ac9e4e174b970b66850c4fcf67f719188",
       "entry_count": 18,
       "package": "src/pressure_drop_calculator",
       "path": "manuals/tools/manifests/module-inventory/entries-src-pressure-drop-calculator.json"
@@ -591,7 +591,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-rotation-transforms.json"
     },
     {
-      "content_sha256_lf": "b357d6944357b76c0a97e02edae51f6c359a787b91681ffed65457cd53efad5f",
+      "content_sha256_lf": "02c801715abdde23e0d14dde3a6452eabf5c55fe27d9ef1acc3b84e54e90769c",
       "entry_count": 26,
       "package": "src/rrt_path_planner",
       "path": "manuals/tools/manifests/module-inventory/entries-src-rrt-path-planner.json"
@@ -603,7 +603,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared.json"
     },
     {
-      "content_sha256_lf": "3a1a28b52dddd9fde1c8c7817594124ee86ff5408eff4a4befdacdba14562a78",
+      "content_sha256_lf": "4769d46f88a98dac34a5f7853864170c587adfeb8f75893c546eb18188ab2a3a",
       "entry_count": 11,
       "package": "src/shared/python",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python.json"
