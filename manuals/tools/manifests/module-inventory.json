@@ -987,7 +987,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-theme.json"
     },
     {
-      "content_sha256_lf": "8e1bddcbc2c29d7a398a79148071e7861d398a0846183ec690cecf236479081d",
+      "content_sha256_lf": "c929037205561e1961a420b2948fc10def773584cd7e8e1b2c1ca1feed9b8b70",
       "entry_count": 32,
       "package": "src/tools",
       "path": "manuals/tools/manifests/module-inventory/entries-src-tools.json"

@@ -44,9 +44,9 @@ CANONICAL_INVENTORY: dict[str, Any] = {
         {
             "id": "sidekick_api_baseline",
             "path": "tests/sidekick_api_baseline.json",
-            "size_bytes": 1119867,
+            "size_bytes": 1128576,
             "sha256": (
-                "70b8995c974acb573b5a55a7cc4b7ad8f0f6b12992fa21818641f6dbf9e8546c"  # pragma: allowlist secret  # noqa: E501
+                "e1f6c18017605375b69397d0040da2f6fd9fa15bb9cf852197b595cee006f061"  # pragma: allowlist secret  # noqa: E501
             ),
             "classification": "api_ast_contract",
             "determinism": "deterministic",
