@@ -21,6 +21,7 @@ from .turn_wire import WIRE_VERSION, TurnWire, WireStore
 logger = logging.getLogger(__name__)
 
 __all__ = [
+    "ApprovalContext",
     "ChatWebSocketState",
     "DisconnectLogConfig",
     "run_chat_websocket_protocol",
@@ -28,6 +29,7 @@ __all__ = [
 
 _INTERNAL_ERROR_DETAIL = "Internal server error"
 _CONNECTION_ERROR_DETAIL = "Connection error"
+_CALLBACK_COMPLETE_DETAIL = "Approval callback cannot complete a turn"
 
 
 @dataclass
@@ -38,6 +40,21 @@ class ChatWebSocketState:
     session_id: str
     session: Any
     wire: TurnWire | None = None
+
+
+@dataclass(frozen=True)
+class ApprovalContext:
+    """Read-only projection handed to approval callbacks.
+
+    The callback shapes the turn only by returning frames. The live wire stays
+    private, so no callback can settle, complete or clear pending calls.
+    """
+
+    session_id: str
+    turn_id: str
+    chat_service: Any
+    session: Any
+    pending_calls: tuple[Mapping[str, Any], ...]
 
 
 AuthorizeFn: TypeAlias = Callable[[WebSocket], Awaitable[Any] | Any]
@@ -54,7 +71,7 @@ ActionHandler: TypeAlias = Callable[
     Awaitable[None],
 ]
 ApprovalHandler: TypeAlias = Callable[
-    [dict[str, Any], ChatWebSocketState], Awaitable[list[dict[str, Any]]]
+    [dict[str, Any], ApprovalContext], Awaitable[list[dict[str, Any]]]
 ]
 
 
@@ -80,6 +97,19 @@ async def _maybe_await(value: Awaitable[Any] | Any) -> Any:
     if inspect.isawaitable(value):
         return await value
     return value
+
+
+def _approval_context(state: ChatWebSocketState) -> ApprovalContext:
+    """Detach every value the callback can read from the live wire."""
+    wire = state.wire
+    pending = tuple(wire.snapshot()["pending_calls"]) if wire else ()
+    return ApprovalContext(
+        session_id=state.session_id,
+        turn_id=wire.turn_id if wire else "",
+        chat_service=state.chat_service,
+        session=state.session,
+        pending_calls=pending,
+    )
 
 
 def _default_chat_service_getter(websocket: WebSocket) -> Any:
@@ -320,10 +350,17 @@ async def _handle_approval(
     try:
         await websocket.send_json(acknowledgement)
         try:
-            frames = await handler(acknowledgement, state) if handler else []
+            frames = (
+                await handler(acknowledgement, _approval_context(state))
+                if handler
+                else []
+            )
             for frame in frames:
-                if frame.get("type") != "complete":  # The protocol completes.
-                    await websocket.send_json(wire.ingest(frame))
+                if not isinstance(frame, Mapping):
+                    raise ValueError("Frame type is required")
+                if frame.get("type") == "complete":
+                    raise ValueError(_CALLBACK_COMPLETE_DETAIL)
+                await websocket.send_json(wire.ingest(frame))
         except WebSocketDisconnect:
             raise
         except ValueError as exc:

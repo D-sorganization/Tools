@@ -3474,10 +3474,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 8136,
+      "bytes_lf": 8435,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "e9ef90f317ee92cadb51760f0c944c1a1d282778b9ae67d2010d56e47e8694a8",
+      "content_sha256_lf": "fd8988112be658fe2233ae6b1d26071cee4d9af2ea505e015fe1244cef1cf432",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CHAT-TURN-WIRE-PY-5274B7A43C73",
       "language": "python",
@@ -3540,6 +3540,7 @@
           }
         ],
         "test_paths": [
+          "tests/shared/python/chat/test_turn_wire_redaction.py",
           "tests/shared/python/chat/test_websocket_protocol.py"
         ],
         "unit_mentions": [],
@@ -3610,10 +3611,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 11956,
+      "bytes_lf": 13125,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "57a58de6815be549c0818f3781f2953a1ad4ddb1030e85d45f57b971dabdfaeb",
+      "content_sha256_lf": "2905360e3b47c4e5b3126fceb71fa79a6c339c5cca3b845860c803ae8a50f000",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-CHAT-WEBSOCKET-PROTOCOL-PY-31C30ECBE0BA",
       "language": "python",
@@ -3651,6 +3652,11 @@
         "public_surfaces": [
           {
             "kind": "class",
+            "name": "ApprovalContext",
+            "signature": null
+          },
+          {
+            "kind": "class",
             "name": "ChatWebSocketState",
             "signature": null
           },
@@ -3667,6 +3673,7 @@
         ],
         "test_paths": [
           "tests/shared/python/chat/test_public_contract.py",
+          "tests/shared/python/chat/test_turn_wire_redaction.py",
           "tests/shared/python/chat/test_websocket_protocol.py"
         ],
         "unit_mentions": [],

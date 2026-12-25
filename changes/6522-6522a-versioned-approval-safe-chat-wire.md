@@ -4,3 +4,4 @@ summary: "6522a: versioned approval-safe chat wire contract and replay fixtures;
 ---
 Validation: red commit bb344cb6b (3 failures), green focused protocol/router/native/terminal/public-contract suite (46 passed); versioned golden lifecycle verifies duplicate decisions, stale/version/type rejection, redaction, and terminal results. Refs #6522; no turn-runner implementation or web UI changes.
 CI: annotate the synthetic redaction fixture and exact-mask assertion as test-only detect-secrets false positives; targeted scan returns no findings and scanner rules remain intact.
+Hardening: wire redaction now masks compound/camel-cased credential keys, tuple containers and inline bearer tokens, and approval callbacks receive an isolated ApprovalContext, so a returned complete frame is refused instead of dropped.

@@ -1,5 +1,6 @@
 """Version 1 transport contract; runtime execution/policy belongs to 6522b."""
 
+from collections.abc import Mapping
 from copy import deepcopy
 from dataclasses import dataclass, field
 from typing import Any
@@ -13,8 +14,11 @@ MAX_WIRE_SESSIONS = 128
 
 
 def _redact(value: Any) -> Any:
-    if isinstance(value, dict):
-        return redact_secrets({key: _redact(item) for key, item in value.items()})
+    """Mask credentials through the shared token-based helper (one policy)."""
+    if isinstance(value, Mapping):
+        return redact_secrets(value)
+    if isinstance(value, tuple):
+        return tuple(_redact(item) for item in value)
     if isinstance(value, list):
         return [_redact(item) for item in value]
     return value
@@ -103,6 +107,8 @@ class TurnWire:
 
     def ingest(self, frame: dict[str, Any]) -> dict[str, Any]:
         """Validate and redact a tool/approval frame before storing or sending."""
+        if not isinstance(frame, Mapping) or not isinstance(frame.get("type"), str):
+            raise ValueError("Frame type is required")
         result = {**_redact(frame), **self.identity(frame)}
         call_id, kind = result["call_id"], result["type"]
         if call_id in self.finished:
