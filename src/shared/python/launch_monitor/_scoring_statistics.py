@@ -112,6 +112,14 @@ def group_summaries(
     return tuple(output)
 
 
+def _cell_order_key(cell: tuple[str, str | float]) -> tuple[str, int, float, str]:
+    """Sort cells deterministically, keeping order-valued identities numeric."""
+    player, identity = cell
+    if isinstance(identity, str):
+        return (player, 1, 0.0, identity)
+    return (player, 0, identity, "")
+
+
 def _inference_units(
     complete: list[StrokesGainedRowV1],
     spec: LongitudinalDimensionV1,
@@ -119,11 +127,14 @@ def _inference_units(
     """Return the (order, value) pairs the requested estimand actually fits.
 
     G1-D2: the canonical unit is the player-session cell, so shots sharing a
-    player and an order value collapse to one equal-weight mean before the
-    slope is fitted; two players in one session stay two cells. Rows without a
-    declared player identity share one anonymous player. The
-    ``shot-level-sg-trend/1`` variant keeps UpstreamDrift's original behaviour,
-    where every shot is its own observation.
+    player and a session collapse to one equal-weight mean before the slope is
+    fitted; two players in one session stay two cells. A row with no declared
+    session identity falls back to its order value, and rows without a
+    declared player identity share one anonymous player. A cell's order is the
+    mean of its rows' orders, which is the shared session order whenever the
+    order column really is session-level. The ``shot-level-sg-trend/1``
+    variant keeps UpstreamDrift's original behaviour, where every shot is its
+    own observation.
     """
 
     if spec.method == "shot-level-sg-trend/1":
@@ -131,12 +142,21 @@ def _inference_units(
             [float(row.longitudinal_order or 0.0) for row in complete],
             [row.strokes_gained for row in complete],
         )
-    cells: dict[tuple[str, float], list[float]] = {}
+    cells: dict[tuple[str, str | float], list[StrokesGainedRowV1]] = {}
     for row in complete:
-        key = (row.groups.get("player", ""), float(row.longitudinal_order or 0.0))
-        cells.setdefault(key, []).append(row.strokes_gained)
-    keys = sorted(cells)
-    return [key[1] for key in keys], [float(np.mean(cells[key])) for key in keys]
+        session = row.groups.get("session")
+        identity: str | float = (
+            session if session else float(row.longitudinal_order or 0.0)
+        )
+        cells.setdefault((row.groups.get("player", ""), identity), []).append(row)
+    keys = sorted(cells, key=_cell_order_key)
+    return (
+        [
+            float(np.mean([float(row.longitudinal_order or 0.0) for row in cells[key]]))
+            for key in keys
+        ],
+        [float(np.mean([row.strokes_gained for row in cells[key]])) for key in keys],
+    )
 
 
 def _trend(

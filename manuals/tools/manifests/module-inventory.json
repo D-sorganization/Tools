@@ -687,7 +687,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-humanoid-character-builder.json"
     },
     {
-      "content_sha256_lf": "b5c9996e526f715fd8ce0284ef0c4dd76b66e02a84e736caa7eb1dbc4faa20df",
+      "content_sha256_lf": "046a22a5fd3c125cb1ac442164a7ae453c0a92bf88df9da83abd34bfb202547c",
       "entry_count": 32,
       "package": "src/shared/python/launch_monitor",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-launch-monitor.json"
@@ -699,7 +699,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-logging-pkg.json"
     },
     {
-      "content_sha256_lf": "859d53313edecdad09bcbf3338f48053009324d0f8570bd2d27adf215d5c53b4",
+      "content_sha256_lf": "fa5fe98ab510eb447d4c262c4a09f7275b652d3a6d40b18a4e207e6c87f796bc",
       "entry_count": 62,
       "package": "src/shared/python/model_generation",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-model-generation.json"

@@ -958,10 +958,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 7531,
+      "bytes_lf": 8354,
       "classification": "calculation",
       "classification_basis": "path-marker:statistics",
-      "content_sha256_lf": "ccd2c3b298593ae632dfdaa2ee2b84ed1f8ee581dbcd2452fe3ecb04fd6df47e",
+      "content_sha256_lf": "63e75b93bb0b8e6d1980f176216ba408237f02f9eb345c155afe0d89b76d6a50",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-LAUNCH-MONITOR-SCORING-STATISTICS-PY-BFA93507E687",
       "language": "python",
@@ -974,7 +974,6 @@
         "public-api",
         "scientific-review-required",
         "source-provenance-unmapped",
-        "test-evidence-unmapped",
         "unit-contract-review"
       ],
       "states": {
@@ -986,9 +985,9 @@
         "public_surfaces": "mapped",
         "publication": "blocked",
         "routes": "not-applicable",
-        "tests": "unavailable",
+        "tests": "mapped",
         "units": "unavailable",
-        "validation": "unavailable"
+        "validation": "mapped"
       },
       "traceability": {
         "adr_paths": [
@@ -1018,9 +1017,13 @@
             "signature": "rows: tuple[StrokesGainedRowV1, ...], spec: LongitudinalDimensionV1 | None"
           }
         ],
-        "test_paths": [],
+        "test_paths": [
+          "tests/shared/python/launch_monitor/test_strokes_gained_contract.py"
+        ],
         "unit_mentions": [],
-        "validation_paths": []
+        "validation_paths": [
+          "tests/shared/python/launch_monitor/test_strokes_gained_contract.py"
+        ]
       }
     },
     {

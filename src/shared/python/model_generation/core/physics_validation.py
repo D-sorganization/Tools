@@ -358,23 +358,41 @@ class PhysicsValidator:
         )
 
     @classmethod
+    def _link_inertial(cls, link: object) -> object | None:
+        """Return a link's inertial payload under either attribute spelling.
+
+        :class:`~model_generation.core.types.Link` stores it as ``inertia``
+        (URDF's own spelling is ``inertial``); older callers and test doubles
+        expose only ``inertial``. Both are read, ``inertial`` first so the
+        existing mock-based contract keeps its behaviour.
+        """
+        inertial = getattr(link, "inertial", None)
+        if inertial is not None:
+            return inertial
+        return getattr(link, "inertia", None)
+
+    @classmethod
     def _inertial_mass_and_position(cls, inertial: object) -> tuple[float, np.ndarray]:
         """Return a link inertial's validated ``(mass, origin)``.
 
+        The position is an ``origin`` (URDF shape) when present, otherwise the
+        typed :class:`~model_generation.core.types.Inertia`'s
+        ``center_of_mass``.
+
         Raises:
             ValueError: If the mass is bool/non-numeric/non-finite or negative
-                (zero is allowed for massless frames), or an origin coordinate
+                (zero is allowed for massless frames), or a position coordinate
                 is bool/non-numeric/non-finite.
         """
         mass = cls._require_finite_number(getattr(inertial, "mass", None), "mass")
         if mass < 0.0:
             raise ValueError(f"mass must be non-negative, got {mass!r}")
         origin = getattr(inertial, "origin", None)
-        pos = cls._require_finite_vector(
-            [getattr(origin, axis, None) for axis in ("x", "y", "z")],
-            "origin",
-            size=3,
-        )
+        if origin is None:
+            coordinates: object = getattr(inertial, "center_of_mass", None)
+        else:
+            coordinates = [getattr(origin, axis, None) for axis in ("x", "y", "z")]
+        pos = cls._require_finite_vector(coordinates, "origin", size=3)
         return mass, pos
 
     @staticmethod
@@ -412,7 +430,7 @@ class PhysicsValidator:
         """
         entries: list[tuple[float, np.ndarray]] = []
         for link in cls._coerce_links(links):
-            inertial = getattr(link, "inertial", None)
+            inertial = cls._link_inertial(link)
             if inertial is not None:
                 entries.append(cls._inertial_mass_and_position(inertial))
 
@@ -492,7 +510,7 @@ class PhysicsValidator:
         # or being silently dropped by a NaN comparison.
         positioned_links: list[tuple[str, np.ndarray]] = []
         for link in links:
-            inertial = getattr(link, "inertial", None)
+            inertial = cls._link_inertial(link)
             if inertial is None:
                 continue
             _mass, pos = cls._inertial_mass_and_position(inertial)
@@ -774,7 +792,7 @@ class PhysicsValidator:
 
         # Validate each link's mass and (if present) inertia tensor.
         for link in links:
-            inertial = getattr(link, "inertial", None)
+            inertial = self._link_inertial(link)
             if inertial is None:
                 continue
             # Validated first: bool/NaN/inf/negative mass raises typed error.

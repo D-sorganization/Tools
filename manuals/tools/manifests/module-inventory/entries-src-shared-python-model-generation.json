@@ -2524,10 +2524,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 35257,
+      "bytes_lf": 36129,
       "classification": "calculation",
       "classification_basis": "path-marker:physics",
-      "content_sha256_lf": "3c4f9b20d3a999b5c626e8f07c50cc0a4516bef0ffde512bb92b7e5ea3afb0af",
+      "content_sha256_lf": "ce33ef109cd52a41bfbdcc91daa394616d34badebfe4e187fbe065414eade837",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-MODEL-GENERATION-CORE-PHYSICS-VALIDATION-PY-F37EEE99B218",
       "language": "python",
@@ -2702,6 +2702,7 @@
           }
         ],
         "test_paths": [
+          "src/shared/python/model_generation/tests/test_physics_validation_input_contract.py",
           "src/shared/python/model_generation/tests/test_unified_loader.py",
           "src/shared/python/model_generation/tests/test_urdf_roundtrip.py",
           "tests/shared/python/model_generation/inertia/test_calculator.py",
@@ -2717,16 +2718,17 @@
           "s"
         ],
         "validation_paths": [
+          "src/shared/python/model_generation/tests/test_physics_validation_input_contract.py",
           "tests/shared/python/model_generation/test_validation.py"
         ]
       }
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 16150,
+      "bytes_lf": 17358,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "5c089625af298196e5cef8d8106cab490fee6df4d0f400288a0b45c93ede9ce3",
+      "content_sha256_lf": "a2132b21cf61fc03e057bd8bf20f37f10ade97c4e3fc6bbd0a4ffec314349d59",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-MODEL-GENERATION-CORE-VALIDATION-PY-55DFA2BEC91C",
       "language": "python",

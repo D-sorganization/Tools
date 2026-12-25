@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass, field
+from math import isfinite
 from typing import TYPE_CHECKING
 
 import numpy as np
@@ -121,9 +122,11 @@ class Validator:
     # Validation codes
     MASS_ZERO_OR_NEGATIVE = "MASS_001"
     MASS_TOO_SMALL = "MASS_002"
+    MASS_NOT_FINITE = "MASS_003"
     INERTIA_NOT_POSITIVE_DEFINITE = "INERTIA_001"
     INERTIA_DIAGONAL_NEGATIVE = "INERTIA_002"
     INERTIA_TRIANGLE_INEQUALITY = "INERTIA_003"
+    INERTIA_NOT_FINITE = "INERTIA_004"
     HIERARCHY_CIRCULAR = "HIERARCHY_001"
     HIERARCHY_ORPHAN = "HIERARCHY_002"
     HIERARCHY_DUPLICATE = "HIERARCHY_003"
@@ -155,7 +158,15 @@ class Validator:
             raise ValueError("mass must be provided")
         result = ValidationResult(is_valid=True)
 
-        if mass <= 0:
+        if not isfinite(mass):
+            # NaN compares False against every bound, so without this guard it
+            # falls through both branches below and is reported as valid.
+            result.add_error(
+                cls.MASS_NOT_FINITE,
+                f"Mass must be a finite number (got {mass})",
+                component,
+            )
+        elif mass <= 0:
             result.add_error(
                 cls.MASS_ZERO_OR_NEGATIVE,
                 f"Mass must be positive (got {mass})",
@@ -194,6 +205,26 @@ class Validator:
         # Check mass
         mass_result = cls.validate_mass(inertia.mass, component)
         result.merge(mass_result)
+
+        # A non-finite entry has no meaningful sign or eigenvalue verdict, and
+        # numpy's eigvalsh raises LinAlgError on it instead of returning one.
+        components = (
+            inertia.ixx,
+            inertia.iyy,
+            inertia.izz,
+            inertia.ixy,
+            inertia.ixz,
+            inertia.iyz,
+        )
+        if not all(isfinite(value) for value in components):
+            result.add_error(
+                cls.INERTIA_NOT_FINITE,
+                "Inertia tensor components must be finite "
+                f"(ixx={inertia.ixx}, iyy={inertia.iyy}, izz={inertia.izz}, "
+                f"ixy={inertia.ixy}, ixz={inertia.ixz}, iyz={inertia.iyz})",
+                component,
+            )
+            return result
 
         # Check diagonal elements are positive
         if inertia.ixx <= 0 or inertia.iyy <= 0 or inertia.izz <= 0:
