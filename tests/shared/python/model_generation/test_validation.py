@@ -7,6 +7,7 @@ hierarchy checks (duplicate names, missing roots, circular dependencies).
 
 from __future__ import annotations
 
+import numpy as np
 import pytest
 from model_generation.core.types import (
     Inertia,
@@ -111,6 +112,22 @@ class TestValidateMass:
         with pytest.raises(ValueError):
             Validator.validate_mass(None)  # type: ignore[arg-type]
 
+    def test_nan_mass_is_invalid(self) -> None:
+        result = Validator.validate_mass(float("nan"), component="base")
+        assert result.is_valid is False
+        assert result.errors
+
+    @pytest.mark.parametrize("value", [float("inf"), float("-inf")])
+    def test_inf_mass_is_invalid(self, value: float) -> None:
+        result = Validator.validate_mass(value)
+        assert result.is_valid is False
+        assert result.errors
+
+    @pytest.mark.parametrize("value", [True, False, np.bool_(True)])
+    def test_bool_mass_raises_value_error(self, value: object) -> None:
+        with pytest.raises(ValueError):
+            Validator.validate_mass(value)  # type: ignore[arg-type]
+
 
 class TestValidateInertia:
     def test_good_inertia_valid(self) -> None:
@@ -138,6 +155,29 @@ class TestValidateInertia:
         small = Inertia(ixx=1e-13, iyy=1e-13, izz=1e-13, mass=1.0)
         result = Validator.validate_inertia(small)
         assert any(w.code == "INERTIA_SMALL" for w in result.warnings)
+
+    def test_infinite_inertia_returns_invalid_without_linalg_error(self) -> None:
+        bad = Inertia(float("inf"), float("inf"), float("inf"))
+        result = Validator.validate_inertia(bad)
+        assert result.is_valid is False
+        assert result.errors
+
+    @pytest.mark.parametrize(
+        "inertia",
+        [
+            Inertia(float("nan"), 0.1, 0.1),
+            Inertia(0.1, 0.1, 0.1, ixy=float("inf")),
+            Inertia(0.1, 0.1, 0.1, iyz=float("nan")),
+        ],
+    )
+    def test_nonfinite_inertia_components_return_invalid(
+        self, inertia: Inertia
+    ) -> None:
+        result = Validator.validate_inertia(inertia)
+        assert result.is_valid is False
+        assert result.errors
+        assert inertia.is_positive_definite() is False
+        assert inertia.satisfies_triangle_inequality() is False
 
 
 class TestValidateLink:
