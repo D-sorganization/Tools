@@ -176,51 +176,30 @@ def test_render_line_plot_skips_failed_and_empty_trendline(
     renderer._render_trendline(fig.axes[0], make_series(), "#111111")
 
 
-def test_render_exponential_trendline_uses_honest_shifted_label_and_r2() -> None:
-    renderer = MatplotlibRenderer()
-    series = SeriesData(
+def test_render_exponential_trendline_shifted_label_and_nonpositive_rejection(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    trend = TrendlineSpec(type="exponential", show_equation=True, show_r_squared=True)
+    ok_series = SeriesData(
         name="years",
         x=[2020.0, 2021.0, 2022.0, 2023.0],
         y=[100.0, 150.0, 110.0, 140.0],
-        trendline=TrendlineSpec(
-            type="exponential",
-            show_equation=True,
-            show_r_squared=True,
-        ),
+        trendline=trend,
     )
-    fig = renderer.render_line_plot(
-        PlotSpec(series=[series], legend=LegendSpec(visible=False))
+    fig = MatplotlibRenderer().render_line_plot(
+        PlotSpec(series=[ok_series], legend=LegendSpec(visible=False))
     )
-    ax = fig.axes[0]
-    assert len(ax.texts) == 1
-    label = ax.texts[0].get_text()
-    assert "(x - 2020)" in label
-    assert "e-82" not in label
-    assert "e-53" not in label
-    assert "R\u00b2 = 0.1825" in label
-    assert "1.0000" not in label
+    label = fig.axes[0].texts[0].get_text()
+    assert "(x - 2021.5)" in label and "e-82" not in label and "e-53" not in label
+    assert "R\u00b2 = 0.1825" in label and "1.0000" not in label
 
-
-def test_render_exponential_trendline_rejects_nonpositive_y_without_label(
-    caplog: pytest.LogCaptureFixture,
-) -> None:
-    renderer = MatplotlibRenderer()
-    series = SeriesData(
-        name="mixed",
-        x=[0.0, 1.0, 2.0, 3.0],
-        y=[-5.0, -1.0, 2.0, 4.0],
-        trendline=TrendlineSpec(
-            type="exponential",
-            show_equation=True,
-            show_r_squared=True,
-        ),
+    bad_series = SeriesData(
+        name="mixed", x=[0.0, 1.0, 2.0, 3.0], y=[-5.0, -1.0, 2.0, 4.0], trendline=trend
     )
-    fig = renderer.render_line_plot(
-        PlotSpec(series=[series], legend=LegendSpec(visible=False))
+    fig2 = MatplotlibRenderer().render_line_plot(
+        PlotSpec(series=[bad_series], legend=LegendSpec(visible=False))
     )
-    ax = fig.axes[0]
-    assert len(ax.lines) == 1
-    assert len(ax.texts) == 0
+    assert len(fig2.axes[0].lines) == 1 and len(fig2.axes[0].texts) == 0
     assert "strictly positive y" in caplog.text
 
 

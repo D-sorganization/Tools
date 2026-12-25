@@ -1877,10 +1877,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 27696,
+      "bytes_lf": 27585,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "885b61ee339f5a8aa3cd03e9760c6f9247e1e38830bc2e427c7494d3677255e3",
+      "content_sha256_lf": "a73bc721f680776254f8ac50c2c6084608f6070af98c9d74828876e123e6e5b2",
       "family": "control-systems-calculation",
       "id": "TOOLS-MODULE-SRC-P1AM-CONTROL-SYSTEM-BACKEND-DATA-EXPLORER-STATS-PY-70DE71C5CC6B",
       "language": "python",

@@ -556,10 +556,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 13010,
+      "bytes_lf": 8147,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "bfbbe4bb139f22af2cf30b66e107276ae0d85e60c4e474b6f1c0c37fea4fb7ba",
+      "content_sha256_lf": "71fd24a070c58938ab38c2660a6ba2cb69b9fc192f99d1ba466cd1edd00bdd6e",
       "family": "plot-engine-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-PLOT-ENGINE-TRENDLINE-PY-B8DF87BE68EB",
       "language": "python",
@@ -604,22 +604,13 @@
             "signature": null
           },
           {
-            "kind": "constant",
-            "name": "_MAX_EXP_ARGUMENT",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_MAX_UNCENTER_EXPONENT",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "compute_trendline",
             "signature": "x: np.ndarray, y: np.ndarray, trend_type: Literal['linear', 'polynomial', 'exponential', 'power']='linear', degree: int=2, n_points: int=200"
           }
         ],
         "test_paths": [
+          "src/p1am_control_system/backend/tests/test_data_explorer_stats.py",
           "src/shared/python/plot_engine/tests/test_trendline.py",
           "tests/shared/python/plot_engine/test_trendline.py"
         ],

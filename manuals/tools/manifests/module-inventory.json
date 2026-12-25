@@ -393,7 +393,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-optimizer-gui.json"
     },
     {
-      "content_sha256_lf": "bdc1feca2510641fe17fe20cc1ef74d9fc3e2e12aa43833718f3862708afb553",
+      "content_sha256_lf": "95b6c542f9b8d56dd44a5010eb8b38b28276707eab19db60bf1947bcc88d4348",
       "entry_count": 264,
       "package": "src/p1am_control_system",
       "path": "manuals/tools/manifests/module-inventory/entries-src-p1am-control-system.json"
@@ -603,7 +603,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared.json"
     },
     {
-      "content_sha256_lf": "9443c4dd8037b72b80eb4d18819de38b98da5b4e29de28ca3fd7cf56a7588d48",
+      "content_sha256_lf": "af220aadb8b68671fd836f98fb1150108fe081619a14e56d75204a68f3129083",
       "entry_count": 11,
       "package": "src/shared/python",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python.json"
@@ -717,7 +717,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-plane-tilts.json"
     },
     {
-      "content_sha256_lf": "da616ef2f372615384e0a9041503393bdac727ae25f68431b403ab22ee6f3462",
+      "content_sha256_lf": "4f4f8f172c511100e82765c8adcd69dfcfc52c612527e3f97749738b42ab8813",
       "entry_count": 8,
       "package": "src/shared/python/plot_engine",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-plot-engine.json"

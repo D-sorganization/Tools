@@ -10,29 +10,22 @@ Extracted from data_processor/core/signal_processing.py for DRY reuse.
 from __future__ import annotations
 
 import logging
-import math
-import sys
 from dataclasses import dataclass, field
 from typing import Literal
 
 import numpy as np
 from scipy.optimize import curve_fit
 
+from shared.python.exponential_trend import (
+    compute_r_squared,
+    fit_log_linear_exponential,
+    refine_exponential,
+    stabilize_exponential,
+)
+
 logger = logging.getLogger(__name__)
 
 FitMethod = Literal["closed_form", "least_squares", "log_linear_fallback"]
-
-_MAX_EXP_ARGUMENT = 700.0
-_MAX_UNCENTER_EXPONENT = 10.0
-
-
-@dataclass(frozen=True)
-class _ExponentialCoord:
-    """Affine coordinate mapping ``u = (x - x_mid) / x_half`` onto ``[-1, 1]``."""
-
-    x_min: float
-    x_mid: float
-    x_half: float
 
 
 @dataclass
@@ -76,6 +69,8 @@ def compute_trendline(
         ValueError: If inputs are non-finite, there are fewer than two points,
             or the values are invalid for the fit type.
     """
+    if np.asarray(x).dtype == np.bool_ or np.asarray(y).dtype == np.bool_:
+        raise TypeError("trendline inputs must be numeric, not bool")
     x = np.asarray(x, dtype=np.float64)
     y = np.asarray(y, dtype=np.float64)
     if x.ndim != 1 or y.ndim != 1 or x.shape != y.shape:
@@ -104,19 +99,10 @@ def compute_trendline(
 
 
 def _r_squared(y: np.ndarray, y_pred: np.ndarray) -> float:
-    """Compute R-squared (coefficient of determination)."""
+    """Compute scale-invariant R-squared (coefficient of determination)."""
     if y is None:
         raise ValueError("y must be provided")
-    diff = y - y_pred
-    y_dev = y - np.mean(y)
-    y_scale = float(np.max(np.abs(y_dev)))
-    if not math.isfinite(y_scale) or y_scale == 0.0:
-        return 0.0
-    diff_s = diff / y_scale
-    y_dev_s = y_dev / y_scale
-    ss_res = float(np.vdot(diff_s, diff_s))
-    ss_tot = float(np.vdot(y_dev_s, y_dev_s))
-    return 1.0 - (ss_res / ss_tot) if ss_tot > 0.0 else 0.0
+    return float(compute_r_squared(y, y_pred, constant_perfect=False))
 
 
 def _linear(x: np.ndarray, y: np.ndarray, x_pred: np.ndarray) -> TrendlineResult:
@@ -182,180 +168,48 @@ def _polynomial(
     )
 
 
-def _eval_scaled_exp(u: np.ndarray, scale: float, rate_u: float) -> np.ndarray:
-    """Evaluate ``scale * exp(rate_u * u)`` without spurious FP warnings."""
-    with np.errstate(over="ignore", under="ignore", invalid="ignore"):
-        return scale * np.exp(rate_u * u)
+def _exponential(x: np.ndarray, y: np.ndarray, x_pred: np.ndarray) -> TrendlineResult:
+    """Exponential trendline delegated to ``shared.python.exponential_trend``.
 
+    Small abscissas stay ``y = a * exp(b * x)``. Large abscissas (calendar
+    years) keep ``y = scale * exp(rate * (x - origin))`` so the scale cannot
+    underflow to 0. Preconditions: finite ``x``, ``y``, ``x_pred`` with at
+    least two distinct ``x`` values and every ``y`` > 0.
+    """
+    log_scale, log_rate, origin = fit_log_linear_exponential(x, y)
+    x_check = np.concatenate((x, x_pred))
 
-def _fit_scaled_exponential(
-    u: np.ndarray, y: np.ndarray
-) -> tuple[float, float, FitMethod]:
-    """Fit ``y = scale_u * exp(rate_u * u)`` on scaled abscissa ``u`` in ``[-1, 1]``."""
-    slope_u, intercept_u = np.polyfit(u, np.log(y), 1)
-    log_rate_u = float(slope_u)
-    log_scale_u = float(np.exp(intercept_u))
-    if not (
-        math.isfinite(log_rate_u) and math.isfinite(log_scale_u) and log_scale_u > 0.0
-    ):
-        raise ValueError("exponential fit failed to produce finite scaled parameters")
+    scale, rate, fallback_reason = refine_exponential(
+        x, y, (log_scale, log_rate, origin), curve_fit
+    )
+    if fallback_reason is None:
+        fit_method: FitMethod = "least_squares"
+        try:
+            model = stabilize_exponential(scale, rate, origin, x_check)
+        except ValueError as exc:
+            fallback_reason = str(exc)
 
-    y_norm = y / log_scale_u
-    try:
-        fitted, _ = curve_fit(
-            _eval_scaled_exp,
-            u,
-            y_norm,
-            p0=[1.0, log_rate_u],
-            maxfev=5000,
-        )
-        rel_scale = float(fitted[0])
-        rate_u = float(fitted[1])
-        scale_u = rel_scale * log_scale_u
-        if (
-            math.isfinite(rel_scale)
-            and math.isfinite(rate_u)
-            and math.isfinite(scale_u)
-            and rel_scale > 0.0
-            and scale_u > 0.0
-            and abs(rate_u) <= _MAX_EXP_ARGUMENT
-        ):
-            return scale_u, rate_u, "least_squares"
-    except (RuntimeError, ValueError) as exc:
+    if fallback_reason is not None:
         logger.warning(
             "Exponential curve_fit did not converge (%s); "
             "using the log-linear estimate instead",
-            exc,
+            fallback_reason,
         )
-        return log_scale_u, log_rate_u, "log_linear_fallback"
+        model = stabilize_exponential(log_scale, log_rate, origin, x_check)
+        fit_method = "log_linear_fallback"
 
-    logger.warning(
-        "Exponential curve_fit returned invalid parameters; "
-        "using the log-linear estimate instead"
-    )
-    return log_scale_u, log_rate_u, "log_linear_fallback"
-
-
-def _format_origin(origin: float) -> str:
-    """Format a shift origin cleanly without unnecessary scientific notation."""
-    if origin == 0.0:
-        return "0"
-    if abs(origin) < 1e15 and origin.is_integer():
-        return str(int(origin))
-    return f"{origin:.12g}"
-
-
-def _can_uncenter_exponential(
-    coord: _ExponentialCoord,
-    scale_u: float,
-    rate_u: float,
-    x_check: np.ndarray,
-) -> tuple[float, float] | None:
-    """Return uncentered ``(a, rate)`` only when accurately representable."""
-    rate = rate_u / coord.x_half
-    uncenter_exp = -rate * coord.x_mid
-    if not (
-        math.isfinite(rate)
-        and math.isfinite(uncenter_exp)
-        and abs(uncenter_exp) <= _MAX_UNCENTER_EXPONENT
-    ):
-        return None
-    a = scale_u * math.exp(uncenter_exp)
-    if not (math.isfinite(a) and a >= sys.float_info.min):
-        return None
-    max_arg = float(np.max(np.abs(rate * x_check)))
-    if not (math.isfinite(max_arg) and max_arg <= _MAX_EXP_ARGUMENT):
-        return None
-    uncentered = _eval_scaled_exp(x_check, a, rate)
-    scaled = _eval_scaled_exp((x_check - coord.x_mid) / coord.x_half, scale_u, rate_u)
-    if np.all(np.isfinite(uncentered)) and np.allclose(
-        uncentered, scaled, rtol=1e-9, atol=0.0
-    ):
-        return a, rate
-    return None
-
-
-def _publish_exponential(
-    coord: _ExponentialCoord,
-    scale_u: float,
-    rate_u: float,
-    x_check: np.ndarray,
-) -> tuple[list[float], str]:
-    """Return public ``(coefficients, equation)`` preserving conditioning."""
-    rate = rate_u / coord.x_half
-    if not math.isfinite(rate):
-        raise ValueError("exponential fit produced a non-finite rate")
-
-    uncentered = _can_uncenter_exponential(coord, scale_u, rate_u, x_check)
-    if uncentered is not None:
-        a, uncentered_rate = uncentered
-        return [float(a), float(uncentered_rate)], (
-            f"y = {a:.4g} * exp({uncentered_rate:.4g}x)"
-        )
-
-    origin = coord.x_mid
-    scale_origin = scale_u
-    if abs(rate_u) <= _MAX_UNCENTER_EXPONENT:
-        scale_at_min = scale_u * math.exp(-rate_u)
-        if math.isfinite(scale_at_min) and scale_at_min >= sys.float_info.min:
-            origin = coord.x_min
-            scale_origin = scale_at_min
-
-    shift_expr = (
-        f"x - {_format_origin(origin)}"
-        if origin >= 0.0
-        else f"x + {_format_origin(-origin)}"
-    )
-    return [float(scale_origin), float(rate), float(origin)], (
-        f"y = {scale_origin:.4g} * exp({rate:.4g}({shift_expr}))"
-    )
-
-
-def _exponential(x: np.ndarray, y: np.ndarray, x_pred: np.ndarray) -> TrendlineResult:
-    """Exponential trendline fit in shifted and scaled coordinates.
-
-    Rejects any non-positive ``y`` rather than silently dropping points and
-    reporting a misleading R-squared. Maps ``x`` onto ``[-1, 1]`` before
-    exponentiation and keeps ``y = scale * exp(rate * (x - origin))`` whenever
-    uncentering would degrade conditioning or underflow.
-
-    Preconditions: finite, equal-length 1-D ``x`` and ``y`` with at least 2
-    distinct ``x`` values and every ``y > 0``.
-    """
-    non_positive = int(np.sum(y <= 0.0))
-    if non_positive > 0:
-        raise ValueError(
-            "Exponential fit requires strictly positive y values (all y > 0); "
-            f"got {non_positive} non-positive y values "
-            f"({non_positive} of {y.size} points are zero or negative)"
-        )
-
-    x_min = float(np.min(x))
-    x_max = float(np.max(x))
-    x_half = 0.5 * x_max - 0.5 * x_min
-    if not math.isfinite(x_half) or x_half <= 0.0:
-        raise ValueError("Exponential fit requires at least 2 distinct finite x values")
-
-    coord = _ExponentialCoord(x_min=x_min, x_mid=x_min + x_half, x_half=x_half)
-    u = (x - coord.x_mid) / coord.x_half
-    u_pred = (x_pred - coord.x_mid) / coord.x_half
-    scale_u, rate_u, fit_method = _fit_scaled_exponential(u, y)
-
-    y_fit = _eval_scaled_exp(u, scale_u, rate_u)
-    y_pred_arr = _eval_scaled_exp(u_pred, scale_u, rate_u)
+    y_fit = model.predict(x)
+    y_pred_arr = model.predict(x_pred)
     if not np.all(np.isfinite(y_fit)) or not np.all(np.isfinite(y_pred_arr)):
         raise ValueError("exponential fit produced non-finite predictions")
-
     r2 = _r_squared(y, y_fit)
-    if not math.isfinite(r2):
+    if not np.isfinite(r2):
         raise ValueError("exponential fit produced a non-finite r_squared")
 
-    x_check = np.concatenate((x, x_pred))
-    coefficients, equation = _publish_exponential(coord, scale_u, rate_u, x_check)
     return TrendlineResult(
         trend_type="exponential",
-        coefficients=coefficients,
-        equation=equation,
+        coefficients=model.coefficients(),
+        equation=model.equation(precision=".4g", spaced=False),
         r_squared=r2,
         x_pred=x_pred,
         y_pred=y_pred_arr,

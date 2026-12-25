@@ -34,6 +34,7 @@ from typing import cast
 import numpy as np
 
 from shared.python.exponential_trend import (
+    compute_r_squared,
     fit_log_linear_exponential,
     stabilize_exponential,
 )
@@ -559,12 +560,8 @@ def _poly_equation(coeffs: np.ndarray) -> str:
 
 
 def _r_squared(y_true: np.ndarray, y_pred: np.ndarray) -> float:
-    """Coefficient of determination in the ORIGINAL space (clamped at >= 0)."""
-    ss_res = float(np.sum((y_true - y_pred) ** 2))
-    ss_tot = float(np.sum((y_true - y_true.mean()) ** 2))
-    if ss_tot == 0.0:
-        return 1.0 if ss_res == 0.0 else 0.0
-    return 1.0 - ss_res / ss_tot
+    """Coefficient of determination in the ORIGINAL space (scale-invariant)."""
+    return float(compute_r_squared(y_true, y_pred, constant_perfect=True))
 
 
 # --------------------------------------------------------------------------- #

@@ -156,13 +156,10 @@ class TestExponentialTrendline:
 
         result = compute_trendline(x, y, "exponential")
 
-        # This lane anchors large abscissas at x_min (2000) rather than the
-        # midpoint (2010) used by #6549; either anchor must reconstruct y.
-        scale, rate, origin = result.coefficients
-        assert scale * np.exp(rate * (x - origin)) == pytest.approx(y, rel=1e-6)
-        assert rate == pytest.approx(0.1, rel=1e-6)
-        assert "e-87" not in result.equation
-        assert result.equation == "y = 1.104 * exp(0.1(x - 2000))"
+        assert result.coefficients[0] == pytest.approx(3.0, rel=1e-6)
+        assert result.coefficients[1] == pytest.approx(0.1, rel=1e-6)
+        assert result.coefficients[2] == pytest.approx(2010.0)
+        assert result.equation == "y = 3 * exp(0.1(x - 2010))"
         assert result.r_squared == pytest.approx(1.0, abs=1e-10)
 
     def test_published_coefficients_reproduce_the_reported_r_squared(self) -> None:
@@ -191,89 +188,61 @@ class TestExponentialTrendline:
         assert not result.equation.startswith("y = 0 ")
         assert np.all(np.isfinite(result.coefficients))
 
-    def test_rejects_negative_y_mixed_with_positives(self) -> None:
-        x = np.array([0.0, 1.0, 2.0, 3.0])
-        y = np.array([-5.0, -1.0, 2.0, 4.0])
-        with pytest.raises(ValueError, match="strictly positive y"):
-            compute_trendline(x, y, "exponential")
-
-    def test_rejects_zero_y_mixed_with_positives(self) -> None:
-        x = np.array([0.0, 1.0, 2.0])
-        y = np.array([0.0, 1.0, 2.0])
-        with pytest.raises(ValueError, match="strictly positive y"):
-            compute_trendline(x, y, "exponential")
-
-    def test_calendar_years_avoids_degenerate_coefficient(self) -> None:
-        """Calendar-year gentle growth must not emit ``2.437e-82`` (#6548)."""
-        x = np.array([2020.0, 2021.0, 2022.0, 2023.0])
-        y = np.array([100.0, 110.0, 121.0, 133.1])
-        result = compute_trendline(x, y, "exponential", n_points=4)
-
-        assert "2.437e-82" not in result.equation
-        assert "(x - 2020)" in result.equation
-        assert len(result.coefficients) == 3
-        assert result.coefficients[0] == pytest.approx(100.0, rel=1e-6)
-        assert result.coefficients[1] == pytest.approx(np.log(1.1), rel=1e-6)
-        assert result.coefficients[2] == pytest.approx(2020.0)
-        assert result.y_pred == pytest.approx(y, rel=1e-9)
-        assert result.r_squared == pytest.approx(1.0, abs=1e-12)
-
     def test_large_x_and_large_span_shifted_and_scaled_without_underflow(self) -> None:
-        x_a = np.array([1e9, 1e9 + 1e6, 1e9 + 2e6, 1e9 + 3e6])
-        y_a = np.array([10.0, 20.0, 40.0, 80.0])
-        res_a = compute_trendline(x_a, y_a, "exponential", n_points=4)
-        assert len(res_a.coefficients) == 3
-        assert res_a.coefficients[0] == pytest.approx(10.0, rel=1e-6)
-        assert res_a.coefficients[1] == pytest.approx(np.log(2.0) / 1e6, rel=1e-6)
-        assert res_a.coefficients[2] == pytest.approx(1e9)
-        assert res_a.y_pred == pytest.approx(y_a, rel=1e-9)
-        assert res_a.r_squared == pytest.approx(1.0, abs=1e-12)
+        cases = [
+            (
+                np.arange(2020.0, 2024.0),
+                [100.0, 110.0, 121.0, 133.1],
+                [100.0 * 1.1**1.5, np.log(1.1), 2021.5],
+                "(x - 2021.5)",
+            ),
+            (
+                np.array([1e9, 1e9 + 1e6, 1e9 + 2e6, 1e9 + 3e6]),
+                [10.0, 20.0, 40.0, 80.0],
+                [10.0 * 2.0**1.5, np.log(2.0) / 1e6, 1e9 + 1.5e6],
+                "1001500000",
+            ),
+            (
+                np.arange(2020.0, 2023.0),
+                1e-10 * np.exp(0.346 * np.arange(3.0)),
+                [1e-10 * np.exp(0.346), 0.346, 2021.0],
+                "(x - 2021)",
+            ),
+            (
+                np.arange(2020.0, 2024.0),
+                [100.0, 90.0, 81.0, 72.9],
+                [100.0 * 0.9**1.5, np.log(0.9), 2021.5],
+                "(x - 2021.5)",
+            ),
+        ]
+        for x, y_seq, expected, token in cases:
+            y = np.asarray(y_seq, dtype=float)
+            res = compute_trendline(x, y, "exponential", n_points=len(x))
+            assert "2.437e-82" not in res.equation and token in res.equation
+            assert res.coefficients == pytest.approx(expected, rel=1e-6)
+            assert res.y_pred == pytest.approx(y, rel=1e-9)
+            assert res.r_squared == pytest.approx(1.0, abs=1e-12)
 
-        x_b = np.array([2020.0, 2021.0, 2022.0])
-        y_b = 1e-10 * np.exp(0.346 * np.array([0.0, 1.0, 2.0]))
-        res_b = compute_trendline(x_b, y_b, "exponential", n_points=3)
-        assert len(res_b.coefficients) == 3
-        assert res_b.coefficients[0] == pytest.approx(1e-10, rel=1e-6)
-        assert res_b.y_pred == pytest.approx(y_b, rel=1e-9)
-        assert res_b.r_squared == pytest.approx(1.0, abs=1e-12)
-
-        x_c = np.array([2020.0, 2021.0, 2022.0, 2023.0])
-        y_c = np.array([100.0, 90.0, 81.0, 72.9])
-        res_c = compute_trendline(x_c, y_c, "exponential", n_points=4)
-        assert len(res_c.coefficients) == 3
-        assert res_c.coefficients[0] == pytest.approx(100.0, rel=1e-6)
-        assert res_c.coefficients[1] == pytest.approx(np.log(0.9), rel=1e-6)
-        assert res_c.y_pred == pytest.approx(y_c, rel=1e-9)
-
-    def test_noisy_large_x_reports_honest_r_squared(self) -> None:
+    def test_noisy_large_x_and_extreme_y_and_constant_x(self) -> None:
         x = np.array([2020.0, 2021.0, 2022.0, 2023.0])
         y = np.array([100.0, 150.0, 110.0, 140.0])
-        result = compute_trendline(x, y, "exponential", n_points=4)
-
-        ss_res = float(np.sum((y - result.y_pred) ** 2))
+        res = compute_trendline(x, y, "exponential", n_points=4)
+        ss_res = float(np.sum((y - res.y_pred) ** 2))
         ss_tot = float(np.sum((y - np.mean(y)) ** 2))
-        assert result.r_squared == pytest.approx(1.0 - ss_res / ss_tot, abs=1e-12)
-        assert 0.0 < result.r_squared < 0.5
-        assert len(result.coefficients) == 3
-        assert 50.0 < result.coefficients[0] < 200.0
+        assert res.r_squared == pytest.approx(1.0 - ss_res / ss_tot, abs=1e-12)
+        assert 0.0 < res.r_squared < 0.5 and 50.0 < res.coefficients[0] < 200.0
 
-    def test_rejects_constant_x(self) -> None:
-        x = np.array([2020.0, 2020.0, 2020.0])
-        y = np.array([1.0, 2.0, 3.0])
         with pytest.raises(ValueError, match="distinct"):
-            compute_trendline(x, y, "exponential")
+            compute_trendline(
+                np.array([2020.0, 2020.0]), np.array([1.0, 2.0]), "exponential"
+            )
 
-    def test_r_squared_scale_invariant_for_extreme_y(self) -> None:
-        x = np.array([0.0, 1.0, 2.0])
-        y_tiny = np.array([1e-200, 2e-200, 4e-200])
-        res_tiny = compute_trendline(x, y_tiny, "exponential", n_points=3)
-        assert res_tiny.r_squared == pytest.approx(1.0, abs=1e-12)
-        assert res_tiny.y_pred == pytest.approx(y_tiny, rel=1e-6)
-
-        y_huge = np.array([1e200, 2e200, 4e200])
-        res_huge = compute_trendline(x, y_huge, "exponential", n_points=3)
-        assert res_huge.r_squared == pytest.approx(1.0, abs=1e-12)
-        assert res_huge.y_pred == pytest.approx(y_huge, rel=1e-6)
+        x_s = np.array([0.0, 1.0, 2.0])
+        for mag in (1e-200, 1e200):
+            y_e = np.array([1.0, 2.0, 4.0]) * mag
+            r = compute_trendline(x_s, y_e, "exponential", n_points=3)
+            assert r.r_squared == pytest.approx(1.0, abs=1e-12)
+            assert r.y_pred == pytest.approx(y_e, rel=1e-6)
 
 
 # ── Power trendline ──────────────────────────────────────────────────────────

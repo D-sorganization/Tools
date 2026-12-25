@@ -289,6 +289,30 @@ def test_fit_trendline_exponential_calendar_years_stay_finite() -> None:
     assert all(np.isfinite(c) for c in result["coefficients"])
 
 
+def test_fit_trendline_exponential_extreme_y_and_parity_with_plot_engine() -> None:
+    """Scale-invariant R² and identical centered anchor across surfaces (#6549)."""
+    from plot_engine.trendline import compute_trendline
+
+    x_cal, y_cal = (
+        np.array([2020.0, 2021.0, 2022.0, 2023.0]),
+        np.array([100.0, 110.0, 121.0, 133.1]),
+    )
+    de_res = fit_trendline(x_cal, y_cal, "exponential", 1, num_points=4)
+    pe_res = compute_trendline(x_cal, y_cal, "exponential", n_points=4)
+    assert de_res["coefficients"] == pytest.approx(pe_res.coefficients, rel=1e-6)
+    assert (
+        "(x - 2021.5)" in str(de_res["equation"]) and "(x - 2021.5)" in pe_res.equation
+    )
+    for mag in (1e-200, 1e200):
+        y_ext = np.array([1.0, 2.0, 4.0]) * mag
+        res = fit_trendline(
+            np.array([0.0, 1.0, 2.0]), y_ext, "exponential", 1, num_points=3
+        )
+        assert res["r_squared"] == pytest.approx(1.0, abs=1e-12) and res[
+            "y_fit"
+        ] == pytest.approx(y_ext, rel=1e-6)
+
+
 def test_fit_trendline_exponential_recovers_b() -> None:
     x = np.linspace(0.0, 2.0, 40)
     a_true, b_true = 1.5, 0.7

@@ -138,45 +138,27 @@ def test_line_scatter_skips_failed_trendline(
     assert "Trendline failed for failing: bad fit" in caplog.text
 
 
-def test_plotly_exponential_trendline_uses_honest_shifted_label_and_r2() -> None:
-    converter = PlotlyConverter()
-    series = SeriesData(
+def test_plotly_exponential_trendline_shifted_label_and_nonpositive_rejection(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    trend = TrendlineSpec(type="exponential", show_equation=True, show_r_squared=True)
+    ok_series = SeriesData(
         name="years",
         x=[2020.0, 2021.0, 2022.0, 2023.0],
         y=[100.0, 150.0, 110.0, 140.0],
-        trendline=TrendlineSpec(
-            type="exponential",
-            show_equation=True,
-            show_r_squared=True,
-        ),
+        trendline=trend,
     )
-    result = converter.convert(PlotSpec(series=[series]))
-    assert len(result["data"]) == 2
+    result = PlotlyConverter().convert(PlotSpec(series=[ok_series]))
     name = result["data"][1]["name"]
-    assert "(x - 2020)" in name
-    assert "e-82" not in name
-    assert "e-53" not in name
-    assert "R\u00b2=0.1825" in name
-    assert "1.0000" not in name
+    assert len(result["data"]) == 2 and "(x - 2021.5)" in name
+    assert "e-82" not in name and "e-53" not in name
+    assert "R\u00b2=0.1825" in name and "1.0000" not in name
 
-
-def test_plotly_exponential_trendline_rejects_nonpositive_y_without_trace(
-    caplog: pytest.LogCaptureFixture,
-) -> None:
-    converter = PlotlyConverter()
-    series = SeriesData(
-        name="mixed",
-        x=[0.0, 1.0, 2.0, 3.0],
-        y=[-5.0, -1.0, 2.0, 4.0],
-        trendline=TrendlineSpec(
-            type="exponential",
-            show_equation=True,
-            show_r_squared=True,
-        ),
+    bad_series = SeriesData(
+        name="mixed", x=[0.0, 1.0, 2.0, 3.0], y=[-5.0, -1.0, 2.0, 4.0], trendline=trend
     )
-    result = converter.convert(PlotSpec(series=[series]))
-    assert len(result["data"]) == 1
-    assert "strictly positive y" in caplog.text
+    result2 = PlotlyConverter().convert(PlotSpec(series=[bad_series]))
+    assert len(result2["data"]) == 1 and "strictly positive y" in caplog.text
 
 
 def test_trendline_trace_uses_default_name_when_labels_are_hidden() -> None:
