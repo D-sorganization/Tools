@@ -36,8 +36,11 @@ PILLOW_TRANSITIVE_IGNORE = "CVE-2026-137940"
 APPROVED_TEMPORARY_IGNORES = frozenset({PILLOW_TRANSITIVE_IGNORE})
 PILLOW_IGNORE_ADDED = "2026-12-21"
 PILLOW_IGNORE_EXPIRY_CAP = date(2027, 1, 4)
+PILLOW_IGNORE_OWNER_DECISION = "owner decision, Barb 2026-12-22"
+PILLOW_IGNORE_STATED_REASON = "transitive pillow 13.0.0, no upstream fix yet"
+PILLOW_IGNORE_TRACKING_ISSUE = "Tools issue #6493"
 DATE_TEXT = r"\d{4}-\d{2}-\d{2}"
-MAX_IGNORE_WINDOW_DAYS = 14  # length of the owner-authorised window
+MAX_IGNORE_WINDOW_DAYS = fleet_hooks.MAX_PIP_AUDIT_IGNORE_WINDOW_DAYS
 
 pytestmark = [pytest.mark.unit, pytest.mark.headless_safe]
 
@@ -132,64 +135,33 @@ def _pip_audit_command_lines(step: str) -> str:
 
 
 def _pip_audit_ignores(step: str) -> list[str]:
-    return re.findall(r"--ignore-vuln\s+(\S+)", _pip_audit_command_lines(step))
+    return [entry.vuln_id for entry in fleet_hooks.parse_pip_audit_ignores(step)]
 
 
 def _pip_audit_ignore_dates(step: str, vuln: str) -> tuple[str, str]:
-    """Return (added, expires) from the single documentation line for *vuln*.
-
-    The comment convention (one line carrying the id, an added-style date and
-    an expires-style date) is what the original rule test enforced line-wise;
-    this exposes the parsed dates so time-boundedness can be checked too.
-    """
-    line = re.search(
-        rf"{re.escape(vuln)}.*?(added|since|dated)\s+({DATE_TEXT}).*?"
-        rf"(expires?|until)\s+({DATE_TEXT})",
-        step,
-        re.IGNORECASE,
-    )
-    assert line, f"{vuln}: ignore needs one dated line with an added and expiry date"
-    return line.group(2), line.group(4)
+    """Return (added, expires) parsed from the single-source validator."""
+    for entry in fleet_hooks.parse_pip_audit_ignores(step):
+        if entry.vuln_id == vuln:
+            return entry.added.isoformat(), entry.expires.isoformat()
+    raise AssertionError(f"{vuln}: ignore entry not found")
 
 
 def _pip_audit_ignore_block(step: str, vuln: str) -> list[str]:
-    """Return the comment lines from *vuln*'s dated line to the block's end."""
-    lines = step.splitlines()
-    dated = re.compile(rf"{re.escape(vuln)}.*(added|since|dated)\s+{DATE_TEXT}")
-    start = next((i for i, line in enumerate(lines) if dated.search(line)), None)
-    assert start is not None, f"{vuln}: ignore needs a dated justification line"
-    block: list[str] = []
-    for line in lines[start:]:
-        if not line.strip().startswith("#") or line.strip() == "#":
-            break
-        block.append(line)
-    return block
+    """Return comment lines from *vuln*'s dated line to the block's end."""
+    for entry in fleet_hooks.parse_pip_audit_ignores(step):
+        if entry.vuln_id == vuln:
+            dated = re.compile(rf"{re.escape(vuln)}.*(added|since|dated)\s+{DATE_TEXT}")
+            start = next(
+                (i for i, line in enumerate(entry.comment_block) if dated.search(line)),
+                0,
+            )
+            return list(entry.comment_block[start:])
+    raise AssertionError(f"{vuln}: ignore needs a dated justification line")
 
 
 def _ignore_window_violations(step: str, today: date) -> list[str]:
-    """Return one message per ignore in *step* that is outside its window.
-
-    Precondition: every ignore has a dated line (asserted when parsing).
-    Postcondition: empty only if each ignore has real dates, spans 0 to
-    ``MAX_IGNORE_WINDOW_DAYS`` days and has not expired on *today*.
-    """
-    violations = []
-    for vuln in _pip_audit_ignores(step):
-        added_text, expires_text = _pip_audit_ignore_dates(step, vuln)
-        try:
-            added = date.fromisoformat(added_text)
-            expires = date.fromisoformat(expires_text)
-        except ValueError:
-            violations.append(f"{vuln}: invalid date in ignore comment")
-            continue
-        if not 0 <= (expires - added).days <= MAX_IGNORE_WINDOW_DAYS:
-            violations.append(
-                f"{vuln}: window {added} to {expires} is not within "
-                f"{MAX_IGNORE_WINDOW_DAYS} days"
-            )
-        elif today > expires:
-            violations.append(f"{vuln}: ignore expired on {expires}; remove it")
-    return violations
+    """Return one message per ignore in *step* that is outside its window."""
+    return fleet_hooks.pip_audit_ignore_violations(step, today)
 
 
 def test_pip_audit_ignores_carry_a_dated_justification_and_expiry() -> None:
@@ -302,3 +274,48 @@ def test_live_pip_audit_ignores_are_inside_their_window() -> None:
 def test_local_hook_mirrors_the_workflow_ignores() -> None:
     hook_ids = fleet_hooks._ci_pip_audit_ignores()
     assert hook_ids == _pip_audit_ignores(_pip_audit_step_text())
+
+
+def test_pillow_ignore_justification_ties_to_documented_owner_decision() -> None:
+    """The CVE-2026-137940 waiver is tied to the documented owner decision."""
+    entries = fleet_hooks.load_ci_pip_audit_ignores(REPO_ROOT, today=date.today())
+    assert len(entries) == 1
+    entry = entries[0]
+    block_text = "\n".join(entry.comment_block)
+    assert entry.vuln_id == PILLOW_TRANSITIVE_IGNORE
+    assert entry.added == date.fromisoformat(PILLOW_IGNORE_ADDED)
+    assert entry.expires == PILLOW_IGNORE_EXPIRY_CAP
+    assert PILLOW_IGNORE_OWNER_DECISION in block_text
+    assert PILLOW_IGNORE_STATED_REASON in entry.reason
+    assert PILLOW_IGNORE_TRACKING_ISSUE in block_text
+    with pytest.raises(fleet_hooks.PipAuditIgnoreError, match="expired"):
+        fleet_hooks.load_ci_pip_audit_ignores(REPO_ROOT, today=date(2027, 1, 5))
+
+
+@pytest.mark.parametrize(
+    "comment_line",
+    [
+        "",
+        "          # CVE-2030-0001: temporary waiver\n",
+        "          # CVE-2030-0001: added 2030-01-01\n",
+        "          # CVE-2030-0001: expires 2030-01-15\n",
+    ],
+    ids=["no-comment", "undated", "missing-expiry", "missing-added"],
+)
+def test_missing_or_undated_pip_audit_ignore_justification_is_refused(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, comment_line: str
+) -> None:
+    """Any pip-audit ignore lacking a dated justification and expiry is refused."""
+    workflows = tmp_path / ".github" / "workflows"
+    workflows.mkdir(parents=True)
+    cmd = (
+        "          python -m pip_audit -r requirements.txt "
+        "--ignore-vuln CVE-2030-0001\n"
+    )
+    (workflows / "ci-standard.yml").write_text(
+        f"      - name: Security Scan (pip-audit)\n        run: |\n{comment_line}{cmd}",
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(fleet_hooks, "ROOT", tmp_path)
+    with pytest.raises(ValueError, match="justification|undated|dated"):
+        fleet_hooks._ci_pip_audit_ignores()
