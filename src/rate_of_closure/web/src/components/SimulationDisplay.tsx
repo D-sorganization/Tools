@@ -84,7 +84,9 @@ export function SimulationDisplay({
   const planeTilts = {
     yawDeg: input.planeYawDeg,
     sideTiltDeg: input.planeSideTiltDeg,
-    forwardTiltDeg: input.planeForwardTiltDeg,
+    // Swing +y maps to app -z. The guide rotates about app +z (right),
+    // so only its forward angle changes sign when converting frames.
+    forwardTiltDeg: -input.planeForwardTiltDeg,
   };
   const { yawDeg, sideTiltDeg, forwardTiltDeg } = planeTilts;
   const planeAxisGuide = useMemo(() => (showPlaneAxisGuide
