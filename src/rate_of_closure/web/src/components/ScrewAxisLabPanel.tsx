@@ -23,6 +23,7 @@ import {
 } from "../model/screwAxisExplainer";
 import { analyzeBodyPointPath, type BodyPointPathTs } from "../model/screwBodyPointPath";
 
+const FROZEN_CAPTION = "Path this point would follow if the current screw stayed fixed";
 const FIELDS = ["x", "y", "z"] as const;
 const PRESET_NAMES = ["football", "frisbee"] as const;
 const QUARTER_TURN_RAD = Math.PI / 2;
@@ -160,10 +161,10 @@ function SpinDiagram({ view, offsetDM }: { view: SpinView; offsetDM: number }) {
     <div className="text-amber-300">
       <label className="flex items-center gap-1">
         <input type="checkbox" checked={showFrozen} onChange={(event) => setShowFrozen(event.target.checked)}
-          aria-describedby={captionId} />
+          aria-describedby={captionId} title={FROZEN_CAPTION} />
         Show frozen-screw helix
       </label>
-      <p id={captionId}>Path this point would follow if the current screw stayed fixed</p>
+      <p id={captionId}>{FROZEN_CAPTION}</p>
       {showFrozen && offsetDM > 0 && view.radiusM === offsetDM && <p>At 1d the helix projects to a dot.</p>}
     </div>
   </>;

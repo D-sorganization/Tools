@@ -4814,10 +4814,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 12908,
+      "bytes_lf": 12974,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "2a103d8370310952520a65120bab3f1c6ce60f451cb9131f324b3f5bd75eb4e8",
+      "content_sha256_lf": "bc5037c56d78fa8330e53b6d17963ebf68fe3300df2564699b187fc23fa2e1dd",
       "family": "rate-of-closure-non-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-COMPONENTS-SCREWAXISLABPANEL-TSX-92714D664D97",
       "language": "typescript-react",
