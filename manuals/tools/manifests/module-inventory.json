@@ -195,7 +195,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-asteroid-jumper.json"
     },
     {
-      "content_sha256_lf": "fe0a24b537435401a587717683acd426852b10a866fc1d25ba7768d758bbaf5e",
+      "content_sha256_lf": "9763477e00a100712bac282f90e3e47d0f6e8d5b188cdfc7d83eac83b94e543f",
       "entry_count": 4,
       "package": "src/astronaut_yoyo",
       "path": "manuals/tools/manifests/module-inventory/entries-src-astronaut-yoyo.json"
@@ -549,7 +549,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-rate-of-closure-web-src-hooks.json"
     },
     {
-      "content_sha256_lf": "12d2e2dc699960942b35dcac438270db631d52007131da8a980c5da22a835f49",
+      "content_sha256_lf": "1ae15a4efae11224329272f053ea0e15ca9a7c91599826b3a6f215e2892dc8c8",
       "entry_count": 437,
       "package": "src/rate_of_closure/web/src/model",
       "path": "manuals/tools/manifests/module-inventory/entries-src-rate-of-closure-web-src-model.json"
@@ -717,7 +717,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-notes.json"
     },
     {
-      "content_sha256_lf": "b7d0d1fc219521873b13a7d45e0cb2da95b25827ff6a1a865584f4e423a76c44",
+      "content_sha256_lf": "d951537fec422dba240852d75da0a3304402c0e391dd60cff8cd8e280f934101",
       "entry_count": 10,
       "package": "src/shared/python/plane_tilts",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-plane-tilts.json"
