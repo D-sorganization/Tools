@@ -270,11 +270,12 @@ def _build_run(
         ee = float(np.max(np.abs(ke - e0))) / e0
     ok = max(pe, he, ee) <= _CONS_TOL and jump <= _JUMP_RATIO * p.max_length_m
     w0 = p.initial_spin_radps
-    sz = bool(np.any(st[:, 3] * w0 <= 0.0)) if w0 != 0.0 else False
+    # The product of two same-sign spins can underflow to zero.
+    crossed = w0 != 0.0 and bool(np.any(np.sign(st[:, 3]) != np.sign(w0)))
     ct, slt, reason = outcome
     rep = ConservationReport(pe, he, ee, jump, ok)
     c1 = (t_arr, st[:, 0], st[:, 1], st[:, 2], st[:, 3], wraps, tn, ph, pa, vh, va)
-    fields = (*c1, h_com, turn, ct, slt is not None, slt, sz, reason, rep)
+    fields = (*c1, h_com, turn, ct, slt is not None, slt, crossed, reason, rep)
     return AxleYoyoRun(*fields)
 
 

@@ -513,9 +513,9 @@
     run.hand_clearance_time_s = outcome.reason === "hand_clearance" ? outcome.time : null;
     run.tether_slack = outcome.reason === "slack";
     run.slack_time_s = outcome.slack;
-    run.spin_crossed_zero = cfg.spin === 0 ? false : rows.some(function (row) {
-      return toDimensional(cfg, g, row.nd)[3] * cfg.spin <= 0;
-    });
+    // The product of two same-sign spins can underflow to zero.
+    run.spin_crossed_zero = cfg.spin !== 0 &&
+      run.spin_radps.some((spin) => Math.sign(spin) !== Math.sign(cfg.spin));
     run.termination_reason = outcome.reason;
     run.conservation = conservation(cfg, run.spin_radps, near, turn, e0, first);
     return run;
