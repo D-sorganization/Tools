@@ -81,6 +81,20 @@ export interface WhipResult {
   readonly windowS: number;
 }
 
+// Match the canonical solver budget and compare grid times directly.
+// A rounded quotient alone can create an extra zero-length step.
+const MAX_STEPS = 50_000;
+
+function* benchmarkSteps(durationS: number, timestepS: number): Generator<number> {
+  if (!(durationS > 0) || !Number.isFinite(durationS) || durationS > MAX_STEPS * timestepS) {
+    throw new RangeError("benchmark duration must be positive and within the step budget");
+  }
+  const whole = Math.floor(durationS / timestepS);
+  const steps = whole + Number(whole * timestepS < durationS);
+  for (let index = 1; index < steps; index += 1) yield timestepS;
+  yield steps * timestepS === durationS ? timestepS : durationS - (steps - 1) * timestepS;
+}
+
 /** Benchmark 1 mirror: unsupported straight chain released from rest in gravity. */
 export const runFreeFall = (parameters: FreeFallParameters): FreeFallResult => {
   validateFreeFallParameters(parameters);
@@ -100,15 +114,13 @@ export const runFreeFall = (parameters: FreeFallParameters): FreeFallResult => {
     positionsM: startPositions,
     velocitiesMs: startPositions.map(() => [0, 0] as Vec2),
   };
-  const window = parameters.durationS ?? 0.5 * Math.sqrt(lengthM / gravityMS2);
-  const steps = Math.max(1, Math.ceil(window / timestepS));
-  const durationS = steps * timestepS;
+  const durationS = parameters.durationS ?? 0.5 * Math.sqrt(lengthM / gravityMS2);
   const initialEnergy = totalEnergyJ(topology, start, gravityMS2);
 
   let current = start;
   let maxTensionN = 0;
-  for (let step = 0; step < steps; step += 1) {
-    const outcome = rattleStep(topology, current, timestepS, gravityMS2);
+  for (const dt of benchmarkSteps(durationS, timestepS)) {
+    const outcome = rattleStep(topology, current, dt, gravityMS2);
     current = outcome.state;
     outcome.linkTensionsN.forEach((tension) => {
       maxTensionN = Math.max(maxTensionN, Math.abs(tension));
@@ -191,18 +203,15 @@ const foldedUTopology = (
 export const runSupportedUDrop = (parameters: SupportedDropParameters): SupportedDropResult => {
   validateSupportedDropParameters(parameters);
   const { topology, state } = foldedUTopology(parameters);
-  const steps = Math.max(
-    1,
-    Math.ceil((0.5 * Math.sqrt(parameters.lengthM / parameters.gravityMS2)) / parameters.timestepS),
-  );
+  const durationS = 0.5 * Math.sqrt(parameters.lengthM / parameters.gravityMS2);
   const totalMass = topology.nodeMassesKg.reduce((sum, mass) => sum + mass, 0);
   const velocityScale = Math.sqrt(parameters.gravityMS2 * parameters.lengthM);
   let current = state;
   let impulseX = 0;
   let impulseY = 0;
   const initialEnergy = totalEnergyJ(topology, state, parameters.gravityMS2);
-  for (let step = 0; step < steps; step += 1) {
-    const result = rattleStep(topology, current, parameters.timestepS, parameters.gravityMS2);
+  for (const dt of benchmarkSteps(durationS, parameters.timestepS)) {
+    const result = rattleStep(topology, current, dt, parameters.gravityMS2);
     current = result.state;
     result.supportImpulseNs.forEach((impulse) => {
       impulseX += impulse[0];
@@ -215,7 +224,7 @@ export const runSupportedUDrop = (parameters: SupportedDropParameters): Supporte
   return {
     supportImpulseNormNs: Math.hypot(impulseX, impulseY),
     supportImpulseNs: [impulseX, impulseY],
-    durationS: steps * parameters.timestepS,
+    durationS,
     linkCount: topology.linkLengthsM.length,
     energyResidual,
   };
@@ -285,11 +294,10 @@ const peakTipSpeed = (
   parameters: WhipParameters,
   windowS: number,
 ): number => {
-  const steps = Math.max(1, Math.ceil(windowS / parameters.timestepS));
   let current = state;
   let peak = norm(state.velocitiesMs[state.velocitiesMs.length - 1]);
-  for (let step = 0; step < steps; step += 1) {
-    current = rattleStep(topology, current, parameters.timestepS, 0).state;
+  for (const dt of benchmarkSteps(windowS, parameters.timestepS)) {
+    current = rattleStep(topology, current, dt, 0).state;
     peak = Math.max(peak, norm(current.velocitiesMs[current.velocitiesMs.length - 1]));
   }
   return peak;

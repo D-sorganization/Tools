@@ -240,6 +240,7 @@ def test_pinned_index_out_of_range_fails_closed() -> None:
         (1.0e-3, 0.0),
         (1.0e-3, -0.5),
         (1.0e-3, 1.0e4),
+        (math.ulp(0.0), 1.0),
         (1.0e-3, True),
         (0.5, 0.1),
     ],
@@ -247,3 +248,31 @@ def test_pinned_index_out_of_range_fails_closed() -> None:
 def test_integrator_arguments_fail_closed(dt_s: float, duration_s: float) -> None:
     with pytest.raises(FallingChainError):
         simulate(_pendulum_mesh(), dt_s=dt_s, duration_s=duration_s)
+
+
+@pytest.mark.parametrize(
+    "duration", [0.00025, 0.00225, 0.00275, math.nextafter(0.002, math.inf)]
+)
+def test_partial_step_preserves_free_fall_to_requested_time(duration: float) -> None:
+    """A short last step must advance velocity even below position resolution."""
+    run = simulate(_free_chain(), dt_s=0.001, duration_s=duration)
+    assert run.time_s[-1] == duration
+    assert np.all(np.diff(run.time_s) > 0)
+    np.testing.assert_allclose(run.velocities[-1, :, 1], -G * duration, rtol=1e-10)
+    assert run.linear_residual < RESIDUAL_TOL
+
+
+def test_partial_step_support_ledger_uses_only_elapsed_time() -> None:
+    """A supported stationary vertical link transfers its full weight to the pin."""
+    mesh = ChainMesh(
+        lengths_m=(1.0,),
+        masses_kg=(1.0, 2.0),
+        positions=((2.0, 0.0), (2.0, -1.0)),
+        pinned={0: (2.0, 0.0)},
+        gravity_mps2=8.0,
+    )
+    run = simulate(mesh, dt_s=1 / 128, duration_s=5 / 256)
+    np.testing.assert_array_equal(run.time_s, [0, 2 / 256, 4 / 256, 5 / 256])
+    np.testing.assert_allclose(run.support_impulse_n[:, 1], 24 * run.time_s, rtol=1e-12)
+    assert run.linear_residual < RESIDUAL_TOL
+    assert run.angular_residual < RESIDUAL_TOL

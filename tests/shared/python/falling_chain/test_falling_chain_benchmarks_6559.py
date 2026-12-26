@@ -196,6 +196,10 @@ def test_shared_fixture_records_parameters_and_matches_python_goldens() -> None:
         links=parameters["whip"]["links"],
     )
 
+    assert drop.duration_s == goldens["supported_drop_duration_s"]
+    np.testing.assert_allclose(
+        drop.support_impulse_ns, goldens["support_impulse_ns"], rtol=1e-9, atol=1e-11
+    )
     assert drop.support_impulse_norm_ns == pytest.approx(
         goldens["support_impulse_norm_ns"], rel=1e-9
     )
@@ -293,3 +297,22 @@ def test_installed_layout_imports_and_runs_without_the_repository_src_tree(
         check=False,
     )
     assert result.returncode == 0, result.stderr
+
+
+def test_gravity_benchmarks_stop_at_the_requested_horizon() -> None:
+    """Neither benchmark can include the next full step in its report."""
+    assert run_free_fall_benchmark(duration_s=0.00005).duration_s == 0.00005
+    drop = run_supported_u_drop_benchmark()
+    assert drop.duration_s == 0.5 * np.sqrt(1.0 / drop.gravity_m_s2)
+
+
+def test_whip_peak_excludes_samples_after_the_window() -> None:
+    """Reference from 42 steps of 3/256 s and a separate restart for 2/256 s."""
+    whip = run_tapered_whip_benchmark(3 / 256, links=2, launch_work_j=0.5)
+    assert whip.window_s == 0.5
+    assert whip.uniform_peak_tip_speed_m_s == pytest.approx(
+        0.6221518018007826, rel=1e-10
+    )
+    assert whip.tapered_peak_tip_speed_m_s == pytest.approx(
+        0.6846466461003633, rel=1e-10
+    )
