@@ -211,19 +211,36 @@ _RADIUS = 2.0**-5
 _GAP = 2.0**-41
 
 
+def _unit_launch(sign: int) -> AxleYoyoParams:
+    return AxleYoyoParams(
+        initial_length_m=1.0,
+        max_length_m=1.0,
+        axle_radius_m=_RADIUS,
+        axle_inertia_kgm2=1.5 * _RADIUS**2,
+        mass_hand_kg=1.0,
+        mass_axle_kg=1.0,
+        initial_spin_radps=sign / _RADIUS,
+    )
+
+
+def _browser_run(params: AxleYoyoParams) -> dict[str, Any]:
+    script = (
+        f"const lab=require({json.dumps(str(WEB / 'yoyo_lab.js'))});"
+        f"const run=lab.simulateAxle({json.dumps(asdict(params))});"
+        "console.log(JSON.stringify(run))"
+    )
+    js: dict[str, Any] = _run_node(script)
+    assert js["conservation"]["within_tolerances"]
+    return js
+
+
 def _boundary_event(params: AxleYoyoParams, engine: str) -> float | None:
     """Return the first event time, or None if the horizon wins."""
     if engine == "DOP853":
         run = model.simulate_axle_yoyo(params)
         assert run.conservation.within_tolerances
         return run.turnaround.time_s if run.turnaround else run.hand_clearance_time_s
-    script = (
-        f"const lab=require({json.dumps(str(WEB / 'yoyo_lab.js'))});"
-        f"const run=lab.simulateAxle({json.dumps(asdict(params))});"
-        "console.log(JSON.stringify(run))"
-    )
-    js = _run_node(script)
-    assert js["conservation"]["within_tolerances"]
+    js = _browser_run(params)
     if js["turnaround"]:
         return float(js["turnaround"]["time_s"])
     clearance = js["hand_clearance_time_s"]
@@ -238,14 +255,9 @@ def test_finite_travel_inside_event_boundaries(
     engine: str, spin_sign: int, outbound: bool, duration: float
 ) -> None:
     """A small positive gap is neither an initial event nor a zero-time jump."""
-    params = AxleYoyoParams(
+    params = replace(
+        _unit_launch(spin_sign),
         initial_length_m=1.0 - _GAP if outbound else 2 * _RADIUS + _GAP,
-        max_length_m=1.0,
-        axle_radius_m=_RADIUS,
-        axle_inertia_kgm2=1.5 * _RADIUS**2,
-        mass_hand_kg=1.0,
-        mass_axle_kg=1.0,
-        initial_spin_radps=spin_sign / _RADIUS,
         wrap_side=-spin_sign if outbound else spin_sign,
         max_duration_s=duration,
     )
@@ -256,3 +268,64 @@ def test_finite_travel_inside_event_boundaries(
         assert event is not None
         speed = _RADIUS * abs(params.initial_spin_radps)
         assert abs(event * speed - _GAP) <= 4 * math.ulp(params.max_length_m)
+
+
+@pytest.mark.parametrize("engine", ["DOP853", "javascript"])
+@pytest.mark.filterwarnings("error::RuntimeWarning")
+@pytest.mark.parametrize("sign", [-1, 1])
+@pytest.mark.parametrize("rate", [0.0, 2.0**-60, -(2.0**-60)])
+def test_central_jump_keeps_the_tangent_rate(
+    engine: str, sign: int, rate: float
+) -> None:
+    """A central impulse preserves L² theta' + a² omega and copies axle spin."""
+    # L = V = 1 makes the rate conversion exact. Exercise both an integrated
+    # neutral payout and a loaded start at the attachment, with no snap to zero.
+    params = replace(
+        _unit_launch(sign),
+        initial_length_m=0.5 if rate == 0 else 1.0,
+        initial_angular_rate_radps=sign * rate,
+        initial_angle_rad=sign * 0.75,
+    )
+    if engine == "DOP853":
+        run = model.simulate_axle_yoyo(params)
+        assert run.conservation.within_tolerances
+        assert run.termination_reason == "hand_clearance"
+        rates, tensions = run.angular_rate_radps.tolist(), run.tension_n.tolist()
+    else:
+        js = _browser_run(params)
+        assert js["termination_reason"] == "hand_clearance"
+        rates, tensions = js["angular_rate_radps"], js["tension_n"]
+    if rate == 0:
+        assert all(value == 0 for value in rates)
+        assert all(value == 0 for value in tensions)
+    else:
+        assert rates[0] == rates[1] == sign * rate
+        assert tensions[0] == tensions[1] > 0
+
+
+@pytest.mark.parametrize("sign", [-1, 1])
+def test_loaded_slider_launch_cannot_reach_clearance(sign: int) -> None:
+    """A central attachment cannot remove angular momentum to force a return."""
+    params = _c(
+        sign * 1.0,
+        sign * 0.5,
+        initial_length_m=0.5,
+        drift_mps=(0.05, 0.0),
+    )
+    # With A = I + mu*a², Cauchy-Schwarz requires H² <= 2 E (A + mu*l²).
+    # The initial angular momentum exceeds the bound at hand clearance.
+    radius = params.axle_radius_m
+    inertia = params.axle_inertia_kgm2 + _MU * radius**2
+    orbital = _MU * params.initial_length_m**2
+    spin = params.initial_spin_radps
+    rate = params.initial_angular_rate_radps
+    momentum = inertia * spin + orbital * rate
+    twice_energy = inertia * spin**2 + orbital * rate**2
+    assert momentum**2 > twice_energy * (inertia + _MU * (2 * radius) ** 2)
+
+    py = model.simulate_axle_yoyo(params)
+    js = _browser_run(params)
+    assert py.conservation.within_tolerances
+    assert py.turnaround is not None and js["turnaround"] is not None
+    assert py.hand_clearance_time_s is None and js["hand_clearance_time_s"] is None
+    assert py.termination_reason == js["termination_reason"] != "hand_clearance"

@@ -125,3 +125,28 @@ def test_exact_rest_and_fail_closed_preconditions() -> None:
     ):
         with pytest.raises(YoyoLabError):
             _run(**{k: v})
+
+
+@pytest.mark.filterwarnings("error::RuntimeWarning")
+@pytest.mark.parametrize("sign", [-1, 1])
+def test_near_neutral_rewind_after_finite_payout(sign: int) -> None:
+    """A trial near the zero-length pole must neither corrupt energy nor end early."""
+    # Starting partway out changes the DOP853 step history. At full extension
+    # alone, unbounded steps can miss the pole by a CPU-dependent rounding bit.
+    radius = 2.0**-5
+    run = _run(
+        initial_length_m=0.5,
+        max_length_m=1.0,
+        axle_radius_m=radius,
+        axle_inertia_kgm2=1.5 * radius**2,
+        mass_hand_kg=1.0,
+        mass_axle_kg=1.0,
+        initial_spin_radps=sign / radius,
+        initial_angular_rate_radps=sign * 2.0**-60,
+        initial_angle_rad=sign * 0.75,
+        drift_mps=(0.0, 0.0),
+    )
+    assert run.turnaround is not None
+    assert run.termination_reason == "hand_clearance"
+    assert run.hand_clearance_time_s == pytest.approx(1.4375, abs=1e-12)
+    assert run.conservation.within_tolerances
