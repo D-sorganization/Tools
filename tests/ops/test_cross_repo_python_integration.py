@@ -392,20 +392,33 @@ def test_vendor_pin_is_restored_before_the_pristine_gate() -> None:
 
 
 def test_candidate_import_proof_precedes_downstream_tests() -> None:
-    """Tools #6557: prove exact candidate origin+digest before pytest."""
+    """Tools #6557: prove consumer-path and pinned-root imports before pytest."""
     steps = _steps(_workflow())
     prepare = _step_index(steps, "Prepare Tools workspace for downstream tests")
     verify = _step_index(steps, "Verify candidate Tools import")
     run_tests = _step_index(steps, "Run downstream consumer contracts")
-    assert prepare < verify < run_tests
+    restore = _step_index(steps, "Restore pinned Tools vendor checkout")
+    assert prepare < verify < run_tests < restore
     step = steps[verify]
+    assert step.get("id") == "candidate_import"
     run = step["run"]
-    assert "sha256" in run
-    assert "__file__" in run
-    assert "TOOLS_REPO_ROOT" in run
-    assert "contracts" in run
-    assert "sys.exit(1)" in run
+    for token in (
+        "scripts/ci/inject_downstream_module.py",
+        "prove-import",
+        "shared.python.contracts",
+        "src.shared.python.contracts",
+        "vendor/ud-tools/src",
+        "vendor/ud-tools/src/shared/python",
+        "--requires StateError",
+    ):
+        assert token in run
     assert "continue-on-error" not in steps[run_tests]
+    assert "steps.candidate_import.outcome == 'success'" in str(steps[run_tests]["if"])
+    restore_step = steps[restore]
+    assert "always()" in str(restore_step["if"])
+    assert "UpstreamDrift" in str(restore_step["if"])
+    assert "reset --hard" in str(restore_step["run"])
+    assert "clean -ffdx" in str(restore_step["run"])
 
 
 def test_both_downstream_suites_execute_not_skip() -> None:

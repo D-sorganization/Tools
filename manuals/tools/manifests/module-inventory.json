@@ -159,7 +159,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-schemas.json"
     },
     {
-      "content_sha256_lf": "669cce60fadf8648de915adf95db51dbdb314bea3a8831dec2fad646840adb21",
+      "content_sha256_lf": "54e791dca5f89ec97ba11f8800664600747e7ada3960327b3f622190f4558a40",
       "entry_count": 148,
       "package": "scripts",
       "path": "manuals/tools/manifests/module-inventory/entries-scripts.json"
@@ -171,7 +171,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-shared-scripts.json"
     },
     {
-      "content_sha256_lf": "ba73ec1a52c91908dca2d063006c999940ac99babfdab3e8403a4b90358e5913",
+      "content_sha256_lf": "d97eaeee1ca98a77cef9b67f6e25c9ae632d319628b5deab2898e33db7b528d9",
       "entry_count": 1,
       "package": "src",
       "path": "manuals/tools/manifests/module-inventory/entries-src.json"
@@ -603,7 +603,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared.json"
     },
     {
-      "content_sha256_lf": "2d9d248b2a6c1394e6f84f28ec6c54ac41173f87bc8d17a91648cdeb447a716c",
+      "content_sha256_lf": "fc853317d9d57929656beaa46b1656c51a013952e8234dc5cf036ca19f358ca5",
       "entry_count": 11,
       "package": "src/shared/python",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python.json"

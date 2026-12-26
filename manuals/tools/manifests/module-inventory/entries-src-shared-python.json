@@ -728,6 +728,7 @@
           "tests/heavy_integration/test_tools_contracts.py",
           "tests/integration/sidekick/test_standalone_wheel.py",
           "tests/integration/test_cross_repo_contracts.py",
+          "tests/ops/test_candidate_import_proof.py",
           "tests/ops/test_ci_heavy_integration_triggers.py",
           "tests/ops/test_ci_scheduled_runner_placement.py",
           "tests/ops/test_coverage_policy.py",

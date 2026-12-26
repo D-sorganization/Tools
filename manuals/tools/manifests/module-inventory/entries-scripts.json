@@ -6072,10 +6072,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 13078,
+      "bytes_lf": 19059,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "f550621be9fb12932c48f549b7a31fadc63046d76b912335327b5ae48ca5a3af",
+      "content_sha256_lf": "c5a2eb24b493d4b88c8d4c9625dc1ded9952e65f489ec3f41648610ba8d34cad",
       "family": "repository-tooling-non-calculation",
       "id": "TOOLS-MODULE-SCRIPTS-CI-INJECT-DOWNSTREAM-MODULE-PY-B3E8EF8413E9",
       "language": "python",
@@ -6096,7 +6096,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "not-applicable",
+        "units": "mapped",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -6109,6 +6109,11 @@
         "equation_refs": [],
         "public_routes": [],
         "public_surfaces": [
+          {
+            "kind": "class",
+            "name": "ImportProbeSpec",
+            "signature": null
+          },
           {
             "kind": "class",
             "name": "InjectionError",
@@ -6211,6 +6216,16 @@
           },
           {
             "kind": "constant",
+            "name": "_IMPORT_PROBE",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_PROBE_TIMEOUT",
+            "signature": null
+          },
+          {
+            "kind": "constant",
             "name": "_READ_CHUNK",
             "signature": null
           },
@@ -6231,14 +6246,27 @@
           },
           {
             "kind": "function",
+            "name": "prove_candidate_import",
+            "signature": "spec: ImportProbeSpec"
+          },
+          {
+            "kind": "function",
+            "name": "verify_recorded_proof",
+            "signature": "spec: ImportProbeSpec, claimed: Mapping[str, Any]"
+          },
+          {
+            "kind": "function",
             "name": "verify_resolution",
             "signature": "source: Path, roots: Sequence[Path], relative: str, requires: Sequence[str]=(), *, allow_downstream_override: bool=False"
           }
         ],
         "test_paths": [
+          "tests/ops/test_candidate_import_proof.py",
           "tests/ops/test_downstream_module_injection.py"
         ],
-        "unit_mentions": [],
+        "unit_mentions": [
+          "s"
+        ],
         "validation_paths": []
       }
     },

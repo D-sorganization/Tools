@@ -26,11 +26,12 @@ import hashlib
 import json
 import os
 import shutil
+import subprocess
 import sys
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import asdict, dataclass
 from pathlib import Path
-from typing import NoReturn
+from typing import Any, NoReturn
 
 LINKED = "linked"
 COPIED = "copied"
@@ -53,6 +54,21 @@ SHADOW_DANGLING = "SHADOW_DANGLING_LINK"
 
 _STAGE_MARK = ".inject-tmp"
 _READ_CHUNK = 1 << 20
+_PROBE_TIMEOUT = 30
+_IMPORT_PROBE = (
+    "import importlib,json,os,sys\n"
+    "req=json.loads(sys.stdin.read());sys.path[:0]=req['sys_path']\n"
+    "try:\n mod=importlib.import_module(req['module'])\n"
+    "except BaseException as exc:\n"
+    " print(json.dumps({'ok':False,'error':f'{type(exc).__name__}: {exc}'}));sys.exit(0)\n"
+    "mod_file=getattr(mod,'__file__',None)\n"
+    "if not isinstance(mod_file,str) or not mod_file:\n"
+    " print(json.dumps({'ok':False,'error':'NO_MODULE_FILE'}));sys.exit(0)\n"
+    "lex,res=os.path.abspath(mod_file),os.path.realpath(mod_file)\n"
+    "miss=[name for name in req['requires'] if not hasattr(mod,name)]\n"
+    "print(json.dumps({'ok':True,'lexical':lex,'resolved':res,"
+    "'is_symlink':os.path.islink(lex),'missing':miss}))"
+)
 
 
 class InjectionError(RuntimeError):
@@ -280,6 +296,110 @@ def verify_resolution(
     )
 
 
+@dataclass(frozen=True, slots=True)
+class ImportProbeSpec:
+    """Specification for one isolated consumer-path import probe (#6557)."""
+
+    candidate: Path
+    module: str
+    path_entries: tuple[Path, ...]
+    expected_root: Path | None = None
+    requires: tuple[str, ...] = ()
+    allow_downstream_override: bool = False
+    inherit_pythonpath: bool = True
+
+
+def _validate_probe(spec: ImportProbeSpec) -> tuple[str, str, tuple[str, ...]]:
+    mod, root = spec.module, spec.expected_root
+    if (
+        not isinstance(mod, str)
+        or not mod
+        or any(not p.isidentifier() for p in mod.split("."))
+    ):
+        _reject("INVALID_ARGUMENT", f"invalid dotted module name: {mod!r}")
+    if not isinstance(spec.candidate, Path):
+        _reject("INVALID_ARGUMENT", "candidate must be Path")
+    if not spec.path_entries or any(
+        not isinstance(e, Path) or not e.is_dir() for e in spec.path_entries
+    ):
+        _reject("MISSING_PATH_ENTRY", "every path_entry must be an existing directory")
+    if root is not None and (not isinstance(root, Path) or not root.is_dir()):
+        _reject("MISSING_PATH_ENTRY", f"invalid expected_root: {root!r}")
+    if any(not isinstance(s, str) or not s.isidentifier() for s in spec.requires):
+        _reject("INVALID_ARGUMENT", "invalid required symbol")
+    cand_sha, _ = _inspect_source(spec.candidate, spec.requires)
+    return mod, cand_sha, tuple(spec.requires)
+
+
+def prove_candidate_import(spec: ImportProbeSpec) -> dict[str, Any]:
+    """Import ``spec.module`` in an isolated interpreter and verify origin + digest."""
+    mod, cand_sha, syms = _validate_probe(spec)
+    sys_path = [os.path.abspath(str(entry)) for entry in spec.path_entries]
+    if spec.inherit_pythonpath:
+        pp = os.environ.get("PYTHONPATH", "")
+        sys_path.extend(os.path.abspath(p) for p in pp.split(os.pathsep) if p)
+    inp = json.dumps({"module": mod, "sys_path": sys_path, "requires": list(syms)})
+    cmd = [sys.executable, "-I", "-c", _IMPORT_PROBE]
+    proc = subprocess.run(
+        cmd, input=inp, capture_output=True, text=True, timeout=_PROBE_TIMEOUT
+    )
+    if proc.returncode != 0 or not proc.stdout.strip():
+        _reject("IMPORT_FAILED", (proc.stderr or proc.stdout or "probe failed").strip())
+    res: dict[str, Any] = json.loads(proc.stdout.strip().splitlines()[-1])
+    if not res.get("ok"):
+        err = str(res.get("error", "unknown"))
+        _reject("NO_MODULE_FILE" if err == "NO_MODULE_FILE" else "IMPORT_FAILED", err)
+    lex, resolved = Path(str(res["lexical"])), Path(str(res["resolved"]))
+    is_link, root = bool(res["is_symlink"]), spec.expected_root
+    if root is not None and not lex.parent.resolve().is_relative_to(root.resolve()):
+        _reject("ORIGIN_OUTSIDE_ROOT", f"{mod} bound {lex}, outside {root}")
+    if res["missing"]:
+        _reject(SHADOW_MISSING_NAME, f"{mod} ({lex}) lacks {res['missing']}")
+    if is_link and resolved != spec.candidate.resolve():
+        _reject(SHADOW_WRONG_TARGET, f"{lex} -> {resolved}, not candidate")
+    orig_sha = _sha256(resolved)
+    matches = orig_sha == cand_sha
+    if not matches and not (spec.allow_downstream_override and not is_link):
+        _reject(SHADOW_CONTENT_MISMATCH, f"{mod}: {orig_sha[:12]} != {cand_sha[:12]}")
+    return {
+        "module": mod,
+        "origin": str(lex),
+        "resolved_origin": str(resolved),
+        "candidate_sha256": cand_sha,
+        "origin_sha256": orig_sha,
+        "matches_candidate": matches,
+        "defines": list(syms),
+    }
+
+
+def verify_recorded_proof(
+    spec: ImportProbeSpec, claimed: Mapping[str, Any]
+) -> dict[str, Any]:
+    """Recompute verdict from inputs and reject any forged or drifted record."""
+    if not isinstance(claimed, Mapping):
+        _reject("INVALID_ARGUMENT", "claimed record must be a mapping")
+    actual = prove_candidate_import(spec)
+    for field in ("module", "origin_sha256", "candidate_sha256", "matches_candidate"):
+        if claimed.get(field) != actual[field]:
+            _reject("FORGED_RECORD", f"record mismatch on {field}")
+    return actual
+
+
+def _run_prove_import(args: argparse.Namespace) -> int:
+    entries, reqs = tuple(args.path_entry), tuple(args.requires)
+    ovr, inh = args.allow_downstream_override, not args.no_inherit_pythonpath
+    recs = [
+        prove_candidate_import(
+            ImportProbeSpec(
+                args.source, name, entries, args.expected_root, reqs, ovr, inh
+            )
+        )
+        for name in args.module
+    ]
+    sys.stdout.write(_document("candidate_import", passed=True, records=recs) + "\n")
+    return 0
+
+
 def _document(kind: str, **fields: object) -> str:
     return json.dumps({"kind": kind, **fields}, sort_keys=True, ensure_ascii=True)
 
@@ -330,18 +450,29 @@ def main(argv: Sequence[str] | None = None) -> int:
         action="store_true",
         help="admit a preserved downstream-owned regular file that defines the required names",
     )
+    prove = commands.add_parser("prove-import", help="prove candidate module import")
+    prove.add_argument("--source", required=True, type=Path)
+    prove.add_argument("--module", required=True, action="append")
+    prove.add_argument("--path-entry", required=True, action="append", type=Path)
+    prove.add_argument("--expected-root", type=Path, default=None)
+    prove.add_argument("--requires", action="append", default=[])
+    prove.add_argument("--allow-downstream-override", action="store_true")
+    prove.add_argument("--no-inherit-pythonpath", action="store_true")
     args = parser.parse_args(argv)
-    runner = _run_inject if args.command == "inject" else _run_verify
+    runners = {
+        "inject": ("injection", _run_inject),
+        "verify": ("resolution", _run_verify),
+        "prove-import": ("candidate_import", _run_prove_import),
+    }
+    kind, runner = runners[args.command]
     try:
         return runner(args)
     except InjectionError as exc:
-        kind = "injection" if args.command == "inject" else "resolution"
         sys.stdout.write(
             _document(kind, passed=False, code=exc.code, detail=exc.detail) + "\n"
         )
         return 1
     except OSError as exc:
-        kind = "injection" if args.command == "inject" else "resolution"
         sys.stdout.write(
             _document(kind, passed=False, code="IO", detail=str(exc)) + "\n"
         )

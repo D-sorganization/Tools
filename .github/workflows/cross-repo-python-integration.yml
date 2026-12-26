@@ -410,36 +410,53 @@ jobs:
           done
 
       - name: Verify candidate Tools import
+        id: candidate_import
         if: steps.checkout_downstream.outcome == 'success' && steps.suite.outputs.available == 'true' && steps.injection.outcome == 'success'
         working-directory: ${{ matrix.downstream.path }}
         run: |
-          # Tools #6557: a pin-only fallback must not pass as candidate
-          # compatibility. Import under the production PYTHONPATH and bind
-          # the resolved origin digest to the candidate file on disk.
-          python -c "
-          import contracts
-          import hashlib
-          import os
-          import pathlib
-          import sys
-          candidate = pathlib.Path(os.environ['TOOLS_REPO_ROOT']) / 'src/shared/python/contracts.py'
-          resolved = pathlib.Path(contracts.__file__).resolve()
-          def sha256_of(path):
-              return hashlib.sha256(path.read_bytes()).hexdigest()
-          if resolved != candidate.resolve() or sha256_of(resolved) != sha256_of(candidate):
-              print(f'::error::candidate import mismatch: resolved={resolved} candidate={candidate}', file=sys.stderr)
-              sys.exit(1)
-          print(f'candidate contracts verified: {resolved} sha256={sha256_of(resolved)}')
-          "
+          # Tools #6557: reject stale downstream or pin-only fallbacks by
+          # proving actual imports under consumer sys.path order and vendor roots.
+          ws="${{ github.workspace }}"
+          prove() {
+            python "$ws/scripts/ci/inject_downstream_module.py" prove-import \
+              --source "$ws/src/shared/python/contracts.py" \
+              --requires StateError "$@"
+          }
+          if [ "${{ matrix.downstream.repo }}" = "D-sorganization/UpstreamDrift" ]; then
+            prove --module shared.python.contracts --module src.shared.python.contracts \
+              --path-entry src --path-entry . --expected-root src --allow-downstream-override
+            prove --module shared.python.contracts --module contracts \
+              --path-entry "$ws/src/shared/python" --path-entry "$ws/src" --path-entry "$ws/src/python/src" \
+              --path-entry vendor/ud-tools/src/shared/python --path-entry . --path-entry src --path-entry src/shared/python \
+              --expected-root "$ws/src"
+          else
+            prove --module shared.python.contracts --path-entry src --path-entry . --expected-root src
+            prove --module src.shared.python.contracts --path-entry . --path-entry src --expected-root src
+          fi
+          prove --module shared.python.contracts --path-entry vendor/ud-tools/src \
+            --expected-root vendor/ud-tools/src --no-inherit-pythonpath
+          prove --module contracts --path-entry vendor/ud-tools/src/shared/python \
+            --path-entry . --path-entry src --expected-root vendor/ud-tools/src
 
       - name: Run downstream consumer contracts
-        if: steps.checkout_downstream.outcome == 'success' && steps.suite.outputs.available == 'true' && steps.injection.outcome == 'success'
+        if: steps.checkout_downstream.outcome == 'success' && steps.suite.outputs.available == 'true' && steps.injection.outcome == 'success' && steps.candidate_import.outcome == 'success'
         working-directory: ${{ matrix.downstream.path }}
         env:
           QT_QPA_PLATFORM: offscreen
           REQUIRE_REAL_UPSTREAM_DRIFT_TOOLS: ${{ matrix.downstream.env_name == 'REQUIRE_REAL_UPSTREAM_DRIFT_TOOLS' && '1' || '' }}
           REQUIRE_REAL_TOOLS_REPO: ${{ matrix.downstream.env_name == 'REQUIRE_REAL_TOOLS_REPO' && '1' || '' }}
         run: ${{ matrix.downstream.test_command }}
+
+      - name: Restore pinned Tools vendor checkout
+        # Tools #6557: keep the candidate overlay strictly test-only by
+        # restoring vendor/ud-tools back to its recorded gitlink after pytest.
+        if: always() && steps.checkout_downstream.outcome == 'success' && matrix.downstream.repo == 'D-sorganization/UpstreamDrift'
+        working-directory: ${{ matrix.downstream.path }}
+        run: |
+          if [ -e vendor/ud-tools/.git ]; then
+            git -C vendor/ud-tools reset --hard --quiet
+            git -C vendor/ud-tools clean -ffdx --quiet
+          fi
 
       - name: Summary
         if: always() && steps.checkout_downstream.outcome == 'success' && steps.suite.outputs.available == 'true'
