@@ -5,94 +5,124 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Astronaut Yoyo Lab</title>
 <style>
-  body { font: 15px/1.4 system-ui, sans-serif; margin: 1rem auto; max-width: 52rem; padding: 0 1rem; }
+  body { font: 15px/1.4 system-ui, sans-serif; margin: 1rem auto; max-width: 54rem; padding: 0 1rem; }
   label { display: block; margin: .6rem 0 .1rem; }
   input[type="range"] { width: 100%; }
   canvas { width: 100%; height: auto; background: #020617; border-radius: 6px; }
   output.result { font-variant-numeric: tabular-nums; }
   .slack { color: #b91c1c; } .taut { color: #15803d; }
+  .legend span { display: inline-block; margin-right: 1rem; }
 </style>
 </head>
 <body>
 <h1>Astronaut Yoyo Lab</h1>
-<p>An astronaut and a 1000 kg station drift in zero g (centre of mass at 0.05 m/s), joined by
-a tether that a reel winds in or pays out over 4 s. The tether pulls both bodies along one line,
-so linear and angular momentum are conserved and the spin follows &omega; = H / (&mu;L&sup2;):
-winding in spins the pair up, paying out spins it down. Reeling in does work on the pair; paying
-out is absorbed by the reel brake, so the energy check is &Delta;KE = W<sub>reel</sub> &minus;
-W<sub>brake</sub> with the brake loss stated as dissipation. A tether cannot push: if the required
-tension goes negative the run is flagged slack. SI units, planar x-y frame (z up), as in the other
-Tools labs. Adapted from the Muse zero-g &ldquo;astronaut yoyo&rdquo; explainer cited in
-Tools#6406.</p>
-<label for="initial-length">Initial tether length L&#8320; (m): <output id="l0-out"></output></label>
-<input id="initial-length" type="range" min="1" max="10" step="0.5" value="4" />
-<label for="final-length">Reel to length L&#8321; (m): <output id="l1-out"></output></label>
-<input id="final-length" type="range" min="1" max="12" step="0.5" value="12" />
-<label for="mass-ratio">Mass ratio m/M: <output id="q-out"></output></label>
-<input id="mass-ratio" type="range" min="0.02" max="1" step="0.01" value="0.1" />
-<label for="initial-spin">Initial spin &omega;&#8320; (rad/s): <output id="w-out"></output></label>
-<input id="initial-spin" type="range" min="0.05" max="3" step="0.05" value="1.5" />
+<p>An 80 kg astronaut and a 0.25 kg axle drift in zero g, joined by a string wound on
+the axle of radius <em>a</em>. Full extension is the string length <em>L</em><sub>max</sub>;
+the tangency point sits one axle radius off the axle centre, on the side the string
+leaves the axle. No slip in the rotating frame gives l&#8242; = &minus;s a (&omega; &minus; &theta;&#8242;),
+so paying out spins the pair down and winding in spins it up. At full extension an
+ideal elastic central attachment reverses the outward radial velocity, keeps the
+tangential velocity and the axle spin, and flips the wrap side s &rarr; &minus;s: the
+tangent point jumps across the axle, which the drawing below marks. Inbound motion
+stops at l = 2a where the hand meets the axle. The integrator is an adaptive
+Dormand-Prince 5(4) with cubic Hermite dense output; the Python reference
+(<code>yoyo_lab_model.py</code>, SciPy DOP853) is parity-tested against it, and both
+report the momentum, angular-momentum and energy residuals of the run. SI units,
+planar x-y frame (z up), as in the other Tools labs. Panel specification
+<code>th_2db7a57432f0</code> for Tools#6558; supersedes the reel profile of Tools#6406.</p>
+<label for="initial-length">Initial string length l<sub>0</sub> (m): <output id="l0-out"></output></label>
+<input id="initial-length" type="range" min="0.1" max="1" step="0.01" value="0.12" />
+<label for="max-length">Full extension L<sub>max</sub> (m): <output id="lmax-out"></output></label>
+<input id="max-length" type="range" min="0.4" max="1.6" step="0.02" value="1.2" />
+<label for="axle-radius">Axle radius a (m): <output id="a-out"></output></label>
+<input id="axle-radius" type="range" min="0.01" max="0.1" step="0.005" value="0.03" />
+<label for="axle-inertia">Axle inertia I (kg m&sup2;): <output id="i-out"></output></label>
+<input id="axle-inertia" type="range" min="0.00005" max="0.001" step="0.00005" value="0.0002" />
+<label for="initial-spin">Axle spin &omega;<sub>0</sub> (rad/s): <output id="w-out"></output></label>
+<input id="initial-spin" type="range" min="-40" max="40" step="1" value="25" />
+<label for="orbital-rate">Orbital rate &theta;&#8242;<sub>0</sub> (rad/s): <output id="rate-out"></output></label>
+<input id="orbital-rate" type="range" min="-1" max="1" step="0.01" value="0.3" />
 <p aria-live="polite"><output id="verdict" class="result"></output></p>
 <canvas id="view" width="600" height="360" role="img"
-  aria-label="Paths of the astronaut and the station in the inertial frame"></canvas>
-<p><span style="color:#0284c7">&#9632; astronaut</span> &nbsp; <span style="color:#d97706">&#9632; station</span>
-&nbsp; paths over 6 s in the inertial frame, equal axis scales</p>
+  aria-label="Strings, axle circles and the wrap-side switch of the astronaut yoyo run"></canvas>
+<p class="legend"><span style="color:#38bdf8">&#9632; astronaut hand</span>
+<span style="color:#f59e0b">&#9632; axle centre</span>
+<span style="color:#22c55e">&#9473; string on side +1</span>
+<span style="color:#e879f9">&#9473; string on side &minus;1</span>
+&nbsp; equal axis scales</p>
 <script src="yoyo_lab.js"></script>
+<script src="yoyo_lab_view.js"></script>
 <script>
 (function () {
+  "use strict";
+  var MASS_HAND_KG = 80, MASS_AXLE_KG = 0.25, DRIFT_MPS = [0.05, 0.0];
+  var MAX_DURATION_S = 20, SAMPLES_PER_SEGMENT = 121;
   var $ = function (id) { return document.getElementById(id); };
+  var SHOWN = [
+    ["initial-length", "l0-out", function (v) { return v.toFixed(2) + " m"; }],
+    ["max-length", "lmax-out", function (v) { return v.toFixed(2) + " m"; }],
+    ["axle-radius", "a-out", function (v) { return v.toFixed(3) + " m"; }],
+    ["axle-inertia", "i-out", function (v) { return v.toExponential(1); }],
+    ["initial-spin", "w-out", function (v) { return v.toFixed(1); }],
+    ["orbital-rate", "rate-out", function (v) { return v.toFixed(2); }]
+  ];
+
   function params() {
-    return { initial_length_m: +$("initial-length").value, final_length_m: +$("final-length").value,
-      mass_ratio: +$("mass-ratio").value, initial_spin_radps: +$("initial-spin").value };
+    return {
+      initial_length_m: +$("initial-length").value,
+      max_length_m: +$("max-length").value,
+      axle_radius_m: +$("axle-radius").value,
+      axle_inertia_kgm2: +$("axle-inertia").value,
+      mass_hand_kg: MASS_HAND_KG,
+      mass_axle_kg: MASS_AXLE_KG,
+      initial_spin_radps: +$("initial-spin").value,
+      initial_angular_rate_radps: +$("orbital-rate").value,
+      drift_mps: DRIFT_MPS,
+      max_duration_s: MAX_DURATION_S,
+      samples_per_segment: SAMPLES_PER_SEGMENT
+    };
   }
-  function draw(path) {
-    var c = $("view"), g = c.getContext("2d"), w = c.width, h = c.height, pts = [];
-    path.forEach(function (q) { pts.push(q.a, q.s); });
-    var xs = pts.map(function (p) { return p[0]; }), ys = pts.map(function (p) { return p[1]; });
-    var x0 = Math.min.apply(null, xs), y0 = Math.min.apply(null, ys);
-    var span = Math.max(Math.max.apply(null, xs) - x0, Math.max.apply(null, ys) - y0) || 1;
-    var k = (Math.min(w, h) - 40) / span;
-    function line(key, colour) {
-      g.strokeStyle = colour; g.lineWidth = 2; g.beginPath();
-      path.forEach(function (q, i) {
-        var x = 20 + (q[key][0] - x0) * k, y = h - 20 - (q[key][1] - y0) * k;
-        if (i) g.lineTo(x, y); else g.moveTo(x, y);
-      });
-      g.stroke();
+
+  function describe(run) {
+    var parts = ["end: " + run.termination_reason];
+    if (run.turnaround) {
+      parts.push("turnaround " + run.turnaround.time_s.toFixed(3) + " s, wrap side " +
+        run.turnaround.wrap_sides[0] + " to " + run.turnaround.wrap_sides[1]);
     }
-    g.clearRect(0, 0, w, h);
-    line("a", "#38bdf8"); line("s", "#f59e0b");
+    if (run.hand_clearance_time_s !== null) {
+      parts.push("hand clearance " + run.hand_clearance_time_s.toFixed(3) + " s");
+    }
+    if (run.tether_slack && run.slack_time_s !== null) {
+      parts.push("tether slack from " + run.slack_time_s.toFixed(3) + " s");
+    }
+    parts.push("residuals P " + run.conservation.linear_momentum_error.toExponential(1) +
+      ", H " + run.conservation.angular_momentum_error.toExponential(1) +
+      ", E " + run.conservation.energy_error.toExponential(1) +
+      (run.conservation.within_tolerances ? " (within tolerance)" : " (OUT of tolerance)"));
+    return parts.join("; ");
   }
+
   function update() {
-    var p = params(), r, s, v = $("verdict");
-    $("l0-out").textContent = p.initial_length_m.toFixed(1);
-    $("l1-out").textContent = p.final_length_m.toFixed(1);
-    $("q-out").textContent = p.mass_ratio.toFixed(2);
-    $("w-out").textContent = p.initial_spin_radps.toFixed(2);
-    try { r = YoyoLab.simulate(p); } catch (e) { v.textContent = e.message; return; }
-    s = r.summary;
-    if (!s.reliable) {
-      v.className = "result slack";
-      v.textContent = "Result not reliable: the numerical residuals exceed their declared tolerances " +
-        "(angular " + s.residuals.angular.toExponential(1) + ", energy " + s.residuals.energy.toExponential(1) +
-        ") at a step of " + s.step_s.toExponential(1) + " s for a peak spin of " +
-        s.omega_max_radps.toFixed(0) + " rad/s. Reel less far or spin slower.";
+    var config = params(), verdict = $("verdict"), canvas = $("view"), run;
+    SHOWN.forEach(function (row) {
+      $(row[1]).textContent = row[2](+$(row[0]).value);
+    });
+    try {
+      run = YoyoLab.simulateAxle(config);
+      YoyoView.renderAxle(canvas.getContext("2d"), run, config);
+    } catch (error) {
+      canvas.getContext("2d").clearRect(0, 0, canvas.width, canvas.height);
+      verdict.textContent = error.message;
+      verdict.className = "result slack";
       return;
     }
-    v.className = "result " + (s.tether_slack ? "slack" : "taut");
-    if (s.tether_slack) {
-      v.textContent = "Tether goes slack: it would need " + s.min_tension_n.toFixed(1) +
-        " N (a push), so this manoeuvre is not physical. Reel less far or spin faster.";
-      draw(r.path);
-      return;
-    }
-    v.textContent = "Tether taut | final spin " + s.final_spin_radps.toFixed(3) + " rad/s | tension " + s.tension_final_n.toFixed(1) +
-      " N | ΔKE " + s.delta_ke_j.toFixed(1) + " J = reel " + s.reel_work_in_j.toFixed(1) +
-      " J − brake dissipation " + s.brake_dissipation_j.toFixed(1) + " J";
-    draw(r.path);
+    verdict.textContent = describe(run);
+    verdict.className = "result " +
+      (run.tether_slack || !run.conservation.within_tolerances ? "slack" : "taut");
   }
-  ["initial-length", "final-length", "mass-ratio", "initial-spin"].forEach(function (id) {
-    $(id).addEventListener("input", update);
+
+  SHOWN.forEach(function (row) {
+    $(row[0]).addEventListener("input", update);
   });
   update();
 })();
