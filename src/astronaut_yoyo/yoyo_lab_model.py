@@ -1,9 +1,8 @@
 """Reference model for the Astronaut Yoyo Lab (Tools#6558).
 
-An astronaut's hand and a spinning axle drift in zero g, joined by a string
-wound on the axle of radius ``a``. The tangency point sits one axle radius off
-the axle centre on the side the string leaves the axle, ``s in {-1, +1}``, so
-rotating-frame no-slip kinematics give ``dl/dt = -s a (omega - dtheta/dt)``.
+A hand and an axle drift in zero g, joined by a string wound on radius ``a``.
+For wrap side ``s in {-1, +1}``, rotating-frame no-slip kinematics give
+``dl/dt = -s a (omega - dtheta/dt)``.
 On a taut branch the minimal-coordinate tension is
 
     T = l (dtheta/dt)^2 / (1/mu + a^2/I),
@@ -20,9 +19,8 @@ Nondimensionalised (length ``/L``, time ``/(L/v_s)``, spin ``a/v_s``) and
 integrated with SciPy's DOP853 to ``rtol=1e-10``, ``atol=1e-12``, with event
 roots located inside ``1e-11 L/V``. Slack is confirmed only on strict entry
 into ``T < -eps_T``. The browser core in ``web/yoyo_lab.js`` mirrors this model
-with adaptive Dormand-Prince 5(4) and cubic Hermite dense output; parity is
-tested. Panel specification ``th_2db7a57432f0``; replaces the smoothstep reel
-profile of Tools#6406. SI units, planar x-y frame (z up, right-handed).
+with adaptive Dormand-Prince 5(4) and cubic Hermite dense output.
+Panel ``th_2db7a57432f0``. SI units, planar x-y frame (z up, right-handed).
 """
 
 from __future__ import annotations
@@ -326,12 +324,13 @@ def _integrate_branch(
     dl0, _, dtd0, dw0 = (float(x) for x in rhs(span[0], u0))
     l_min, d2l0 = _CLEAR_RADII * a_nd, -wrap * (dw0 - a_nd * dtd0)
     g_max = (span[0], -_START_GUARD) if u0[0] >= 1.0 and dl0 < 0.0 else None
-    g_min = (span[0], _START_GUARD) if u0[0] <= l_min and dl0 > 0.0 else None
     evs = [
         _ev(lambda _t, u: float(u[0] - 1.0), 1.0, g_max),
-        _ev(lambda _t, u: float(u[0] - l_min), -1.0, g_min),
         _ev(lambda _t, u: float(tc * u[0] * u[2] ** 2 + eps_t), -1.0),
     ]
+    # At any nonstationary l' = 0, l" > 0. A departing branch cannot return to 2a.
+    if st0[0] != _CLEAR_RADII * a:
+        evs.append(_ev(lambda _t, u: float(u[0] - l_min), -1.0))
     h_e = min(0.5 * (-dl0 / d2l0), _MAX_STEP_ND) if d2l0 > 0.0 and dl0 < 0.0 else 0.0
     lo, hi = _MIN_STEP_SCALE * max(1.0, abs(span[0])), span[1] - span[0]
     h0 = h_e if 1.0 - float(u0[0]) <= _NEAR_MAX_ND and lo < h_e < hi else None
@@ -340,14 +339,14 @@ def _integrate_branch(
     sol = solve_ivp(rhs, span, u0, method, events=evs, dense_output=True, **opts)
     if not sol.success or sol.sol is None:
         raise YoyoLabError(f"axle integration failed: {sol.message}")
-    reason, slt = "horizon", None
-    if len(sol.t_events[2]) > 0:
-        reason, te = "slack", float(sol.t_events[2][0]) * t_sc
+    slt = None
+    extension, slack, *clearance = sol.t_events
+    reason = "turnaround" if extension.size else "horizon"
+    if slack.size:
+        reason, te = "slack", float(slack[0]) * t_sc
         t_fn = lambda t: float(tc * sol.sol(t / t_sc)[0] * sol.sol(t / t_sc)[2] ** 2)  # noqa: E731
         slt = detect_slack_onset(t0, te, t_fn, eps_t, _ROOT_TOL_ND * t_sc) or te
-    elif len(sol.t_events[0]) > 0:
-        reason = "turnaround"
-    elif len(sol.t_events[1]) > 0:
+    elif clearance and clearance[0].size:
         reason = "hand_clearance"
     t_nd = np.linspace(span[0], float(sol.t[-1]), p.samples_per_segment)
     ue = sol.sol(t_nd).T
@@ -365,15 +364,19 @@ def simulate_axle_yoyo(params: AxleYoyoParams) -> AxleYoyoRun:
     st = np.array([l0, th0, td0, w0], dtype=float)
     a, (mt, mu), iner = params.axle_radius_m, _masses(params), params.axle_inertia_kgm2
     e0 = 0.5 * (mu * ((a * w0) ** 2 + (l0 * td0) ** 2) + iner * w0**2)
-    if e0 == 0.0:
-        ts = np.linspace(0.0, params.max_duration_s, params.samples_per_segment)
+    inbound = l0 == _CLEAR_RADII * a and s0 * w0 > s0 * td0
+    if inbound or e0 == 0.0:
+        end = 0.0 if inbound else params.max_duration_s
+        ts = np.linspace(0.0, end, params.samples_per_segment)
         seg0 = (ts, np.tile(st, (len(ts), 1)), s0)
-        return _build_run(params, [seg0], None, (None, None, "stationary"))
+        stop = (0.0, None, "hand_clearance") if inbound else (None, None, "stationary")
+        return _build_run(params, [seg0], None, stop)
     v_sc = math.sqrt(2.0 * e0 / mt)
     t_sc, eps_t = params.max_length_m / v_sc, slack_threshold_n(params, v_sc)
     segs: list[tuple[np.ndarray, np.ndarray, int]] = []
     t_cur, wrap, turn = 0.0, s0, None
     out: tuple[float | None, float | None, str] = (None, None, "horizon")
+    sc = (v_sc, t_sc, eps_t)
     for _ in range(2):
         tn0 = _kinematics(np.array([t_cur]), st[None, :], np.array([wrap]), params)[4]
         if float(tn0[0]) < -eps_t:
@@ -385,15 +388,13 @@ def simulate_axle_yoyo(params: AxleYoyoParams) -> AxleYoyoRun:
             segs.append((np.array([t_cur]), st[None, :], wrap))
             st, wrap, turn = _turnaround(t_cur, st, wrap, params)
             continue
-        sc = (v_sc, t_sc, eps_t)
         t_s, st_s, reason, slt = _integrate_branch(params, (t_cur, st, wrap), sc)
         segs.append((t_s, st_s, wrap))
         t_cur, st = float(t_s[-1]), st_s[-1]
         if reason == "turnaround" and turn is None:
             st, wrap, turn = _turnaround(t_cur, st, wrap, params)
             continue
-        out = (
-            (t_cur, None, reason) if reason == "hand_clearance" else (None, slt, reason)
-        )
+        clearance = t_cur if reason == "hand_clearance" else None
+        out = (clearance, slt, reason)
         break
     return _build_run(params, segs, turn, out)

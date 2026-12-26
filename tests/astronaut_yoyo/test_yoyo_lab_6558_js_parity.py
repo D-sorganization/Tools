@@ -329,3 +329,58 @@ def test_loaded_slider_launch_cannot_reach_clearance(sign: int) -> None:
     assert py.turnaround is not None and js["turnaround"] is not None
     assert py.hand_clearance_time_s is None and js["hand_clearance_time_s"] is None
     assert py.termination_reason == js["termination_reason"] != "hand_clearance"
+
+
+@pytest.mark.parametrize("sign", [-1, 1])
+@pytest.mark.parametrize("side", [-1, 1])
+@pytest.mark.parametrize(
+    "rate", [math.nextafter(1.0, 0.0), 1.0, math.nextafter(1.0, 2.0)]
+)
+@pytest.mark.parametrize("duration", [2.0**-40, 20.0])
+def test_launch_direction_at_clearance(
+    sign: int, side: int, rate: float, duration: float
+) -> None:
+    """Compare the supplied SI rates before independent scale conversions."""
+    params = _c(
+        sign * 1.0,
+        sign * rate,
+        initial_length_m=0.1,
+        axle_radius_m=0.05,
+        axle_inertia_kgm2=0.001,
+        wrap_side=side,
+        drift_mps=(0.05, 0.0),
+        max_duration_s=duration,
+    )
+    # At equal nonzero rates l' vanishes but l'' = a²(T/I + rate²/l) > 0.
+    inbound = side * sign * (1.0 - rate) > 0.0
+    reason = "hand_clearance" if inbound else "horizon"
+    clearance = 0.0 if inbound else None
+    py = model.simulate_axle_yoyo(params)
+    js = _browser_run(params)
+    assert py.termination_reason == js["termination_reason"] == reason
+    assert py.hand_clearance_time_s == js["hand_clearance_time_s"] == clearance
+    assert py.conservation.within_tolerances
+    scales = _scales(params)
+    assert scales is not None
+    _assert_states(scales, py, js)
+    _assert_turnaround(scales, py.turnaround, js["turnaround"])
+    if not inbound and duration == 20.0:
+        assert py.turnaround is not None
+        assert py.length_m[-1] > params.initial_length_m
+        assert js["length_m"][-1] > params.initial_length_m
+
+
+@pytest.mark.parametrize("sign", [-1, 1])
+def test_clearance_is_active_again_after_turnaround(sign: int) -> None:
+    """A neutral launch at 2a travels twice the payout distance at unit speed."""
+    params = replace(
+        _unit_launch(sign), initial_length_m=2 * _RADIUS, max_duration_s=3.0
+    )
+    py = model.simulate_axle_yoyo(params)
+    js = _browser_run(params)
+    expected = 2 * (params.max_length_m - params.initial_length_m)
+    assert py.termination_reason == js["termination_reason"] == "hand_clearance"
+    assert py.conservation.within_tolerances
+    for time in (py.hand_clearance_time_s, js["hand_clearance_time_s"]):
+        assert time is not None
+        assert abs(time - expected) <= 1e-12

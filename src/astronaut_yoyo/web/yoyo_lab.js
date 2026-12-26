@@ -221,9 +221,11 @@
     return 0.5 * (lo + hi);
   }
 
-  function firstEvent(step, g) {
+  function firstEvent(step, g, departingClearance) {
     var best = null;
     EVENT_KINDS.forEach(function (kind) {
+      // Every zero of the nonstationary payout speed is a strict minimum.
+      if (departingClearance && kind === "hand_clearance") return;
       if (!crossed(kind, eventValue(kind, step.start, g), eventValue(kind, step.next, g))) {
         return;
       }
@@ -261,8 +263,8 @@
     var span = (cfg.duration - tStart) / g.time, steps = [], nd = toNd(cfg, g, start);
     var local = 0, h = Math.min(0.01, span / 100, MAX_STEP_ND), reason = "horizon";
     var slack = null, guard = 0, attempt, hit, landed;
-    if (start[0] === cfg.handClearance &&
-      rhs(nd, side, g)[0] < 0) {
+    const atClearance = start[0] === cfg.handClearance;
+    if (atClearance && side * start[3] > side * start[2]) {
       reason = "hand_clearance";
     }
     while (local < span && reason === "horizon") {
@@ -275,7 +277,7 @@
         continue;
       }
       attempt.t0 = local;
-      hit = firstEvent(attempt, g);
+      hit = firstEvent(attempt, g, atClearance);
       if (!hit) {
         steps.push(attempt);
         nd = attempt.next;
