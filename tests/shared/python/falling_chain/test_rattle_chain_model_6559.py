@@ -14,7 +14,7 @@ import math
 import numpy as np
 import pytest
 
-from src.falling_chain.rattle_chain_model import (
+from shared.python.falling_chain.rattle_chain_model import (
     DRIFT_TOL,
     RESIDUAL_TOL,
     TANGENCY_TOL,
@@ -162,16 +162,16 @@ def test_characteristic_velocity_scale_is_recorded() -> None:
     assert run.v_c == pytest.approx(math.sqrt(G * 1.0), rel=1e-12)
 
 
-def test_package_imports_share_single_contract_identity() -> None:
-    import falling_chain.mesh_contract as pkg_contract
-    import falling_chain.rattle_chain_model as pkg_model
-    import src.falling_chain.mesh_contract as src_contract
-    import src.falling_chain.rattle_chain_model as src_model
+def test_package_reexports_the_single_kernel_contract() -> None:
+    """The package re-exports the kernel; there is no second solver module."""
+    import shared.python.falling_chain as package
+    import shared.python.falling_chain.mesh_contract as kernel_contract
+    import shared.python.falling_chain.rattle_chain_model as kernel_model
 
-    assert pkg_model.FallingChainError is pkg_contract.FallingChainError
-    assert pkg_model.ChainMesh is pkg_contract.ChainMesh
-    assert src_model.FallingChainError is src_contract.FallingChainError
-    assert src_model.ChainMesh is src_contract.ChainMesh
+    assert package.FallingChainError is kernel_model.FallingChainError
+    assert package.ChainMesh is kernel_contract.ChainMesh
+    assert kernel_model.ChainMesh is kernel_contract.ChainMesh
+    assert package.simulate is kernel_model.simulate
 
 
 @pytest.mark.parametrize(
