@@ -366,7 +366,7 @@ def simulate_axle_yoyo(params: AxleYoyoParams) -> AxleYoyoRun:
             segs.append((np.array([t_cur]), st[None, :], wrap))
             out = (None, t_cur, "slack")
             break
-        at_max = abs(st[0] - params.max_length_m) <= 1e-12 * params.max_length_m
+        at_max = st[0] == params.max_length_m
         if turn is None and at_max and -wrap * a * (st[3] - st[2]) > 0.0:
             segs.append((np.array([t_cur]), st[None, :], wrap))
             st, wrap, turn = _turnaround(t_cur, st, wrap, params)
