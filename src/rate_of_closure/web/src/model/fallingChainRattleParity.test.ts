@@ -108,6 +108,7 @@ describe("falling-chain RATTLE browser mirror parity", () => {
     const finerLegs = runSupportedUDrop({ ...baseParams, legSegments: baseParams.legSegments * 4 });
     const finerChords = runSupportedUDrop({ ...baseParams, chords: baseParams.chords * 2 });
 
+    [base, finerLegs, finerChords].forEach(expectConserved);
     expect(relativeChange(finerLegs.supportImpulseNormNs, base.supportImpulseNormNs)).toBeLessThanOrEqual(0.01);
     expect(relativeChange(finerChords.supportImpulseNormNs, base.supportImpulseNormNs)).toBeLessThanOrEqual(0.01);
   });

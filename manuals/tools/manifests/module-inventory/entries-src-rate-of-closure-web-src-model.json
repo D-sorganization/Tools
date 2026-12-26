@@ -6130,10 +6130,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 15552,
+      "bytes_lf": 15613,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "5d85d150696434af640ee3f30173b59e898aa16ef02379eb06d22b65f8ae9cff",
+      "content_sha256_lf": "2b304fcf1ccfe0968afb669b7b7de3d04a6cc689ec5c3d7def028e4cd803f068",
       "family": "rate-of-closure-non-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-FALLINGCHAINRATTLEPARITY-TEST-TS-FD985FA454D7",
       "language": "typescript",
