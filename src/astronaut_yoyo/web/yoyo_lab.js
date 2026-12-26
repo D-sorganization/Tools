@@ -109,22 +109,22 @@
     SLACK_SCALE: 1e-10, CONS_TOL: 1e-9, JUMP_RATIO: 1e-12, BISECT_ITERS: 80,
     PARITY: 1e-7 };
 
-  function axFinite(name, v) {
+  var axFinite = function (name, v) {
     if (typeof v !== "number" || !isFinite(v)) throw new RangeError(name + " must be a finite real number, got " + v);
     return v;
-  }
-  function axWrap(v, spin) {
+  };
+  var axWrap = function (v, spin) {
     if (v === null || v === undefined) return spin >= 0 ? -1 : 1;
     if (v !== -1 && v !== 1) throw new RangeError("wrap_side must be -1 or +1, got " + v);
     return v;
-  }
+  };
 
   // Dormand-Prince 5(4) pair (scipy RK45 tableau); stage 7 is the update row.
   var A5 = [[1 / 5], [3 / 40, 9 / 40], [44 / 45, -56 / 15, 32 / 9],
     [19372 / 6561, -25360 / 2187, 64448 / 6561, -212 / 729],
     [9017 / 3168, -355 / 33, 46732 / 5247, 49 / 176, -5103 / 18656],
     [35 / 384, 0, 500 / 1113, 125 / 192, -2187 / 6784, 11 / 84]];
-  var B5 = A5[5];
+  var B5 = A5[5];  // 5th-order weights double as stage 7 (FSAL)
   var EB = [-71 / 57600, 0, 71 / 16695, -71 / 1920, 17253 / 339200, -22 / 525, 1 / 40];
 
   function simulateAxleYoyo(raw) {
@@ -133,8 +133,7 @@
       "mass_axle_kg", "max_duration_s"].forEach(function (k) { check(k, src[k], Infinity); });
     var lm = src.max_length_m, a = src.axle_radius_m, iner = src.axle_inertia_kgm2;
     var mh = src.mass_hand_kg, ma = src.mass_axle_kg, dur = src.max_duration_s;
-    var l0 = axFinite("initial_length_m", src.initial_length_m);
-    var lmin = AXLE.CLEAR_RADII * a;
+    var l0 = axFinite("initial_length_m", src.initial_length_m), lmin = AXLE.CLEAR_RADII * a;
     if (lm <= lmin) throw new RangeError("max_length_m must exceed 2*a, got " + lm);
     if (l0 < lmin || l0 > lm) throw new RangeError("l0 outside [" + lmin + ", " + lm + "]");
     var w0 = axFinite("initial_spin_radps", src.initial_spin_radps);
@@ -178,8 +177,7 @@
         radial_vel_mps: [vr, rhx * vax + rhy * vay],
         tangential_vel_mps: [rhx * vry - rhy * vrx, rhx * vay - rhy * vax],
         angles_rad: [thB, thA], spins_radps: [w, w],
-        jump_disp_m: [Math.hypot(ka[0][0] - k[0][0], ka[0][1] - k[0][1]),
-          Math.hypot(ka[1][0] - k[1][0], ka[1][1] - k[1][1])],
+        jump_disp_m: [Math.hypot(ka[0][0] - k[0][0], ka[0][1] - k[0][1]), Math.hypot(ka[1][0] - k[1][0], ka[1][1] - k[1][1])],
       }];
     }
 
@@ -192,9 +190,7 @@
         return [-wrap * (w - aNd * td), td, wrap * (2 * w - aNd * td) * td / l,
           -wrap * l * td * td / sDen];
       }
-      function evAt(i, u) {
-        return i === 0 ? u[0] - 1 : i === 1 ? u[0] - 2 * aNd : tc * u[0] * u[2] * u[2] + epsT;
-      }
+      function evAt(i, u) { return i === 0 ? u[0] - 1 : i === 1 ? u[0] - 2 * aNd : tc * u[0] * u[2] * u[2] + epsT; }
       function tryStep(uu, du0, hh) {
         var ks = [du0], i, j, m, s;
         for (i = 0; i < 6; i++) {
@@ -217,8 +213,7 @@
       }
       // Cubic Hermite over accepted steps [t0, y0, d0, t1, y1, d1].
       function yOf(tau) {
-        var s = segs[segs.length - 1];
-        for (var i = 0; i < segs.length; i++) if (tau <= segs[i][3] + 1e-15) { s = segs[i]; break; }
+        for (var i = 0, s = segs[segs.length - 1]; i < segs.length; i++) if (tau <= segs[i][3] + 1e-15) { s = segs[i]; break; }
         var span = s[3] - s[0];
         var x = span <= 0 ? 0 : Math.min(1, Math.max(0, (tau - s[0]) / span));
         var h00 = (1 + 2 * x) * (1 - x) * (1 - x), h10 = x * (1 - x) * (1 - x);
@@ -257,12 +252,11 @@
         }
         return best;
       }
-      var tau0 = tCur / tSc, tauEnd = dur / tSc, t = tau0;
+      var tau0 = tCur / tSc, tauEnd = dur / tSc, t = tau0, HZ = 1e-3;
       var u = [st[0] / lm, st[1], st[2] * tSc, st[3] * a / vSc];
       var du = rhs(u), h = Math.min(1e-6, tauEnd - tau0), stop = -1, tau = tau0;
       // Cubic Hermite degrades as (h*f)^4/384 at rate f: cap steps well below
       // the fastest angular rate so sampled conservation stays under 1e-9.
-      var HZ = 1e-3;
       while (t < tauEnd) {
         var fR = Math.max(Math.abs(u[2]), Math.abs(u[3]), 1e-3);
         var hh = Math.min(h, tauEnd - t, HZ / fR, AXLE.MAX_STEP_ND);
@@ -344,7 +338,7 @@
     tSc = lm / vSc;
     epsT = AXLE.SLACK_SCALE * Math.max(mu * (vSc * vSc) / lm, mu * a * w0 * w0);
     var segsOut = [], tCur = 0, wrap = s0, turn = null, ta;
-    var out = [null, null, "horizon"];
+    var out = [null, null, "horizon"];  // [hand_clearance_t, slack_t, reason]
     for (var it = 0; it < 2; it++) {
       if (kinRow(tCur, st, wrap)[4] < -epsT) {
         segsOut.push({ rows: [[tCur].concat(st)], wrap: wrap });
@@ -375,5 +369,4 @@
   return {
     simulate: simulate, REEL_TIME_S: REEL_T, DURATION_S: DURATION, TOLERANCES: TOLERANCES,
     simulateAxleYoyo: simulateAxleYoyo, AXLE: AXLE,
-  };
-});
+  };});
