@@ -7,6 +7,7 @@ import {
   type Vec2,
   requireFiniteNumber,
   requirePositiveFinite,
+  requireVec2Array,
 } from "./fallingChainRattleValidation";
 
 /** Dimensionless maxima over all samples, including the launch. */
@@ -111,6 +112,8 @@ export class ChainBalance {
   /** Consume the actual step duration and the impulses from both constraint kicks. */
   record(step: StepResult, dtS: number): void {
     const dt = requirePositiveFinite("dtS", dtS);
+    // Check the entire impulse field before changing any cumulative quantity.
+    requireVec2Array("supportImpulseNs", step.supportImpulseNs, this.topology.nodeMassesKg.length);
     this.topology.nodeMassesKg.forEach((mass, index) => {
       const impulse = step.supportImpulseNs[index];
       const before = this.previous.positionsM[index];

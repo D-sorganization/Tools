@@ -186,16 +186,17 @@ def test_shared_fixture_records_parameters_and_matches_python_goldens() -> None:
     assert Path(FIXTURE_RELATIVE_PATH).name == fixture["source_fixture"]
 
     goldens = fixture["goldens"]
-    drop = run_supported_u_drop_benchmark(
-        timestep_s=parameters["supported_drop"]["timestep_s"],
-        chords=parameters["supported_drop"]["chords"],
-        leg_segments=parameters["supported_drop"]["leg_segments"],
-    )
-    whip = run_tapered_whip_benchmark(
-        timestep_s=parameters["whip"]["timestep_s"],
-        links=parameters["whip"]["links"],
-    )
+    drop = run_supported_u_drop_benchmark(**parameters["supported_drop"])
+    whip_inputs = parameters["whip"].copy()
+    del whip_inputs["velocity_norm"]  # Describes the profile, not a solver argument.
+    whip = run_tapered_whip_benchmark(**whip_inputs)
 
+    assert drop.energy_residual == pytest.approx(
+        goldens["supported_drop_peak_energy_residual"], rel=1e-9, abs=0.0
+    )
+    assert whip.energy_residual == pytest.approx(
+        goldens["whip_peak_energy_residual"], rel=1e-9, abs=0.0
+    )
     assert drop.duration_s == goldens["supported_drop_duration_s"]
     np.testing.assert_allclose(
         drop.support_impulse_ns, goldens["support_impulse_ns"], rtol=1e-9, atol=1e-11
@@ -229,17 +230,17 @@ def test_shared_fixture_is_valid_json_with_normalisation_record() -> None:
 def test_benchmarks_reject_bool_nan_inf_and_wrong_types() -> None:
     """Benchmark entry points validate bools, NaN/inf, and out-of-range inputs."""
     with pytest.raises((TypeError, ValueError)):
-        run_free_fall_benchmark(timestep_s=True)  # type: ignore[arg-type]
+        run_free_fall_benchmark(timestep_s=True)
     with pytest.raises((TypeError, ValueError)):
-        run_free_fall_benchmark(links=True)  # type: ignore[arg-type]
+        run_free_fall_benchmark(links=True)
     with pytest.raises((TypeError, ValueError)):
         run_supported_u_drop_benchmark(timestep_s=float("nan"))
     with pytest.raises((TypeError, ValueError)):
-        run_supported_u_drop_benchmark(chords=True)  # type: ignore[arg-type]
+        run_supported_u_drop_benchmark(chords=True)
     with pytest.raises((TypeError, ValueError)):
         run_tapered_whip_benchmark(taper_ratio=float("inf"))
     with pytest.raises((TypeError, ValueError)):
-        run_tapered_whip_benchmark(launch_work_j=True)  # type: ignore[arg-type]
+        run_tapered_whip_benchmark(launch_work_j=True)
 
 
 def _installed_layout_root(tmp_path: Path) -> Path:
