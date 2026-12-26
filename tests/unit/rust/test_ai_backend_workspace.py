@@ -216,6 +216,11 @@ def test_native_qualification_provisions_the_documented_interpreter_matrix() -> 
     assert max(setup_positions) < min(consumers), (
         "provisioning must precede every step that runs python in this job"
     )
+    qualify_step = _step(job, "Qualify native wheel")
+    assert qualify_step["working-directory"] == "rust_core/ai_backend", (
+        "the qualify step must name the crate it builds so the workflow python "
+        "floor policy sees its declared >=3.10 interpreter floor"
+    )
 
 
 @pytest.mark.unit

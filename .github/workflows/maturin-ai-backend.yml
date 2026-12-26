@@ -593,10 +593,14 @@ jobs:
         run: python -m pip install maturin pytest
 
       - name: Qualify native wheel
+        working-directory: rust_core/ai_backend
+        # The harness builds this crate (whose pyproject declares >=3.10) and is
+        # invoked by absolute workspace path so the crate cwd cannot redirect the
+        # evidence outdir away from the path the upload step reads.
         run: >-
-          python scripts/qualify_ai_backend_wheel.py
+          python "${{ github.workspace }}/scripts/qualify_ai_backend_wheel.py"
           --require-platform "${{ inputs.native_platform }}"
-          --outdir dist/native-evidence
+          --outdir "${{ github.workspace }}/dist/native-evidence"
 
       - name: Upload native wheel evidence
         if: always()
