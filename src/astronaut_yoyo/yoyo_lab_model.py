@@ -393,6 +393,25 @@ def _ev(fn: Callable[[float, np.ndarray], float], d: float) -> Callable[..., flo
     return fn
 
 
+def _extension_event(
+    start: float, length: float, initial_rate: float
+) -> Callable[[float, np.ndarray], float]:
+    """Detect rising full extension, excluding inward departure."""
+    departing = length == 1.0 and initial_rate < 0.0
+
+    def extension(time: float, state: np.ndarray) -> float:
+        # A single solver step can span the entire inward excursion. Divide
+        # out the departure root, using its derivative as the continuous
+        # limit. Positive elapsed time preserves every later crossing sign.
+        gap = float(state[0] - 1.0)
+        if not departing:
+            return gap
+        elapsed = time - start
+        return initial_rate if elapsed == 0.0 else gap / elapsed
+
+    return _ev(extension, 1.0)
+
+
 def _integrate_branch(
     p: AxleYoyoParams,
     t0: float,
@@ -411,13 +430,13 @@ def _integrate_branch(
         vals = [-wrap * (w_n - a_nd * td), td, d_td, -wrap * l_n * td**2 / s_den]
         return np.array(vals)
 
+    u0 = np.array([st0[0] / lm, st0[1], st0[2] * t_sc, st0[3] * a / v_sc])
+    span = (t0 / t_sc, p.max_duration_s / t_sc)
     evs = [
-        _ev(lambda _t, u: float(u[0] - 1.0), 1.0),
+        _extension_event(span[0], u0[0], float(rhs(span[0], u0)[0])),
         _ev(lambda _t, u: float(u[0] - _CLEAR_RADII * a_nd), -1.0),
         _ev(lambda _t, u: float(tc * u[0] * u[2] ** 2 + eps_t), -1.0),
     ]
-    u0 = np.array([st0[0] / lm, st0[1], st0[2] * t_sc, st0[3] * a / v_sc])
-    span = (t0 / t_sc, p.max_duration_s / t_sc)
     opts = dict(rtol=_RTOL, atol=_ATOL, max_step=_MAX_STEP_ND, dense_output=True)
     sol = solve_ivp(rhs, span, u0, "DOP853", events=evs, **opts)
     if not sol.success or sol.sol is None:
@@ -462,7 +481,7 @@ def simulate_axle_yoyo(params: AxleYoyoParams) -> AxleYoyoRun:
             segs.append((np.array([t_cur]), st[None, :], wrap))
             out = (None, t_cur, "slack")
             break
-        at_max = abs(st[0] - params.max_length_m) <= 1e-12 * params.max_length_m
+        at_max = st[0] == params.max_length_m
         if turn is None and at_max and -wrap * a * (st[3] - st[2]) > 0.0:
             segs.append((np.array([t_cur]), st[None, :], wrap))
             st, wrap, turn = _turnaround(t_cur, st, wrap, params)

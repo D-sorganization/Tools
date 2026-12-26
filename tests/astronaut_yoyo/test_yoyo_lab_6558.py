@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+from dataclasses import replace
 from typing import Any
 
 import numpy as np
@@ -125,3 +126,53 @@ def test_exact_rest_and_fail_closed_preconditions() -> None:
     ):
         with pytest.raises(YoyoLabError):
             _run(**{k: v})
+
+
+# Full-extension, inward launch from the #6568 exact-head review (#6571).
+LIMIT_M = 1.5379171586336606
+REVIEW_CASE = AxleYoyoParams(
+    initial_length_m=LIMIT_M,
+    max_length_m=LIMIT_M,
+    axle_radius_m=0.05,
+    axle_inertia_kgm2=8.781686098285546e-05,
+    mass_hand_kg=54.76649530507526,
+    mass_axle_kg=1.3090986798480215,
+    initial_spin_radps=0.0,
+    initial_angular_rate_radps=9.510931657671723,
+    initial_angle_rad=-2.4822334391972047,
+    wrap_side=-1,
+)
+
+
+@pytest.mark.parametrize("side", [-1, 1])
+def test_inward_departure_at_full_extension_is_not_a_return(side: int) -> None:
+    """Changing wrap reverses the length, orbital-rate and spin equations."""
+    params = replace(
+        REVIEW_CASE,
+        wrap_side=side,
+        initial_angular_rate_radps=-side * REVIEW_CASE.initial_angular_rate_radps,
+    )
+    run = model.simulate_axle_yoyo(params)
+    assert run.turnaround is not None
+    assert run.termination_reason == "turnaround"
+    assert run.turnaround.time_s > 0
+    assert run.time_s[-1] == pytest.approx(2 * run.turnaround.time_s, abs=1e-10)
+    count = params.samples_per_segment
+    assert np.all(np.diff(run.time_s[count:]) > 0)
+    assert np.min(run.length_m[count:]) < LIMIT_M
+    np.testing.assert_allclose(
+        run.length_m[count:], run.length_m[:count][::-1], rtol=0, atol=1e-10
+    )
+    assert run.conservation.within_tolerances
+
+
+def test_remaining_payout_below_previous_length_cutoff_is_not_discarded() -> None:
+    """Zero orbital rate gives exact constant-speed payout up to full extension."""
+    start = BASE.max_length_m - 2.0**-41
+    run = _run(initial_length_m=start, initial_angular_rate_radps=0.0)
+    speed = BASE.axle_radius_m * BASE.initial_spin_radps
+    assert run.turnaround is not None
+    assert run.turnaround.time_s > 0.0
+    assert run.turnaround.time_s == pytest.approx(
+        (BASE.max_length_m - start) / speed, abs=1e-15
+    )
