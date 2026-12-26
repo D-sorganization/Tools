@@ -16,6 +16,7 @@ CONSUMER_REPOS = {
 
 REQUIRED_SPARSE_PATHS = {
     "D-sorganization/Gasification_Model": {
+        "scripts/ci",
         "src",
         "tests/shared_contracts",
     },
@@ -46,13 +47,15 @@ REQUIRED_SPARSE_PATHS = {
 }
 
 
-def _workflow() -> dict[str, object]:
-    return yaml.safe_load(WORKFLOW_PATH.read_text(encoding="utf-8"))
+def _workflow() -> dict[str, Any]:
+    return cast(
+        "dict[str, Any]", yaml.safe_load(WORKFLOW_PATH.read_text(encoding="utf-8"))
+    )
 
 
 def _consumer_matrix() -> list[dict[str, Any]]:
     """Return the downstream-consumer-contracts matrix legs."""
-    workflow = cast("dict[str, Any]", _workflow())
+    workflow = _workflow()
     return cast(
         "list[dict[str, Any]]",
         workflow["jobs"]["downstream-consumer-contracts"]["strategy"]["matrix"][
@@ -328,7 +331,10 @@ def test_prepare_workspace_never_shadows_real_contracts_module() -> None:
 
 
 def _steps(workflow: dict[str, Any]) -> list[dict[str, Any]]:
-    return workflow["jobs"]["downstream-consumer-contracts"]["steps"]
+    return cast(
+        "list[dict[str, Any]]",
+        workflow["jobs"]["downstream-consumer-contracts"]["steps"],
+    )
 
 
 def _step_index(steps: list[dict[str, Any]], name: str) -> int:
@@ -336,12 +342,7 @@ def _step_index(steps: list[dict[str, Any]], name: str) -> int:
 
 
 def test_pristine_ud_install_precedes_candidate_overlay() -> None:
-    """Tools #6557: no vendor mutation before the clean editable install.
-
-    UpstreamDrift's build hook rejects a dirty pinned vendor tree during
-    metadata generation, so Prepare (which injects into vendor/ud-tools)
-    must run only after the pristine ``pip install -e`` completes.
-    """
+    """Tools #6557: no vendor mutation before the clean editable install."""
     steps = _steps(_workflow())
     install = _step_index(steps, "Install downstream dependencies")
     prepare = _step_index(steps, "Prepare Tools workspace for downstream tests")
@@ -356,31 +357,23 @@ def test_pristine_vendor_assertion_precedes_install() -> None:
     """Tools #6557: clean scoped status plus gitlink/HEAD equality gate."""
     steps = _steps(_workflow())
     install = _step_index(steps, "Install downstream dependencies")
-    step = next(
-        s
-        for s in steps[:install]
-        if s.get("name") == "Assert pristine pinned Tools vendor checkout"
-    )
+    step = steps[
+        _step_index(steps[:install], "Assert pristine pinned Tools vendor checkout")
+    ]
     assert "UpstreamDrift" in str(step.get("if", ""))
-    run = step["run"]
-    assert "status --porcelain=v1" in run
-    assert "--untracked-files=all" in run
-    assert "src/shared" in run
-    assert "ls-tree" in run
-    assert "rev-parse HEAD" in run
-    assert "exit 1" in run
+    tokens = (
+        "status --porcelain=v1",
+        "--untracked-files=all",
+        "src/shared",
+        "ls-tree",
+        "rev-parse HEAD",
+        "exit 1",
+    )
+    assert all(tok in step["run"] for tok in tokens)
 
 
 def test_vendor_pin_is_restored_before_the_pristine_gate() -> None:
-    """Tools #6557: the reused workspace must start from the pin's own bytes.
-
-    ``git submodule update --init`` leaves tracked files alone when the
-    submodule already sits at the recorded gitlink, so the previous run's
-    in-place candidate overlay survives into the next run. Without restoring
-    the pin first, the pristine gate fails on every run after the first (and
-    UpstreamDrift's editable metadata generation sees the same dirty tree this
-    change exists to avoid).
-    """
+    """Tools #6557: reset/clean vendor/ud-tools before the pristine gate."""
     steps = _steps(_workflow())
     init = _step_index(steps, "Initialize downstream vendor pins (UpstreamDrift)")
     assert init < _step_index(steps, "Assert pristine pinned Tools vendor checkout")
@@ -401,24 +394,27 @@ def test_candidate_import_proof_precedes_downstream_tests() -> None:
     assert prepare < verify < run_tests < restore
     step = steps[verify]
     assert step.get("id") == "candidate_import"
-    run = step["run"]
-    for token in (
-        "scripts/ci/inject_downstream_module.py",
-        "prove-import",
-        "shared.python.contracts",
-        "src.shared.python.contracts",
-        "vendor/ud-tools/src",
-        "vendor/ud-tools/src/shared/python",
-        "--requires StateError",
-    ):
-        assert token in run
+    assert all(
+        tok in step["run"]
+        for tok in (
+            "scripts/ci/inject_downstream_module.py",
+            "prove-import",
+            "shared.python.contracts",
+            "src.shared.python.contracts",
+            "vendor/ud-tools/src",
+            "vendor/ud-tools/src/shared/python",
+            "--requires StateError",
+        )
+    )
     assert "continue-on-error" not in steps[run_tests]
     assert "steps.candidate_import.outcome == 'success'" in str(steps[run_tests]["if"])
     restore_step = steps[restore]
-    assert "always()" in str(restore_step["if"])
-    assert "UpstreamDrift" in str(restore_step["if"])
-    assert "reset --hard" in str(restore_step["run"])
-    assert "clean -ffdx" in str(restore_step["run"])
+    assert "always()" in str(restore_step["if"]) and "UpstreamDrift" in str(
+        restore_step["if"]
+    )
+    assert "reset --hard" in str(restore_step["run"]) and "clean -ffdx" in str(
+        restore_step["run"]
+    )
 
 
 def test_both_downstream_suites_execute_not_skip() -> None:
