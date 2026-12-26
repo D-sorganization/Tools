@@ -3,10 +3,10 @@
   "entries": [
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 6857,
+      "bytes_lf": 5837,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "56b894b2acf5d03149952b6793ff495bfc7d646b45639236242c0d50c77abb70",
+      "content_sha256_lf": "20215c6ae75ca8d2b761d9b229d2e212d851bed7d436b7784e53f3bcd34b8bd9",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-ASTRONAUT-YOYO-WEB-INDEX-HTML-5571CE3D1977",
       "language": "html",
@@ -50,10 +50,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 11017,
+      "bytes_lf": 16151,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "efa735c382aa24913fd6f5db657cf904c7abc88372b297958c0341e6ccfc8381",
+      "content_sha256_lf": "b4f08a1f82a0db600a1ae83b341cb68c65e549ee6e44dd318953c1601fb9e233",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-ASTRONAUT-YOYO-WEB-YOYO-LAB-JS-A8B0BFF50564",
       "language": "javascript",
@@ -87,6 +87,7 @@
         "public_surfaces": [],
         "test_paths": [],
         "unit_mentions": [
+          "g",
           "s"
         ],
         "validation_paths": []
@@ -94,10 +95,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 15705,
+      "bytes_lf": 16670,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "07f851e86b295ddd0eedb7970fa0e12f20c15615292090e36b7690816842d8d5",
+      "content_sha256_lf": "7acba848f796f014ffc6170d972de3bba587a982804bac334fbaadccca589101",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-ASTRONAUT-YOYO-YOYO-LAB-MODEL-PY-E0F5BBE07180",
       "language": "python",
@@ -153,6 +154,11 @@
           {
             "kind": "class",
             "name": "YoyoSetup",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "ADVERTISED_LAUNCH_RANGE",
             "signature": null
           },
           {

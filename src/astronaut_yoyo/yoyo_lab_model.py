@@ -2,29 +2,25 @@
 
 An astronaut of mass ``q M`` and a station of mass ``M`` drift in zero g,
 joined by a string wound on an axle of radius ``a`` and inertia ``I``. The state
-is the free length ``l``, the wrap side ``s`` in {-1, +1}, the signed axle spin
-``omega`` (positive CCW) and the tangent-frame angle ``theta = arg(n)``, where
-``n`` points from the tangency point to the hand and ``J`` rotates vectors 90
-degrees CCW. The axle-to-hand displacement ``r = l n + s a J n`` has
-``|r|^2 = l^2 + a^2`` exactly, and no slip gives the rotating-frame law
-``dl/dt = -s a (omega - dtheta/dt)``. Projecting the taut-branch equations
-``mu r'' = -T n`` and ``I omega' = -s a T`` onto ``n`` and ``J n`` gives
+is the free length ``l``, wrap side ``s`` in {-1, +1}, signed axle spin
+``omega`` (positive CCW) and tangent-frame angle ``theta = arg(n)``, where
+``n`` points from tangency to the hand and ``J`` rotates 90 degrees CCW.
+Axle-to-hand displacement ``r = l n + s a J n`` has ``|r|^2 = l^2 + a^2`` and
+no slip gives ``dl/dt = -s a (omega - dtheta/dt)``. Projecting
+``mu r'' = -T n`` and ``I omega' = -s a T`` gives
 
     T = l theta'^2 / (1/mu + a^2/I),   l theta'' = s a (2 omega - theta') theta',
     omega' = -s a T / I.
 
-``T`` is a square over positive terms, so the unilateral no-push condition
-holds on every taut branch and a grazing ``T == 0`` is not slack (slack is only
-confirmed on strict entry into ``T < -eps_T``). At ``l = L_max`` the centrally
-elastic attachment turns the string around: the wrap side flips, the axle spin
-is copied, both body positions stay continuous and the radial relative
-velocity reverses. Inbound motion stops at the hand clearance ``l_min = 2 a``.
-The centre of mass drifts uniformly and, about it, ``H_COM = mu (r x r') +
-I omega`` and ``E = (mu |r'|^2 + I omega^2) / 2`` are conserved. SI units,
-planar x-y frame (z up, right-handed), as in the other Tools labs; integrated
-with SciPy's DOP853. The browser core in ``web/yoyo_lab.js`` mirrors this model
-(parity is tested). Source explainer: the Muse zero-g "astronaut yoyo" page
-cited in Tools#6406; panel spec th_2db7a57432f0.
+``T >= 0`` on every taut branch so a grazing ``T == 0`` is not slack (slack is
+confirmed only on strict entry into ``T < -eps_T``). At ``l = L_max`` the
+elastic central attachment flips ``s``, copies ``omega``, keeps both body
+positions continuous and reverses radial relative velocity. Inbound motion stops
+at hand clearance ``l_min = 2 a``; if an out-of-range orbital load drives
+``omega`` to zero before hand clearance, integration stops at the stall so spin
+never reverses mid-flight. ``H_COM = mu (r x r') + I omega`` and
+``E = (mu |r'|^2 + I omega^2) / 2`` are conserved. SI units, planar x-y frame,
+SciPy DOP853; mirrored in ``web/yoyo_lab.js``. Spec: panel ``th_2db7a57432f0``.
 """
 
 from __future__ import annotations
@@ -40,6 +36,17 @@ STATION_MASS_KG = 1000.0
 DRIFT_MPS = (0.05, 0.0)
 # Relative residual ceilings from the panel spec (th_2db7a57432f0).
 TOLERANCES = {"linear": 1e-9, "angular": 1e-9, "energy": 1e-9}
+# Advertised launch envelope shared with web/yoyo_lab.js and web/index.html.
+# Every loaded run in this envelope reaches l_min = 2a before spin crosses zero.
+ADVERTISED_LAUNCH_RANGE: dict[str, Any] = {
+    "initial_length_m": (1.5, 4.0),
+    "max_length_m": (2.5, 6.0),
+    "axle_radius_m": (0.2, 0.5),
+    "axle_inertia_kgm2": (20.0, 100.0),
+    "mass_ratio": (0.02, 0.25),
+    "initial_spin_radps": (-5.0, 5.0),
+    "initial_orbital_rate_radps": 0.002,
+}
 _INTEGRATOR_RTOL = 1e-10
 _INTEGRATOR_ATOL = 1e-12
 _MAX_TURNAROUNDS = 64
@@ -79,15 +86,15 @@ def _finite(name: str, value: object) -> float:
 class YoyoSetup:
     """Validated inputs of one run: geometry, masses, launch state and horizon."""
 
-    initial_length_m: float = 4.0
-    max_length_m: float = 6.0
+    initial_length_m: float = 3.0
+    max_length_m: float = 5.0
     axle_radius_m: float = 0.25
-    axle_inertia_kgm2: float = 2.0
+    axle_inertia_kgm2: float = 25.0
     mass_ratio: float = 0.1
-    initial_spin_radps: float = 3.0
-    initial_orbital_rate_radps: float = 1.0
+    initial_spin_radps: float = -3.0
+    initial_orbital_rate_radps: float = 0.002
     wrap_side: int = 1
-    duration_s: float = 8.0
+    duration_s: float = 20.0
     samples: int = 401
 
     def __post_init__(self) -> None:
@@ -155,6 +162,7 @@ class YoyoRun:
     kinetic_energy_j: np.ndarray
     turnarounds: tuple[TurnaroundEvent, ...]
     hand_contact_s: float | None
+    spin_stall_s: float | None
     tether_slack: bool
     slack_at_s: float | None
     momentum_residual: float
@@ -203,15 +211,10 @@ def _relative_state(
 def _turnaround(
     state: np.ndarray, wrap_side: int, axle_radius: float, body_fraction: float
 ) -> tuple[np.ndarray, int, TurnaroundEvent]:
-    """Apply the centrally elastic turn at ``L_max`` and record it.
-
-    Keeps both body positions, copies the axle spin, flips the wrap side and
-    reflects the radial relative velocity about the axle-to-hand direction.
-    """
+    """Apply the centrally elastic turn at ``L_max`` and record it."""
     length, spin = (float(x) for x in state[2:])
     r, r_dot = _relative_state(state, wrap_side, axle_radius)
-    distance = float(np.linalg.norm(r))
-    direction = r / distance
+    direction = r / float(np.linalg.norm(r))
     radial = float(r_dot @ direction)
     r_dot_new = r_dot - 2.0 * radial * direction
     side_after = -wrap_side
@@ -237,12 +240,35 @@ def _turnaround(
     return np.array([theta_new, orbital_rate_new, length, spin]), side_after, event
 
 
+def _events(setup: YoyoSetup) -> tuple[Any, ...]:
+    """Build directional SciPy event functions for extension, hand and stall."""
+    hand_clearance = 2.0 * setup.axle_radius_m
+
+    def full_extension(_t: float, y: np.ndarray) -> float:
+        return float(y[2] - setup.max_length_m)
+
+    def hand_event(_t: float, y: np.ndarray) -> float:
+        return float(y[2] - hand_clearance)
+
+    full_extension.direction = 1  # type: ignore[attr-defined]
+    hand_event.direction = -1  # type: ignore[attr-defined]
+    hand_event.terminal = True  # type: ignore[attr-defined]
+    if setup.initial_spin_radps == 0.0:
+        return (full_extension, hand_event)
+
+    def spin_stall(_t: float, y: np.ndarray) -> float:
+        return float(y[3])
+
+    spin_stall.direction = -1 if setup.initial_spin_radps > 0.0 else 1  # type: ignore[attr-defined]
+    spin_stall.terminal = True  # type: ignore[attr-defined]
+    return (full_extension, hand_event, spin_stall)
+
+
 def _integrate(
     setup: YoyoSetup, mu: float
-) -> tuple[list[Segment], tuple[TurnaroundEvent, ...], float | None]:
-    """Integrate segment by segment, applying the turnaround state jumps."""
+) -> tuple[list[Segment], tuple[TurnaroundEvent, ...], float | None, float | None]:
+    """Integrate segment by segment, applying turnaround jumps and stops."""
     radius, inertia = setup.axle_radius_m, setup.axle_inertia_kgm2
-    hand_clearance = 2.0 * radius
     astronaut = setup.mass_ratio * STATION_MASS_KG
     body_fraction = max(astronaut, STATION_MASS_KG) / (astronaut + STATION_MASS_KG)
     state = np.array(
@@ -256,18 +282,8 @@ def _integrate(
     side = setup.wrap_side
     segments: list[Segment] = []
     turnarounds: list[TurnaroundEvent] = []
-    start = 0.0
-    guard = 1e-12 * setup.duration_s
-
-    def full_extension(_t: float, y: np.ndarray) -> float:
-        return float(y[2] - setup.max_length_m)
-
-    def hand_event(_t: float, y: np.ndarray) -> float:
-        return float(y[2] - hand_clearance)
-
-    full_extension.direction = 1  # type: ignore[attr-defined]
-    hand_event.direction = -1  # type: ignore[attr-defined]
-    hand_event.terminal = True  # type: ignore[attr-defined]
+    events = _events(setup)
+    start, guard = 0.0, 1e-12 * setup.duration_s
 
     for _ in range(_MAX_TURNAROUNDS + 1):
         solution = solve_ivp(
@@ -275,7 +291,7 @@ def _integrate(
             (start, setup.duration_s),
             state,
             "DOP853",
-            events=(full_extension, hand_event),
+            events=events,
             rtol=_INTEGRATOR_RTOL,
             atol=_INTEGRATOR_ATOL,
             dense_output=True,
@@ -284,9 +300,19 @@ def _integrate(
             raise YoyoLabError(f"integration failed: {solution.message}")
         turn = float(solution.t_events[0][0]) if solution.t_events[0].size else None
         stop = float(solution.t_events[1][0]) if solution.t_events[1].size else None
-        if stop is not None and (turn is None or stop <= turn):
+        stall = (
+            float(solution.t_events[2][0])
+            if len(solution.t_events) > 2 and solution.t_events[2].size
+            else None
+        )
+        if stop is not None and (
+            (turn is None or stop <= turn) and (stall is None or stop <= stall)
+        ):
             segments.append((start, stop, side, solution))
-            return segments, tuple(turnarounds), stop
+            return segments, tuple(turnarounds), stop, None
+        if stall is not None and (turn is None or stall <= turn):
+            segments.append((start, stall, side, solution))
+            return segments, tuple(turnarounds), None, stall
         if turn is None:
             segments.append((start, setup.duration_s, side, solution))
             break
@@ -302,7 +328,7 @@ def _integrate(
         raise YoyoLabError(
             f"more than {_MAX_TURNAROUNDS} turnarounds: chattering bounce"
         )
-    return segments, tuple(turnarounds), None
+    return segments, tuple(turnarounds), None, None
 
 
 def _sample(
@@ -334,7 +360,7 @@ def simulate(setup: YoyoSetup) -> YoyoRun:
     astronaut, station = setup.mass_ratio * STATION_MASS_KG, STATION_MASS_KG
     total = astronaut + station
     mu = astronaut * station / total
-    segments, turnarounds, contact = _integrate(setup, mu)
+    segments, turnarounds, contact, stall = _integrate(setup, mu)
     times, states, sides = _sample(segments, setup.samples)
     theta, orbital_rate, length, spin = states.T
     n = np.stack([np.cos(theta), np.sin(theta)], axis=1)
@@ -357,9 +383,9 @@ def simulate(setup: YoyoSetup) -> YoyoRun:
             np.max(np.linalg.norm(momentum - momentum[0], axis=1))
             / (total * speed_scale)
         )
-        length_scale = setup.max_length_m
         angular_residual = float(
-            np.max(np.abs(angular - angular[0])) / (total * length_scale * speed_scale)
+            np.max(np.abs(angular - angular[0]))
+            / (total * setup.max_length_m * speed_scale)
         )
         energy_residual = float(np.max(np.abs(energy - energy0)) / energy0)
     else:
@@ -389,6 +415,7 @@ def simulate(setup: YoyoSetup) -> YoyoRun:
         kinetic_energy_j=energy,
         turnarounds=turnarounds,
         hand_contact_s=contact,
+        spin_stall_s=stall,
         tether_slack=slack_at is not None,
         slack_at_s=slack_at,
         momentum_residual=momentum_residual,

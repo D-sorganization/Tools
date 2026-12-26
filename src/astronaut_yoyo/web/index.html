@@ -22,86 +22,59 @@ d<i>l</i>/d<i>t</i> = &minus;<i>s a</i>(&omega; &minus; d&theta;/d<i>t</i>) and 
 <i>T</i> = <i>l</i>&theta;&#8242;&sup2;/(1/&mu; + <i>a</i>&sup2;/<i>I</i>). At full extension the
 string <b>turnaround</b> is elastically central: the wrap side flips, the axle spin is copied and
 the radial relative velocity reverses while both bodies stay put. Inbound motion stops at the hand
-clearance <i>l</i> = 2<i>a</i>. The centre of mass drifts uniformly and, about it, angular momentum
+clearance <i>l</i> = 2<i>a</i> before spin crosses zero across the advertised launch range. The
+centre of mass drifts uniformly and, about it, angular momentum
 &mu;(<b>r</b>&times;<b>r</b>&#8242;) + <i>I</i>&omega; and energy are conserved: the readout checks
 those residuals instead of a reel work ledger. SI units, planar x-y frame (z up), as in the other
 Tools labs. Adapted from the Muse zero-g &ldquo;astronaut yoyo&rdquo; explainer cited in Tools#6406;
 this axle-winding model is Tools#6558 (panel spec th_2db7a57432f0).</p>
 <label for="initial-length">Free string length l&#8320; (m): <output id="l0-out"></output></label>
-<input id="initial-length" type="range" min="1" max="10" step="0.5" value="4" />
+<input id="initial-length" type="range" min="1.5" max="4" step="0.5" value="3" />
 <label for="max-length">Full extension L&#7522;&#8320;&#8339; (m): <output id="lmax-out"></output></label>
-<input id="max-length" type="range" min="2" max="20" step="0.5" value="6" />
+<input id="max-length" type="range" min="2.5" max="6" step="0.5" value="5" />
 <label for="axle-radius">Axle radius a (m): <output id="a-out"></output></label>
-<input id="axle-radius" type="range" min="0.02" max="0.5" step="0.01" value="0.25" />
+<input id="axle-radius" type="range" min="0.2" max="0.5" step="0.05" value="0.25" />
 <label for="axle-inertia">Axle inertia I (kg&middot;m&sup2;): <output id="i-out"></output></label>
-<input id="axle-inertia" type="range" min="0.1" max="100" step="0.1" value="2" />
+<input id="axle-inertia" type="range" min="20" max="100" step="5" value="25" />
 <label for="mass-ratio">Mass ratio m/M: <output id="q-out"></output></label>
-<input id="mass-ratio" type="range" min="0.02" max="1" step="0.01" value="0.1" />
+<input id="mass-ratio" type="range" min="0.02" max="0.25" step="0.01" value="0.1" />
 <label for="initial-spin">Axle spin &omega;&#8320; (rad/s, signed): <output id="w-out"></output></label>
-<input id="initial-spin" type="range" min="-3" max="3" step="0.05" value="3" />
+<input id="initial-spin" type="range" min="-5" max="5" step="0.5" value="-3" />
 <p aria-live="polite"><output id="verdict" class="result"></output></p>
 <canvas id="view" width="600" height="360" role="img"
-  aria-label="Paths of the astronaut and the station in the inertial frame"></canvas>
-<p><span style="color:#0284c7">&#9632; astronaut</span> &nbsp; <span style="color:#d97706">&#9632; station</span>
-&nbsp; paths in the inertial frame, equal axis scales</p>
+  aria-label="Paths of the astronaut and station with axle, tangent string, and wrap-side switch"></canvas>
+<p><span style="color:#0284c7">&#9632; astronaut</span> &nbsp;
+<span style="color:#d97706">&#9632; station/axle</span> &nbsp;
+<span style="color:#16a34a">&#9632; wrap s = +1 tangent/string</span> &nbsp;
+<span style="color:#c026d3">&#9632; wrap s = &minus;1 tangent/string</span>
+(dashed before turnaround, solid after; equal axis scales)</p>
 <script src="yoyo_lab.js"></script>
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
-  var M_STATION = 1000;
   function params() {
     return { initial_length_m: +$("initial-length").value, max_length_m: +$("max-length").value,
       axle_radius_m: +$("axle-radius").value, axle_inertia_kgm2: +$("axle-inertia").value,
       mass_ratio: +$("mass-ratio").value, initial_spin_radps: +$("initial-spin").value,
-      initial_orbital_rate_radps: 0.5, wrap_side: 1, duration_s: 8 };
-  }
-  function positions(sample, axleRadius, massRatio) {
-    var n = [Math.cos(sample.theta), Math.sin(sample.theta)], jn = [-n[1], n[0]];
-    var r = [sample.length * n[0] + sample.side * axleRadius * jn[0],
-      sample.length * n[1] + sample.side * axleRadius * jn[1]];
-    var total = M_STATION * (1 + massRatio), ma = massRatio * M_STATION;
-    return { a: [M_STATION / total * r[0], M_STATION / total * r[1]],
-      s: [-ma / total * r[0], -ma / total * r[1]] };
-  }
-  function draw(path, p) {
-    var c = $("view"), g = c.getContext("2d"), w = c.width, h = c.height, pts = [];
-    path.forEach(function (q) {
-      var at = positions(q, p.axle_radius_m, p.mass_ratio);
-      pts.push(at.a, at.s);
-    });
-    if (!pts.length) return;
-    var xs = pts.map(function (q) { return q[0]; }), ys = pts.map(function (q) { return q[1]; });
-    var x0 = Math.min.apply(null, xs), y0 = Math.min.apply(null, ys);
-    var span = Math.max(Math.max.apply(null, xs) - x0, Math.max.apply(null, ys) - y0) || 1;
-    var k = (Math.min(w, h) - 40) / span;
-    g.clearRect(0, 0, w, h);
-    function line(key, colour) {
-      g.strokeStyle = colour; g.lineWidth = 2; g.beginPath();
-      path.forEach(function (q, i) {
-        var at = positions(q, p.axle_radius_m, p.mass_ratio)[key];
-        var x = 20 + (at[0] - x0) * k, y = h - 20 - (at[1] - y0) * k;
-        if (i) g.lineTo(x, y); else g.moveTo(x, y);
-      });
-      g.stroke();
-    }
-    line("a", "#38bdf8"); line("s", "#f59e0b");
+      initial_orbital_rate_radps: YoyoLab.ADVERTISED_LAUNCH_RANGE.initial_orbital_rate_radps,
+      wrap_side: 1, duration_s: 120 };
   }
   function update() {
-    var p = params(), r, s, v = $("verdict");
+    var p = params(), r, s, v = $("verdict"), g = $("view").getContext("2d");
     $("l0-out").textContent = p.initial_length_m.toFixed(1);
     $("lmax-out").textContent = p.max_length_m.toFixed(1);
     $("a-out").textContent = p.axle_radius_m.toFixed(2);
     $("i-out").textContent = p.axle_inertia_kgm2.toFixed(1);
     $("q-out").textContent = p.mass_ratio.toFixed(2);
     $("w-out").textContent = p.initial_spin_radps.toFixed(2);
-    try { r = YoyoLab.simulate(p); } catch (e) { v.textContent = e.message; return; }
+    try { r = YoyoLab.simulate(p); } catch (e) { v.className = "result bad"; v.textContent = e.message; return; }
     s = r.summary;
     if (!s.reliable) {
       v.className = "result bad";
       v.textContent = "Result not reliable: conservation residuals exceed their declared " +
         "tolerances (angular " + s.residuals.angular.toExponential(1) + ", energy " +
         s.residuals.energy.toExponential(1) + ") after " + s.accepted_steps +
-        " steps. Reel less far or spin slower.";
+        " steps. Reduce extension or spin slower.";
       return;
     }
     v.className = "result good";
@@ -109,9 +82,10 @@ this axle-winding model is Tools#6558 (panel spec th_2db7a57432f0).</p>
       " | final spin " + s.final_spin_radps.toFixed(3) + " rad/s | free length " +
       s.final_length_m.toFixed(3) + " m | wrap side " + s.final_wrap_side +
       (r.hand_contact_s >= 0 ? " | hand contact at " + r.hand_contact_s.toFixed(2) + " s" : "") +
+      (r.spin_stall_s >= 0 ? " | spin stall at " + r.spin_stall_s.toFixed(2) + " s" : "") +
       " | residuals: angular " + s.residuals.angular.toExponential(1) +
       ", energy " + s.residuals.energy.toExponential(1);
-    draw(r.path, p);
+    YoyoLab.render(g, r, p);
   }
   ["initial-length", "max-length", "axle-radius", "axle-inertia", "mass-ratio", "initial-spin"]
     .forEach(function (id) { $(id).addEventListener("input", update); });

@@ -14,17 +14,21 @@ x-y frame (z up, right-handed). Source explainer: the Muse zero-g
 
 from __future__ import annotations
 
+import itertools
 import json
 import math
+import re
 import shutil
 import subprocess
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 import pytest
 from scipy.integrate import solve_ivp
 
 from src.astronaut_yoyo.yoyo_lab_model import (
+    ADVERTISED_LAUNCH_RANGE,
     STATION_MASS_KG,
     TOLERANCES,
     TurnaroundEvent,
@@ -35,32 +39,57 @@ from src.astronaut_yoyo.yoyo_lab_model import (
 )
 
 WEB = Path(__file__).resolve().parents[2] / "src" / "astronaut_yoyo" / "web"
-BASE = {
-    "initial_length_m": 4.0,
-    "max_length_m": 6.0,
+BASE: dict[str, Any] = {
+    "initial_length_m": 3.0,
+    "max_length_m": 5.0,
     "axle_radius_m": 0.25,
-    "axle_inertia_kgm2": 2.0,
+    "axle_inertia_kgm2": 25.0,
     "mass_ratio": 0.1,
-    "initial_spin_radps": 3.0,
-    "initial_orbital_rate_radps": 1.0,
+    "initial_spin_radps": -3.0,
+    "initial_orbital_rate_radps": 0.002,
     "wrap_side": 1,
-    "duration_s": 8.0,
+    "duration_s": 20.0,
     "samples": 401,
 }
-# Pure payout with T == 0: theta' stays 0 and omega stays constant, so the free
-# length grows at exactly a |omega| and reaches L_max at (L_max - l0) / (a |omega|).
-GRAZING = BASE | {
+# Mirrored pure-payout fixtures with T == 0: theta' stays 0 and omega stays
+# constant, so free length reaches L_max at (L_max - l0) / (a |omega|).
+GRAZING: dict[str, Any] = BASE | {
     "initial_length_m": 1.0,
     "max_length_m": 5.0,
     "axle_radius_m": 0.1,
+    "axle_inertia_kgm2": 2.0,
     "initial_spin_radps": -2.0,
     "initial_orbital_rate_radps": 0.0,
+    "wrap_side": 1,
     "duration_s": 30.0,
     "samples": 301,
 }
+GRAZING_MIRROR: dict[str, Any] = GRAZING | {
+    "initial_spin_radps": 2.0,
+    "wrap_side": -1,
+}
+REWIND: dict[str, Any] = BASE | {
+    "initial_length_m": 4.0,
+    "max_length_m": 6.0,
+    "axle_inertia_kgm2": 50.0,
+    "initial_spin_radps": 4.0,
+    "initial_orbital_rate_radps": 0.01,
+    "wrap_side": 1,
+    "duration_s": 10.0,
+}
+# Outside the advertised range: large orbital rate stalls the axle before 2a.
+OUT_OF_RANGE_STALL: dict[str, Any] = BASE | {
+    "initial_length_m": 4.0,
+    "max_length_m": 6.0,
+    "axle_inertia_kgm2": 2.0,
+    "initial_spin_radps": 3.0,
+    "initial_orbital_rate_radps": 0.5,
+    "wrap_side": 1,
+    "duration_s": 8.0,
+}
 
 
-def _run(**overrides: float) -> YoyoRun:
+def _run(**overrides: Any) -> YoyoRun:
     return simulate(YoyoSetup(**(BASE | overrides)))
 
 
@@ -70,12 +99,20 @@ def _reduced_mass(run: YoyoRun) -> float:
 
 
 def test_matches_an_independent_integration_of_the_spec_equations() -> None:
-    # A gentle fixture: the stiff default spins up too fast for a sample-by-sample
-    # trajectory comparison to stay below tolerance over 8 s.
     setup = YoyoSetup(
-        **(BASE | {"axle_inertia_kgm2": 50.0, "initial_orbital_rate_radps": 0.05})
+        **(
+            BASE
+            | {
+                "initial_spin_radps": 3.0,
+                "axle_inertia_kgm2": 50.0,
+                "initial_orbital_rate_radps": 0.005,
+                "duration_s": 2.0,
+            }
+        )
     )
     run = simulate(setup)
+    assert not run.turnarounds and run.hand_contact_s is None
+    assert run.spin_stall_s is None
     mu = _reduced_mass(run)
     a, inertia = setup.axle_radius_m, setup.axle_inertia_kgm2
     side = setup.wrap_side
@@ -179,28 +216,36 @@ def test_orbital_spin_cancellation_keeps_zero_angular_momentum() -> None:
     assert np.max(np.abs(h - h[0])) <= TOLERANCES["angular"] * scale
 
 
-def test_energy_is_conserved_across_the_turnaround() -> None:
-    run = simulate(YoyoSetup(**(GRAZING)))
-    assert run.turnarounds, "the grazing fixture must reach L_max"
+@pytest.mark.parametrize("fixture", [GRAZING, GRAZING_MIRROR])
+def test_energy_is_conserved_across_the_turnaround(fixture: dict) -> None:
+    run = simulate(YoyoSetup(**fixture))
+    assert run.turnarounds, "each grazing payout fixture must reach L_max"
     energy = run.kinetic_energy_j
     mu = _reduced_mass(run)
-    a, inertia = GRAZING["axle_radius_m"], GRAZING["axle_inertia_kgm2"]
-    spin = GRAZING["initial_spin_radps"]
+    a, inertia = fixture["axle_radius_m"], fixture["axle_inertia_kgm2"]
+    spin = fixture["initial_spin_radps"]
     expected0 = 0.5 * mu * (a * spin) ** 2 + 0.5 * inertia * spin**2
     assert energy[0] == pytest.approx(expected0, rel=1e-12)
     assert np.max(np.abs(energy - energy[0])) <= TOLERANCES["energy"] * energy[0]
 
 
-def test_turnaround_flips_side_reverses_radial_velocity_and_keeps_positions() -> None:
-    run = simulate(YoyoSetup(**(GRAZING)))
+@pytest.mark.parametrize(
+    ("fixture", "before_side", "after_side"),
+    [(GRAZING, 1, -1), (GRAZING_MIRROR, -1, 1)],
+)
+def test_mirrored_grazing_payouts_turn_around_and_mirror_each_other(
+    fixture: dict, before_side: int, after_side: int
+) -> None:
+    run = simulate(YoyoSetup(**fixture))
     (event,) = run.turnarounds
     assert isinstance(event, TurnaroundEvent)
-    expected_time = (GRAZING["max_length_m"] - GRAZING["initial_length_m"]) / (
-        GRAZING["axle_radius_m"] * abs(GRAZING["initial_spin_radps"])
+    expected_time = (fixture["max_length_m"] - fixture["initial_length_m"]) / (
+        fixture["axle_radius_m"] * abs(fixture["initial_spin_radps"])
     )
     assert event.time_s == pytest.approx(expected_time, abs=1e-8 * expected_time)
-    assert event.wrap_side_before == 1 and event.wrap_side_after == -1
-    assert event.spin_radps == pytest.approx(GRAZING["initial_spin_radps"], rel=1e-12)
+    assert event.wrap_side_before == before_side
+    assert event.wrap_side_after == after_side
+    assert event.spin_radps == pytest.approx(fixture["initial_spin_radps"], rel=1e-12)
     assert event.radial_velocity_before_mps > 0.0
     assert event.radial_velocity_after_mps == pytest.approx(
         -event.radial_velocity_before_mps, rel=1e-9, abs=1e-12
@@ -208,8 +253,22 @@ def test_turnaround_flips_side_reverses_radial_velocity_and_keeps_positions() ->
     assert event.relative_speed_after_mps == pytest.approx(
         event.relative_speed_before_mps, rel=1e-9
     )
-    assert event.max_body_jump_m <= 1e-12 * GRAZING["max_length_m"]
+    assert event.max_body_jump_m <= 1e-12 * fixture["max_length_m"]
     assert not run.tether_slack  # a grazing T == 0 zero is not slack
+    assert run.spin_stall_s is None
+
+
+def test_grazing_payout_pair_is_exact_mirror_symmetry() -> None:
+    pos_wrap = simulate(YoyoSetup(**GRAZING))
+    neg_wrap = simulate(YoyoSetup(**GRAZING_MIRROR))
+    assert np.allclose(pos_wrap.length_m, neg_wrap.length_m, rtol=1e-10, atol=1e-12)
+    assert np.allclose(
+        pos_wrap.spin_radps, -neg_wrap.spin_radps, rtol=1e-10, atol=1e-12
+    )
+    assert np.array_equal(pos_wrap.wrap_side, -neg_wrap.wrap_side)
+    assert pos_wrap.turnarounds[0].time_s == pytest.approx(
+        neg_wrap.turnarounds[0].time_s, rel=1e-11
+    )
 
 
 def test_both_spin_signs_are_accepted_and_mirror_each_other() -> None:
@@ -223,28 +282,70 @@ def test_both_spin_signs_are_accepted_and_mirror_each_other() -> None:
     )
 
 
-REWIND = BASE | {
-    "initial_length_m": 6.0,
-    "max_length_m": 8.0,
-    "axle_inertia_kgm2": 50.0,
-    "initial_spin_radps": 4.0,
-    "initial_orbital_rate_radps": 0.01,
-    "duration_s": 10.0,
-}
-
-
 def test_loaded_rewind_reaches_hand_clearance_before_the_spin_crosses_zero() -> None:
-    run = simulate(YoyoSetup(**(REWIND)))
+    run = simulate(YoyoSetup(**REWIND))
     assert run.tension_n[0] > 0.0  # loaded, not a grazing branch
     assert run.hand_contact_s is not None
+    assert run.spin_stall_s is None
     assert run.length_m[-1] == pytest.approx(2 * REWIND["axle_radius_m"], rel=1e-6)
-    before = run.spin_radps[run.time_s < run.hand_contact_s]
-    assert np.all(before > 0.0)
+    assert np.all(run.spin_radps > 0.0)
     assert not run.tether_slack
 
 
+def test_advertised_launch_range_reaches_hand_clearance_without_spin_reversal() -> None:
+    rng = ADVERTISED_LAUNCH_RANGE
+    l0_vals = [rng["initial_length_m"][0], 2.5, rng["initial_length_m"][1]]
+    lmax_vals = [rng["max_length_m"][0], 4.5, rng["max_length_m"][1]]
+    a_vals = [rng["axle_radius_m"][0], 0.35, rng["axle_radius_m"][1]]
+    i_vals = [rng["axle_inertia_kgm2"][0], 50.0, rng["axle_inertia_kgm2"][1]]
+    q_vals = [rng["mass_ratio"][0], 0.1, rng["mass_ratio"][1]]
+    w_vals = [-5.0, -0.5, 0.5, 5.0]
+    rate0 = rng["initial_orbital_rate_radps"]
+    checked = 0
+    for l0, lmax, a, inertia, q, w0 in itertools.product(
+        l0_vals, lmax_vals, a_vals, i_vals, q_vals, w_vals
+    ):
+        if lmax <= l0 or l0 <= 2.0 * a:
+            continue
+        checked += 1
+        run = simulate(
+            YoyoSetup(
+                initial_length_m=l0,
+                max_length_m=lmax,
+                axle_radius_m=a,
+                axle_inertia_kgm2=inertia,
+                mass_ratio=q,
+                initial_spin_radps=w0,
+                initial_orbital_rate_radps=rate0,
+                wrap_side=1,
+                duration_s=120.0,
+                samples=51,
+            )
+        )
+        assert run.tension_n[0] > 0.0
+        assert run.spin_stall_s is None
+        assert np.all(run.spin_radps * w0 > 0.0)
+        assert run.hand_contact_s is not None
+        assert run.length_m[-1] == pytest.approx(2.0 * a, rel=1e-5)
+        if w0 < 0.0:
+            assert len(run.turnarounds) == 1
+    assert checked >= 270
+
+
+def test_out_of_range_orbital_load_stops_at_spin_stall_without_reversal() -> None:
+    run = simulate(YoyoSetup(**OUT_OF_RANGE_STALL))
+    assert run.spin_stall_s is not None
+    assert run.hand_contact_s is None
+    assert run.time_s[-1] == pytest.approx(run.spin_stall_s)
+    assert run.spin_radps[-1] == pytest.approx(0.0, abs=1e-9)
+    assert np.all(run.spin_radps >= -1e-9)
+    assert run.momentum_residual <= TOLERANCES["linear"]
+    assert run.angular_residual <= TOLERANCES["angular"]
+    assert run.energy_residual <= TOLERANCES["energy"]
+
+
 def test_hand_clearance_ends_the_run_and_truncates_the_samples() -> None:
-    run = simulate(YoyoSetup(**(REWIND)))
+    run = simulate(YoyoSetup(**REWIND))
     assert run.hand_contact_s is not None
     assert run.time_s[-1] == pytest.approx(run.hand_contact_s)
     assert run.time_s.size == run.setup.samples
@@ -258,6 +359,7 @@ def test_stationary_branch_reports_no_motion_and_no_slack() -> None:
     assert run.angular_residual == 0.0
     assert run.energy_residual == 0.0
     assert not run.tether_slack
+    assert run.spin_stall_s is None
     assert run.final_spin_radps == 0.0
 
 
@@ -275,13 +377,20 @@ def test_residuals_are_within_the_declared_tolerances() -> None:
     [
         {"wrap_side": 0},
         {"wrap_side": True},
+        {"wrap_side": "1"},
         {"axle_radius_m": 0.0},
+        {"axle_radius_m": True},
         {"axle_inertia_kgm2": -1.0},
+        {"axle_inertia_kgm2": float("nan")},
         {"max_length_m": 1.0},
         {"mass_ratio": 0.0},
         {"mass_ratio": 1.5},
+        {"mass_ratio": None},
         {"initial_spin_radps": float("nan")},
+        {"initial_spin_radps": True},
         {"initial_orbital_rate_radps": float("inf")},
+        {"initial_orbital_rate_radps": float("-inf")},
+        {"initial_orbital_rate_radps": "0.1"},
         {"samples": 1},
         {"samples": True},
         {"samples": 2.5},
@@ -294,29 +403,36 @@ def test_fail_closed_preconditions(bad: dict) -> None:
         YoyoSetup(**(BASE | bad))
 
 
-# --- Browser core parity -------------------------------------------------------
+# --- Browser core parity & wrap-side switch rendering --------------------------
 
 PARITY_CASES = [
     BASE,
     GRAZING,
-    BASE
-    | {"initial_spin_radps": -2.0, "wrap_side": -1, "initial_orbital_rate_radps": 0.5},
+    GRAZING_MIRROR,
+    REWIND,
+    BASE | {"initial_spin_radps": 3.0, "wrap_side": -1},
+    OUT_OF_RANGE_STALL,
 ]
 
 
-def _js(cases: list[dict]) -> list[dict]:
+def _node(script: str) -> str:
     node = shutil.which("node")
     if node is None:
         pytest.skip("node is not installed")
-    script = (
-        f"const L=require({json.dumps(str(WEB / 'yoyo_lab.js'))});"
-        f"console.log(JSON.stringify({json.dumps(cases)}.map(c=>L.simulate(c))))"
-    )
     run = subprocess.run(
         [node, "-e", script], capture_output=True, text=True, timeout=300
     )
     assert run.returncode == 0, run.stderr
-    return json.loads(run.stdout)
+    return run.stdout
+
+
+def _js(cases: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    script = (
+        f"const L=require({json.dumps(str(WEB / 'yoyo_lab.js'))});"
+        f"console.log(JSON.stringify({json.dumps(cases)}.map(c=>L.simulate(c))))"
+    )
+    result: list[dict[str, Any]] = json.loads(_node(script))
+    return result
 
 
 @pytest.mark.parametrize("case", PARITY_CASES)
@@ -328,14 +444,23 @@ def test_browser_core_matches_python_events_and_states(case: dict) -> None:
     energy = py.kinetic_energy_j[0]
     speed = math.sqrt(2.0 * energy / mass_total) if energy > 0 else 1.0
     length = setup.max_length_m
-    assert js["hand_contact_s"] == pytest.approx(
-        -1.0 if py.hand_contact_s is None else py.hand_contact_s / (length / speed),
-        abs=1e-7,
-    )
+    time_scale = length / speed
+    if py.hand_contact_s is None:
+        assert js["hand_contact_s"] == -1
+    else:
+        assert js["hand_contact_s"] / time_scale == pytest.approx(
+            py.hand_contact_s / time_scale, abs=1e-7
+        )
+    if py.spin_stall_s is None:
+        assert js["spin_stall_s"] == -1
+    else:
+        assert js["spin_stall_s"] / time_scale == pytest.approx(
+            py.spin_stall_s / time_scale, abs=1e-7
+        )
     assert len(js["events"]) == len(py.turnarounds)
     for js_event, py_event in zip(js["events"], py.turnarounds, strict=True):
-        assert js_event["time_s"] / (length / speed) == pytest.approx(
-            py_event.time_s / (length / speed), abs=1e-7
+        assert js_event["time_s"] / time_scale == pytest.approx(
+            py_event.time_s / time_scale, abs=1e-7
         )
         assert js_event["wrap_side_before"] == py_event.wrap_side_before
         assert js_event["wrap_side_after"] == py_event.wrap_side_after
@@ -354,35 +479,130 @@ def test_browser_core_matches_python_events_and_states(case: dict) -> None:
     assert js["summary"]["final_spin_radps"] / (
         speed / setup.axle_radius_m
     ) == pytest.approx(py.final_spin_radps / (speed / setup.axle_radius_m), abs=1e-7)
+    assert js["summary"]["final_length_m"] / length == pytest.approx(
+        py.length_m[-1] / length, abs=1e-7
+    )
+    assert js["summary"]["final_wrap_side"] == int(py.wrap_side[-1])
     for key in ("linear", "angular", "energy"):
         assert js["summary"]["residuals"][key] <= TOLERANCES[key]
 
 
-def test_browser_tolerances_match_the_python_declarations() -> None:
-    node = shutil.which("node")
-    if node is None:
-        pytest.skip("node is not installed")
+def test_browser_core_renders_axle_string_and_wrap_side_switch() -> None:
+    script = f"""
+const L = require({json.dumps(str(WEB / "yoyo_lab.js"))});
+const params = {json.dumps(BASE)};
+const res = L.simulate(params);
+const calls = [];
+const ctx = {{
+  canvas: {{ width: 600, height: 360 }},
+  clearRect: (...a) => calls.push(["clearRect", a]),
+  beginPath: () => calls.push(["beginPath"]),
+  moveTo: (...a) => calls.push(["moveTo", a]),
+  lineTo: (...a) => calls.push(["lineTo", a]),
+  arc: (...a) => calls.push(["arc", a]),
+  stroke: () => calls.push(["stroke", ctx.strokeStyle, ctx.lineDash || []]),
+  fill: () => calls.push(["fill", ctx.fillStyle]),
+  setLineDash: (d) => {{ ctx.lineDash = d; calls.push(["setLineDash", d]); }},
+  strokeStyle: "",
+  fillStyle: "",
+  lineWidth: 1,
+  lineDash: []
+}};
+const info = L.render(ctx, res, params);
+console.log(JSON.stringify({{ info, calls, events: res.events }}));
+"""
+    payload = json.loads(_node(script))
+    switches = payload["info"]["wrap_switches"]
+    assert len(switches) == 1
+    sw = switches[0]
+    assert sw["side_before"] == 1 and sw["side_after"] == -1
+    a = BASE["axle_radius_m"]
+    for state in (sw["before"], sw["after"]):
+        axle = np.asarray(state["axle"])
+        tangent = np.asarray(state["tangent"])
+        hand = np.asarray(state["hand"])
+        assert np.linalg.norm(tangent - axle) == pytest.approx(a, rel=1e-12)
+        assert float((hand - tangent) @ (tangent - axle)) == pytest.approx(
+            0.0, abs=1e-11
+        )
+    # Tangent point switches to the opposite side of the axle-to-hand line
+    axle = np.asarray(sw["before"]["axle"])
+    hand = np.asarray(sw["before"]["hand"])
+    r_vec = hand - axle
+    t_before = np.asarray(sw["before"]["tangent"]) - axle
+    t_after = np.asarray(sw["after"]["tangent"]) - axle
+    cross_before = float(r_vec[0] * t_before[1] - r_vec[1] * t_before[0])
+    cross_after = float(r_vec[0] * t_after[1] - r_vec[1] * t_after[0])
+    assert cross_before * cross_after < 0.0
+    assert np.allclose(sw["before"]["axle"], sw["after"]["axle"], atol=1e-12)
+    assert np.allclose(sw["before"]["hand"], sw["after"]["hand"], atol=1e-12)
+    # Canvas actually drew circles (axle + tangent markers) and strokes
+    ops = [c[0] for c in payload["calls"]]
+    assert ops.count("arc") >= 4
+    assert ops.count("stroke") >= 4
+
+
+def test_browser_tolerances_and_launch_range_match_python() -> None:
     script = (
         f"const L=require({json.dumps(str(WEB / 'yoyo_lab.js'))});"
-        "console.log(JSON.stringify(L.TOLERANCES))"
+        "console.log(JSON.stringify({t:L.TOLERANCES,r:L.ADVERTISED_LAUNCH_RANGE}))"
     )
-    run = subprocess.run([node, "-e", script], capture_output=True, text=True)
-    assert run.returncode == 0, run.stderr
-    assert json.loads(run.stdout) == TOLERANCES
+    data = json.loads(_node(script))
+    assert data["t"] == TOLERANCES
+    for key, expected in ADVERTISED_LAUNCH_RANGE.items():
+        actual = data["r"][key]
+        if isinstance(expected, tuple):
+            assert tuple(actual) == expected
+        else:
+            assert actual == expected
+
+
+def test_browser_core_rejects_invalid_inputs() -> None:
+    bad_cases = [
+        {"wrap_side": 0},
+        {"wrap_side": True},
+        {"axle_radius_m": 0},
+        {"initial_spin_radps": True},
+        {"initial_orbital_rate_radps": False},
+        {"initial_orbital_rate_radps": "0.1"},
+        {"mass_ratio": None},
+        {"max_length_m": 1.0},
+    ]
+    script = (
+        f"const L=require({json.dumps(str(WEB / 'yoyo_lab.js'))});"
+        f"const base={json.dumps(BASE)};"
+        f"const bad={json.dumps(bad_cases)};"
+        "bad.push({initial_spin_radps:NaN},{initial_orbital_rate_radps:Infinity});"
+        "const ok=bad.map(b=>{try{L.simulate(Object.assign({},base,b));return false}"
+        "catch(e){return e instanceof RangeError}});"
+        "console.log(JSON.stringify(ok));"
+    )
+    assert all(json.loads(_node(script)))
 
 
 def test_page_is_offline_with_required_controls_and_cites_source() -> None:
     html = (WEB / "index.html").read_text(encoding="utf-8")
-    for ident in (
-        "initial-length",
-        "max-length",
-        "axle-radius",
-        "axle-inertia",
-        "mass-ratio",
-        "initial-spin",
-    ):
-        assert f'id="{ident}"' in html
+    slider_map = {
+        "initial-length": "initial_length_m",
+        "max-length": "max_length_m",
+        "axle-radius": "axle_radius_m",
+        "axle-inertia": "axle_inertia_kgm2",
+        "mass-ratio": "mass_ratio",
+        "initial-spin": "initial_spin_radps",
+    }
+    for ident, key in slider_map.items():
+        match = re.search(rf'<input\s+id="{ident}"[^>]+>', html)
+        assert match is not None, f"missing slider {ident}"
+        tag = match.group(0)
+        lo_m = re.search(r'min="([^"]+)"', tag)
+        hi_m = re.search(r'max="([^"]+)"', tag)
+        assert lo_m is not None and hi_m is not None
+        assert (float(lo_m.group(1)), float(hi_m.group(1))) == ADVERTISED_LAUNCH_RANGE[
+            key
+        ]
     assert "http://" not in html and "https://" not in html
     assert 'src="yoyo_lab.js"' in html
+    assert "YoyoLab.render(" in html
+    assert "Reel less far" not in html
     assert "Muse" in html and "#6406" in html and "#6558" in html
     assert "turnaround" in html.lower()
