@@ -1753,6 +1753,7 @@
           "src/shared/python/swing_sim/flight/tests/test_parity_rust_flight.py",
           "src/web_applications/urdf_viewer/tests/conftest.py",
           "src/web_applications/urdf_viewer/tests/test_urdf_viewer.py",
+          "tests/astronaut_yoyo/test_yoyo_lab_6558.py",
           "tests/data_processor_io/test_rust_engine_contract.py",
           "tests/ops/test_ci_retry_transient_network.py",
           "tests/ops/test_full_suite_nightly_workflow.py",

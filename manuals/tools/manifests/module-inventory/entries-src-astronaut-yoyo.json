@@ -3,10 +3,10 @@
   "entries": [
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 5365,
+      "bytes_lf": 6857,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "89957cb83cc62ea193ed6c37b6c6940c515754b3910750c6f574f7487843e353",
+      "content_sha256_lf": "56b894b2acf5d03149952b6793ff495bfc7d646b45639236242c0d50c77abb70",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-ASTRONAUT-YOYO-WEB-INDEX-HTML-5571CE3D1977",
       "language": "html",
@@ -40,12 +40,8 @@
         "public_surfaces": [],
         "test_paths": [],
         "unit_mentions": [
-          "J",
-          "N",
-          "W",
           "g",
           "kg",
-          "m/s",
           "rad/s",
           "s"
         ],
@@ -54,10 +50,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 5406,
+      "bytes_lf": 11017,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "b7e6bfbca6507517bbbf56c06d58121874901875d860e117cd40c5b6c441b8b3",
+      "content_sha256_lf": "efa735c382aa24913fd6f5db657cf904c7abc88372b297958c0341e6ccfc8381",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-ASTRONAUT-YOYO-WEB-YOYO-LAB-JS-A8B0BFF50564",
       "language": "javascript",
@@ -91,7 +87,6 @@
         "public_surfaces": [],
         "test_paths": [],
         "unit_mentions": [
-          "ms",
           "s"
         ],
         "validation_paths": []
@@ -99,16 +94,16 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 6099,
+      "bytes_lf": 15705,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "520573514d793ff2e7374d94946784124699ea5ea996a4826d43d645402a8539",
+      "content_sha256_lf": "07f851e86b295ddd0eedb7970fa0e12f20c15615292090e36b7690816842d8d5",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-ASTRONAUT-YOYO-YOYO-LAB-MODEL-PY-E0F5BBE07180",
       "language": "python",
       "maintainer": "Tools module maintainers",
       "path": "src/astronaut_yoyo/yoyo_lab_model.py",
-      "purpose": "Reference model for the Astronaut Yoyo Lab (Tools#6406).",
+      "purpose": "Axle-winding reference model for the Astronaut Yoyo Lab (Tools#6558).",
       "review_status": "review-required",
       "risk_tags": [
         "public-api",
@@ -142,6 +137,11 @@
         "public_surfaces": [
           {
             "kind": "class",
+            "name": "TurnaroundEvent",
+            "signature": null
+          },
+          {
+            "kind": "class",
             "name": "YoyoLabError",
             "signature": null
           },
@@ -151,40 +151,56 @@
             "signature": null
           },
           {
-            "kind": "constant",
-            "name": "_DRIFT_MPS",
+            "kind": "class",
+            "name": "YoyoSetup",
             "signature": null
           },
           {
             "kind": "constant",
-            "name": "_DURATION_S",
+            "name": "DRIFT_MPS",
             "signature": null
           },
           {
             "kind": "constant",
-            "name": "_REEL_TIME_S",
+            "name": "STATION_MASS_KG",
             "signature": null
           },
           {
             "kind": "constant",
-            "name": "_STABILISATION_RATE",
+            "name": "TOLERANCES",
             "signature": null
           },
           {
             "kind": "constant",
-            "name": "_STATION_MASS_KG",
+            "name": "_INTEGRATOR_ATOL",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_INTEGRATOR_RTOL",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_MAX_TURNAROUNDS",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_SLACK_RELATIVE",
             "signature": null
           },
           {
             "kind": "function",
             "name": "simulate",
-            "signature": "initial_length_m: float, final_length_m: float, mass_ratio: float, initial_spin_radps: float, samples: int=601"
+            "signature": "setup: YoyoSetup"
           }
         ],
         "test_paths": [
-          "tests/astronaut_yoyo/test_yoyo_lab_6406.py"
+          "tests/astronaut_yoyo/test_yoyo_lab_6558.py"
         ],
         "unit_mentions": [
+          "J",
           "g",
           "s"
         ],
