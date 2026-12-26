@@ -11,6 +11,9 @@ Acceptance thresholds come from expert-panel record ``th_2db7a57432f0``:
 from __future__ import annotations
 
 import json
+import os
+import subprocess
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -202,3 +205,29 @@ def test_benchmarks_reject_bool_nan_inf_and_wrong_types() -> None:
         run_tapered_whip_benchmark(taper_ratio=float("inf"))
     with pytest.raises((TypeError, ValueError)):
         run_tapered_whip_benchmark(launch_work_j=True)  # type: ignore[arg-type]
+
+
+def test_shared_package_does_not_shadow_top_level_falling_chain_modules() -> None:
+    """Ensure sibling src/falling_chain modules resolve when shared precedes src."""
+    repo_root = Path(__file__).resolve().parents[4]
+    env = os.environ.copy()
+    env["PYTHONPATH"] = os.pathsep.join(
+        [str(repo_root / "src" / "shared" / "python"), str(repo_root / "src")]
+    )
+    probe = (
+        "import falling_chain.mesh_contract as pkg_contract, "
+        "falling_chain.rattle_chain_model as pkg_model, "
+        "shared.python.falling_chain as shared_pkg; "
+        "assert pkg_model.FallingChainError is pkg_contract.FallingChainError; "
+        "assert pkg_model.ChainMesh is pkg_contract.ChainMesh; "
+        "assert hasattr(shared_pkg, 'RattleSolver')"
+    )
+    result = subprocess.run(
+        [sys.executable, "-c", probe],
+        cwd=repo_root,
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr

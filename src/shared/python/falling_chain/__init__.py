@@ -14,6 +14,7 @@ identical geometry, timestep, launch work and velocity-tangency normalisation.
 from __future__ import annotations
 
 import json
+import pkgutil
 from pathlib import Path
 from typing import Any, Final
 
@@ -35,6 +36,10 @@ from .rattle_chain import (
     RattleSolver,
     StepResult,
 )
+
+# Preserve sibling top-level ``src/falling_chain`` modules when
+# ``src/shared/python`` precedes ``src`` on ``PYTHONPATH``.
+__path__ = pkgutil.extend_path(__path__, __name__)
 
 __all__ = [
     "FIXTURE_RELATIVE_PATH",

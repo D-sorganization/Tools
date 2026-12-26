@@ -101,7 +101,8 @@
           }
         ],
         "test_paths": [
-          "tests/falling_chain/test_rattle_chain_model_6559.py"
+          "tests/falling_chain/test_rattle_chain_model_6559.py",
+          "tests/shared/python/falling_chain/test_falling_chain_benchmarks_6559.py"
         ],
         "unit_mentions": [
           "J",
@@ -200,7 +201,8 @@
           }
         ],
         "test_paths": [
-          "tests/falling_chain/test_rattle_chain_model_6559.py"
+          "tests/falling_chain/test_rattle_chain_model_6559.py",
+          "tests/shared/python/falling_chain/test_falling_chain_benchmarks_6559.py"
         ],
         "unit_mentions": [
           "J",
