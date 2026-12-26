@@ -135,7 +135,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-file-watcher.json"
     },
     {
-      "content_sha256_lf": "5f395b0e47b80b716dc517dee71efc342c2232c8df91e00bb765f75292355b96",
+      "content_sha256_lf": "2f832765211e409482b4d79677925612ff196454e507b75c27c1d433a10b2a83",
       "entry_count": 9,
       "package": "rust_core/math-primitives",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-math-primitives.json"
@@ -147,7 +147,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-swing-core.json"
     },
     {
-      "content_sha256_lf": "d46adfd7ff01dcca736793fb00a145ca4f69f209df44b63bb3fe86beba6370c8",
+      "content_sha256_lf": "d7034760890ff75e4a0450ac6d7df3f0a5c5df1f5b4168c8a7fcc97176692cc5",
       "entry_count": 38,
       "package": "rust_core/tools-core",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-tools-core.json"
@@ -159,7 +159,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-schemas.json"
     },
     {
-      "content_sha256_lf": "669cce60fadf8648de915adf95db51dbdb314bea3a8831dec2fad646840adb21",
+      "content_sha256_lf": "56aaa47f6652aedafa8a1bcb83611f2d10a4136b8e4fd5f97d7f6123dcce5f29",
       "entry_count": 148,
       "package": "scripts",
       "path": "manuals/tools/manifests/module-inventory/entries-scripts.json"
@@ -195,7 +195,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-asteroid-jumper.json"
     },
     {
-      "content_sha256_lf": "d0c17cff6df7a4f280e305b09b674753e7b33106cef9b698e505bbba9bfe9247",
+      "content_sha256_lf": "dc0151c681c9e0249837c081b4c92e8a721f3e4977e28f8476d4b2ec5902c333",
       "entry_count": 3,
       "package": "src/astronaut_yoyo",
       "path": "manuals/tools/manifests/module-inventory/entries-src-astronaut-yoyo.json"
@@ -393,7 +393,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-optimizer-gui.json"
     },
     {
-      "content_sha256_lf": "bdc1feca2510641fe17fe20cc1ef74d9fc3e2e12aa43833718f3862708afb553",
+      "content_sha256_lf": "7a7ff9d566996d54feebcf47c119b2155ab7a7bc6a2950e9510def2e452dc3fd",
       "entry_count": 264,
       "package": "src/p1am_control_system",
       "path": "manuals/tools/manifests/module-inventory/entries-src-p1am-control-system.json"
@@ -603,7 +603,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared.json"
     },
     {
-      "content_sha256_lf": "c8388dbe2b97ef8a9ea373ceb8b0e780fea6268e7a2a69f4b99b825d60040d4b",
+      "content_sha256_lf": "5bb82c06974de6546528d6bc3897ae7a6cff291712e91dbac644b88273fa03e6",
       "entry_count": 11,
       "package": "src/shared/python",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python.json"
@@ -717,7 +717,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-plane-tilts.json"
     },
     {
-      "content_sha256_lf": "90408cafc45b76d1bb510a2031014682f33e3b564dcaf757df071b9196c5ba7e",
+      "content_sha256_lf": "cf61b19c1e57e573a750615d4252c90b4a7b888c7835e3a6dd04c166d4bc699f",
       "entry_count": 8,
       "package": "src/shared/python/plot_engine",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-plot-engine.json"

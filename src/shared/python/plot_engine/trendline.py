@@ -14,12 +14,17 @@ from dataclasses import dataclass, field
 from typing import Literal
 
 import numpy as np
-from scipy.optimize import curve_fit
 
 from shared.python.exponential_trend import (
+    compute_r_squared,
     fit_log_linear_exponential,
+    numpy_curve_fit,
+    refine_exponential,
     stabilize_exponential,
 )
+
+# Tests patch this name to force the log-linear fallback path.
+curve_fit = numpy_curve_fit
 
 logger = logging.getLogger(__name__)
 
@@ -67,6 +72,8 @@ def compute_trendline(
         ValueError: If inputs are non-finite, there are fewer than two points,
             or the values are invalid for the fit type.
     """
+    if np.asarray(x).dtype == np.bool_ or np.asarray(y).dtype == np.bool_:
+        raise TypeError("trendline inputs must be numeric, not bool")
     x = np.asarray(x, dtype=np.float64)
     y = np.asarray(y, dtype=np.float64)
     if x.ndim != 1 or y.ndim != 1 or x.shape != y.shape:
@@ -95,14 +102,10 @@ def compute_trendline(
 
 
 def _r_squared(y: np.ndarray, y_pred: np.ndarray) -> float:
-    """Compute R-squared (coefficient of determination)."""
+    """Compute scale-invariant R-squared (coefficient of determination)."""
     if y is None:
         raise ValueError("y must be provided")
-    diff = y - y_pred
-    y_dev = y - np.mean(y)
-    ss_res = float(np.vdot(diff, diff))
-    ss_tot = float(np.vdot(y_dev, y_dev))
-    return 1.0 - (ss_res / ss_tot) if ss_tot > 0 else 0.0
+    return float(compute_r_squared(y, y_pred, constant_perfect=False))
 
 
 def _linear(x: np.ndarray, y: np.ndarray, x_pred: np.ndarray) -> TrendlineResult:
@@ -169,62 +172,40 @@ def _polynomial(
 
 
 def _exponential(x: np.ndarray, y: np.ndarray, x_pred: np.ndarray) -> TrendlineResult:
-    """Exponential trendline.
+    """Exponential trendline delegated to ``shared.python.exponential_trend``.
 
     Small abscissas stay ``y = a * exp(b * x)``. Large abscissas (calendar
     years) keep ``y = scale * exp(rate * (x - origin))`` so the scale cannot
-    underflow to 0. Preconditions: finite ``x``, ``y``, ``x_pred`` and every
-    ``y`` > 0.
+    underflow to 0. Preconditions: finite ``x``, ``y``, ``x_pred`` with at
+    least two distinct ``x`` values and every ``y`` > 0.
     """
-    # A log-linear fit is defined only on a positive ordinate, so a zero or
-    # negative y is a domain error rather than a row to drop: masking it away
-    # published a perfect R² for a series the model does not describe (#6548).
-    non_positive = y <= 0.0
-    if np.any(non_positive):
-        raise ValueError(
-            "Exponential fit requires all y > 0; "
-            f"{int(np.count_nonzero(non_positive))} of {y.size} points are zero "
-            "or negative"
-        )
+    log_scale, log_rate, origin = fit_log_linear_exponential(x, y)
+    x_check = np.concatenate((x, x_pred))
 
-    x_pos = x
-    y_pos = y
-    log_scale, log_rate, origin = fit_log_linear_exponential(x_pos, y_pos)
-    x_check = np.concatenate((x_pos, x_pred))
+    scale, rate, fallback_reason = refine_exponential(
+        x, y, (log_scale, log_rate, origin), curve_fit
+    )
+    if fallback_reason is None:
+        fit_method: FitMethod = "least_squares"
+        try:
+            model = stabilize_exponential(scale, rate, origin, x_check)
+        except ValueError as exc:
+            fallback_reason = str(exc)
 
-    def _centered(
-        shift: np.ndarray, fitted_scale: float, fitted_rate: float
-    ) -> np.ndarray:
-        # np.asarray pins the declared return type: numpy's stubs leave the
-        # scaled product at Any under the repo's --ignore-missing-imports run.
-        return np.asarray(fitted_scale * np.exp(fitted_rate * shift))
-
-    fit_method: FitMethod = "least_squares"
-    try:
-        fitted, _ = curve_fit(
-            _centered,
-            x_pos - origin,
-            y_pos,
-            p0=[log_scale, log_rate],
-            maxfev=5000,
-        )
-        model = stabilize_exponential(
-            float(fitted[0]), float(fitted[1]), origin, x_check
-        )
-    except (RuntimeError, ValueError) as exc:
+    if fallback_reason is not None:
         logger.warning(
             "Exponential curve_fit did not converge (%s); "
             "using the log-linear estimate instead",
-            exc,
+            fallback_reason,
         )
         model = stabilize_exponential(log_scale, log_rate, origin, x_check)
         fit_method = "log_linear_fallback"
 
-    y_fit = model.predict(x_pos)
+    y_fit = model.predict(x)
     y_pred_arr = model.predict(x_pred)
     if not np.all(np.isfinite(y_fit)) or not np.all(np.isfinite(y_pred_arr)):
         raise ValueError("exponential fit produced non-finite predictions")
-    r2 = _r_squared(y_pos, y_fit)
+    r2 = _r_squared(y, y_fit)
     if not np.isfinite(r2):
         raise ValueError("exponential fit produced a non-finite r_squared")
 
