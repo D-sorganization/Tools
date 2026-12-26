@@ -411,10 +411,18 @@ jobs:
         # pinned snapshot only has to survive that mutation once its own
         # packaging metadata is generated. Nothing after this step installs or
         # packages the downstream, and the restore step returns the pin.
+        # Only a real pin is overlaid: a consumer without one has no
+        # vendor/ud-tools tree, and fabricating a directory there does not make
+        # it a package root (measured on the Gasification_Model leg, where the
+        # synthetic root merged as a namespace package and bound Tools instead).
         id: candidate_overlay
         if: steps.checkout_downstream.outcome == 'success' && steps.suite.outputs.available == 'true' && steps.pristine_pin.outcome == 'success'
         working-directory: ${{ matrix.downstream.path }}
         run: |
+          if [ ! -e vendor/ud-tools/.git ]; then
+            echo "No pinned Tools vendor tree in ${{ matrix.downstream.name }}; the candidate binds through the downstream root only."
+            exit 0
+          fi
           mkdir -p vendor/ud-tools/src/shared/python
           touch vendor/ud-tools/src/shared/python/__init__.py
           python "${{ github.workspace }}/scripts/ci/inject_downstream_module.py" inject \
@@ -436,12 +444,15 @@ jobs:
           injector="${{ github.workspace }}/scripts/ci/inject_downstream_module.py"
           candidate="${{ github.workspace }}/src/shared/python/contracts.py"
           proven=0
-          for proven_root in src vendor/ud-tools/src; do
+          candidate_roots="src"
+          if [ -e vendor/ud-tools/.git ]; then
+            candidate_roots="$candidate_roots vendor/ud-tools/src"
+          fi
+          for proven_root in $candidate_roots; do
             if [ ! -d "$proven_root/shared/python" ]; then
-              # Visible as an annotation: a root that silently disappears would
-              # otherwise narrow the proof without leaving a trace.
-              echo "::warning::$proven_root carries no shared/python package"
-              continue
+              # A declared root that is gone would narrow the proof silently.
+              echo "::error::declared candidate root $proven_root carries no shared/python package"
+              exit 1
             fi
             override_flag=""
             if [ "${{ matrix.downstream.repo }}" = "D-sorganization/UpstreamDrift" ] && [ "$proven_root" = "src" ]; then

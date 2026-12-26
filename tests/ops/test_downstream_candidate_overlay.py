@@ -344,10 +344,30 @@ def test_proved_roots_cannot_pass_vacuously() -> None:
 
     assert "proven=" in run
     assert "No candidate root was proven" in run
-    assert "::warning::$proven_root carries no shared/python package" in run
+    assert (
+        "declared candidate root $proven_root carries no shared/python package" in run
+    )
     assert "matrix.downstream.repo" in run
     assert "D-sorganization/UpstreamDrift" in run
     assert "exit 1" in run
+
+
+def test_vendor_pin_work_is_scoped_to_a_real_pin() -> None:
+    """Gasification_Model has no pinned vendor tree, so it must not be given one.
+
+    Measured on dispatch run 51878459599: creating ``vendor/ud-tools/src`` inside a
+    consumer that has no pin yielded a *namespace* ``shared`` package, so the proof
+    bound Tools' own module instead of the root it was told to prove, and the leg
+    failed. Both the overlay and the proven-root list are gated on the pin checkout
+    existing, the same predicate the pristine assertion uses.
+    """
+    overlay = _step(OVERLAY_STEP)["run"]
+    prove = _step(PROVE_STEP)["run"]
+
+    assert "if [ ! -e vendor/ud-tools/.git ]; then" in overlay
+    assert "if [ -e vendor/ud-tools/.git ]; then" in prove
+    assert 'candidate_roots="src"' in prove
+    assert "for proven_root in $candidate_roots" in prove
 
 
 def test_both_downstream_suites_stay_required_and_never_skip_green() -> None:
