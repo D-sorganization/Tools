@@ -5211,10 +5211,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 21953,
+      "bytes_lf": 22831,
       "classification": "calculation",
       "classification_basis": "path-marker:pendulum",
-      "content_sha256_lf": "4f1f1ef65a176203d7bf5e5467a15b5472a3299febc318bd4dd2196e9e708def",
+      "content_sha256_lf": "bc1808fd8ca39c05a3a9c9d08f3e2bef2d7b7e279f4722082e6e4ef499c60096",
       "family": "rate-of-closure-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-DOUBLEPENDULUM-TS-AA055A0DF18C",
       "language": "typescript",
@@ -23562,6 +23562,48 @@
         "test_paths": [
           "src/pendulum_simulator/tests/test_theme.py"
         ],
+        "unit_mentions": [],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "not-applicable",
+      "bytes_lf": 3292,
+      "classification": "non-calculation",
+      "classification_basis": "no-conservative-calculation-signal",
+      "content_sha256_lf": "1f3305ab6690dc8fa7a2fc3d18674d9056eab08c42cc71f62fa5492302a87bcf",
+      "family": "rate-of-closure-non-calculation",
+      "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-TILTCOUPLEDCONTRACT-TEST-TS-B70AFDA81CC1",
+      "language": "typescript",
+      "maintainer": "Rate of Closure maintainers",
+      "path": "src/rate_of_closure/web/src/model/tiltCoupledContract.test.ts",
+      "purpose": null,
+      "review_status": "inventory-baseline",
+      "risk_tags": [],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "not-applicable",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "not-applicable",
+        "equation_pathway": "not-applicable",
+        "public_surfaces": "unavailable",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "not-applicable",
+        "units": "not-applicable",
+        "validation": "not-applicable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [],
+        "test_paths": [],
         "unit_mentions": [],
         "validation_paths": []
       }
