@@ -16,7 +16,7 @@ def test_conserved_flight_can_fail_the_spin_check(sign: int) -> None:
     assert "(within tolerance)" in view["text"]
     assert "Spin check failed" in view["text"]
     assert "hand clearance" not in view["text"]
-    assert view["cls"] == "result slack"
+    assert view["cls"] == "result spin-failure"
 
 
 @pytest.mark.parametrize("spin", [-25, 0, 25])

@@ -10,7 +10,7 @@
   input[type="range"] { width: 100%; }
   canvas { width: 100%; height: auto; background: #020617; border-radius: 6px; }
   output.result { font-variant-numeric: tabular-nums; white-space: pre-line; }
-  .slack { color: #b91c1c; } .taut { color: #15803d; }
+  .spin-failure, .slack { color: #b91c1c; } .taut { color: #15803d; }
   .legend span { display: inline-block; margin-right: 1rem; }
 </style>
 </head>
@@ -121,8 +121,10 @@ planar x-y frame (z up), as in the other Tools labs. Panel specification
       return;
     }
     verdict.textContent = describe(run);
-    verdict.className = "result " +
-      (run.spin_crossed_zero || run.tether_slack || !run.conservation.within_tolerances ? "slack" : "taut");
+    const failed = run.tether_slack || !run.conservation.within_tolerances;
+    verdict.className = run.spin_crossed_zero
+      ? "result spin-failure"
+      : "result " + (failed ? "slack" : "taut");
   }
 
   SHOWN.forEach(function (row) {
