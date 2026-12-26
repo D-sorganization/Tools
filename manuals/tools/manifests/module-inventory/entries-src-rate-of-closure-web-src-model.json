@@ -9238,10 +9238,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 3647,
+      "bytes_lf": 5378,
       "classification": "calculation",
       "classification_basis": "path-marker:impact",
-      "content_sha256_lf": "d5def7664b0d3605a0b804432d149a69e9532699c9a5111613601c325b67e461",
+      "content_sha256_lf": "b96d97b6bf3008f4dcfa345965802d06a1ad89952ca0599b0559251c5e1a843b",
       "family": "rate-of-closure-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-IMPACTEVENTSECTION-TEST-TS-80EC95F9AFB5",
       "language": "typescript",
@@ -9568,10 +9568,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 9435,
+      "bytes_lf": 10492,
       "classification": "calculation",
       "classification_basis": "path-marker:impact",
-      "content_sha256_lf": "b54780a755d78da8c8bdab2a0eeea038b8240abc43632cb05b842823ad076632",
+      "content_sha256_lf": "805ce7e0f9d78136f1b93525fae6ad6ee616636358a7ae5d41a2c05ea4ecbfcc",
       "family": "rate-of-closure-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-IMPACTMAPJACOBIANS-TS-D8291E056151",
       "language": "typescript",
@@ -9633,6 +9633,11 @@
           {
             "kind": "export",
             "name": "eventTimeShiftRow",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "requireDifferenceStep",
             "signature": null
           },
           {
@@ -9818,10 +9823,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 11669,
+      "bytes_lf": 12032,
       "classification": "calculation",
       "classification_basis": "path-marker:impact",
-      "content_sha256_lf": "18d6b04f88f187f8081cd671ab31f87f4de564f5e8f3598d10191c99b959b48c",
+      "content_sha256_lf": "18a849f373779ee4e8f9db83335c5283853e9c564805f0822acf555efb8ac269",
       "family": "rate-of-closure-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-IMPACTOUTCOMEMAP-TEST-TS-908A82B77DCB",
       "language": "typescript",
@@ -9865,10 +9870,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 10140,
+      "bytes_lf": 10113,
       "classification": "calculation",
       "classification_basis": "path-marker:impact",
-      "content_sha256_lf": "c81eb9f40e979152c7c73843fc27384274b08ab73e74e70b4e71c8153bbdfb2e",
+      "content_sha256_lf": "43ec90f7a7de46e4a6f5f4b1a77d158fa1ecf1c129dde16bad8747b1d8aab7f3",
       "family": "rate-of-closure-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-IMPACTOUTCOMEMAP-TS-6EE8383698D3",
       "language": "typescript",

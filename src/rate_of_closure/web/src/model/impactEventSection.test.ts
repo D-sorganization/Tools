@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { eventProjection, eventTimeShiftRow, transversality } from "./impactMapJacobians";
+import {
+  centralDifferenceJacobian,
+  eventProjection,
+  eventTimeShiftRow,
+  transversality,
+  wrappedDifference,
+} from "./impactMapJacobians";
 
 describe("impact event section at float64 scale limits (#6383)", () => {
   it.each([1e200, 1e-170, 1e300, Number.MIN_VALUE])(
@@ -75,4 +81,45 @@ describe("impact event section at float64 scale limits (#6383)", () => {
     }
     expect(() => eventProjection([1], [1], Number.NaN)).toThrow(RangeError);
   });
+});
+
+describe("impact angular finite differences (#6383)", () => {
+  const tiny = 2 ** -48;
+  const ulp = 2 ** -45; // Distance to the adjacent float at 180 degrees.
+
+  it("keeps small signed angles and both neighbours inside the half-open interval", () => {
+    const angles = [tiny, -tiny, 180 - ulp, -180 + ulp];
+    expect(wrappedDifference(angles, angles.map(() => 0), angles.map(() => true)))
+      .toEqual(angles);
+  });
+
+  it("resolves a single ulp across the cut in either direction", () => {
+    const plus = [180 - ulp, -180, -180 + ulp, 180];
+    const minus = [-180, 180 - ulp, 180, -180 + ulp];
+    expect(wrappedDifference(plus, minus, plus.map(() => true)))
+      .toEqual([-ulp, ulp, ulp, -ulp]);
+  });
+
+  it("maps half turns to -180 and leaves linear and unavailable rows alone", () => {
+    expect(wrappedDifference(
+      [180, -180, 540, -720, 361, NaN], [0, 0, 0, 0, 0, 0],
+      [true, true, true, true, false, true],
+    )).toEqual([-180, -180, -180, 0, 361, NaN]);
+  });
+
+  it("recovers the unit slope at zero and a negative slope in the same column", () => {
+    const jacobian = centralDifferenceJacobian(
+      ([angle]) => [angle, -angle, NaN], 1, tiny, [true, true, true],
+    );
+    expect(jacobian).toEqual([[1], [-1], [NaN]]);
+  });
+
+  it.each([Infinity, Number.MIN_VALUE, 3 * Number.MIN_VALUE, Number.MAX_VALUE])(
+    "rejects an unrepresentable stencil before calling the model for step %s", (step) => {
+      let evaluations = 0;
+      const model = (dx: number[]) => { evaluations += 1; return dx; };
+      expect(() => centralDifferenceJacobian(model, 1, step, [false])).toThrow(/step/);
+      expect(evaluations).toBe(0);
+    },
+  );
 });

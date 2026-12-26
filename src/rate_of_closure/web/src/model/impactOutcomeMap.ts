@@ -33,6 +33,7 @@ import {
   centralDifferenceJacobian,
   eventProjection,
   eventTimeShiftRow,
+  requireDifferenceStep,
   transversality,
   type KinematicJacobian,
 } from "./impactMapJacobians";
@@ -237,7 +238,7 @@ function sectionOutputs(
  * Postconditions: `jacobian @ flow == 0` on available rows (a pure time shift
  * along the flow changes no event outcome); unavailable outcome rows are NaN.
  *
- * @throws RangeError if the state is off the event, the step is not positive,
+ * @throws RangeError if the state is off the event, the step is unusable,
  *   the event is not transversal, or an available result is nonfinite.
  */
 export function impactOutcomeMap(
@@ -251,7 +252,7 @@ export function impactOutcomeMap(
   if (!(frame instanceof TargetFrame)) throw new TypeError("frame must be a TargetFrame");
   if (typeof options?.flow !== "function") throw new TypeError("flow must be a function");
   const step = options.step ?? DEFAULT_STEP;
-  if (!(step > 0)) throw new RangeError(`step must be positive, got ${step}`);
+  requireDifferenceStep(step);
   const eventValue = event.value(state);
   if ((options.checkOnEvent ?? true) && Math.abs(eventValue) > EVENT_TOLERANCE_M) {
     throw new RangeError(
