@@ -12,6 +12,7 @@
 
 import type { Twist6, Vec3 } from "./screwAnalysis";
 import type { ComTwistResultTs } from "./screwAxisKernel";
+import { finitePath, requirePathGeometry } from "./screwPathContract";
 
 /** Approved scripted throws (#6393 owner decision, 2026-12-20). */
 export const FOOTBALL_LEAD_MPER_TURN = 1.9817;
@@ -84,14 +85,28 @@ function sampledPath(
   centre: Vec3, start: Vec3, axisHat: Vec3, drift: Vec3, pitch: number, samples: number,
 ): Vec3[] {
   const tangential = cross(axisHat, start);
-  return Array.from({ length: samples }, (_, i) => {
+  return finitePath(Array.from({ length: samples }, (_, i) => {
     const phase = (2 * Math.PI * i) / samples;
     const cos = Math.cos(phase);
     const sin = Math.sin(phase);
     return [0, 1, 2].map((axis) => centre[axis]
       + start[axis] * cos + tangential[axis] * sin
       + phase * (drift[axis] + pitch * axisHat[axis])) as Vec3;
-  });
+  }));
+}
+
+function requireSampling(com: ComTwistResultTs, radiusM: number, samples: number): void {
+  requirePathGeometry(com, radiusM);
+  if (!Number.isInteger(samples) || samples < 2) throw new RangeError("samples must be an integer >= 2");
+}
+
+function tracerStart(com: ComTwistResultTs, radiusM: number): Vec3 {
+  const { offsetDM, offsetFromComM, axisHat } = com;
+  // A tiny offset can have a finite unit direction but no representable reciprocal.
+  const outward = offsetDM > 0
+    ? offsetFromComM.map((component) => component / offsetDM) as Vec3
+    : perpendicular(axisHat);
+  return scale(outward, radiusM);
 }
 
 /**
@@ -112,18 +127,16 @@ function sampledPath(
  * points. Under a constant twist the path is analytic, not integrated.
  */
 export function tracerPath(com: ComTwistResultTs, radiusM: number, samples = 96): Vec3[] {
-  if (!Number.isFinite(radiusM) || radiusM < 0) throw new RangeError("tracer radius must be finite and >= 0");
-  if (!Number.isInteger(samples) || samples < 2) throw new RangeError("samples must be an integer >= 2");
+  requireSampling(com, radiusM, samples);
   const axisHat = com.axisHat as Vec3;
   if (com.kind === "at-rest") return Array.from({ length: samples }, (): Vec3 => [0, 0, 0]);
   if (com.kind === "pure-translation") {
     const reach = 2 * Math.PI * Math.max(radiusM, com.offsetDM);
-    return Array.from({ length: samples }, (_, i) => scale(axisHat, (reach * i) / (samples - 1)));
+    return finitePath(Array.from({ length: samples }, (_, i) => scale(axisHat, reach * (i / (samples - 1)))));
   }
   const offset = com.offsetFromComM as Vec3;
-  const outward = com.offsetDM > 0 ? scale(offset, 1 / com.offsetDM) : perpendicular(axisHat);
   return sampledPath(
-    [0, 0, 0], scale(outward, radiusM), axisHat, cross(offset, axisHat), com.pitchMPerRad ?? 0, samples,
+    [0, 0, 0], tracerStart(com, radiusM), axisHat, cross(offset, axisHat), com.pitchMPerRad ?? 0, samples,
   );
 }
 
@@ -135,11 +148,11 @@ export function tracerPath(com: ComTwistResultTs, radiusM: number, samples = 96)
  */
 export function frozenScrewPath(com: ComTwistResultTs, radiusM: number, samples = 96): Vec3[] {
   if (com.kind !== "screw") return tracerPath(com, radiusM, samples);
-  const axisHat = com.axisHat as Vec3;
+  requireSampling(com, radiusM, samples);
+  const axisHat = com.axisHat;
   const axisPoint = com.offsetFromComM as Vec3;
-  const outward = com.offsetDM > 0 ? scale(axisPoint, 1 / com.offsetDM) : perpendicular(axisHat);
   return sampledPath(
-    axisPoint, sub(scale(outward, radiusM), axisPoint), axisHat,
+    axisPoint, sub(tracerStart(com, radiusM), axisPoint), axisHat,
     [0, 0, 0], com.pitchMPerRad ?? 0, samples,
   );
 }
