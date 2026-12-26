@@ -57,22 +57,21 @@ function requireFinite(value: number, label: string): void {
 }
 
 function requirePoint(point: readonly number[], label: string): Vec3 {
-  if (point.length !== 3 || point.some((v) => !Number.isFinite(v))) {
+  // Array.some skips holes, which would leave an undefined coordinate in the snapshot.
+  if (!Array.isArray(point) || point.length !== 3
+    || ![point[0], point[1], point[2]].every(Number.isFinite)) {
     throw new RangeError(`${label} must contain three finite components`);
   }
   return Object.freeze([point[0], point[1], point[2]]) as Vec3;
 }
 
 function addScaled(origin: Vec3, direction: Vec3, scale: number): Vec3 {
-  return Object.freeze(dirAdd(origin, direction, scale)) as Vec3;
-}
-
-function dirAdd(origin: Vec3, direction: Vec3, scale: number): Vec3 {
-  return [
+  // Finite operands can still place a tip outside the float64 range.
+  return requirePoint([
     origin[0] + direction[0] * scale,
     origin[1] + direction[1] * scale,
     origin[2] + direction[2] * scale,
-  ];
+  ], "axis tip");
 }
 
 /** Hand and clubhead paths travelled up to `upToTimeS` (whole run if omitted). */
