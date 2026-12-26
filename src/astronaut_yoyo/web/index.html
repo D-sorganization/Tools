@@ -9,8 +9,8 @@
   label { display: block; margin: .6rem 0 .1rem; }
   input[type="range"] { width: 100%; }
   canvas { width: 100%; height: auto; background: #020617; border-radius: 6px; }
-  output.result { font-variant-numeric: tabular-nums; }
-  .slack { color: #b91c1c; } .taut { color: #15803d; }
+  output.result { font-variant-numeric: tabular-nums; white-space: pre-line; }
+  .spin-failure, .slack { color: #b91c1c; } .taut { color: #15803d; }
   .legend span { display: inline-block; margin-right: 1rem; }
 </style>
 </head>
@@ -84,7 +84,11 @@ planar x-y frame (z up), as in the other Tools labs. Panel specification
   }
 
   function describe(run) {
-    var parts = ["end: " + run.termination_reason];
+    const warning = run.spin_crossed_zero
+      ? "Spin check failed. Axle spin reached or crossed zero in flight. " +
+        "A valid reversal requires a hand event.\n"
+      : "";
+    const parts = ["end: " + run.termination_reason];
     if (run.turnaround) {
       parts.push("turnaround " + run.turnaround.time_s.toFixed(3) + " s, wrap side " +
         run.turnaround.wrap_sides[0] + " to " + run.turnaround.wrap_sides[1]);
@@ -99,7 +103,7 @@ planar x-y frame (z up), as in the other Tools labs. Panel specification
       ", H " + run.conservation.angular_momentum_error.toExponential(1) +
       ", E " + run.conservation.energy_error.toExponential(1) +
       (run.conservation.within_tolerances ? " (within tolerance)" : " (OUT of tolerance)"));
-    return parts.join("; ");
+    return warning + parts.join("; ");
   }
 
   function update() {
@@ -117,8 +121,10 @@ planar x-y frame (z up), as in the other Tools labs. Panel specification
       return;
     }
     verdict.textContent = describe(run);
-    verdict.className = "result " +
-      (run.tether_slack || !run.conservation.within_tolerances ? "slack" : "taut");
+    const failed = run.tether_slack || !run.conservation.within_tolerances;
+    verdict.className = run.spin_crossed_zero
+      ? "result spin-failure"
+      : "result " + (failed ? "slack" : "taut");
   }
 
   SHOWN.forEach(function (row) {

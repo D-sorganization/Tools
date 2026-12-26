@@ -367,7 +367,7 @@ def test_stationary_branch_parity() -> None:
 def test_python_model_still_enforces_its_contract() -> None:
     """Guard against loosening the reference while adding the web core."""
     with pytest.raises(YoyoLabError):
-        AxleYoyoParams(**(BASE | {"wrap_side": 2}))
+        AxleYoyoParams(**_params(wrap_side=2))
     with pytest.raises(YoyoLabError):
         model.simulate_axle_yoyo("not params")  # type: ignore[arg-type]
 
@@ -433,13 +433,15 @@ function runPage(values, wrapSim, strictEnergy = false) {{
   return {{ text: el("verdict").textContent, cls: el("verdict").className }};
 }}
 const okView = runPage(defaults);
-const badView = runPage(Object.assign({{}}, defaults, override), null, true);
+const sliders = Object.assign({{}}, defaults, override);
+const realView = runPage(sliders);
+const badView = runPage(sliders, null, true);
   const f = (v) => (r) => Object.assign({{}}, r, {{
     conservation: Object.assign({{}}, r.conservation, {{ within_tolerances: v }})
   }});
   const forgedTrue = runPage(defaults, f(true));
   const forgedFalse = runPage(defaults, f(false));
-  console.log(JSON.stringify({{ okView, badView, forgedTrue, forgedFalse }}));
+  console.log(JSON.stringify({{ okView, badView, realView, forgedTrue, forgedFalse }}));
 """
     result: dict[str, Any] = _node(probe)
     return result
