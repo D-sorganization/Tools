@@ -56,6 +56,7 @@ _CLEAR_RADII, _RTOL, _ATOL, _ROOT_TOL_ND = 2.0, 1e-10, 1e-12, 1e-11
 _SLACK_SCALE, _CONS_TOL, _JUMP_RATIO = 1e-10, 1e-9, 1e-12
 _SCAN_PTS, _BISECT_ITERS, _MAX_STEP_ND = 257, 80, 0.5
 _NEAR_MAX_ND, _MIN_STEP_SCALE = 1e-9, 1e-12
+_MAX_ANGLE_STEP = 0.2  # rad, controls dense-output error on rapid rewinds
 
 
 def _finite(name: str, val: float) -> float:
@@ -285,7 +286,11 @@ def _rewind_method(mu_nd: float, i_nd: float) -> type[DOP853]:
     class _RewindDOP853(DOP853):
         def step(self) -> str | None:
             """Keep half the remaining length in reserve before the l = 0 pole."""
-            self.max_step = min(_MAX_STEP_ND, 0.5 * self.y[0] / speed_bound)
+            limit = min(_MAX_STEP_ND, 0.5 * self.y[0] / speed_bound)
+            rate = abs(self.y[2])
+            self.max_step = (
+                _MAX_ANGLE_STEP / rate if rate * limit > _MAX_ANGLE_STEP else limit
+            )
             message: str | None = super().step()
             return message
 
@@ -325,6 +330,9 @@ def _integrate_branch(
     h_e = min(0.5 * (-dl0 / d2l0), _MAX_STEP_ND) if d2l0 > 0.0 and dl0 < 0.0 else 0.0
     lo, hi = _MIN_STEP_SCALE * max(1.0, abs(span[0])), span[1] - span[0]
     h0 = h_e if 1.0 - float(u0[0]) <= _NEAR_MAX_ND and lo < h_e < hi else None
+    if dl0 < 0 and hi > 0:
+        # SciPy probes before step(). Energy bounds |theta'| by 1/(l sqrt(mu)).
+        h0 = min(h0 or hi, _MAX_ANGLE_STEP * float(u0[0]) * math.sqrt(mu_nd))
     method = _rewind_method(mu_nd, i_nd) if dl0 < 0 else DOP853
     opts = dict(rtol=_RTOL, atol=_ATOL, max_step=_MAX_STEP_ND, first_step=h0)
     sol = solve_ivp(rhs, span, u0, method, events=evs, dense_output=True, **opts)

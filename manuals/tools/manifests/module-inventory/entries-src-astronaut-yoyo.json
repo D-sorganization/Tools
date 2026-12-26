@@ -207,10 +207,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 16825,
+      "bytes_lf": 17239,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "12eb37b164c49eeddf4f889455a62c6aa737a59d1c4e5c6a942ee150cb23469f",
+      "content_sha256_lf": "69048f63ef271a606fcc4e3df9351c93a95e7987b302de09ec87a19facd0e9c3",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-ASTRONAUT-YOYO-YOYO-LAB-MODEL-PY-E0F5BBE07180",
       "language": "python",
@@ -274,6 +274,11 @@
             "signature": null
           },
           {
+            "kind": "constant",
+            "name": "_MAX_ANGLE_STEP",
+            "signature": null
+          },
+          {
             "kind": "function",
             "name": "detect_slack_onset",
             "signature": "t_start: float, t_end: float, tension_fn: Callable[[float], float], eps_t: float, root_tol_s: float"
@@ -297,6 +302,7 @@
         ],
         "unit_mentions": [
           "g",
+          "rad",
           "s"
         ],
         "validation_paths": []
