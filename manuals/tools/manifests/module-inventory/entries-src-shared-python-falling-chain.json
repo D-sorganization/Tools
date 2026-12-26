@@ -1,0 +1,343 @@
+{
+  "authority": "D-sorganization/Tools",
+  "entries": [
+    {
+      "authority_status": "not-applicable",
+      "bytes_lf": 3392,
+      "classification": "non-calculation",
+      "classification_basis": "no-conservative-calculation-signal",
+      "content_sha256_lf": "6bcf4f20f2154c35bed3a1b316b10e579e41c2e0b0b98967be7fb1827ba79d2d",
+      "family": "shared-tools-non-calculation",
+      "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-FALLING-CHAIN-INIT-PY-5CCF8F03578F",
+      "language": "python",
+      "maintainer": "Tools module maintainers",
+      "path": "src/shared/python/falling_chain/__init__.py",
+      "purpose": "Canonical Falling-Chain / Whip physics core (issue #6559).",
+      "review_status": "inventory-baseline",
+      "risk_tags": [
+        "downstream-consumer-risk",
+        "public-api"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "not-applicable",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "not-applicable",
+        "equation_pathway": "not-applicable",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "not-applicable",
+        "units": "mapped",
+        "validation": "not-applicable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md",
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "constant",
+            "name": "FIXTURE_RELATIVE_PATH",
+            "signature": null
+          },
+          {
+            "kind": "function",
+            "name": "benchmark_fixture_parameters",
+            "signature": ""
+          },
+          {
+            "kind": "function",
+            "name": "load_benchmark_fixture",
+            "signature": ""
+          },
+          {
+            "kind": "re-export",
+            "name": "ChainState",
+            "signature": null
+          },
+          {
+            "kind": "re-export",
+            "name": "ChainTopology",
+            "signature": null
+          },
+          {
+            "kind": "re-export",
+            "name": "ConstraintSolverError",
+            "signature": null
+          },
+          {
+            "kind": "re-export",
+            "name": "FreeFallBenchmarkReport",
+            "signature": null
+          },
+          {
+            "kind": "re-export",
+            "name": "RattleSolver",
+            "signature": null
+          },
+          {
+            "kind": "re-export",
+            "name": "StepResult",
+            "signature": null
+          },
+          {
+            "kind": "re-export",
+            "name": "SupportedDropBenchmarkReport",
+            "signature": null
+          },
+          {
+            "kind": "re-export",
+            "name": "WhipBenchmarkReport",
+            "signature": null
+          },
+          {
+            "kind": "re-export",
+            "name": "run_free_fall_benchmark",
+            "signature": null
+          },
+          {
+            "kind": "re-export",
+            "name": "run_supported_u_drop_benchmark",
+            "signature": null
+          },
+          {
+            "kind": "re-export",
+            "name": "run_tapered_whip_benchmark",
+            "signature": null
+          }
+        ],
+        "test_paths": [],
+        "unit_mentions": [
+          "J",
+          "s"
+        ],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "provisional",
+      "bytes_lf": 17259,
+      "classification": "calculation",
+      "classification_basis": "scientific-library-import",
+      "content_sha256_lf": "067b88d3b2c4b88ebb8055c909bd637b29f03143536fe737d90f9bdc470b18ce",
+      "family": "shared-tools-calculation",
+      "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-FALLING-CHAIN-BENCHMARKS-PY-67279C7F23A0",
+      "language": "python",
+      "maintainer": "Tools module maintainers",
+      "path": "src/shared/python/falling_chain/benchmarks.py",
+      "purpose": "Panel-spec Falling-Chain / Whip benchmarks for the RATTLE solver (#6559).",
+      "review_status": "review-required",
+      "risk_tags": [
+        "downstream-consumer-risk",
+        "public-api",
+        "scientific-review-required",
+        "source-provenance-unmapped",
+        "unit-contract-review"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "unmapped-pending-TOOLS-D7",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "unavailable",
+        "equation_pathway": "unmapped-pending-TOOLS-D4",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "mapped",
+        "units": "mapped",
+        "validation": "unavailable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md",
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "class",
+            "name": "FreeFallBenchmarkReport",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "SupportedDropBenchmarkReport",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "WhipBenchmarkReport",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "DEFAULT_LAUNCH_WORK_J",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "DEFAULT_TAPER_RATIO",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "LAUNCH_PROFILE_FRACTION",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "MINIMUM_U_DROP_CHORDS",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "SEMICIRCLE_RADIUS_FRACTION",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "STANDARD_GRAVITY_M_S2",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "WHIP_PAYLOAD_FRACTION",
+            "signature": null
+          },
+          {
+            "kind": "function",
+            "name": "run_free_fall_benchmark",
+            "signature": "timestep_s: float=0.0002, *, links: int=8, length_m: float=1.0, total_mass_kg: float=1.0, gravity_m_s2: float=STANDARD_GRAVITY_M_S2, duration_s: float | None=None"
+          },
+          {
+            "kind": "function",
+            "name": "run_supported_u_drop_benchmark",
+            "signature": "timestep_s: float=0.0001, *, chords: int=MINIMUM_U_DROP_CHORDS, leg_segments: int=3, length_m: float=1.0, total_mass_kg: float=1.0, gravity_m_s2: float=STANDARD_GRAVITY_M_S2"
+          },
+          {
+            "kind": "function",
+            "name": "run_tapered_whip_benchmark",
+            "signature": "timestep_s: float=0.0004, *, links: int=24, length_m: float=1.0, total_mass_kg: float=1.0, taper_ratio: float=DEFAULT_TAPER_RATIO, launch_work_j: float=DEFAULT_LAUNCH_WORK_J"
+          }
+        ],
+        "test_paths": [
+          "src/movement_optimizer/tests/test_benchmarks.py"
+        ],
+        "unit_mentions": [
+          "g",
+          "m/s^2",
+          "s"
+        ],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "provisional",
+      "bytes_lf": 14692,
+      "classification": "calculation",
+      "classification_basis": "scientific-library-import",
+      "content_sha256_lf": "c9e1dc19953452b3a1404b3dc66f755c3aa1464fad1b5ec608194bf015eb12e4",
+      "family": "shared-tools-calculation",
+      "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-FALLING-CHAIN-RATTLE-CHAIN-PY-E2E740B1F826",
+      "language": "python",
+      "maintainer": "Tools module maintainers",
+      "path": "src/shared/python/falling_chain/rattle_chain.py",
+      "purpose": "Canonical planar bilateral-link RATTLE solver for falling-chain and whip work.",
+      "review_status": "review-required",
+      "risk_tags": [
+        "downstream-consumer-risk",
+        "public-api",
+        "scientific-review-required",
+        "source-provenance-unmapped",
+        "test-evidence-unmapped",
+        "unit-contract-review"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "unmapped-pending-TOOLS-D7",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "unavailable",
+        "equation_pathway": "unmapped-pending-TOOLS-D4",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "unavailable",
+        "units": "mapped",
+        "validation": "unavailable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md",
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "class",
+            "name": "ChainState",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "ChainTopology",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "ConstraintSolverError",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "RattleSolver",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "StepResult",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "GRAVITY_AXIS",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "LINK_DEFECT_TOLERANCE",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "MAX_NEWTON_ITERATIONS",
+            "signature": null
+          }
+        ],
+        "test_paths": [],
+        "unit_mentions": [
+          "J",
+          "N",
+          "g"
+        ],
+        "validation_paths": []
+      }
+    }
+  ],
+  "package": "src/shared/python/falling_chain",
+  "schema_version": "tools-module-inventory-shard/1.1.0"
+}

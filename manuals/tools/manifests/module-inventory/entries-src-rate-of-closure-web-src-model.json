@@ -5875,6 +5875,164 @@
     },
     {
       "authority_status": "not-applicable",
+      "bytes_lf": 17935,
+      "classification": "non-calculation",
+      "classification_basis": "no-conservative-calculation-signal",
+      "content_sha256_lf": "0159c2af441cf612e0bd5ace8c65bd4204363438668e893e6552a3d7948d136c",
+      "family": "rate-of-closure-non-calculation",
+      "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-FALLINGCHAINRATTLE-TS-E15FA7D6EFB6",
+      "language": "typescript",
+      "maintainer": "Rate of Closure maintainers",
+      "path": "src/rate_of_closure/web/src/model/fallingChainRattle.ts",
+      "purpose": null,
+      "review_status": "inventory-baseline",
+      "risk_tags": [
+        "public-api"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "not-applicable",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "not-applicable",
+        "equation_pathway": "not-applicable",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "not-applicable",
+        "units": "not-applicable",
+        "validation": "not-applicable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md",
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "export",
+            "name": "ChainState",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "ChainTopology",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "ConstraintSolverError",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "STANDARD_GRAVITY_M_S2",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "StepResult",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "SupportedDropParameters",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "SupportedDropResult",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "Vec2",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "WhipParameters",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "WhipResult",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "rattleStep",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "runSupportedUDrop",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "runTaperedWhip",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "totalEnergyJ",
+            "signature": null
+          }
+        ],
+        "test_paths": [],
+        "unit_mentions": [],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "not-applicable",
+      "bytes_lf": 2556,
+      "classification": "non-calculation",
+      "classification_basis": "no-conservative-calculation-signal",
+      "content_sha256_lf": "ce774090f67f325f477dd33142e52516ae838b5c7639b8c0b79a44922d6c9ffc",
+      "family": "rate-of-closure-non-calculation",
+      "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-FALLINGCHAINRATTLEPARITY-TEST-TS-FD985FA454D7",
+      "language": "typescript",
+      "maintainer": "Rate of Closure maintainers",
+      "path": "src/rate_of_closure/web/src/model/fallingChainRattleParity.test.ts",
+      "purpose": null,
+      "review_status": "inventory-baseline",
+      "risk_tags": [],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "not-applicable",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "not-applicable",
+        "equation_pathway": "not-applicable",
+        "public_surfaces": "unavailable",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "not-applicable",
+        "units": "not-applicable",
+        "validation": "not-applicable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [],
+        "test_paths": [],
+        "unit_mentions": [],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "not-applicable",
       "bytes_lf": 2906,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
