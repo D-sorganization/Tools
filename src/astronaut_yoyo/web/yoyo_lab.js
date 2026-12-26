@@ -362,12 +362,12 @@
     var dir = [near.rel[0] / distance, near.rel[1] / distance];
     var radial = near.relVel[0] * dir[0] + near.relVel[1] * dir[1];
     if (!(radial > 0)) throw new RangeError("turnaround requires outward v_r > 0, got " + radial);
-    var flipped = [near.relVel[0] - 2 * radial * dir[0], near.relVel[1] - 2 * radial * dir[1]];
     var sideAfter = -side, angleAfter = state[1] + 2 * side * Math.atan2(cfg.axleRadius, cfg.maxLength);
-    var tangent = [-Math.sin(angleAfter), Math.cos(angleAfter)];
-    var after = [cfg.maxLength, angleAfter,
-      (tangent[0] * flipped[0] + tangent[1] * flipped[1]) / cfg.maxLength, state[3]];
+    // The central impulse preserves r × v = L² theta' + a² omega and spin.
+    // Reprojecting Cartesian velocity can introduce rotation into a neutral rewind.
+    const after = [cfg.maxLength, angleAfter, state[2], state[3]];
     var far = kinematics(time, after, sideAfter, cfg);
+    const flipped = far.relVel;
     return {
       nd: toNd(cfg, g, after),
       side: sideAfter,

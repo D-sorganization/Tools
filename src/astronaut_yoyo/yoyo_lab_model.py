@@ -32,7 +32,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 import numpy as np
-from scipy.integrate import solve_ivp
+from scipy.integrate import DOP853, solve_ivp
 
 
 def _cross(a: np.ndarray, b: np.ndarray) -> np.ndarray:
@@ -51,8 +51,6 @@ def _positive(name: str, value: float, *, high: float = math.inf) -> float:
         raise YoyoLabError(f"{name} must be in (0, {high}], got {value!r}")
     return float(value)
 
-
-# --- Axle-winding dynamics & elastic central turnaround (Tools#6558) ----------
 
 _CLEAR_RADII, _RTOL, _ATOL, _ROOT_TOL_ND = 2.0, 1e-10, 1e-12, 1e-11
 _SLACK_SCALE, _CONS_TOL, _JUMP_RATIO = 1e-10, 1e-9, 1e-12
@@ -234,12 +232,13 @@ def _turnaround(
     vr, vt = float(rh @ (vh[0] - va[0])), float(_cross(rh, vh[0] - va[0]))
     if vr <= 0.0:
         raise YoyoLabError(f"turnaround requires outward v_r > 0, got {vr!r}")
-    v_a = vh[0] - va[0] - 2.0 * vr * rh
     wrap_a, th_b, w_a, lm = -wrap_b, float(st_b[1]), float(st_b[3]), p.max_length_m
     th_a = th_b + 2.0 * wrap_b * math.atan2(p.axle_radius_m, lm)
-    jn_a = np.array([-math.sin(th_a), math.cos(th_a)])
-    st_a = np.array([lm, th_a, float(jn_a @ v_a) / lm, w_a])
-    ph_r, pa_r, _, _, _ = _kinematics(t1, st_a[None, :], np.array([wrap_a]), p)
+    # The central impulse preserves r × v = L² theta' + a² omega. With spin
+    # unchanged, theta' is invariant even when a Cartesian projection loses it.
+    st_a = np.array([lm, th_a, st_b[2], w_a])
+    ph_r, pa_r, vh_r, va_r, _ = _kinematics(t1, st_a[None, :], np.array([wrap_a]), p)
+    v_a = vh_r[0] - va_r[0]
     dh = float(np.linalg.norm(ph_r[0] - ph[0]))
     da = float(np.linalg.norm(pa_r[0] - pa[0]))
     ev_a = ((wrap_b, wrap_a), (vr, float(rh @ v_a)), (vt, float(_cross(rh, v_a))))
@@ -290,13 +289,27 @@ def _ev(
     return _wrapped
 
 
+def _rewind_method(mu_nd: float, i_nd: float) -> type[DOP853]:
+    # DOP853 evaluates the trial step before checking clearance. For l >= 2a,
+    # energy bounds |l'|/V by Cauchy-Schwarz applied to a(omega - theta').
+    speed_bound = math.sqrt(1 / (mu_nd + i_nd) + 1 / (_CLEAR_RADII**2 * mu_nd))
+
+    class _RewindDOP853(DOP853):
+        def step(self) -> str | None:
+            """Keep half the remaining length in reserve before the l = 0 pole."""
+            self.max_step = min(_MAX_STEP_ND, 0.5 * self.y[0] / speed_bound)
+            message: str | None = super().step()
+            return message
+
+    return _RewindDOP853
+
+
 def _integrate_branch(
     p: AxleYoyoParams,
-    t0: float,
-    st0: np.ndarray,
-    wrap: int,
+    start: tuple[float, np.ndarray, int],
     sc: tuple[float, float, float],
 ) -> tuple[np.ndarray, np.ndarray, str, float | None]:
+    t0, st0, wrap = start
     v_sc, t_sc, eps_t = sc
     lm, a, (mt, mu) = p.max_length_m, p.axle_radius_m, _masses(p)
     a_nd, mu_nd, i_nd = a / lm, mu / mt, p.axle_inertia_kgm2 / (mt * a**2)
@@ -322,8 +335,9 @@ def _integrate_branch(
     h_e = min(0.5 * (-dl0 / d2l0), _MAX_STEP_ND) if d2l0 > 0.0 and dl0 < 0.0 else 0.0
     lo, hi = _MIN_STEP_SCALE * max(1.0, abs(span[0])), span[1] - span[0]
     h0 = h_e if 1.0 - float(u0[0]) <= _NEAR_MAX_ND and lo < h_e < hi else None
+    method = _rewind_method(mu_nd, i_nd) if dl0 < 0 else DOP853
     opts = dict(rtol=_RTOL, atol=_ATOL, max_step=_MAX_STEP_ND, first_step=h0)
-    sol = solve_ivp(rhs, span, u0, "DOP853", events=evs, dense_output=True, **opts)
+    sol = solve_ivp(rhs, span, u0, method, events=evs, dense_output=True, **opts)
     if not sol.success or sol.sol is None:
         raise YoyoLabError(f"axle integration failed: {sol.message}")
     reason, slt = "horizon", None
@@ -372,7 +386,7 @@ def simulate_axle_yoyo(params: AxleYoyoParams) -> AxleYoyoRun:
             st, wrap, turn = _turnaround(t_cur, st, wrap, params)
             continue
         sc = (v_sc, t_sc, eps_t)
-        t_s, st_s, reason, slt = _integrate_branch(params, t_cur, st, wrap, sc)
+        t_s, st_s, reason, slt = _integrate_branch(params, (t_cur, st, wrap), sc)
         segs.append((t_s, st_s, wrap))
         t_cur, st = float(t_s[-1]), st_s[-1]
         if reason == "turnaround" and turn is None:
