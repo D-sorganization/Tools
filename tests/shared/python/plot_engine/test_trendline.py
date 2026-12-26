@@ -113,6 +113,16 @@ def test_exponential_trendline_rejects_nonpositive_y_values() -> None:
     assert "got 2" not in msg
 
 
+def test_compute_trendline_rejects_bool_nan_inf_and_wrong_types() -> None:
+    y = np.array([1.0, 2.0, 4.0])
+    with pytest.raises(TypeError, match="bool"):
+        compute_trendline(np.array([True, False, True]), y, trend_type="exponential")
+    with pytest.raises(ValueError, match="finite"):
+        compute_trendline(np.array([0.0, np.nan, 2.0]), y, trend_type="exponential")
+    with pytest.raises(ValueError, match="finite"):
+        compute_trendline(np.array([0.0, np.inf, 2.0]), y, trend_type="exponential")
+
+
 def test_exponential_trendline_falls_back_to_log_fit_on_curve_fit_failure(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

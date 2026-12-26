@@ -14,14 +14,17 @@ from dataclasses import dataclass, field
 from typing import Literal
 
 import numpy as np
-from scipy.optimize import curve_fit
 
 from shared.python.exponential_trend import (
     compute_r_squared,
     fit_log_linear_exponential,
+    numpy_curve_fit,
     refine_exponential,
     stabilize_exponential,
 )
+
+# Tests patch this name to force the log-linear fallback path.
+curve_fit = numpy_curve_fit
 
 logger = logging.getLogger(__name__)
 

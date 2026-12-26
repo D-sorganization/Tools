@@ -24,6 +24,12 @@ def test_pure_numpy_validation_refine_and_r2() -> None:
         fit_log_linear_exponential(np.array([2020.0, 2020.0]), np.array([1.0, 2.0]))
     with pytest.raises(ValueError, match="finite"):
         fit_log_linear_exponential(np.array([0.0, np.nan]), np.array([1.0, 2.0]))
+    with pytest.raises(ValueError, match="finite"):
+        fit_log_linear_exponential(np.array([0.0, np.inf]), np.array([1.0, 2.0]))
+    with pytest.raises(TypeError, match="bool"):
+        fit_log_linear_exponential(np.array([0.0, 1.0]), np.array([True, False]))
+    with pytest.raises((TypeError, ValueError)):
+        fit_log_linear_exponential(["a", "b"], [1.0, 2.0])
     for mag in (1e-200, 1e200):
         y = np.array([1.0, 2.0, 4.0]) * mag
         assert compute_r_squared(y, y) == pytest.approx(1.0, abs=1e-12)

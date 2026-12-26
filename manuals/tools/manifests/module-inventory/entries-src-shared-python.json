@@ -1052,10 +1052,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 10616,
+      "bytes_lf": 13323,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "3b06c9289adb8d4db81fe431ecde4ec08d1f29f51792bd3e7e0456e8296bb77a",
+      "content_sha256_lf": "879d2c1f7fdbc88235eb90a83c830a33a0014dd64648d6c0db6e8b896dc02fe8",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-EXPONENTIAL-TREND-PY-B263E0E8D214",
       "language": "python",
@@ -1121,6 +1121,16 @@
           },
           {
             "kind": "constant",
+            "name": "_NUMPY_FIT_CONVERGE_REL",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_NUMPY_FIT_STEP_REL",
+            "signature": null
+          },
+          {
+            "kind": "constant",
             "name": "_ORIGIN_INT_LIMIT",
             "signature": null
           },
@@ -1133,6 +1143,11 @@
             "kind": "function",
             "name": "fit_log_linear_exponential",
             "signature": "x: np.ndarray, y: np.ndarray"
+          },
+          {
+            "kind": "function",
+            "name": "numpy_curve_fit",
+            "signature": "model: Callable[..., np.ndarray], abscissa: np.ndarray, ordinate: np.ndarray, p0: Sequence[float], maxfev: int=_CURVE_FIT_MAXFEV"
           },
           {
             "kind": "function",

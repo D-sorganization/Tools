@@ -36,6 +36,8 @@ import numpy as np
 from shared.python.exponential_trend import (
     compute_r_squared,
     fit_log_linear_exponential,
+    numpy_curve_fit,
+    refine_exponential,
     stabilize_exponential,
 )
 
@@ -69,8 +71,13 @@ def _as_float_1d(value: object, name: str) -> np.ndarray:
     """
     if isinstance(value, (str, bytes)):
         raise TypeError(f"{name} must be array-like, got {type(value).__name__}")
+    raw = np.asarray(value)
+    if raw.dtype == np.bool_ or (
+        raw.dtype == object and any(isinstance(item, bool) for item in raw.reshape(-1))
+    ):
+        raise TypeError(f"{name} must be numeric, not bool")
     try:
-        array: np.ndarray = np.asarray(value, dtype=float)
+        array: np.ndarray = np.asarray(raw, dtype=float)
     except (TypeError, ValueError) as exc:
         raise TypeError(f"{name} must be coercible to a float array: {exc}") from exc
     if array.ndim != 1:
@@ -511,6 +518,9 @@ def fit_trendline(
         if np.any(array_y <= 0.0):
             raise ValueError("exponential fit requires all y > 0")
         scale, rate, origin = fit_log_linear_exponential(array_x, array_y)
+        scale, rate, _reason = refine_exponential(
+            array_x, array_y, (scale, rate, origin), numpy_curve_fit
+        )
         model = stabilize_exponential(
             scale, rate, origin, np.concatenate((array_x, x_fit))
         )

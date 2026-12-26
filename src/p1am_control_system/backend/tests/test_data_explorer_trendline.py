@@ -60,3 +60,51 @@ def test_fit_trendline_exponential_recovers_b() -> None:
     assert b == pytest.approx(b_true, rel=1e-6)
     assert 0.0 <= result["r_squared"] <= 1.0
     assert result["r_squared"] == pytest.approx(1.0)
+
+
+def test_fit_trendline_exponential_noisy_parity_with_plot_engine() -> None:
+    """Noisy series must share estimator, equation form, and R² across surfaces."""
+    from plot_engine.trendline import compute_trendline
+
+    cases = (
+        (
+            np.array([2020.0, 2021.0, 2022.0, 2023.0]),
+            np.array([100.0, 150.0, 110.0, 140.0]),
+        ),
+        (
+            np.array([0.0, 1.0, 2.0, 3.0, 4.0]),
+            np.array([1.0, 3.0, 4.0, 9.0, 14.0]),
+        ),
+        (
+            np.arange(31.721, 38.721 + 0.1, 1.0),
+            np.array([4.904, 6.869, 9.332, 7.543, 13.965, 16.632, 18.665, 21.096]),
+        ),
+    )
+    for abscissa, ordinate in cases:
+        de_res = fit_trendline(
+            abscissa, ordinate, "exponential", 1, num_points=len(abscissa)
+        )
+        pe_res = compute_trendline(
+            abscissa, ordinate, "exponential", n_points=len(abscissa)
+        )
+        assert de_res["coefficients"] == pytest.approx(pe_res.coefficients, rel=1e-6)
+        assert de_res["r_squared"] == pytest.approx(pe_res.r_squared, rel=1e-6)
+        de_centered = "(x - " in str(de_res["equation"]) or "(x + " in str(
+            de_res["equation"]
+        )
+        pe_centered = "(x - " in pe_res.equation or "(x + " in pe_res.equation
+        assert de_centered == pe_centered
+
+
+def test_fit_trendline_rejects_bool_nan_inf_and_wrong_types() -> None:
+    y = np.array([1.0, 2.0, 4.0])
+    with pytest.raises(TypeError, match="bool"):
+        fit_trendline([True, False, True], y, "exponential", 1)
+    with pytest.raises(TypeError, match="bool"):
+        fit_trendline(np.array([0.0, 1.0, 2.0]), [True, False, True], "linear", 1)
+    with pytest.raises(ValueError, match="finite"):
+        fit_trendline(np.array([0.0, np.nan, 2.0]), y, "exponential", 1)
+    with pytest.raises(ValueError, match="finite"):
+        fit_trendline(np.array([0.0, np.inf, 2.0]), y, "exponential", 1)
+    with pytest.raises(TypeError):
+        fit_trendline("abc", y, "exponential", 1)

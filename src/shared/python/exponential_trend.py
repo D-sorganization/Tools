@@ -30,6 +30,8 @@ _MAX_EXP_ARGUMENT = 700.0
 _ORIGIN_INT_LIMIT = 1e15
 _FOLD_RTOL = 1e-9
 _CURVE_FIT_MAXFEV = 5000
+_NUMPY_FIT_STEP_REL = 1e-8
+_NUMPY_FIT_CONVERGE_REL = 1e-14
 
 CurveFitFn = Callable[..., tuple[Sequence[float] | np.ndarray, object]]
 
@@ -168,6 +170,33 @@ def stabilize_exponential(
     return centered
 
 
+def numpy_curve_fit(
+    model: Callable[..., np.ndarray],
+    abscissa: np.ndarray,
+    ordinate: np.ndarray,
+    p0: Sequence[float],
+    maxfev: int = _CURVE_FIT_MAXFEV,
+) -> tuple[np.ndarray, None]:
+    """Gauss-Newton refine of ``model``; numpy-only stand-in for ``curve_fit``."""
+    params = np.asarray(p0, dtype=np.float64).copy()
+    x_vals = np.asarray(abscissa, dtype=np.float64)
+    y_vals = np.asarray(ordinate, dtype=np.float64)
+    if params.size < 1 or x_vals.size != y_vals.size or x_vals.size < params.size:
+        raise ValueError("numpy curve_fit needs aligned samples and a non-empty seed")
+    for _ in range(int(maxfev)):
+        fitted = np.asarray(model(x_vals, *params), dtype=np.float64)
+        jacobian = _fit_jacobian(model, x_vals, params, fitted)
+        try:
+            delta, *_ = np.linalg.lstsq(jacobian, y_vals - fitted, rcond=None)
+        except np.linalg.LinAlgError as exc:
+            raise RuntimeError("numpy curve_fit Jacobian solve failed") from exc
+        params = params + delta
+        scale = _NUMPY_FIT_CONVERGE_REL * (1.0 + float(np.linalg.norm(params)))
+        if float(np.linalg.norm(delta)) <= scale:
+            return params, None
+    raise RuntimeError("numpy curve_fit did not converge")
+
+
 def refine_exponential(
     x: np.ndarray,
     y: np.ndarray,
@@ -269,3 +298,44 @@ def _centered_u_coords(
 def _eval_scaled_exp(u: np.ndarray, scale: float, rate_u: float) -> np.ndarray:
     with np.errstate(over="ignore", under="ignore", invalid="ignore"):
         return np.asarray(scale * np.exp(rate_u * u), dtype=np.float64)
+
+
+def _fit_jacobian(
+    model: Callable[..., np.ndarray],
+    abscissa: np.ndarray,
+    params: np.ndarray,
+    fitted: np.ndarray,
+) -> np.ndarray:
+    if model is _eval_scaled_exp and params.size == 2:
+        jacobian = _scaled_exp_jacobian(abscissa, float(params[0]), float(params[1]))
+    else:
+        jacobian = _numeric_jacobian(model, abscissa, params, fitted)
+    if not np.all(np.isfinite(jacobian)):
+        raise RuntimeError("numpy curve_fit produced a non-finite Jacobian")
+    return jacobian
+
+
+def _scaled_exp_jacobian(
+    abscissa: np.ndarray, scale: float, rate_u: float
+) -> np.ndarray:
+    with np.errstate(over="ignore", under="ignore", invalid="ignore"):
+        exp_term = np.exp(rate_u * abscissa)
+        jacobian = np.column_stack((exp_term, scale * abscissa * exp_term))
+    return np.asarray(jacobian, dtype=np.float64)
+
+
+def _numeric_jacobian(
+    model: Callable[..., np.ndarray],
+    abscissa: np.ndarray,
+    params: np.ndarray,
+    fitted: np.ndarray,
+) -> np.ndarray:
+    jacobian = np.empty((abscissa.size, params.size), dtype=np.float64)
+    for index in range(params.size):
+        step = _NUMPY_FIT_STEP_REL * max(1.0, abs(float(params[index])))
+        shifted = params.copy()
+        shifted[index] += step
+        jacobian[:, index] = (
+            np.asarray(model(abscissa, *shifted), dtype=np.float64) - fitted
+        ) / step
+    return jacobian
