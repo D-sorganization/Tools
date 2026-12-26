@@ -10191,10 +10191,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 43057,
+      "bytes_lf": 45293,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "950c930a5abc8a05d75e2e62ceb0514301ee67c77fdd68a6cdd8d59cfccb4788",
+      "content_sha256_lf": "2679f05c1495532a44a98004e633849edfc7be25e0d6c00bf2464442ef832d8d",
       "family": "repository-tooling-non-calculation",
       "id": "TOOLS-MODULE-SCRIPTS-QUALIFY-AI-BACKEND-WHEEL-PY-DE55E8688E53",
       "language": "python",
@@ -10231,6 +10231,11 @@
           {
             "kind": "class",
             "name": "NativeMismatchError",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "ARTIFACT_NAME_TEMPLATE",
             "signature": null
           },
           {
@@ -10315,6 +10320,11 @@
           },
           {
             "kind": "constant",
+            "name": "_ARTIFACT_HANDLE_RE",
+            "signature": null
+          },
+          {
+            "kind": "constant",
             "name": "_CASED_MACHINE_NAMES",
             "signature": null
           },
@@ -10377,6 +10387,11 @@
             "kind": "function",
             "name": "arch_names_describe_one_family",
             "signature": "runner_arch: Any, machine: Any"
+          },
+          {
+            "kind": "function",
+            "name": "artifact_names_record",
+            "signature": "record: Any"
           },
           {
             "kind": "function",
