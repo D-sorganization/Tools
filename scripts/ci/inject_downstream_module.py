@@ -307,6 +307,7 @@ def verify_resolution(
 _PROBE = """
 import importlib
 import json
+import os
 import sys
 
 sys.path.insert(0, sys.argv[1])
@@ -318,6 +319,8 @@ except Exception as error:
     )
 else:
     origin = getattr(module, "__file__", None) or ""
+    if origin:
+        origin = os.path.abspath(origin)
     bound = [name for name in sys.argv[3].split(",") if name and hasattr(module, name)]
     sys.stdout.write(json.dumps({"error": "", "origin": origin, "defines": bound}))
 """.strip()
@@ -365,6 +368,9 @@ def prove_import(
     candidate_sha, _ = _inspect_source(candidate, requires)
     child_env = {**os.environ, **(env or {})}
     child_env["PYTHONDONTWRITEBYTECODE"] = "1"
+    # Absolute before the child starts: the probe reports ``__file__`` relative to
+    # its own cwd, so a relative ``--root`` would double the path there.
+    root = Path(os.path.abspath(str(root)))
     argv = [sys.executable, "-B", "-c", _PROBE, str(root), module, ",".join(requires)]
     completed = subprocess.run(
         argv,
@@ -376,7 +382,10 @@ def prove_import(
     )
     origin, defines = _probe_result(completed)
     origin_path = Path(origin)
-    if not origin_path.resolve().is_relative_to(root.resolve()):
+    # Containment is lexical on purpose: the injector binds a pinned destination to
+    # the candidate with a symlink, so resolving links would reject the very shape
+    # this lane depends on. The digest comparison below is what proves identity.
+    if not origin_path.is_relative_to(root):
         detail = f"{module} binds {origin_path}, which is not under the {root} root"
         _reject(ORIGIN_OUTSIDE_ROOT, detail)
     origin_sha = _sha256(origin_path)

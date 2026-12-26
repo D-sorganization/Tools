@@ -189,6 +189,48 @@ def test_prove_rejects_a_module_that_cannot_be_imported(
     )
 
 
+def test_prove_accepts_a_symlink_bound_candidate(
+    tmp_path: Path, candidate: Path
+) -> None:
+    """The injector links a pin destination to the candidate outside the root.
+
+    Measured on the fleet (dispatch run 51876009294): resolving symlinks for the
+    containment test rejected the Gasification_Model and vendor roots, because the
+    link's target lives in the Tools workspace. Containment is lexical; the digest
+    comparison is what proves the candidate.
+    """
+    root = _package_root(tmp_path / "_downstream" / VENDOR_SCOPE / "src", None)
+    destination = root / CONTRACTS_RELATIVE
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        destination.symlink_to(candidate)
+    except OSError as exc:
+        pytest.skip(f"symlinks unavailable on this host: {exc}")
+
+    record = prove_import(candidate, root, "shared.python.contracts", ("StateError",))
+
+    assert record.matches_candidate is True
+    assert Path(record.origin) == destination
+
+
+def test_prove_accepts_a_relative_root(
+    tmp_path: Path, candidate: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The workflow passes "$proven_root" relative to the step's working directory."""
+    root = _package_root(tmp_path / "_downstream" / "src")
+    monkeypatch.chdir(tmp_path)
+
+    record = prove_import(
+        candidate,
+        Path("_downstream") / "src",
+        "shared.python.contracts",
+        ("StateError",),
+    )
+
+    assert Path(record.origin) == root / CONTRACTS_RELATIVE
+    assert record.matches_candidate is True
+
+
 def test_cli_prove_reports_one_json_document(
     candidate: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
