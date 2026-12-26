@@ -313,7 +313,7 @@
     const end = stop ? stop.end : tStart + local * g.time;
     return {
       times: resampleTimes(cfg, tStart, end),
-      states: resampleStates(cfg, g, steps, local, nd, tStart),
+      states: resampleStates(cfg.samples, steps, { end: local, final: nd }, { side, g }),
       end, final: nd, reason: stop ? stop.reason : reason, slackTime: slack
     };
   }
@@ -327,23 +327,39 @@
     return times;
   }
 
-  function resampleStates(cfg, g, steps, end, final, tStart) {
-    var states = [];
-    for (var index = 0; index < cfg.samples; index++) {
-      states.push(denseAt(steps, end * index / (cfg.samples - 1), final, end));
+  // Interpolation error is fourth order in interval width. Split a sampled
+  // step at a DP5 midpoint, retaining the accepted endpoint and its derivative
+  // so refinement cannot move an event or feed back into the next step.
+  function sampleStep(step, tau, branch) {
+    if (tau <= 0) return step.start.slice();
+    if (tau >= 1) return step.next.slice();
+    if (step.start[2] === 0) return hermite(step, tau);
+    if (!step.halves) {
+      const left = rkStep(step.start, step.h / 2, branch.side, branch.g);
+      const right = {
+        h: left.h, start: left.next, k0: left.k1, next: step.next, k1: step.k1
+      };
+      step.halves = [left, right];
     }
-    return states;
+    const half = tau < 0.5 ? 0 : 1;
+    return hermite(step.halves[half], 2 * tau - half);
   }
 
-  function denseAt(steps, moment, final, end) {
-    if (!steps.length || moment >= end) return final.slice();
-    var low = 0, high = steps.length - 1, mid;
-    while (low < high) {
-      mid = (low + high) >> 1;
-      if (moment <= steps[mid].t0 + steps[mid].h) high = mid;
-      else low = mid + 1;
+  function resampleStates(count, steps, { end, final }, branch) {
+    const states = [];
+    let cursor = 0;
+    for (let index = 0; index < count; index++) {
+      const moment = end * (index / (count - 1));
+      if (!steps.length || moment >= end) {
+        states.push(final.slice());
+        continue;
+      }
+      // Ordered samples let the step cursor advance without rescanning.
+      while (cursor + 1 < steps.length && moment > steps[cursor + 1].t0) cursor++;
+      const step = steps[cursor];
+      states.push(sampleStep(step, (moment - step.t0) / step.h, branch));
     }
-    return hermite(steps[low], (moment - steps[low].t0) / steps[low].h);
+    return states;
   }
 
   function cross(a, b) {

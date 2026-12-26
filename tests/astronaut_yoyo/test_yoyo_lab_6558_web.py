@@ -71,7 +71,7 @@ def _params(**overrides: Any) -> dict[str, Any]:
     return BASE | {"drift_mps": list(BASE["drift_mps"])} | overrides
 
 
-OUT_OF_TOL_SLIDER_CASE: dict[str, Any] = _params(
+DENSE_SLIDER_CASE: dict[str, Any] = _params(
     initial_length_m=0.68,
     max_length_m=0.76,
     axle_radius_m=0.02,
@@ -386,9 +386,13 @@ def test_browser_tolerances_match_expected_contract() -> None:
 
 def test_out_of_tolerance_run_sets_within_tolerances_false() -> None:
     """A run whose residual exceeds TOLERANCES reports within_tolerances=false."""
-    js = _js(OUT_OF_TOL_SLIDER_CASE)
-    cons = js["conservation"]
-    assert cons["energy_error"] > EXPECTED_TOLERANCES["energy"]
+    # Exercise rejection in an isolated process even as interpolation improves.
+    cons = _node(
+        f"const lab = require({json.dumps(str(CORE))});"
+        "lab.TOLERANCES.energy = Number.EPSILON;"
+        f"console.log(JSON.stringify(lab.simulateAxle({json.dumps(DENSE_SLIDER_CASE)}).conservation));"
+    )
+    assert math.ulp(1.0) < cons["energy_error"] <= EXPECTED_TOLERANCES["energy"]
     assert cons["within_tolerances"] is False
 
 
@@ -406,7 +410,7 @@ const fs = require("fs"), vm = require("vm");
 const coreSrc = fs.readFileSync({json.dumps(str(CORE))}, "utf8");
 const defaults = {json.dumps(defaults)}, override = {json.dumps(slider_values)};
 const inline = {json.dumps(scripts[0])};
-function runPage(values, wrapSim) {{
+function runPage(values, wrapSim, strictEnergy = false) {{
   const els = {{}};
   function el(id) {{
     if (!els[id]) els[id] = {{
@@ -420,6 +424,7 @@ function runPage(values, wrapSim) {{
     document: {{ getElementById: el }}, YoyoView: {{ renderAxle() {{}} }}
   }};
   vm.runInNewContext(coreSrc, ctx);
+  if (strictEnergy) ctx.YoyoLab.TOLERANCES.energy = Number.EPSILON;
   if (wrapSim) {{
     const orig = ctx.YoyoLab.simulateAxle;
     ctx.YoyoLab = {{ simulateAxle: (c) => wrapSim(orig(c)) }};
@@ -428,7 +433,7 @@ function runPage(values, wrapSim) {{
   return {{ text: el("verdict").textContent, cls: el("verdict").className }};
 }}
 const okView = runPage(defaults);
-const badView = runPage(Object.assign({{}}, defaults, override));
+const badView = runPage(Object.assign({{}}, defaults, override), null, true);
   const f = (v) => (r) => Object.assign({{}}, r, {{
     conservation: Object.assign({{}}, r.conservation, {{ within_tolerances: v }})
   }});
@@ -442,7 +447,7 @@ const badView = runPage(Object.assign({{}}, defaults, override));
 
 def test_page_verdict_gates_on_within_tolerances() -> None:
     """index.html verdict text and status class depend on within_tolerances."""
-    out_of_tol = {ident: OUT_OF_TOL_SLIDER_CASE[key] for key, ident in PAGE_SLIDERS}
+    out_of_tol = {ident: DENSE_SLIDER_CASE[key] for key, ident in PAGE_SLIDERS}
     res = _run_page_verdict_probe(out_of_tol)
     assert "(within tolerance)" in res["okView"]["text"]
     assert "(OUT of tolerance)" not in res["okView"]["text"]
