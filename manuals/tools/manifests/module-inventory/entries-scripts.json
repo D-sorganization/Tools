@@ -6833,6 +6833,78 @@
     },
     {
       "authority_status": "not-applicable",
+      "bytes_lf": 3160,
+      "classification": "non-calculation",
+      "classification_basis": "no-conservative-calculation-signal",
+      "content_sha256_lf": "4d699e394f6cef381564848db4fcaa2831c7eb9e2de7e2bbf333f718ef5363a7",
+      "family": "repository-tooling-non-calculation",
+      "id": "TOOLS-MODULE-SCRIPTS-CI-WHEEL-IMPORT-ADVISORY-PY-8773D9DF8085",
+      "language": "python",
+      "maintainer": "Repository tooling maintainers",
+      "path": "scripts/ci/wheel_import_advisory.py",
+      "purpose": "Warn about eager checkout-only imports in the ud-tools wheel (#6555).",
+      "review_status": "inventory-baseline",
+      "risk_tags": [
+        "public-api"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "not-applicable",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "not-applicable",
+        "equation_pathway": "not-applicable",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "mapped",
+        "units": "not-applicable",
+        "validation": "not-applicable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "constant",
+            "name": "_CHECKOUT",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_ESCAPES",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_SHARED",
+            "signature": null
+          },
+          {
+            "kind": "function",
+            "name": "import_lines",
+            "signature": "source: bytes | str"
+          },
+          {
+            "kind": "function",
+            "name": "report",
+            "signature": "root: Path, paths: Iterable[Path], output: TextIO"
+          }
+        ],
+        "test_paths": [
+          "tests/scripts/test_wheel_import_advisory_6555.py"
+        ],
+        "unit_mentions": [],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "not-applicable",
       "bytes_lf": 13878,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
