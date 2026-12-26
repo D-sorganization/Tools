@@ -57,6 +57,7 @@ def _positive(name: str, value: float, *, high: float = math.inf) -> float:
 _CLEAR_RADII, _RTOL, _ATOL, _ROOT_TOL_ND = 2.0, 1e-10, 1e-12, 1e-11
 _SLACK_SCALE, _CONS_TOL, _JUMP_RATIO = 1e-10, 1e-9, 1e-12
 _SCAN_PTS, _BISECT_ITERS, _MAX_STEP_ND = 257, 80, 0.5
+_START_GUARD, _NEAR_MAX_ND, _MIN_STEP_SCALE = 1e-15, 1e-9, 1e-12
 
 
 def _finite(name: str, val: float) -> float:
@@ -277,9 +278,16 @@ def _build_run(
     return AxleYoyoRun(*fields)
 
 
-def _ev(fn: Callable[[float, np.ndarray], float], d: float) -> Callable[..., float]:
-    fn.terminal, fn.direction = True, d  # type: ignore[attr-defined]
-    return fn
+def _ev(
+    fn: Callable[[float, np.ndarray], float],
+    d: float,
+    guard: tuple[float, float] | None = None,
+) -> Callable[..., float]:
+    def _wrapped(t: float, u: np.ndarray) -> float:
+        return guard[1] if guard is not None and t == guard[0] else fn(t, u)
+
+    _wrapped.terminal, _wrapped.direction = True, d  # type: ignore[attr-defined]
+    return _wrapped
 
 
 def _integrate_branch(
@@ -300,15 +308,22 @@ def _integrate_branch(
         vals = [-wrap * (w_n - a_nd * td), td, d_td, -wrap * l_n * td**2 / s_den]
         return np.array(vals)
 
-    evs = [
-        _ev(lambda _t, u: float(u[0] - 1.0), 1.0),
-        _ev(lambda _t, u: float(u[0] - _CLEAR_RADII * a_nd), -1.0),
-        _ev(lambda _t, u: float(tc * u[0] * u[2] ** 2 + eps_t), -1.0),
-    ]
     u0 = np.array([st0[0] / lm, st0[1], st0[2] * t_sc, st0[3] * a / v_sc])
     span = (t0 / t_sc, p.max_duration_s / t_sc)
-    opts = dict(rtol=_RTOL, atol=_ATOL, max_step=_MAX_STEP_ND, dense_output=True)
-    sol = solve_ivp(rhs, span, u0, "DOP853", events=evs, **opts)
+    dl0, _, dtd0, dw0 = (float(x) for x in rhs(span[0], u0))
+    l_min, d2l0 = _CLEAR_RADII * a_nd, -wrap * (dw0 - a_nd * dtd0)
+    g_max = (span[0], -_START_GUARD) if u0[0] >= 1.0 and dl0 < 0.0 else None
+    g_min = (span[0], _START_GUARD) if u0[0] <= l_min and dl0 > 0.0 else None
+    evs = [
+        _ev(lambda _t, u: float(u[0] - 1.0), 1.0, g_max),
+        _ev(lambda _t, u: float(u[0] - l_min), -1.0, g_min),
+        _ev(lambda _t, u: float(tc * u[0] * u[2] ** 2 + eps_t), -1.0),
+    ]
+    h_e = min(0.5 * (-dl0 / d2l0), _MAX_STEP_ND) if d2l0 > 0.0 and dl0 < 0.0 else 0.0
+    lo, hi = _MIN_STEP_SCALE * max(1.0, abs(span[0])), span[1] - span[0]
+    h0 = h_e if 1.0 - float(u0[0]) <= _NEAR_MAX_ND and lo < h_e < hi else None
+    opts = dict(rtol=_RTOL, atol=_ATOL, max_step=_MAX_STEP_ND, first_step=h0)
+    sol = solve_ivp(rhs, span, u0, "DOP853", events=evs, dense_output=True, **opts)
     if not sol.success or sol.sol is None:
         raise YoyoLabError(f"axle integration failed: {sol.message}")
     reason, slt = "horizon", None

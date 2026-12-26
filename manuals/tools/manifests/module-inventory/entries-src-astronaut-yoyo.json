@@ -137,10 +137,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 15639,
+      "bytes_lf": 16445,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "8f90bfe602025fd334a6aea13bcd7c980c9c0319dc6c6af8a7cd5e04f5ae7fb7",
+      "content_sha256_lf": "71e3c1925c4a80909c76b26b7ac1557d7a19089b2b08b395b3be012fb5c61fd1",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-ASTRONAUT-YOYO-YOYO-LAB-MODEL-PY-E0F5BBE07180",
       "language": "python",
@@ -221,7 +221,8 @@
         ],
         "test_paths": [
           "tests/astronaut_yoyo/test_yoyo_lab_6558.py",
-          "tests/astronaut_yoyo/test_yoyo_lab_6558_web.py"
+          "tests/astronaut_yoyo/test_yoyo_lab_6558_web.py",
+          "tests/astronaut_yoyo/test_yoyo_lab_6571.py"
         ],
         "unit_mentions": [
           "g",
