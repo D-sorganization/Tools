@@ -47,10 +47,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 10322,
+      "bytes_lf": 11297,
       "classification": "calculation",
       "classification_basis": "path-marker:solver",
-      "content_sha256_lf": "08bdafa34c3103cf3f1943cc504b1960edefd93655727a9e5e4048843fb6966f",
+      "content_sha256_lf": "55515d99c4e26b3a26afdc8c08652072b03546e7114f6ee3ddade83cfb0cb071",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-PLANE-TILTS-AUTO-CENTER-SOLVER-PY-8BDB8AF1DCAE",
       "language": "python",
@@ -122,7 +122,7 @@
           {
             "kind": "function",
             "name": "solve_auto_center_tilt",
-            "signature": "landing_lateral_m: Callable[[float], float], tilt_bracket_rad: tuple[float, float], *, target_lateral_m: float=0.0, max_iterations: int=DEFAULT_MAX_ITERATIONS, residual_tol_m: float=DEFAULT_RESIDUAL_TOL_M"
+            "signature": "landing_lateral_m: Callable[[float], float], tilt_bracket_rad: tuple[float, float], *, target_lateral_m: float=0.0, max_iterations: int | np.integer=DEFAULT_MAX_ITERATIONS, residual_tol_m: float=DEFAULT_RESIDUAL_TOL_M"
           },
           {
             "kind": "function",
@@ -655,10 +655,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 7833,
+      "bytes_lf": 8281,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "76d4c8be24ee3277f00c12fc724b37cc420c29eb6e71d89697f55f1af97177d9",
+      "content_sha256_lf": "62a4578ee9edd7dc2885827788a06e57c6e40caeca8e447a54594f6451d2fcbf",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-PLANE-TILTS-PLANE-AXIS-GUIDE-PY-D7E41970FB57",
       "language": "python",

@@ -514,3 +514,31 @@ test("a shared Plane Tilts flight opens with its profile and actions in view", a
     await expect(lab.getByRole("figure")).toContainText("Landing");
   }
 });
+
+for (const width of [1280, 390]) {
+  test(`Screw Axis Lab describes the optional helix and hides axes without spin at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto("/");
+    await page.getByRole("tab", { name: "Simulation", exact: true }).click();
+    const lab = page.getByRole("region", { name: "Screw axis lab" });
+    const frozen = lab.getByRole("checkbox", { name: /Show frozen-screw helix/ });
+    await expect(frozen).not.toBeChecked();
+    await expect(frozen).toHaveAccessibleDescription(
+      "Path this point would follow if the current screw stayed fixed",
+    );
+    await lab.getByLabel("Tracer radius").selectOption("0.5");
+    await frozen.check();
+    await expect(lab.getByLabel("Frozen-screw helix", { exact: true })).toBeVisible();
+    const spin = lab.getByLabel("Angular velocity (rad/s) z");
+    await spin.fill("0");
+    await expect(lab.getByLabel("Screw axis readout")).toContainText("pure translation");
+    await expect(lab.getByLabel("Instantaneous axis")).toHaveCount(0);
+    await expect(frozen).toHaveCount(0);
+    await expect(lab.getByRole("button", { name: /finite helical axis/ })).toHaveCount(0);
+    for (const axis of ["x", "z"]) await lab.getByLabel(`COM velocity (m/s) ${axis}`).fill("0");
+    await expect(lab.getByLabel("Screw axis readout")).toContainText("stationary");
+    await expect(lab.getByLabel("Tracer radius")).toBeDisabled();
+    await spin.fill("1");
+    await expect(lab.getByLabel("Instantaneous axis")).toBeVisible();
+  });
+}

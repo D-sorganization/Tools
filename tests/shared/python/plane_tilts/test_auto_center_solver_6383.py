@@ -177,3 +177,64 @@ def test_numpy_scalars_are_accepted() -> None:
         max_iterations=np.int64(20),
     )
     assert result.optimal_tilt_rad == pytest.approx(0.12, abs=1e-5)
+
+
+def test_tiny_landing_survives_a_larger_nonzero_target() -> None:
+    """A residual within tolerance can round away the entire measured offset."""
+    landing = 2.0**-100
+    calls: list[float] = []
+
+    def model(tilt: float) -> float:
+        calls.append(tilt)
+        return landing
+
+    result = solve_auto_center_tilt(model, BRACKET, target_lateral_m=2.0**-21)
+    assert result == AutoCenterResult(BRACKET[0], landing, 0)
+    assert calls == list(BRACKET)
+
+
+@pytest.mark.parametrize("slope", [2.0**1023, -(2.0**1023)])
+def test_symmetric_secant_does_not_send_nan_to_model(slope: float) -> None:
+    """Both endpoints are finite even though the secant products overflow."""
+    calls: list[float] = []
+
+    def model(tilt: float) -> float:
+        calls.append(tilt)
+        assert -1.5 <= tilt <= 1.5
+        return slope * tilt
+
+    result = solve_auto_center_tilt(model, (-1.5, 1.5), max_iterations=1)
+    assert result == AutoCenterResult(0.0, 0.0, 1)
+    assert calls == [-1.5, 1.5, 0.0]
+
+
+def test_overflowing_residual_never_enters_the_secant() -> None:
+    """Reject an unrepresentable difference before calling the model again."""
+    calls: list[float] = []
+
+    def model(tilt: float) -> float:
+        calls.append(tilt)
+        return tilt * 1.5e308
+
+    with pytest.raises(AutoCenterError) as error:
+        solve_auto_center_tilt(model, (-1.0, 1.0), target_lateral_m=1e308)
+    assert error.value.code == "BAD_LANDING_VALUE"
+    assert all(math.isfinite(tilt) for tilt in calls)
+    assert len(calls) <= 2
+
+
+def test_asymmetric_secant_recovers_nonzero_root_with_overflowing_span() -> None:
+    """A finite numerator over an overflowing denominator must not yield zero."""
+    result = solve_auto_center_tilt(
+        lambda tilt: 2.0**1023 * (tilt - 0.25), (-1.0, 1.5), max_iterations=1
+    )
+    assert result == AutoCenterResult(0.25, 0.0, 1)
+
+
+def test_exact_endpoint_needs_no_interpolation_of_overflowing_residual() -> None:
+    """An exact endpoint still solves the problem when the other offset is huge."""
+    target = 2.0**1023
+    result = solve_auto_center_tilt(
+        lambda tilt: tilt * target, (-1.0, 1.0), target_lateral_m=target
+    )
+    assert result == AutoCenterResult(1.0, target, 0)

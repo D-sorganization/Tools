@@ -190,7 +190,7 @@ function swingSamples(
     return simulateMovementOptimizerDelivery(input, dt);
   }
   if (input.sourceKind === "manual") {
-    const duration = 0.06;
+    const lastStep = Math.round(0.06 / dt); // 60 ms inspection window
     const speed = input.clubheadSpeedMph / MPH_PER_MPS;
     const attack = rad(manualDelivery.manualAttackAngleDeg);
     const path = rad(manualDelivery.manualClubPathDeg);
@@ -208,10 +208,10 @@ function swingSamples(
       scale(input.omegaDps, Math.PI / 180.0),
     );
     const samples: SwingSampleTs[] = [];
-    for (let t = 0.0; t <= duration + 1e-9; t += dt) {
-      const rel = t - duration / 2.0;
+    for (let step = 0; step <= lastStep; step += 1) {
+      const rel = (step - lastStep / 2) * dt;
       samples.push({
-        t,
+        t: step * dt,
         position: referenceVelocity.map((component) =>
           component === 0 ? 0 : component * rel) as Vec3,
         velocity: referenceVelocity,

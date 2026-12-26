@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 
@@ -56,9 +56,10 @@ class AutoCenterResult:
 
 @dataclass(frozen=True, slots=True)
 class _Sample:
-    """One evaluation: the tilt and its residual against the target."""
+    """Keep the measured landing separate from the Illinois interpolation weight."""
 
     tilt: float
+    landing: float
     residual: float
 
 
@@ -130,11 +131,25 @@ def _sign(value: float) -> int:
     return (value > 0.0) - (value < 0.0)
 
 
-def _result(sample: _Sample, target: float, iterations: int) -> AutoCenterResult:
+def _secant_tilt(low: _Sample, high: _Sample) -> float:
+    """Scale both weights by the same power of two before taking their secant."""
+    if not (math.isfinite(low.residual) and math.isfinite(high.residual)):
+        raise AutoCenterError("BAD_LANDING_VALUE", "non-finite landing residual")
+    # Products of finite values can overflow even when the root is zero.
+    _, exponent = math.frexp(max(abs(low.residual), abs(high.residual)))
+    left = math.ldexp(low.residual, -exponent)
+    right = math.ldexp(high.residual, -exponent)
+    tilt = (low.tilt * right - high.tilt * left) / (right - left)
+    if not low.tilt <= tilt <= high.tilt:
+        raise AutoCenterError("AUTO_CENTER_NOT_CONVERGED", "secant left the bracket")
+    return tilt
+
+
+def _result(sample: _Sample, iterations: int) -> AutoCenterResult:
     """Build the result; the dispersion is the raw landing offset, not the residual."""
     return AutoCenterResult(
         optimal_tilt_rad=sample.tilt + 0.0,
-        lateral_dispersion_m=sample.residual + target + 0.0,
+        lateral_dispersion_m=sample.landing,
         iterations=iterations,
     )
 
@@ -144,7 +159,7 @@ def solve_auto_center_tilt(
     tilt_bracket_rad: tuple[float, float],
     *,
     target_lateral_m: float = 0.0,
-    max_iterations: int = DEFAULT_MAX_ITERATIONS,
+    max_iterations: int | np.integer = DEFAULT_MAX_ITERATIONS,
     residual_tol_m: float = DEFAULT_RESIDUAL_TOL_M,
 ) -> AutoCenterResult:
     """Find the spin-axis tilt whose landing lateral offset equals the target.
@@ -179,12 +194,22 @@ def solve_auto_center_tilt(
         landing = _real(
             "BAD_LANDING_VALUE", "landing_lateral_m(tilt)", landing_lateral_m(tilt)
         )
-        return _Sample(tilt, landing - target)
+        return _Sample(tilt, landing, landing - target)
 
-    low, high = evaluate(low_tilt), evaluate(high_tilt)
+    return _solve_bracket(evaluate, (low_tilt, high_tilt), budget, tol)
+
+
+def _solve_bracket(
+    evaluate: Callable[[float], _Sample],
+    bracket: tuple[float, float],
+    budget: int,
+    tol: float,
+) -> AutoCenterResult:
+    """Accept only measured samples, never a reweighted Illinois residual."""
+    low, high = evaluate(bracket[0]), evaluate(bracket[1])
     for endpoint in (low, high):
         if abs(endpoint.residual) <= tol:
-            return _result(endpoint, target, 0)
+            return _result(endpoint, 0)
     if _sign(low.residual) == _sign(high.residual):
         raise AutoCenterError(
             "AUTO_CENTER_UNBRACKETED",
@@ -192,21 +217,18 @@ def solve_auto_center_tilt(
         )
     side = 0
     for iteration in range(1, budget + 1):
-        tilt = (low.tilt * high.residual - high.tilt * low.residual) / (
-            high.residual - low.residual
-        )
-        probe = evaluate(tilt)
+        probe = evaluate(_secant_tilt(low, high))
         if abs(probe.residual) <= tol:
-            return _result(probe, target, iteration)
+            return _result(probe, iteration)
         if _sign(probe.residual) == _sign(low.residual):
             low = probe
             if side == -1:
-                high = _Sample(high.tilt, high.residual / 2.0)
+                high = replace(high, residual=high.residual / 2.0)
             side = -1
         else:
             high = probe
             if side == 1:
-                low = _Sample(low.tilt, low.residual / 2.0)
+                low = replace(low, residual=low.residual / 2.0)
             side = 1
     raise AutoCenterError(
         "AUTO_CENTER_NOT_CONVERGED", f"residual above {tol} m after {budget} iterations"
