@@ -543,7 +543,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-rate-of-closure-web-src-hooks.json"
     },
     {
-      "content_sha256_lf": "4fba76c33488eaa5117aa006ce368db94424cf485086be38821f1b0b3b012da0",
+      "content_sha256_lf": "9e1bd24384ceba065a7c0efaf51aea696f03deb5814aa560383cfa7110553477",
       "entry_count": 442,
       "package": "src/rate_of_closure/web/src/model",
       "path": "manuals/tools/manifests/module-inventory/entries-src-rate-of-closure-web-src-model.json"
@@ -663,7 +663,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-data-processor-io.json"
     },
     {
-      "content_sha256_lf": "ff4a23514879b31363ca0d72fa94e8c86b9b1b04f09b4da1fbec73ed5184333c",
+      "content_sha256_lf": "886a45b830dfd39b4cfc42ae3e8dc1cb589d0c2eaea4d33429dddcdc5577e4ba",
       "entry_count": 6,
       "package": "src/shared/python/falling_chain",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-falling-chain.json"

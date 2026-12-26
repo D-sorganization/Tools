@@ -28,7 +28,7 @@ import numpy as np
 
 from ._validation import FloatArray, require_min_int, require_positive_real
 from .mesh_contract import ChainMesh
-from .rattle_chain_model import ChainRun, simulate
+from .rattle_chain_model import simulate
 from .reports import (
     FreeFallBenchmarkReport,
     SupportedDropBenchmarkReport,
@@ -80,12 +80,6 @@ def _mesh(
     )
 
 
-def _run(mesh: ChainMesh, timestep_s: float, duration_s: float) -> ChainRun:
-    """Simulate ``mesh`` for a whole number of ``timestep_s`` steps."""
-    steps = max(1, int(np.ceil(duration_s / timestep_s)))
-    return simulate(mesh, timestep_s, steps * timestep_s)
-
-
 def _straight_positions(link_lengths_m: FloatArray) -> FloatArray:
     cumulative = np.concatenate(([0.0], np.cumsum(link_lengths_m)))
     return np.column_stack((cumulative, np.zeros_like(cumulative)))
@@ -120,7 +114,7 @@ def run_free_fall_benchmark(
     window = (
         0.5 * np.sqrt(length_m / gravity_m_s2) if duration_s is None else duration_s
     )
-    run = _run(
+    run = simulate(
         _mesh(link_lengths, masses, positions, velocities, gravity_m_s2),
         timestep_s,
         window,
@@ -203,7 +197,7 @@ def run_supported_u_drop_benchmark(
     velocities = np.zeros_like(positions)
     mesh = _mesh(link_lengths, masses, positions, velocities, gravity_m_s2, pinned=(0,))
     window = 0.5 * np.sqrt(length_m / gravity_m_s2)
-    run = _run(mesh, dt, window)
+    run = simulate(mesh, dt, window)
     duration = float(run.time_s[-1])
 
     support_impulse = run.support_impulse_n[-1]
@@ -295,7 +289,7 @@ def _run_whip_case(
         masses, link_lengths, launch_work_j, length_m
     )
     tangency = _initial_tangency_error(positions, velocities, link_lengths)
-    run = _run(
+    run = simulate(
         _mesh(link_lengths, masses, positions, velocities, 0.0), timestep_s, window_s
     )
     tip_speeds = np.linalg.norm(run.velocities[:, -1], axis=1)
