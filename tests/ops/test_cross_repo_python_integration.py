@@ -327,6 +327,79 @@ def test_prepare_workspace_never_shadows_real_contracts_module() -> None:
     assert run.count("ln -sfn") == 1
 
 
+def _steps(workflow: dict[str, Any]) -> list[dict[str, Any]]:
+    return workflow["jobs"]["downstream-consumer-contracts"]["steps"]
+
+
+def _step_index(steps: list[dict[str, Any]], name: str) -> int:
+    return next(i for i, step in enumerate(steps) if step.get("name") == name)
+
+
+def test_pristine_ud_install_precedes_candidate_overlay() -> None:
+    """Tools #6557: no vendor mutation before the clean editable install.
+
+    UpstreamDrift's build hook rejects a dirty pinned vendor tree during
+    metadata generation, so Prepare (which injects into vendor/ud-tools)
+    must run only after the pristine ``pip install -e`` completes.
+    """
+    steps = _steps(_workflow())
+    install = _step_index(steps, "Install downstream dependencies")
+    prepare = _step_index(steps, "Prepare Tools workspace for downstream tests")
+    assert install < prepare
+    for step in steps[:install]:
+        run = str(step.get("run", ""))
+        assert "inject_downstream_module.py" not in run, step.get("name")
+        assert "vendor/ud-tools/src" not in run, step.get("name")
+
+
+def test_pristine_vendor_assertion_precedes_install() -> None:
+    """Tools #6557: clean scoped status plus gitlink/HEAD equality gate."""
+    steps = _steps(_workflow())
+    install = _step_index(steps, "Install downstream dependencies")
+    step = next(
+        s
+        for s in steps[:install]
+        if s.get("name") == "Assert pristine pinned Tools vendor checkout"
+    )
+    assert "UpstreamDrift" in str(step.get("if", ""))
+    run = step["run"]
+    assert "status --porcelain=v1" in run
+    assert "--untracked-files=all" in run
+    assert "src/shared" in run
+    assert "ls-tree" in run
+    assert "rev-parse HEAD" in run
+    assert "exit 1" in run
+
+
+def test_candidate_import_proof_precedes_downstream_tests() -> None:
+    """Tools #6557: prove exact candidate origin+digest before pytest."""
+    steps = _steps(_workflow())
+    prepare = _step_index(steps, "Prepare Tools workspace for downstream tests")
+    verify = _step_index(steps, "Verify candidate Tools import")
+    run_tests = _step_index(steps, "Run downstream consumer contracts")
+    assert prepare < verify < run_tests
+    step = steps[verify]
+    run = step["run"]
+    assert "sha256" in run
+    assert "__file__" in run
+    assert "TOOLS_REPO_ROOT" in run
+    assert "contracts" in run
+    assert "sys.exit(1)" in run
+    assert "continue-on-error" not in steps[run_tests]
+
+
+def test_both_downstream_suites_execute_not_skip() -> None:
+    """Tools #6557: both consumers keep a required pytest contracts suite."""
+    workflow = _workflow()
+    downstreams = workflow["jobs"]["downstream-consumer-contracts"]["strategy"][
+        "matrix"
+    ]["downstream"]
+    assert {item["repo"] for item in downstreams} == CONSUMER_REPOS
+    for item in downstreams:
+        assert "pytest" in item["test_command"]
+        assert "tests/shared_contracts" in item["test_command"]
+
+
 def test_gasification_test_command_disables_nested_xvfb() -> None:
     downstreams = _consumer_matrix()
     gasification = next(

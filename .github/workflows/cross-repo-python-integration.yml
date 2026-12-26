@@ -287,6 +287,32 @@ jobs:
           fi
           echo "available=true" >> "$GITHUB_OUTPUT"
 
+      - name: Assert pristine pinned Tools vendor checkout
+        # Tools #6557: UpstreamDrift's build hook rejects a dirty pinned
+        # vendor tree during editable metadata generation. Prove the pin is
+        # clean and at its gitlink before install; the candidate overlay
+        # below is test-only and runs only after this install completes.
+        if: steps.checkout_downstream.outcome == 'success' && steps.suite.outputs.available == 'true' && matrix.downstream.repo == 'D-sorganization/UpstreamDrift'
+        working-directory: ${{ matrix.downstream.path }}
+        run: |
+          dirty="$(git -C vendor/ud-tools status --porcelain=v1 --untracked-files=all -- src/shared)"
+          if [ -n "$dirty" ]; then
+            echo "::error::pinned Tools vendor tree is dirty before editable install (Tools #6557):"
+            echo "$dirty"
+            exit 1
+          fi
+          gitlink="$(git ls-tree HEAD vendor/ud-tools | awk '{print $3}')"
+          vendor_head="$(git -C vendor/ud-tools rev-parse HEAD)"
+          if [ -z "$gitlink" ] || [ "$gitlink" != "$vendor_head" ]; then
+            echo "::error::pinned Tools vendor HEAD $vendor_head does not match gitlink $gitlink (Tools #6557)"
+            exit 1
+          fi
+
+      - name: Install downstream dependencies
+        if: steps.checkout_downstream.outcome == 'success' && steps.suite.outputs.available == 'true'
+        working-directory: ${{ matrix.downstream.path }}
+        run: ${{ matrix.downstream.install }}
+
       - name: Prepare Tools workspace for downstream tests
         if: steps.checkout_downstream.outcome == 'success' && steps.suite.outputs.available == 'true'
         working-directory: ${{ matrix.downstream.path }}
@@ -352,7 +378,7 @@ jobs:
           # resolves. Recompute the binding here under the same path order the
           # consumer tests use (downstream roots first, Tools last) so an empty,
           # stale or shadowing file fails this step by name, before the
-          # dependency install, instead of surfacing as an ImportError inside
+          # consumer tests, instead of surfacing as an ImportError inside
           # collection. The verifier hashes and parses the resolved file; it is
           # never told what the injection step claims it wrote.
           injector="${{ github.workspace }}/scripts/ci/inject_downstream_module.py"
@@ -373,10 +399,28 @@ jobs:
               $override_flag
           done
 
-      - name: Install downstream dependencies
-        if: steps.checkout_downstream.outcome == 'success' && steps.suite.outputs.available == 'true'
+      - name: Verify candidate Tools import
+        if: steps.checkout_downstream.outcome == 'success' && steps.suite.outputs.available == 'true' && steps.injection.outcome == 'success'
         working-directory: ${{ matrix.downstream.path }}
-        run: ${{ matrix.downstream.install }}
+        run: |
+          # Tools #6557: a pin-only fallback must not pass as candidate
+          # compatibility. Import under the production PYTHONPATH and bind
+          # the resolved origin digest to the candidate file on disk.
+          python -c "
+          import contracts
+          import hashlib
+          import os
+          import pathlib
+          import sys
+          candidate = pathlib.Path(os.environ['TOOLS_REPO_ROOT']) / 'src/shared/python/contracts.py'
+          resolved = pathlib.Path(contracts.__file__).resolve()
+          def sha256_of(path):
+              return hashlib.sha256(path.read_bytes()).hexdigest()
+          if resolved != candidate.resolve() or sha256_of(resolved) != sha256_of(candidate):
+              print(f'::error::candidate import mismatch: resolved={resolved} candidate={candidate}', file=sys.stderr)
+              sys.exit(1)
+          print(f'candidate contracts verified: {resolved} sha256={sha256_of(resolved)}')
+          "
 
       - name: Run downstream consumer contracts
         if: steps.checkout_downstream.outcome == 'success' && steps.suite.outputs.available == 'true' && steps.injection.outcome == 'success'

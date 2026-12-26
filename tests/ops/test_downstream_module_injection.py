@@ -489,13 +489,17 @@ def test_prepare_step_uses_the_shared_injection_helper() -> None:
     assert run.count("ln -sfn") == 1
 
 
-def test_verification_step_is_required_and_precedes_the_install() -> None:
+def test_verification_step_is_required_and_precedes_consumer_tests() -> None:
+    # Tools #6557 supersedes the old verify-before-install order: the
+    # pristine editable install now runs first (before any vendor overlay),
+    # so verification sits between Prepare and the consumer tests.
     verify = _step("Verify injected Tools modules resolve to the real source")
     assert "continue-on-error" not in verify
     assert verify["id"] == "injection"
     prepare = _index("Prepare Tools workspace for downstream tests")
     install = _index("Install downstream dependencies")
-    assert prepare < _index(verify["name"]) < install
+    run_tests = _index("Run downstream consumer contracts")
+    assert install < prepare < _index(verify["name"]) < run_tests
     run = verify["run"]
     assert "scripts/ci/inject_downstream_module.py" in run
     assert "--requires StateError" in run
