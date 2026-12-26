@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import os
+import subprocess
+import sys
 from io import StringIO
 from pathlib import Path
 
@@ -97,3 +99,25 @@ def test_shadow_step_has_a_separate_off_switch() -> None:
     assert "github.event.merge_group.base_sha" in step["env"]["BASE_SHA"]
     assert "github.event.pull_request.base.sha" in step["env"]["BASE_SHA"]
     assert "git diff" in step["run"] and '-z "$BASE_SHA" HEAD' in step["run"]
+
+
+@pytest.mark.skipif(os.name == "nt", reason="symlinks require Windows privileges")
+def test_nul_path_replay_does_not_follow_symlinks(tmp_path: Path) -> None:
+    """Replay the CI wire format without exposing files via checkout aliases."""
+    source = SHARED / "real module.py"
+    link = SHARED / "linked.py"
+    clean = SHARED / "clean.py"
+    (tmp_path / SHARED).mkdir(parents=True)
+    (tmp_path / source).write_text("from src.example import missing\n")
+    (tmp_path / link).symlink_to(tmp_path / source)
+    (tmp_path / clean).write_text("from .example import available\n")
+    result = subprocess.run(
+        [sys.executable, advisory.__file__],
+        cwd=tmp_path,
+        input="".join(f"{path}\0" for path in (source, link, clean)),
+        check=True,
+        text=True,
+        capture_output=True,
+    )
+    assert f"::warning file={source},line=1::" in result.stdout
+    assert "scanned=2 warnings=1 skipped=1" in result.stdout
