@@ -102,6 +102,27 @@ export function eventProjection(
   );
 }
 
+const HALF_TURN_DEG = 180;
+const TURN_DEG = 2 * HALF_TURN_DEG;
+
+function principalAngle(degrees: number): number {
+  // Adding a half-turn before reduction can erase a small signed difference.
+  const angle = degrees % TURN_DEG;
+  if (angle >= HALF_TURN_DEG) return angle - TURN_DEG;
+  if (angle < -HALF_TURN_DEG) return angle + TURN_DEG;
+  return angle === 0 ? 0 : angle;
+}
+
+function angularDifference(plus: number, minus: number): number {
+  const end = principalAngle(plus);
+  const start = principalAngle(minus);
+  const delta = end - start;
+  // Across the cut, subtract offsets from ±180 instead of rounding to a full turn.
+  if (delta >= HALF_TURN_DEG) return (end - HALF_TURN_DEG) - (start + HALF_TURN_DEG);
+  if (delta < -HALF_TURN_DEG) return (end + HALF_TURN_DEG) - (start - HALF_TURN_DEG);
+  return delta;
+}
+
 /** `plus - minus`, wrapping flagged entries to [-180, 180). */
 export function wrappedDifference(
   plus: readonly number[], minus: readonly number[], wrap: readonly boolean[],
@@ -109,10 +130,16 @@ export function wrappedDifference(
   if (plus.length !== minus.length || plus.length !== wrap.length) {
     throw new RangeError("plus, minus and wrap must have the same length");
   }
-  return plus.map((entry, index) => {
-    const difference = entry - minus[index];
-    return wrap[index] ? (((difference + 180) % 360) + 360) % 360 - 180 : difference;
-  });
+  return plus.map((entry, index) =>
+    wrap[index] ? angularDifference(entry, minus[index]) : entry - minus[index],
+  );
+}
+
+/** Require representable central denominators and the exact 2:1 Richardson step ratio. */
+export function requireDifferenceStep(step: number): void {
+  if (!(step > 0) || !Number.isFinite(2 * step) || 2 * (step / 2) !== step) {
+    throw new RangeError(`step must be positive with a finite double and exact half, got ${step}`);
+  }
 }
 
 /** Richardson-extrapolated central-difference Jacobian of `fn` at zero. */
@@ -125,7 +152,7 @@ export function centralDifferenceJacobian(
   if (!Number.isInteger(dim) || dim <= 0) {
     throw new RangeError("dim must be a positive integer");
   }
-  if (!(step > 0)) throw new RangeError(`step must be positive, got ${step}`);
+  requireDifferenceStep(step);
   const base = fn(new Array(dim).fill(0));
   if (wrap.length !== base.length) throw new RangeError("wrap must match the output length");
   const jacobian: Matrix = base.map(() => new Array(dim).fill(Number.NaN));
