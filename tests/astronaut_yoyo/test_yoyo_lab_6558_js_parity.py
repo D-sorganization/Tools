@@ -1,7 +1,6 @@
 """Python/JS parity fixtures for the axle-winding Astronaut Yoyo (Tools#6558).
 
-Verifies ``src/astronaut_yoyo/web/yoyo_lab.js`` mirrors ``simulate_axle_yoyo``
-within 1e-7 scaled (time ``L/V``, length ``L``, velocity ``V``, spin ``V/a``).
+Allow 1e-7 in units of L/V for time, L for length, V for velocity and V/a for spin.
 """
 
 from __future__ import annotations
@@ -47,6 +46,21 @@ CASES: dict[str, AxleYoyoParams] = {
     "zero_h": _c(30.0, _ZH),
     "rest": _c(0.0, 0.0, max_duration_s=2.0),
 }
+for sign in (-1, 1):
+    for length, limit, radius, spin, rate in (
+        (0.25, 0.4, 0.01, 10.0, -0.5),
+        (0.25, 0.4, 0.01, 25.0, -1.0),
+        (0.68, 0.76, 0.02, 8.0, -0.06),
+    ):
+        CASES[f"rewind_dense_{sign}_{spin}"] = _c(
+            sign * spin,
+            sign * rate,
+            initial_length_m=length,
+            max_length_m=limit,
+            axle_radius_m=radius,
+            axle_inertia_kgm2=0.001,
+            drift_mps=(0.05, 0.0),
+        )
 pytestmark = pytest.mark.skipif(NODE is None, reason="node is not installed")
 
 
