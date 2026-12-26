@@ -50,6 +50,25 @@ describe("impact event section at float64 scale limits (#6383)", () => {
     expect(projected).toEqual([[0, 0], [-1, 1]]);
   });
 
+  it("matches the Python oracle on opposite sides of the absolute crossing floor", () => {
+    const gradient = [2 ** -1062, 0];
+    const flow = [2 ** 1023, -(2 ** 1023)];
+    // g·f = 2^-39. Halving the gradient gives 2^-40, below 1e-12.
+    expect(eventProjection(gradient, flow)).toEqual([[0, 0], [1, 1]]);
+    const shift = eventTimeShiftRow(gradient, flow);
+    expect(shift[0]).toBe(-(2 ** -1023));
+    expect(shift[1] === 0).toBe(true);
+    expect(() => eventProjection([2 ** -1063, 0], flow)).toThrow(/transversal/);
+  });
+
+  it("distinguishes representable and overflowing shifts for the same subnormal flow scale", () => {
+    const large = 2 ** 1023;
+    const small = 2 ** -1024;
+    expect(eventProjection([large], [small])).toEqual([[0]]);
+    expect(() => eventTimeShiftRow([large], [small])).toThrow(/finite/);
+    expect(eventTimeShiftRow([large, large], [small, small])).toEqual([-large, -large]);
+  });
+
   it("rejects missing entries and nonfinite explicit rates before projecting", () => {
     for (const evaluate of [eventTimeShiftRow, eventProjection, transversality]) {
       expect(() => evaluate(new Array<number>(2), [1, 0])).toThrow(RangeError);
