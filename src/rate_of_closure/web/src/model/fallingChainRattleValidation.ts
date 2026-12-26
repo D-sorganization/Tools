@@ -1,0 +1,221 @@
+/**
+ * Design-by-Contract types and boundary validators for the Falling-Chain / Whip
+ * browser mirror (`src/rate_of_closure/web/src/model/fallingChainRattle.ts`).
+ *
+ * Mirrors `src/shared/python/falling_chain/_validation.py` and the boundary
+ * checks in `ChainTopology`, `RattleSolver`, and `benchmarks.py` (#6559).
+ */
+
+export type Vec2 = readonly [number, number];
+
+export interface ChainTopology {
+  readonly linkLengthsM: readonly number[];
+  readonly nodeMassesKg: readonly number[];
+  readonly fixedNodeIndices: readonly number[];
+}
+
+export interface ChainState {
+  readonly positionsM: readonly Vec2[];
+  readonly velocitiesMs: readonly Vec2[];
+}
+
+export interface StepResult {
+  readonly state: ChainState;
+  readonly linkTensionsN: readonly number[];
+  readonly supportImpulseNs: readonly Vec2[];
+}
+
+export interface FreeFallParameters {
+  readonly timestepS: number;
+  readonly links: number;
+  readonly lengthM: number;
+  readonly totalMassKg: number;
+  readonly gravityMS2: number;
+  readonly durationS?: number;
+}
+
+export interface SupportedDropParameters {
+  readonly timestepS: number;
+  readonly chords: number;
+  readonly legSegments: number;
+  readonly lengthM: number;
+  readonly totalMassKg: number;
+  readonly gravityMS2: number;
+}
+
+export interface WhipParameters {
+  readonly timestepS: number;
+  readonly links: number;
+  readonly lengthM: number;
+  readonly totalMassKg: number;
+  readonly taperRatio: number;
+  readonly launchWorkJ: number;
+}
+
+export const STANDARD_GRAVITY_M_S2 = 9.80665;
+export const MINIMUM_U_DROP_CHORDS = 8;
+
+/** Require a finite real number (rejects booleans, strings, NaN, and +/-Infinity). */
+export const requireFiniteNumber = (name: string, value: unknown): number => {
+  if (typeof value !== "number") {
+    throw new TypeError(`${name} must be a real number`);
+  }
+  if (!Number.isFinite(value)) {
+    throw new RangeError(`${name} must be finite`);
+  }
+  return value;
+};
+
+/** Require a strictly positive finite real number. */
+export const requirePositiveFinite = (name: string, value: unknown): number => {
+  const numeric = requireFiniteNumber(name, value);
+  if (!(numeric > 0)) {
+    throw new RangeError(`${name} must be positive and finite`);
+  }
+  return numeric;
+};
+
+/** Require a non-negative finite real number. */
+export const requireNonNegativeFinite = (name: string, value: unknown): number => {
+  const numeric = requireFiniteNumber(name, value);
+  if (numeric < 0) {
+    throw new RangeError(`${name} must be non-negative and finite`);
+  }
+  return numeric;
+};
+
+/** Require an integer >= `minimum` (rejects booleans, non-integers, NaN, Infinity). */
+export const requireMinInteger = (
+  name: string,
+  value: unknown,
+  minimum: number,
+): number => {
+  if (typeof value !== "number") {
+    throw new TypeError(`${name} must be an integer`);
+  }
+  if (!Number.isInteger(value)) {
+    throw new RangeError(`${name} must be an integer`);
+  }
+  if (value < minimum) {
+    throw new RangeError(`${name} must be at least ${minimum}`);
+  }
+  return value;
+};
+
+const requireVec2Array = (
+  name: string,
+  vectors: unknown,
+  expectedLength: number,
+): void => {
+  if (!Array.isArray(vectors) || vectors.length !== expectedLength) {
+    throw new RangeError(`${name} must contain ${expectedLength} planar vectors`);
+  }
+  for (let index = 0; index < vectors.length; index += 1) {
+    const entry = vectors[index];
+    if (!Array.isArray(entry) || entry.length !== 2) {
+      throw new RangeError(`${name}[${index}] must be a 2-element vector`);
+    }
+    requireFiniteNumber(`${name}[${index}][0]`, entry[0]);
+    requireFiniteNumber(`${name}[${index}][1]`, entry[1]);
+  }
+};
+
+/** Validate chain link lengths, node masses, and fixed-node constraints. */
+export const validateTopology = (topology: ChainTopology): void => {
+  if (topology === null || typeof topology !== "object") {
+    throw new TypeError("topology must be an object");
+  }
+  const { linkLengthsM, nodeMassesKg, fixedNodeIndices } = topology;
+  if (!Array.isArray(linkLengthsM) || linkLengthsM.length < 1) {
+    throw new RangeError("linkLengthsM must hold at least one link");
+  }
+  for (let index = 0; index < linkLengthsM.length; index += 1) {
+    requirePositiveFinite(`linkLengthsM[${index}]`, linkLengthsM[index]);
+  }
+  const nodeCount = linkLengthsM.length + 1;
+  if (!Array.isArray(nodeMassesKg) || nodeMassesKg.length !== nodeCount) {
+    throw new RangeError(`nodeMassesKg must contain ${nodeCount} positive masses`);
+  }
+  for (let index = 0; index < nodeMassesKg.length; index += 1) {
+    requirePositiveFinite(`nodeMassesKg[${index}]`, nodeMassesKg[index]);
+  }
+  if (!Array.isArray(fixedNodeIndices)) {
+    throw new TypeError("fixedNodeIndices must be an array");
+  }
+  const seen = new Set<number>();
+  for (let index = 0; index < fixedNodeIndices.length; index += 1) {
+    const nodeIndex = requireMinInteger(
+      `fixedNodeIndices[${index}]`,
+      fixedNodeIndices[index],
+      0,
+    );
+    if (nodeIndex >= nodeCount) {
+      throw new RangeError("fixedNodeIndices must index existing nodes");
+    }
+    if (seen.has(nodeIndex)) {
+      throw new RangeError("fixedNodeIndices must be distinct");
+    }
+    seen.add(nodeIndex);
+  }
+  for (const nodeIndex of seen) {
+    if (seen.has(nodeIndex + 1)) {
+      throw new RangeError("fixedNodeIndices cannot join two adjacent fixed nodes");
+    }
+  }
+};
+
+/** Validate state array lengths and finiteness against `topology`. */
+export const validateState = (topology: ChainTopology, state: ChainState): void => {
+  if (state === null || typeof state !== "object") {
+    throw new TypeError("state must be an object");
+  }
+  const nodeCount = topology.nodeMassesKg.length;
+  requireVec2Array("positionsM", state.positionsM, nodeCount);
+  requireVec2Array("velocitiesMs", state.velocitiesMs, nodeCount);
+};
+
+/** Validate parameters for Benchmark 1 (unsupported free fall). */
+export const validateFreeFallParameters = (parameters: FreeFallParameters): void => {
+  if (parameters === null || typeof parameters !== "object") {
+    throw new TypeError("parameters must be an object");
+  }
+  requirePositiveFinite("timestepS", parameters.timestepS);
+  requireMinInteger("links", parameters.links, 1);
+  requirePositiveFinite("lengthM", parameters.lengthM);
+  requirePositiveFinite("totalMassKg", parameters.totalMassKg);
+  requirePositiveFinite("gravityMS2", parameters.gravityMS2);
+  if (parameters.durationS !== undefined) {
+    requirePositiveFinite("durationS", parameters.durationS);
+  }
+};
+
+/** Validate parameters for Benchmark 2 (supported folded U-drop). */
+export const validateSupportedDropParameters = (
+  parameters: SupportedDropParameters,
+): void => {
+  if (parameters === null || typeof parameters !== "object") {
+    throw new TypeError("parameters must be an object");
+  }
+  requirePositiveFinite("timestepS", parameters.timestepS);
+  requireMinInteger("chords", parameters.chords, MINIMUM_U_DROP_CHORDS);
+  requireMinInteger("legSegments", parameters.legSegments, 1);
+  requirePositiveFinite("lengthM", parameters.lengthM);
+  requirePositiveFinite("totalMassKg", parameters.totalMassKg);
+  requirePositiveFinite("gravityMS2", parameters.gravityMS2);
+};
+
+/** Validate parameters for Benchmark 3 (matched-work tapered whip). */
+export const validateWhipParameters = (parameters: WhipParameters): void => {
+  if (parameters === null || typeof parameters !== "object") {
+    throw new TypeError("parameters must be an object");
+  }
+  requirePositiveFinite("timestepS", parameters.timestepS);
+  requireMinInteger("links", parameters.links, 2);
+  requirePositiveFinite("lengthM", parameters.lengthM);
+  requirePositiveFinite("totalMassKg", parameters.totalMassKg);
+  const taper = requirePositiveFinite("taperRatio", parameters.taperRatio);
+  if (taper < 1) {
+    throw new RangeError("taperRatio must be at least 1");
+  }
+  requirePositiveFinite("launchWorkJ", parameters.launchWorkJ);
+};

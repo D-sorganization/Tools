@@ -1,0 +1,292 @@
+/**
+ * Planar bilateral-link symplectic RATTLE core (browser mirror of
+ * `src/shared/python/falling_chain/rattle_chain_model.py`, issue #6559).
+ *
+ * Coordinates are planar Cartesian positions `q_i`; a link of length `d_i`
+ * carries the bilateral constraint `C_i = 0.5 * (|q_{i+1} - q_i|^2 - d_i^2) = 0`.
+ */
+
+import {
+  type ChainState,
+  type ChainTopology,
+  type StepResult,
+  type Vec2,
+  requireNonNegativeFinite,
+  requirePositiveFinite,
+  validateState,
+  validateTopology,
+} from "./fallingChainRattleValidation";
+
+const MAX_NEWTON_ITERATIONS = 60;
+const LINK_DEFECT_TOLERANCE = 1e-12;
+
+export class ConstraintSolverError extends Error {}
+
+export const gaps = (positions: readonly Vec2[]): Vec2[] => {
+  const out: Vec2[] = [];
+  for (let index = 0; index < positions.length - 1; index += 1) {
+    const a = positions[index];
+    const b = positions[index + 1];
+    out.push([b[0] - a[0], b[1] - a[1]]);
+  }
+  return out;
+};
+
+export const norm = (vector: Vec2): number => Math.hypot(vector[0], vector[1]);
+export const dot = (a: Vec2, b: Vec2): number => a[0] * b[0] + a[1] * b[1];
+
+const inverseMass = (topology: ChainTopology): number[] => {
+  const fixed = new Set(topology.fixedNodeIndices);
+  return topology.nodeMassesKg.map((mass, index) => (fixed.has(index) ? 0 : 1 / mass));
+};
+
+const isFixed = (topology: ChainTopology): boolean[] => {
+  const fixed = new Set(topology.fixedNodeIndices);
+  return topology.nodeMassesKg.map((_mass, index) => fixed.has(index));
+};
+
+const solveTridiagonal = (
+  lower: readonly number[],
+  diagonal: readonly number[],
+  upper: readonly number[],
+  rhs: readonly number[],
+): number[] => {
+  const size = diagonal.length;
+  const modifiedUpper = new Array<number>(size).fill(0);
+  const modifiedRhs = new Array<number>(size).fill(0);
+  let pivot = diagonal[0];
+  if (pivot === 0) {
+    throw new ConstraintSolverError("constraint system is singular");
+  }
+  modifiedUpper[0] = size > 1 ? upper[0] / pivot : 0;
+  modifiedRhs[0] = rhs[0] / pivot;
+  for (let index = 1; index < size; index += 1) {
+    pivot = diagonal[index] - lower[index - 1] * modifiedUpper[index - 1];
+    if (pivot === 0) {
+      throw new ConstraintSolverError("constraint system is singular");
+    }
+    modifiedUpper[index] = index < size - 1 ? upper[index] / pivot : 0;
+    modifiedRhs[index] = (rhs[index] - lower[index - 1] * modifiedRhs[index - 1]) / pivot;
+  }
+  const solution = new Array<number>(size).fill(0);
+  solution[size - 1] = modifiedRhs[size - 1];
+  for (let index = size - 2; index >= 0; index -= 1) {
+    solution[index] = modifiedRhs[index] - modifiedUpper[index] * solution[index + 1];
+  }
+  return solution;
+};
+
+const constraintDefect = (positions: readonly Vec2[], lengths: readonly number[]): number[] =>
+  gaps(positions).map(
+    (gap, index) => 0.5 * (dot(gap, gap) - lengths[index] * lengths[index]),
+  );
+
+const asymmetricConstraintMatrix = (
+  leftPositions: readonly Vec2[],
+  rightPositions: readonly Vec2[],
+  inverses: readonly number[],
+): { lower: number[]; diagonal: number[]; upper: number[] } => {
+  const leftGap = gaps(leftPositions);
+  const rightGap = gaps(rightPositions);
+  const diagonal = leftGap.map(
+    (vector, index) => (inverses[index] + inverses[index + 1]) * dot(vector, rightGap[index]),
+  );
+  const lower = leftGap.slice(1).map(
+    (vector, index) => -inverses[index + 1] * dot(vector, rightGap[index]),
+  );
+  const upper = leftGap.slice(0, -1).map(
+    (vector, index) => -inverses[index + 1] * dot(vector, rightGap[index + 1]),
+  );
+  return { lower, diagonal, upper };
+};
+
+const nodalConstraintForces = (
+  positions: readonly Vec2[],
+  multipliers: readonly number[],
+): Vec2[] => {
+  const gap = gaps(positions);
+  const nodal: Vec2[] = positions.map(() => [0, 0] as Vec2);
+  const mutable = nodal as [number, number][];
+  gap.forEach((vector, index) => {
+    const forceX = multipliers[index] * vector[0];
+    const forceY = multipliers[index] * vector[1];
+    mutable[index][0] -= forceX;
+    mutable[index][1] -= forceY;
+    mutable[index + 1][0] += forceX;
+    mutable[index + 1][1] += forceY;
+  });
+  return nodal;
+};
+
+const projectPositions = (
+  basePositions: readonly Vec2[],
+  predictedPositions: readonly Vec2[],
+  lengths: readonly number[],
+  inverses: readonly number[],
+  scaleS: number,
+): { positions: Vec2[]; multipliers: number[] } => {
+  let projected = predictedPositions.map((point) => [point[0], point[1]] as Vec2);
+  const multipliers = new Array<number>(lengths.length).fill(0);
+  const squared = lengths.map((length) => length * length);
+  for (let iteration = 0; iteration < MAX_NEWTON_ITERATIONS; iteration += 1) {
+    const defect = constraintDefect(projected, lengths);
+    const converged = defect.every(
+      (value, index) => Math.abs(value) <= LINK_DEFECT_TOLERANCE * squared[index],
+    );
+    if (converged) {
+      return { positions: projected, multipliers };
+    }
+    const matrix = asymmetricConstraintMatrix(projected, basePositions, inverses);
+    const increment = solveTridiagonal(
+      matrix.lower,
+      matrix.diagonal,
+      matrix.upper,
+      defect.map((value) => value / scaleS),
+    );
+    increment.forEach((value, index) => {
+      multipliers[index] += value;
+    });
+    const nodal = nodalConstraintForces(basePositions, multipliers);
+    projected = predictedPositions.map((point, index) => [
+      point[0] - scaleS * inverses[index] * nodal[index][0],
+      point[1] - scaleS * inverses[index] * nodal[index][1],
+    ] as Vec2) as Vec2[];
+  }
+  throw new ConstraintSolverError("Newton-SHAKE failed to reach the defect tolerance");
+};
+
+const projectVelocities = (
+  positions: readonly Vec2[],
+  velocities: readonly Vec2[],
+  inverses: readonly number[],
+): { velocities: Vec2[]; multipliers: number[] } => {
+  const gap = gaps(positions);
+  const velocityGap = gaps(velocities);
+  const matrix = asymmetricConstraintMatrix(positions, positions, inverses);
+  if (matrix.diagonal.length === 0) {
+    return { velocities: velocities.slice(), multipliers: [] };
+  }
+  const multipliers = solveTridiagonal(
+    matrix.lower,
+    matrix.diagonal,
+    matrix.upper,
+    gap.map((vector, index) => dot(vector, velocityGap[index])),
+  );
+  const nodal = nodalConstraintForces(positions, multipliers);
+  const projected = velocities.map((velocity, index) => [
+    velocity[0] - inverses[index] * nodal[index][0],
+    velocity[1] - inverses[index] * nodal[index][1],
+  ] as Vec2) as Vec2[];
+  return { velocities: projected, multipliers };
+};
+
+const recoverSupportImpulse = (
+  topology: ChainTopology,
+  fixed: readonly boolean[],
+  positionForces: readonly Vec2[],
+  velocityForces: readonly Vec2[],
+  gravity: Vec2,
+  dtS: number,
+): Vec2[] =>
+  topology.nodeMassesKg.map((mass, index) => {
+    if (!fixed[index]) {
+      return [0, 0] as Vec2;
+    }
+    return [
+      0.5 * dtS * positionForces[index][0] + velocityForces[index][0] - mass * gravity[0] * dtS,
+      0.5 * dtS * positionForces[index][1] + velocityForces[index][1] - mass * gravity[1] * dtS,
+    ];
+  });
+
+/** Advance a planar bilateral-link chain by one RATTLE step. */
+export const rattleStep = (
+  topology: ChainTopology,
+  state: ChainState,
+  dtS: number,
+  gravityMS2: number,
+): StepResult => {
+  validateTopology(topology);
+  validateState(topology, state);
+  const dt = requirePositiveFinite("dtS", dtS);
+  const gravityMag = requireNonNegativeFinite("gravityMS2", gravityMS2);
+
+  const inverses = inverseMass(topology);
+  const fixed = isFixed(topology);
+  const gravity: Vec2 = [0, -gravityMag];
+
+  const velocityHalf: Vec2[] = state.velocitiesMs.map((velocity, index) =>
+    fixed[index]
+      ? [0, 0]
+      : [velocity[0] + 0.5 * dt * gravity[0], velocity[1] + 0.5 * dt * gravity[1]],
+  );
+  const predicted: Vec2[] = state.positionsM.map((point, index) => [
+    point[0] + dt * velocityHalf[index][0],
+    point[1] + dt * velocityHalf[index][1],
+  ]);
+
+  const positionStage = projectPositions(
+    state.positionsM,
+    predicted,
+    topology.linkLengthsM,
+    inverses,
+    0.5 * dt * dt,
+  );
+  const positionForces = nodalConstraintForces(state.positionsM, positionStage.multipliers);
+  const kickedHalf: Vec2[] = velocityHalf.map((velocity, index) =>
+    fixed[index]
+      ? [0, 0]
+      : [
+          velocity[0] - 0.5 * dt * inverses[index] * positionForces[index][0],
+          velocity[1] - 0.5 * dt * inverses[index] * positionForces[index][1],
+        ],
+  );
+
+  const fullVelocity: Vec2[] = kickedHalf.map((velocity, index) =>
+    fixed[index]
+      ? [0, 0]
+      : [velocity[0] + 0.5 * dt * gravity[0], velocity[1] + 0.5 * dt * gravity[1]],
+  );
+  const velocityStage = projectVelocities(positionStage.positions, fullVelocity, inverses);
+  const finalVelocity = velocityStage.velocities.map((velocity, index) =>
+    fixed[index] ? ([0, 0] as Vec2) : velocity,
+  );
+
+  const velocityForces = nodalConstraintForces(positionStage.positions, velocityStage.multipliers);
+  const supportImpulseNs = recoverSupportImpulse(
+    topology,
+    fixed,
+    positionForces,
+    velocityForces,
+    gravity,
+    dt,
+  );
+  const linkTensionsN = gaps(positionStage.positions).map((gap, index) => {
+    const signedImpulse = 0.5 * dt * positionStage.multipliers[index] + velocityStage.multipliers[index];
+    return (signedImpulse * norm(gap)) / dt;
+  });
+
+  return {
+    state: { positionsM: positionStage.positions, velocitiesMs: finalVelocity },
+    linkTensionsN,
+    supportImpulseNs,
+  };
+};
+
+/** Compute total kinetic + gravitational potential energy for `state`. */
+export const totalEnergyJ = (
+  topology: ChainTopology,
+  state: ChainState,
+  gravityMS2: number,
+): number => {
+  validateTopology(topology);
+  validateState(topology, state);
+  const gravityMag = requireNonNegativeFinite("gravityMS2", gravityMS2);
+  let kinetic = 0;
+  let potential = 0;
+  state.velocitiesMs.forEach((velocity, index) => {
+    const mass = topology.nodeMassesKg[index];
+    kinetic += 0.5 * mass * (velocity[0] * velocity[0] + velocity[1] * velocity[1]);
+    potential += mass * gravityMag * state.positionsM[index][1];
+  });
+  return kinetic + potential;
+};

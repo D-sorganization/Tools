@@ -1,0 +1,302 @@
+import { describe, expect, it } from "vitest";
+
+import fixture from "./__fixtures__/falling_chain_rattle_parity_v1.json";
+import {
+  rattleStep,
+  runFreeFall,
+  runSupportedUDrop,
+  runTaperedWhip,
+  totalEnergyJ,
+  type ChainState,
+  type ChainTopology,
+} from "./fallingChainRattle";
+
+const parameters = fixture.parameters;
+const goldens = fixture.goldens;
+
+const relativeChange = (updated: number, baseline: number): number =>
+  Math.abs(updated - baseline) / Math.abs(baseline);
+
+describe("falling-chain RATTLE browser mirror parity", () => {
+  it("reproduces the Python free-fall benchmark for the shared record", () => {
+    const result = runFreeFall({
+      timestepS: parameters.free_fall.timestep_s,
+      links: parameters.free_fall.links,
+      lengthM: parameters.free_fall.length_m,
+      totalMassKg: parameters.free_fall.total_mass_kg,
+      gravityMS2: parameters.free_fall.gravity_m_s2,
+    });
+
+    expect(result.links).toBe(parameters.free_fall.links);
+    expect(result.shapeDriftM).toBeLessThanOrEqual(1e-12 * result.lengthM);
+    expect(result.maxTensionN).toBeLessThanOrEqual(
+      1e-10 * result.totalMassKg * result.gravityMS2,
+    );
+    expect(result.nodeAccelerationSpreadMS2).toBeLessThanOrEqual(
+      1e-10 * result.gravityMS2,
+    );
+    expect(result.energyResidual).toBeLessThan(1e-6);
+    expect(result.maxTensionN).toBeCloseTo(goldens.free_fall_max_tension_n, 10);
+    expect(result.shapeDriftM).toBeCloseTo(goldens.free_fall_shape_drift_m, 12);
+  });
+
+  it("reproduces the Python support impulse for the shared U-drop record", () => {
+    const result = runSupportedUDrop({
+      timestepS: parameters.supported_drop.timestep_s,
+      chords: parameters.supported_drop.chords,
+      legSegments: parameters.supported_drop.leg_segments,
+      lengthM: parameters.supported_drop.length_m,
+      totalMassKg: parameters.supported_drop.total_mass_kg,
+      gravityMS2: parameters.supported_drop.gravity_m_s2,
+    });
+
+    expect(result.linkCount).toBe(goldens.supported_drop_links);
+    expect(result.durationS).toBeCloseTo(goldens.supported_drop_duration_s, 12);
+    expect(result.energyResidual).toBeLessThan(1e-6);
+    expect(result.supportImpulseNormNs / goldens.support_impulse_norm_ns).toBeCloseTo(1, 9);
+  });
+
+  it("converges U-drop support impulse within 1% under timestep halving and mesh doubling", () => {
+    const baseParams = {
+      timestepS: parameters.supported_drop.timestep_s,
+      chords: parameters.supported_drop.chords,
+      legSegments: parameters.supported_drop.leg_segments,
+      lengthM: parameters.supported_drop.length_m,
+      totalMassKg: parameters.supported_drop.total_mass_kg,
+      gravityMS2: parameters.supported_drop.gravity_m_s2,
+    };
+    const base = runSupportedUDrop(baseParams);
+    const finerTime = runSupportedUDrop({
+      ...baseParams,
+      timestepS: baseParams.timestepS / 2,
+    });
+    const finerMesh = runSupportedUDrop({
+      ...baseParams,
+      chords: baseParams.chords * 2,
+      legSegments: baseParams.legSegments * 2,
+    });
+
+    expect(finerTime.energyResidual).toBeLessThan(1e-6);
+    expect(finerMesh.energyResidual).toBeLessThan(1e-6);
+    expect(relativeChange(finerTime.supportImpulseNormNs, base.supportImpulseNormNs)).toBeLessThanOrEqual(0.01);
+    expect(relativeChange(finerMesh.supportImpulseNormNs, base.supportImpulseNormNs)).toBeLessThanOrEqual(0.01);
+  });
+
+  it("converges U-drop support impulse within 1% under independent leg or chord refinement", () => {
+    const baseParams = {
+      timestepS: parameters.supported_drop.timestep_s,
+      chords: parameters.supported_drop.chords,
+      legSegments: parameters.supported_drop.leg_segments,
+      lengthM: parameters.supported_drop.length_m,
+      totalMassKg: parameters.supported_drop.total_mass_kg,
+      gravityMS2: parameters.supported_drop.gravity_m_s2,
+    };
+    const base = runSupportedUDrop(baseParams);
+    const finerLegs = runSupportedUDrop({ ...baseParams, legSegments: baseParams.legSegments * 4 });
+    const finerChords = runSupportedUDrop({ ...baseParams, chords: baseParams.chords * 2 });
+
+    expect(relativeChange(finerLegs.supportImpulseNormNs, base.supportImpulseNormNs)).toBeLessThanOrEqual(0.01);
+    expect(relativeChange(finerChords.supportImpulseNormNs, base.supportImpulseNormNs)).toBeLessThanOrEqual(0.01);
+  });
+
+  it("reproduces the Python whip amplification for the shared record", () => {
+    const result = runTaperedWhip({
+      timestepS: parameters.whip.timestep_s,
+      links: parameters.whip.links,
+      lengthM: parameters.whip.length_m,
+      totalMassKg: parameters.whip.total_mass_kg,
+      taperRatio: parameters.whip.taper_ratio,
+      launchWorkJ: parameters.whip.launch_work_j,
+    });
+
+    expect(result.workRelativeMismatch).toBeLessThan(1e-6);
+    expect(result.maxInitialTangencyError).toBeLessThan(1e-10);
+    expect(result.windowS).toBeCloseTo(goldens.whip_window_s, 12);
+    expect(goldens.amplification_exceeds_unity).toBe(true);
+    expect(result.amplificationRatio).toBeGreaterThan(1.0);
+    expect(result.amplificationRatio / goldens.whip_amplification_ratio).toBeCloseTo(1, 6);
+    expect(result.uniformPeakTipSpeedMs / goldens.uniform_peak_tip_speed_m_s).toBeCloseTo(1, 6);
+    expect(result.taperedPeakTipSpeedMs / goldens.tapered_peak_tip_speed_m_s).toBeCloseTo(1, 6);
+  });
+
+  it("amplifies across resolutions and converges within 1% under timestep halving and mesh doubling", () => {
+    const whipBase = {
+      timestepS: parameters.whip.timestep_s,
+      links: 20,
+      lengthM: parameters.whip.length_m,
+      totalMassKg: parameters.whip.total_mass_kg,
+      taperRatio: parameters.whip.taper_ratio,
+      launchWorkJ: parameters.whip.launch_work_j,
+    };
+
+    for (const links of [20, 24, 32]) {
+      const res = runTaperedWhip({ ...whipBase, links });
+      expect(res.workRelativeMismatch).toBeLessThan(1e-6);
+      expect(res.amplificationRatio).toBeGreaterThan(1.0);
+    }
+
+    const base = runTaperedWhip(whipBase);
+    const finerTime = runTaperedWhip({ ...whipBase, timestepS: whipBase.timestepS / 2 });
+    const finerMesh = runTaperedWhip({ ...whipBase, links: whipBase.links * 2 });
+
+    expect(finerTime.amplificationRatio).toBeGreaterThan(1.0);
+    expect(finerMesh.amplificationRatio).toBeGreaterThan(1.0);
+    expect(relativeChange(finerTime.amplificationRatio, base.amplificationRatio)).toBeLessThanOrEqual(0.01);
+    expect(relativeChange(finerMesh.amplificationRatio, base.amplificationRatio)).toBeLessThanOrEqual(0.01);
+  });
+
+  it("records the same launch work as the canonical Python core", () => {
+    const result = runTaperedWhip({
+      timestepS: parameters.whip.timestep_s,
+      links: parameters.whip.links,
+      lengthM: parameters.whip.length_m,
+      totalMassKg: parameters.whip.total_mass_kg,
+      taperRatio: parameters.whip.taper_ratio,
+      launchWorkJ: parameters.whip.launch_work_j,
+    });
+
+    expect(result.uniformLaunchWorkJ / goldens.uniform_launch_work_j).toBeCloseTo(1, 12);
+    expect(result.taperedLaunchWorkJ / goldens.tapered_launch_work_j).toBeCloseTo(1, 12);
+  });
+});
+
+describe("falling-chain RATTLE browser mirror boundary validation", () => {
+  const validDrop = {
+    timestepS: parameters.supported_drop.timestep_s,
+    chords: parameters.supported_drop.chords,
+    legSegments: parameters.supported_drop.leg_segments,
+    lengthM: parameters.supported_drop.length_m,
+    totalMassKg: parameters.supported_drop.total_mass_kg,
+    gravityMS2: parameters.supported_drop.gravity_m_s2,
+  };
+  const validWhip = {
+    timestepS: parameters.whip.timestep_s,
+    links: parameters.whip.links,
+    lengthM: parameters.whip.length_m,
+    totalMassKg: parameters.whip.total_mass_kg,
+    taperRatio: parameters.whip.taper_ratio,
+    launchWorkJ: parameters.whip.launch_work_j,
+  };
+  const validFreeFall = {
+    timestepS: parameters.free_fall.timestep_s,
+    links: parameters.free_fall.links,
+    lengthM: parameters.free_fall.length_m,
+    totalMassKg: parameters.free_fall.total_mass_kg,
+    gravityMS2: parameters.free_fall.gravity_m_s2,
+  };
+  const validTopology: ChainTopology = {
+    linkLengthsM: [0.5, 0.5],
+    nodeMassesKg: [0.25, 0.5, 0.25],
+    fixedNodeIndices: [0],
+  };
+  const validState: ChainState = {
+    positionsM: [
+      [0, 0],
+      [0.5, 0],
+      [1.0, 0],
+    ],
+    velocitiesMs: [
+      [0, 0],
+      [0, 0],
+      [0, 0],
+    ],
+  };
+
+  it("rejects invalid runSupportedUDrop parameters at the boundary", () => {
+    expect(() => runSupportedUDrop({ ...validDrop, totalMassKg: -1 })).toThrow(/totalMassKg/);
+    expect(() => runSupportedUDrop({ ...validDrop, chords: 8.5 })).toThrow(/chords/);
+    expect(() => runSupportedUDrop({ ...validDrop, chords: 7 })).toThrow(/chords/);
+    expect(() => runSupportedUDrop({ ...validDrop, legSegments: 0 })).toThrow(/legSegments/);
+    expect(() => runSupportedUDrop({ ...validDrop, legSegments: 2.5 })).toThrow(/legSegments/);
+    expect(() => runSupportedUDrop({ ...validDrop, lengthM: 0 })).toThrow(/lengthM/);
+    expect(() => runSupportedUDrop({ ...validDrop, gravityMS2: -9.8 })).toThrow(/gravityMS2/);
+    expect(() => runSupportedUDrop({ ...validDrop, timestepS: Number.NaN })).toThrow(/timestepS/);
+    expect(() =>
+      runSupportedUDrop({ ...validDrop, timestepS: true as unknown as number }),
+    ).toThrow(/timestepS/);
+  });
+
+  it("rejects invalid runTaperedWhip and runFreeFall parameters at the boundary", () => {
+    expect(() => runTaperedWhip({ ...validWhip, links: 1 })).toThrow(/links/);
+    expect(() => runTaperedWhip({ ...validWhip, links: 20.5 })).toThrow(/links/);
+    expect(() => runTaperedWhip({ ...validWhip, taperRatio: 0.5 })).toThrow(/taperRatio/);
+    expect(() => runTaperedWhip({ ...validWhip, taperRatio: Number.POSITIVE_INFINITY })).toThrow(/taperRatio/);
+    expect(() => runTaperedWhip({ ...validWhip, launchWorkJ: 0 })).toThrow(/launchWorkJ/);
+    expect(() =>
+      runTaperedWhip({ ...validWhip, launchWorkJ: true as unknown as number }),
+    ).toThrow(/launchWorkJ/);
+
+    expect(() => runFreeFall({ ...validFreeFall, links: 0 })).toThrow(/links/);
+    expect(() => runFreeFall({ ...validFreeFall, links: 4.5 })).toThrow(/links/);
+    expect(() => runFreeFall({ ...validFreeFall, totalMassKg: -1 })).toThrow(/totalMassKg/);
+    expect(() => runFreeFall({ ...validFreeFall, durationS: 0 })).toThrow(/durationS/);
+    expect(() =>
+      runFreeFall({ ...validFreeFall, timestepS: Number.POSITIVE_INFINITY }),
+    ).toThrow(/timestepS/);
+  });
+
+  it("rejects invalid topology, state, timestep, and gravity in rattleStep and totalEnergyJ", () => {
+    expect(() => rattleStep(validTopology, validState, 0, 9.8)).toThrow(/dtS/);
+    expect(() => rattleStep(validTopology, validState, Number.NaN, 9.8)).toThrow(/dtS/);
+    expect(() => rattleStep(validTopology, validState, true as unknown as number, 9.8)).toThrow(/dtS/);
+    expect(() => rattleStep(validTopology, validState, 1e-4, -1)).toThrow(/gravityMS2/);
+    expect(() => rattleStep(validTopology, validState, 1e-4, Number.POSITIVE_INFINITY)).toThrow(/gravityMS2/);
+    expect(() => totalEnergyJ(validTopology, validState, Number.NaN)).toThrow(/gravityMS2/);
+
+    expect(() =>
+      rattleStep({ ...validTopology, linkLengthsM: [] }, validState, 1e-4, 9.8),
+    ).toThrow(/linkLengthsM/);
+    expect(() =>
+      rattleStep({ ...validTopology, linkLengthsM: [0.5, -0.5] }, validState, 1e-4, 9.8),
+    ).toThrow(/linkLengthsM/);
+    expect(() =>
+      rattleStep({ ...validTopology, nodeMassesKg: [0.5, 0.5] }, validState, 1e-4, 9.8),
+    ).toThrow(/nodeMassesKg/);
+    expect(() =>
+      rattleStep({ ...validTopology, nodeMassesKg: [0.5, 0, 0.5] }, validState, 1e-4, 9.8),
+    ).toThrow(/nodeMassesKg/);
+    expect(() =>
+      rattleStep({ ...validTopology, fixedNodeIndices: [0, 0] }, validState, 1e-4, 9.8),
+    ).toThrow(/fixedNodeIndices/);
+    expect(() =>
+      rattleStep({ ...validTopology, fixedNodeIndices: [0, 1] }, validState, 1e-4, 9.8),
+    ).toThrow(/fixedNodeIndices/);
+    expect(() =>
+      rattleStep({ ...validTopology, fixedNodeIndices: [3] }, validState, 1e-4, 9.8),
+    ).toThrow(/fixedNodeIndices/);
+    expect(() =>
+      rattleStep({ ...validTopology, fixedNodeIndices: [0.5] }, validState, 1e-4, 9.8),
+    ).toThrow(/fixedNodeIndices/);
+
+    expect(() =>
+      rattleStep(
+        validTopology,
+        { ...validState, positionsM: [[0, 0], [0.5, 0]] },
+        1e-4,
+        9.8,
+      ),
+    ).toThrow(/positionsM/);
+    expect(() =>
+      rattleStep(
+        validTopology,
+        {
+          ...validState,
+          positionsM: [[0, 0], [Number.NaN, 0], [1, 0]],
+        },
+        1e-4,
+        9.8,
+      ),
+    ).toThrow(/positionsM/);
+    expect(() =>
+      rattleStep(
+        validTopology,
+        {
+          ...validState,
+          velocitiesMs: [[0, 0], [0, Number.POSITIVE_INFINITY], [0, 0]],
+        },
+        1e-4,
+        9.8,
+      ),
+    ).toThrow(/velocitiesMs/);
+  });
+});
