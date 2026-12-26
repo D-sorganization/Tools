@@ -3470,6 +3470,39 @@
       }
     }
   },
+  "agent/turn_schema_validation.py": {
+    "__all__": [
+      "validate_tool_params"
+    ],
+    "symbols": {
+      "validate_tool_params": {
+        "type": "function",
+        "signature": {
+          "args": [
+            {
+              "name": "tool_name",
+              "annotation": "str",
+              "default": null,
+              "kind": "arg"
+            },
+            {
+              "name": "params",
+              "annotation": "Any",
+              "default": null,
+              "kind": "arg"
+            },
+            {
+              "name": "schema",
+              "annotation": "Mapping[str, Any]",
+              "default": null,
+              "kind": "arg"
+            }
+          ],
+          "returns": "str | None"
+        }
+      }
+    }
+  },
   "agent/workflow_bridge.py": {
     "__all__": [
       "PendingUserDecision",

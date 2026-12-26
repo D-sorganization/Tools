@@ -1346,10 +1346,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 20896,
+      "bytes_lf": 13787,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "5ad0c4be749e21330987b8e810cf683fb4da1bd291a2a6f49bf0412ed4f5189f",
+      "content_sha256_lf": "f814b42e74e88c266f1598b7085b7b21cfc8540a89cfad1cf0b413fa0f795160",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-SIDEKICK-AGENT-TURN-RUNNER-PY-AA61ADD6B126",
       "language": "python",
@@ -1520,6 +1520,64 @@
         ],
         "unit_mentions": [],
         "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "not-applicable",
+      "bytes_lf": 8839,
+      "classification": "non-calculation",
+      "classification_basis": "no-conservative-calculation-signal",
+      "content_sha256_lf": "0519eab1f6352370c7b90ad5c1c487cb9ebf381cf70c642a4c1173cd20e96734",
+      "family": "shared-tools-non-calculation",
+      "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-SIDEKICK-AGENT-TURN-SCHEMA-VALIDATION-PY-90CF19A65D74",
+      "language": "python",
+      "maintainer": "Tools module maintainers",
+      "path": "src/shared/python/sidekick/agent/turn_schema_validation.py",
+      "purpose": "JSON Schema parameter validation for :mod:`sidekick.agent.turn_runner` (#6522).",
+      "review_status": "inventory-baseline",
+      "risk_tags": [
+        "downstream-consumer-risk",
+        "public-api"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "not-applicable",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "not-applicable",
+        "equation_pathway": "not-applicable",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "mapped",
+        "units": "mapped",
+        "validation": "mapped"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md",
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "function",
+            "name": "validate_tool_params",
+            "signature": "tool_name: str, params: Any, schema: Mapping[str, Any]"
+          }
+        ],
+        "test_paths": [
+          "tests/unit/sidekick/agent/test_turn_schema_validation.py"
+        ],
+        "unit_mentions": [
+          "s"
+        ],
+        "validation_paths": [
+          "tests/unit/sidekick/agent/test_turn_schema_validation.py"
+        ]
       }
     },
     {

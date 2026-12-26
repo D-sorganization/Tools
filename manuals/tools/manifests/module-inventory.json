@@ -771,8 +771,8 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-sidekick.json"
     },
     {
-      "content_sha256_lf": "a67a9c6dd8dd2f76e213779753d107c2ef718025efd212cc1fe5935608999150",
-      "entry_count": 17,
+      "content_sha256_lf": "377af243effc32c8de951530bcf5a200d068fe316055c63a3eeeed02b12c48fb",
+      "entry_count": 18,
       "package": "src/shared/python/sidekick/agent",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-sidekick-agent.json"
     },
@@ -987,7 +987,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-theme.json"
     },
     {
-      "content_sha256_lf": "4dff3819e3d6762c251493a075d77fce9e35913f67c02a09c4db31efbc29ef71",
+      "content_sha256_lf": "07491a3ce69ecbffaece527c114f577257305ff06c3cb05175bcec03c00a8acc",
       "entry_count": 32,
       "package": "src/tools",
       "path": "manuals/tools/manifests/module-inventory/entries-src-tools.json"
