@@ -481,9 +481,12 @@ def test_prepare_step_uses_the_shared_injection_helper() -> None:
     run = _step("Prepare Tools workspace for downstream tests")["run"]
     assert "touch src/shared/python/contracts.py" not in run
     assert "scripts/ci/inject_downstream_module.py" in run
-    assert run.count("--destination") == 2
+    assert run.count("--destination") == 1
     assert "src/shared/python/contracts.py" in run
-    assert "vendor/ud-tools/src/shared/python/contracts.py" in run
+    # Tools #6557: the pinned vendor tree must stay pristine through the
+    # downstream's editable install, so the candidate reaches it only in the
+    # post-install overlay step.
+    assert "--destination vendor/ud-tools/src/shared/python/contracts.py" not in run
     # DRY: the job must not open-code a linking mechanism for the stubs; the one
     # remaining `ln -sfn` is the Tools repository symlink itself.
     assert run.count("ln -sfn") == 1
@@ -516,11 +519,13 @@ def test_workflow_override_and_replace_are_scoped() -> None:
     assert "D-sorganization/UpstreamDrift" in verify_run
     assert '"$injected_root" = "src"' in verify_run
     prepare_run = _step("Prepare Tools workspace for downstream tests")["run"]
-    assert prepare_run.count("--replace") == 1
-    after_vendor = prepare_run.split("vendor/ud-tools/src/shared/python/contracts.py")[
+    assert "--replace" not in prepare_run
+    overlay_run = _step("Overlay the candidate Tools code on the pin")["run"]
+    assert overlay_run.count("--replace") == 1
+    after_vendor = overlay_run.split("vendor/ud-tools/src/shared/python/contracts.py")[
         1
     ]
-    assert "--replace" in after_vendor.split("if [ ! -f", 1)[0]
+    assert "--replace" in after_vendor
 
 
 def test_consumer_run_step_cannot_pass_vacuously() -> None:

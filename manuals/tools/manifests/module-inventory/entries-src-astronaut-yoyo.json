@@ -3,10 +3,10 @@
   "entries": [
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 5365,
+      "bytes_lf": 6524,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "89957cb83cc62ea193ed6c37b6c6940c515754b3910750c6f574f7487843e353",
+      "content_sha256_lf": "cbe91b6f22b36189d0274eb5f79b7b704bdd2e41b63db0af27ad5f436bda59d1",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-ASTRONAUT-YOYO-WEB-INDEX-HTML-5571CE3D1977",
       "language": "html",
@@ -40,12 +40,8 @@
         "public_surfaces": [],
         "test_paths": [],
         "unit_mentions": [
-          "J",
-          "N",
-          "W",
           "g",
           "kg",
-          "m/s",
           "rad/s",
           "s"
         ],
@@ -54,10 +50,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 5406,
+      "bytes_lf": 23734,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "b7e6bfbca6507517bbbf56c06d58121874901875d860e117cd40c5b6c441b8b3",
+      "content_sha256_lf": "67f7c819bd8ec1efd1ecd70c86ad57f2c3b85986a93138cf4c6d34bbdfddfd7b",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-ASTRONAUT-YOYO-WEB-YOYO-LAB-JS-A8B0BFF50564",
       "language": "javascript",
@@ -91,24 +87,66 @@
         "public_surfaces": [],
         "test_paths": [],
         "unit_mentions": [
-          "ms",
+          "g",
           "s"
         ],
         "validation_paths": []
       }
     },
     {
+      "authority_status": "not-applicable",
+      "bytes_lf": 5209,
+      "classification": "non-calculation",
+      "classification_basis": "no-conservative-calculation-signal",
+      "content_sha256_lf": "c32fa05b9837484b8e8a965e739d56a4f4e28f6fca96d3a53dd7213ff6b49c5e",
+      "family": "shared-tools-non-calculation",
+      "id": "TOOLS-MODULE-SRC-ASTRONAUT-YOYO-WEB-YOYO-LAB-VIEW-JS-3AD684C0C9C3",
+      "language": "javascript",
+      "maintainer": "Tools module maintainers",
+      "path": "src/astronaut_yoyo/web/yoyo_lab_view.js",
+      "purpose": null,
+      "review_status": "inventory-baseline",
+      "risk_tags": [],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "not-applicable",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "not-applicable",
+        "equation_pathway": "not-applicable",
+        "public_surfaces": "unavailable",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "not-applicable",
+        "units": "not-applicable",
+        "validation": "not-applicable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [],
+        "test_paths": [],
+        "unit_mentions": [],
+        "validation_paths": []
+      }
+    },
+    {
       "authority_status": "provisional",
-      "bytes_lf": 20237,
+      "bytes_lf": 16445,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "1ce6d63215f2d805cc205de3614c3cb7ba9dc22a364f912c8cf0953537b3e2ab",
+      "content_sha256_lf": "71e3c1925c4a80909c76b26b7ac1557d7a19089b2b08b395b3be012fb5c61fd1",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-ASTRONAUT-YOYO-YOYO-LAB-MODEL-PY-E0F5BBE07180",
       "language": "python",
       "maintainer": "Tools module maintainers",
       "path": "src/astronaut_yoyo/yoyo_lab_model.py",
-      "purpose": "Reference model for the Astronaut Yoyo Lab (Tools#6406).",
+      "purpose": "Reference model for the Astronaut Yoyo Lab (Tools#6558).",
       "review_status": "review-required",
       "risk_tags": [
         "public-api",
@@ -166,44 +204,9 @@
             "signature": null
           },
           {
-            "kind": "class",
-            "name": "YoyoRun",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_DRIFT_MPS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_DURATION_S",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_REEL_TIME_S",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_STABILISATION_RATE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_STATION_MASS_KG",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "detect_slack_onset",
             "signature": "t_start: float, t_end: float, tension_fn: Callable[[float], float], eps_t: float, root_tol_s: float"
-          },
-          {
-            "kind": "function",
-            "name": "simulate",
-            "signature": "initial_length_m: float, final_length_m: float, mass_ratio: float, initial_spin_radps: float, samples: int=601"
           },
           {
             "kind": "function",
@@ -217,8 +220,8 @@
           }
         ],
         "test_paths": [
-          "tests/astronaut_yoyo/test_yoyo_lab_6406.py",
           "tests/astronaut_yoyo/test_yoyo_lab_6558.py",
+          "tests/astronaut_yoyo/test_yoyo_lab_6558_web.py",
           "tests/astronaut_yoyo/test_yoyo_lab_6571.py"
         ],
         "unit_mentions": [

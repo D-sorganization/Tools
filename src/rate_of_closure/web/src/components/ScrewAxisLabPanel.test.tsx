@@ -64,6 +64,39 @@ describe("ScrewAxisLabPanel", () => {
     expect(container.querySelector('[aria-label="Frozen-screw helix"]')).not.toBeNull();
   });
 
+  it("labels the optional amber path with the moving-ISA viewport caption", () => {
+    render(<ScrewAxisLabPanel />);
+    const caption = "Path this point would follow if the current screw stayed fixed";
+    expect(screen.getByText(caption)).toBeVisible();
+    expect(screen.getByRole("checkbox", { name: /Show frozen-screw helix/ }))
+      .toHaveAccessibleDescription(caption);
+  });
+
+  it.each(["pure translation", "at rest"])("omits axis geometry and controls for %s", (state) => {
+    render(<ScrewAxisLabPanel />);
+    fireEvent.click(screen.getByRole("checkbox", { name: /frozen-screw helix/ }));
+    fireEvent.click(screen.getByRole("button", { name: /finite helical axis/ }));
+    const spin = screen.getByLabelText("Angular velocity (rad/s) z");
+    fireEvent.change(spin, { target: { value: "0" } });
+    if (state === "at rest") {
+      for (const axis of ["x", "z"]) {
+        fireEvent.change(screen.getByLabelText(`COM velocity (m/s) ${axis}`), { target: { value: "0" } });
+      }
+    }
+    expect(readout()).toHaveTextContent(`State: ${state}`);
+    expect(readout()).not.toHaveTextContent(/Instantaneous screw axis|Offset from the COM/);
+    expect(readout()).toHaveTextContent(state === "at rest" ? "stationary" : "straight line");
+    expect(screen.queryByLabelText("Instantaneous axis")).toBeNull();
+    expect(screen.queryByLabelText("Tracer path viewed along the spin axis")).toBeNull();
+    expect(screen.queryByLabelText("Finite helical axis readout")).toBeNull();
+    expect(screen.queryByRole("checkbox", { name: /frozen-screw helix/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /finite helical axis/ })).toBeNull();
+    expect(screen.getByLabelText("Tracer radius")).toBeDisabled();
+    fireEvent.change(spin, { target: { value: "1" } });
+    expect(screen.getByLabelText("Instantaneous axis")).toBeInTheDocument();
+    expect(screen.getByLabelText("Tracer radius")).toBeEnabled();
+  });
+
   it("shows the finite helical axis only on demand", () => {
     render(<ScrewAxisLabPanel />);
     expect(screen.queryByRole("list", { name: "Finite helical axis readout" })).toBeNull();
