@@ -1,0 +1,136 @@
+{
+  "authority": "D-sorganization/Tools",
+  "entries": [
+    {
+      "authority_status": "provisional",
+      "bytes_lf": 15878,
+      "classification": "calculation",
+      "classification_basis": "scientific-library-import",
+      "content_sha256_lf": "34e6303cbdb5d5f1688749b580bea7ab9a9e957c9e5bd43a98ef9c7ae20bced5",
+      "family": "shared-tools-calculation",
+      "id": "TOOLS-MODULE-SRC-FALLING-CHAIN-RATTLE-CHAIN-MODEL-PY-9C385C319733",
+      "language": "python",
+      "maintainer": "Tools module maintainers",
+      "path": "src/falling_chain/rattle_chain_model.py",
+      "purpose": "Canonical planar bilateral-link RATTLE solver for the Falling-Chain Lab.",
+      "review_status": "review-required",
+      "risk_tags": [
+        "public-api",
+        "scientific-review-required",
+        "source-provenance-unmapped",
+        "unit-contract-review"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "unmapped-pending-TOOLS-D7",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "unavailable",
+        "equation_pathway": "unmapped-pending-TOOLS-D4",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "mapped",
+        "units": "mapped",
+        "validation": "unavailable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md",
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "class",
+            "name": "ChainMesh",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "ChainRun",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "FallingChainError",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "DRIFT_TOL",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "POSITION_DEFECT_TOL",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "RESIDUAL_TOL",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "TANGENCY_TOL",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_MAX_DT_S",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_MAX_GRAVITY_MPS2",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_MAX_SHAKE_ITERATIONS",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_MAX_STEPS",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_MAX_TANGENCY_CORRECTIONS",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_STANDARD_GRAVITY_MPS2",
+            "signature": null
+          },
+          {
+            "kind": "function",
+            "name": "mesh_arrays",
+            "signature": "mesh: ChainMesh"
+          },
+          {
+            "kind": "function",
+            "name": "simulate",
+            "signature": "mesh: ChainMesh, dt_s: float, duration_s: float"
+          }
+        ],
+        "test_paths": [
+          "tests/falling_chain/test_rattle_chain_model_6559.py"
+        ],
+        "unit_mentions": [
+          "J",
+          "g"
+        ],
+        "validation_paths": []
+      }
+    }
+  ],
+  "package": "src/falling_chain",
+  "schema_version": "tools-module-inventory-shard/1.1.0"
+}
