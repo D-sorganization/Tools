@@ -184,6 +184,41 @@ def test_native_qualification_asserts_the_host_and_retains_its_evidence() -> Non
 
 
 @pytest.mark.unit
+def test_native_qualification_provisions_the_documented_interpreter_matrix() -> None:
+    """#5684: a dispatched native run must be able to fill every Python row.
+
+    The harness files a row only when an interpreter that reports that release
+    exists on the host, so a bare authorised runner would leave three of four
+    rows OPEN for want of an installer. Provisioning the documented matrix is
+    capacity-neutral: it downloads interpreters onto the runner the operator
+    already dispatched, it never schedules the job itself.
+    """
+    job = _workflow()["jobs"]["native-wheel-qualify"]
+    names = [step.get("name", "") for step in job["steps"]]
+    consumers = [
+        names.index(name)
+        for name in (
+            "Assert native host platform",
+            "Install maturin and pytest",
+            "Qualify native wheel",
+        )
+    ]
+    setup_positions = [
+        index
+        for index, step in enumerate(job["steps"])
+        if str(step.get("uses", "")).startswith("actions/setup-python@")
+    ]
+    assert setup_positions, "native-wheel-qualify provisions no interpreter"
+    provisioned = {
+        job["steps"][index]["with"]["python-version"] for index in setup_positions
+    }
+    assert provisioned == set(PYTHON_VERSIONS)
+    assert max(setup_positions) < min(consumers), (
+        "provisioning must precede every step that runs python in this job"
+    )
+
+
+@pytest.mark.unit
 def test_no_job_hard_codes_native_or_hosted_runner_capacity() -> None:
     """Only the dispatch input may select a non-Linux runner (#5684)."""
     jobs = _workflow()["jobs"]

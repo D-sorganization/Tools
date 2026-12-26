@@ -118,7 +118,10 @@ There is no standing native Windows/macOS fleet capacity. An operator who has an
 authorised native runner can dispatch `maturin-ai-backend.yml` with
 `native_runner` (a JSON label array) and `native_platform` (`Windows`, `Darwin`
 or `Linux`). The `native-wheel-qualify` job is skipped when `native_runner` is
-empty, asserts the host really reports the requested OS, runs
+empty, asserts the host really reports the requested OS, provisions the
+documented CPython 3.10-3.13 matrix with `actions/setup-python` (capacity-
+neutral: it installs interpreters onto the already-dispatched runner and never
+schedules the job), runs
 `scripts/qualify_ai_backend_wheel.py --require-platform ...`, and uploads
 `native-wheel-evidence-<platform>` for review. Evidence becomes qualification
 only when it is committed to `rust_core/ai_backend/native-wheel-evidence.json`.
