@@ -54,8 +54,8 @@
         "units": "Scenario-declared length, time, angle, and rate units.",
         "provenance": "Configured mechanism parameters and solver identity.",
         "limitations": "The preview is synthetic, not measured evidence; the plane axis guide is a geometric reference, not a fitted plane, visual-only meshes carry no inertia, the screw explainer's finite helical axis is a quarter-turn displacement, and its named tracer curve (#6391) is a rolling-cylinder classification.",
-        "keyboard_path": "Tab reaches setup, playback, view, reset, Hand Path, Plane Axis Guide, Double Pendulum launch inputs, Auto-Center, Copy link, Open setup, Screw Axis Lab presets, tracer radius, frozen and finite axes, caveats and Universal-Joint Pendulum Lab sliders including gimbal outer angle.",
-        "nonvisual_alternative": "Plane Tilts gives peak sample, time, distances and landing or timeout. Readouts cover axes, Screw Axis Lab twist, state, offset, pitch, lead, curve, r/d, thresholds, finite axis and Universal-Joint Pendulum Lab speed ratio, torque ratio, output rate and torque, axial spin and constraint torque."
+        "keyboard_path": "Tab reaches setup, playback, view, reset, Hand Path, Plane Axis Guide, Double Pendulum launch inputs, Auto-Center, Copy link, Open setup, Screw Axis Lab presets, tracer radius and frozen and finite axes during spin, caveats and Universal-Joint Pendulum Lab sliders including gimbal outer angle.",
+        "nonvisual_alternative": "Plane Tilts gives peak, time, distances and landing or timeout. Screw Axis Lab reports rest, translation or spin, offset, pitch, lead, curve, r/d, thresholds and finite axis. Universal-Joint Pendulum Lab gives speed ratio, torque ratio, output rate and torque, axial spin and constraint torque."
       }
     },
     {

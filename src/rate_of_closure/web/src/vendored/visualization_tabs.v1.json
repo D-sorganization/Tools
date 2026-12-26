@@ -70,7 +70,7 @@
     {
       "surface": "react",
       "tab_id": "simulation",
-      "purpose": "Explore mechanism motion, screw-axis geometry, path traces, the tilted-plane guide, the Screw Axis Lab, and the Universal-Joint Pendulum Lab without treating the preview as measured evidence.",
+      "purpose": "Explore simulated motion, path traces, the tilted-plane guide, the Screw Axis Lab with rotation, translation and rest readouts, and the Universal-Joint Pendulum Lab. These are model predictions.",
       "data_prerequisites": [
         "Mechanism geometry and bounded motion parameters."
       ],

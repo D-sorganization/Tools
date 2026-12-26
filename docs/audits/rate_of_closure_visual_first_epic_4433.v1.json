@@ -162,7 +162,7 @@
       "requirement_id": "V2.3",
       "requirement": "Provide discoverable direct visual interaction where scientifically appropriate.",
       "status": "partial",
-      "rationale": "Explorer, Putting, Flight, Launch Monitor, Plots, Simulation (including the shareable Plane Tilts launch preview and spin-axis Auto-Center control for Double Pendulum, #6383, and the Screw Axis Lab twist editor, scripted presets, tracer-radius control with the named trochoid curve and its r/d ratio from the shared Python contract (#6391), and frozen-screw and finite-helical-axis toggles, #6393), and Variation have interaction contracts. Variation now has a governed cross-surface matrix for execution-policy selection through export; applicability and parity are not adjudicated for all tabs.",
+      "rationale": "Explorer, Putting, Flight, Launch Monitor, Plots, Simulation (including the shareable Plane Tilts launch preview and spin-axis Auto-Center control for Double Pendulum, #6383, and the Screw Axis Lab twist editor, scripted presets, tracer-radius control with the named trochoid curve and its r/d ratio from the shared Python contract (#6391), and spin-only frozen-screw and finite-helical-axis toggles, #6393, with the approved caption and separate translation and rest readouts at 1280 and 390 pixels), and Variation have interaction contracts. Variation now has a governed cross-surface matrix for execution-policy selection through export; applicability and parity are not adjudicated for all tabs.",
       "evidence_files": [
         "docs/audits/rate_of_closure_r14_3_surface_parity.v1.json",
         "tests/rate_of_closure/test_pyqt_variation_rendered_interactions.py",
