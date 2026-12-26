@@ -2,6 +2,76 @@
   "authority": "D-sorganization/Tools",
   "entries": [
     {
+      "authority_status": "provisional",
+      "bytes_lf": 2482,
+      "classification": "calculation",
+      "classification_basis": "scientific-library-import",
+      "content_sha256_lf": "c2564d9b837f9f50e9fce2a47126aee7f81d24a4e496a47c93e0ee393c829faa",
+      "family": "shared-tools-calculation",
+      "id": "TOOLS-MODULE-SRC-ASTRONAUT-YOYO-AXLE-EVENTS-PY-A0C84D0CADCA",
+      "language": "python",
+      "maintainer": "Tools module maintainers",
+      "path": "src/astronaut_yoyo/_axle_events.py",
+      "purpose": "Directional event functions for the two smooth axle-winding branches.",
+      "review_status": "review-required",
+      "risk_tags": [
+        "public-api",
+        "scientific-review-required",
+        "source-provenance-unmapped",
+        "test-evidence-unmapped",
+        "unit-contract-review"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "unmapped-pending-TOOLS-D7",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "unavailable",
+        "equation_pathway": "unmapped-pending-TOOLS-D4",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "unavailable",
+        "units": "unavailable",
+        "validation": "unavailable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md",
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "constant",
+            "name": "_START_GUARD",
+            "signature": null
+          },
+          {
+            "kind": "function",
+            "name": "branch_events",
+            "signature": "guard: float | None, lower: float | None, tension_scale: float, slack_threshold: float"
+          },
+          {
+            "kind": "function",
+            "name": "neutral_stop",
+            "signature": "interval: tuple[float, float], length: float, boundary: float, speed: float"
+          },
+          {
+            "kind": "function",
+            "name": "resolve_event",
+            "signature": "times: list[np.ndarray]"
+          }
+        ],
+        "test_paths": [],
+        "unit_mentions": [],
+        "validation_paths": []
+      }
+    },
+    {
       "authority_status": "not-applicable",
       "bytes_lf": 6524,
       "classification": "non-calculation",
@@ -50,10 +120,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 24164,
+      "bytes_lf": 25083,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "77630725c0fd098eec3531f3b50d0a203cc5e2f9270825441e6ba253f6eaa8d8",
+      "content_sha256_lf": "f118b5ff78629f3fc3bd0483d4e2c438d4afa1450be1e83b48b52fa6942e9a30",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-ASTRONAUT-YOYO-WEB-YOYO-LAB-JS-A8B0BFF50564",
       "language": "javascript",
@@ -137,10 +207,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 17137,
+      "bytes_lf": 16825,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "7d19397247c7cc2a4dd815316e7db0402b796c88999cf81e52931d5e2caa30f1",
+      "content_sha256_lf": "12eb37b164c49eeddf4f889455a62c6aa737a59d1c4e5c6a942ee150cb23469f",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-ASTRONAUT-YOYO-YOYO-LAB-MODEL-PY-E0F5BBE07180",
       "language": "python",
