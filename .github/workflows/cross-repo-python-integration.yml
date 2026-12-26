@@ -438,7 +438,9 @@ jobs:
           proven=0
           for proven_root in src vendor/ud-tools/src; do
             if [ ! -d "$proven_root/shared/python" ]; then
-              echo "$proven_root carries no shared/python package"
+              # Visible as an annotation: a root that silently disappears would
+              # otherwise narrow the proof without leaving a trace.
+              echo "::warning::$proven_root carries no shared/python package"
               continue
             fi
             override_flag=""

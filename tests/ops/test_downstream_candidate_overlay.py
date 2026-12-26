@@ -302,6 +302,7 @@ def test_proved_roots_cannot_pass_vacuously() -> None:
 
     assert "proven=" in run
     assert "No candidate root was proven" in run
+    assert "::warning::$proven_root carries no shared/python package" in run
     assert "matrix.downstream.repo" in run
     assert "D-sorganization/UpstreamDrift" in run
     assert "exit 1" in run
