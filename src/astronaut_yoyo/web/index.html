@@ -117,7 +117,8 @@ planar x-y frame (z up), as in the other Tools labs. Panel specification
       return;
     }
     verdict.textContent = describe(run);
-    verdict.className = "result " + (run.tether_slack ? "slack" : "taut");
+    verdict.className = "result " +
+      (run.tether_slack || !run.conservation.within_tolerances ? "slack" : "taut");
   }
 
   SHOWN.forEach(function (row) {

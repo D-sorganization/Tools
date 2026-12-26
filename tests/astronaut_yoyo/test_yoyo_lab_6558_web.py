@@ -11,6 +11,7 @@ after scaling time, position, velocity and spin by ``L/V``, ``L``, ``V`` and
 
 from __future__ import annotations
 
+import itertools
 import json
 import math
 import re
@@ -30,6 +31,24 @@ CORE = WEB / "yoyo_lab.js"
 VIEW = WEB / "yoyo_lab_view.js"
 PARITY_TOL = 1e-7
 AXLE_RADIUS_M = 0.03
+EXPECTED_TOLERANCES: dict[str, float] = {
+    "rtol": 1e-12,
+    "atol": 1e-14,
+    "root": 1e-11,
+    "linear": 1e-9,
+    "angular": 1e-9,
+    "energy": 1e-9,
+    "jump": 1e-12,
+    "slack": 1e-10,
+}
+PAGE_SLIDERS: tuple[tuple[str, str], ...] = (
+    ("initial_length_m", "initial-length"),
+    ("max_length_m", "max-length"),
+    ("axle_radius_m", "axle-radius"),
+    ("axle_inertia_kgm2", "axle-inertia"),
+    ("initial_spin_radps", "initial-spin"),
+    ("initial_angular_rate_radps", "orbital-rate"),
+)
 BASE: dict[str, Any] = {
     "initial_length_m": 0.25,
     "max_length_m": 1.20,
@@ -50,6 +69,17 @@ HAND, AXLE, INERTIA = 80.0, 0.25, 2.0e-4
 
 def _params(**overrides: Any) -> dict[str, Any]:
     return BASE | {"drift_mps": list(BASE["drift_mps"])} | overrides
+
+
+OUT_OF_TOL_SLIDER_CASE: dict[str, Any] = _params(
+    initial_length_m=0.68,
+    max_length_m=0.76,
+    axle_radius_m=0.02,
+    axle_inertia_kgm2=0.001,
+    initial_spin_radps=-8.0,
+    initial_angular_rate_radps=0.06,
+    drift_mps=[0.05, 0.0],
+)
 
 
 def _py(params: dict[str, Any]) -> model.AxleYoyoRun:
@@ -340,3 +370,122 @@ def test_python_model_still_enforces_its_contract() -> None:
         AxleYoyoParams(**(BASE | {"wrap_side": 2}))
     with pytest.raises(YoyoLabError):
         model.simulate_axle_yoyo("not params")  # type: ignore[arg-type]
+
+
+def test_browser_tolerances_match_expected_contract() -> None:
+    """Declared JS TOLERANCES match the test contract and Python constants."""
+    actual = _node(
+        f"const L=require({json.dumps(str(CORE))});"
+        "console.log(JSON.stringify(L.TOLERANCES));"
+    )
+    assert actual == EXPECTED_TOLERANCES
+    assert actual["linear"] == actual["angular"] == actual["energy"] == model._CONS_TOL
+    assert actual["jump"] == model._JUMP_RATIO and actual["root"] == model._ROOT_TOL_ND
+    assert actual["slack"] == model._SLACK_SCALE
+
+
+def test_out_of_tolerance_run_sets_within_tolerances_false() -> None:
+    """A run whose residual exceeds TOLERANCES reports within_tolerances=false."""
+    js = _js(OUT_OF_TOL_SLIDER_CASE)
+    cons = js["conservation"]
+    assert cons["energy_error"] > EXPECTED_TOLERANCES["energy"]
+    assert cons["within_tolerances"] is False
+
+
+def _run_page_verdict_probe(slider_values: dict[str, float]) -> dict[str, Any]:
+    """Execute index.html's inline script in Node and inspect verdict output."""
+    html = PAGE.read_text(encoding="utf-8")
+    scripts = re.findall(r"<script>([\s\S]*?)</script>", html)
+    assert len(scripts) == 1
+    defaults = {
+        m.group(1): m.group(2)
+        for m in re.finditer(r'<input id="([\w-]+)"[^>]*value="([^"]+)"', html)
+    }
+    probe = f"""
+const fs = require("fs"), vm = require("vm");
+const coreSrc = fs.readFileSync({json.dumps(str(CORE))}, "utf8");
+const defaults = {json.dumps(defaults)}, override = {json.dumps(slider_values)};
+const inline = {json.dumps(scripts[0])};
+function runPage(values, wrapSim) {{
+  const els = {{}};
+  function el(id) {{
+    if (!els[id]) els[id] = {{
+      id, value: values[id] !== undefined ? String(values[id]) : "",
+      textContent: "", className: "", width: 600, height: 360,
+      addEventListener() {{}}, getContext() {{ return {{ clearRect() {{}} }}; }}
+    }};
+    return els[id];
+  }}
+  const ctx = {{
+    document: {{ getElementById: el }}, YoyoView: {{ renderAxle() {{}} }}
+  }};
+  vm.runInNewContext(coreSrc, ctx);
+  if (wrapSim) {{
+    const orig = ctx.YoyoLab.simulateAxle;
+    ctx.YoyoLab = {{ simulateAxle: (c) => wrapSim(orig(c)) }};
+  }}
+  vm.runInNewContext(inline, ctx);
+  return {{ text: el("verdict").textContent, cls: el("verdict").className }};
+}}
+const okView = runPage(defaults);
+const badView = runPage(Object.assign({{}}, defaults, override));
+  const f = (v) => (r) => Object.assign({{}}, r, {{
+    conservation: Object.assign({{}}, r.conservation, {{ within_tolerances: v }})
+  }});
+  const forgedTrue = runPage(defaults, f(true));
+  const forgedFalse = runPage(defaults, f(false));
+  console.log(JSON.stringify({{ okView, badView, forgedTrue, forgedFalse }}));
+"""
+    result: dict[str, Any] = _node(probe)
+    return result
+
+
+def test_page_verdict_gates_on_within_tolerances() -> None:
+    """index.html verdict text and status class depend on within_tolerances."""
+    out_of_tol = {ident: OUT_OF_TOL_SLIDER_CASE[key] for key, ident in PAGE_SLIDERS}
+    res = _run_page_verdict_probe(out_of_tol)
+    assert "(within tolerance)" in res["okView"]["text"]
+    assert "(OUT of tolerance)" not in res["okView"]["text"]
+    assert res["okView"]["cls"] == "result taut"
+    assert "(OUT of tolerance)" in res["badView"]["text"]
+    assert "(within tolerance)" not in res["badView"]["text"]
+    assert res["badView"]["cls"] == "result slack"
+    assert "(within tolerance)" in res["forgedTrue"]["text"]
+    assert "(OUT of tolerance)" in res["forgedFalse"]["text"]
+    assert res["forgedTrue"]["cls"] == "result taut"
+    assert res["forgedFalse"]["cls"] == "result slack"
+
+
+def test_every_slider_corner_is_either_rejected_or_within_tolerances() -> None:
+    """All 64 slider corners either fail closed or stay within TOLERANCES."""
+    html = PAGE.read_text(encoding="utf-8")
+    bounds: dict[str, tuple[float, float]] = {}
+    for key, ident in PAGE_SLIDERS:
+        tag = re.search(rf'<input id="{ident}"[^>]*>', html)
+        assert tag is not None, ident
+        lo = re.search(r'min="([-0-9.]+)"', tag.group(0))
+        hi = re.search(r'max="([-0-9.]+)"', tag.group(0))
+        assert lo is not None and hi is not None, ident
+        bounds[key] = (float(lo.group(1)), float(hi.group(1)))
+    keys = [k for k, _ in PAGE_SLIDERS]
+    corners = [
+        _params(**dict(zip(keys, combo, strict=True)), drift_mps=[0.05, 0.0])
+        for combo in itertools.product(*(bounds[k] for k in keys))
+    ]
+    script = (
+        f"const L=require({json.dumps(str(CORE))});"
+        f"const cs={json.dumps(corners)};"
+        "console.log(JSON.stringify(cs.map(c=>{"
+        "try{return{ok:true,within:L.simulateAxle(c).conservation.within_tolerances};}"
+        "catch(e){return{ok:false,range:e instanceof RangeError};}})));"
+    )
+    outcomes = _node(script)
+    assert len(outcomes) == 64
+    for corner, out in zip(corners, outcomes, strict=True):
+        l_min = 2.0 * corner["axle_radius_m"]
+        valid = corner["max_length_m"] > l_min >= 0 and (
+            l_min <= corner["initial_length_m"] <= corner["max_length_m"]
+        )
+        assert out == (
+            {"ok": True, "within": True} if valid else {"ok": False, "range": True}
+        ), corner

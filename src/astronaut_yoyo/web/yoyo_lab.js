@@ -64,7 +64,7 @@
 
   function driftOf(value) {
     var drift = value === undefined ? [0, 0] : value;
-    if (!(drift instanceof Array) || drift.length !== 2) {
+    if (!Array.isArray(drift) || drift.length !== 2) {
       throw new RangeError("drift_mps must be a 2-array, got " + drift);
     }
     return [finite("drift_mps[0]", drift[0]), finite("drift_mps[1]", drift[1])];
@@ -524,8 +524,10 @@
       angular_momentum_error: residual.angular,
       energy_error: residual.energy,
       max_jump_displacement_m: jump,
-      within_tolerances: Math.max(residual.linear, residual.angular, residual.energy) <=
-        TOLERANCES.energy && jump <= TOLERANCES.jump * cfg.maxLength,
+      within_tolerances: residual.linear <= TOLERANCES.linear &&
+        residual.angular <= TOLERANCES.angular &&
+        residual.energy <= TOLERANCES.energy &&
+        jump <= TOLERANCES.jump * cfg.maxLength,
       energy_j: e0
     };
   }
