@@ -311,11 +311,11 @@ def test_prepare_workspace_never_shadows_real_contracts_module() -> None:
     run = prepare["run"]
 
     assert "touch src/shared/python/contracts.py" not in run
-    for stub in (
-        "src/shared/python/contracts.py",
-        "vendor/ud-tools/src/shared/python/contracts.py",
-    ):
-        assert stub in run
+    assert "src/shared/python/contracts.py" in run
+    # Tools #6557: the pinned vendor copy is bound to the PR source only after
+    # the downstream's editable install, in the overlay step, because the
+    # consumer's build hook refuses a dirty pin during metadata generation.
+    assert "--destination vendor/ud-tools/src/shared/python/contracts.py" not in run
     assert "${{ github.workspace }}/src/shared/python/contracts.py" in run
     # Tools #6539: the linking is delegated to the shared, digest-verified
     # injection helper instead of an open-coded `ln -sfn` loop, so a host that

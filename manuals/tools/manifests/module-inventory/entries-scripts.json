@@ -6072,10 +6072,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 13078,
+      "bytes_lf": 18359,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "f550621be9fb12932c48f549b7a31fadc63046d76b912335327b5ae48ca5a3af",
+      "content_sha256_lf": "2515ec40d1df793888d1fe1a133e1946b4397d06056ab7161126927250a728b0",
       "family": "repository-tooling-non-calculation",
       "id": "TOOLS-MODULE-SCRIPTS-CI-INJECT-DOWNSTREAM-MODULE-PY-B3E8EF8413E9",
       "language": "python",
@@ -6121,6 +6121,11 @@
           },
           {
             "kind": "class",
+            "name": "ProvenRecord",
+            "signature": null
+          },
+          {
+            "kind": "class",
             "name": "ResolutionRecord",
             "signature": null
           },
@@ -6137,6 +6142,11 @@
           {
             "kind": "constant",
             "name": "EMPTY_SOURCE",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "IMPORT_FAILED",
             "signature": null
           },
           {
@@ -6161,12 +6171,27 @@
           },
           {
             "kind": "constant",
+            "name": "NO_MODULE_ORIGIN",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "ORIGIN_OUTSIDE_ROOT",
+            "signature": null
+          },
+          {
+            "kind": "constant",
             "name": "PARENT_MISSING",
             "signature": null
           },
           {
             "kind": "constant",
             "name": "PRESERVED",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "PROVEN_MISSING_NAME",
             "signature": null
           },
           {
@@ -6211,7 +6236,27 @@
           },
           {
             "kind": "constant",
+            "name": "STALE_MODULE_RESOLVED",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_KINDS",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_PROBE",
+            "signature": null
+          },
+          {
+            "kind": "constant",
             "name": "_READ_CHUNK",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_RUNNERS",
             "signature": null
           },
           {
@@ -6231,11 +6276,17 @@
           },
           {
             "kind": "function",
+            "name": "prove_import",
+            "signature": "candidate: Path, root: Path, module: str, requires: Sequence[str]=(), *, allow_downstream_override: bool=False, env: Mapping[str, str] | None=None"
+          },
+          {
+            "kind": "function",
             "name": "verify_resolution",
             "signature": "source: Path, roots: Sequence[Path], relative: str, requires: Sequence[str]=(), *, allow_downstream_override: bool=False"
           }
         ],
         "test_paths": [
+          "tests/ops/test_downstream_candidate_overlay.py",
           "tests/ops/test_downstream_module_injection.py"
         ],
         "unit_mentions": [],
