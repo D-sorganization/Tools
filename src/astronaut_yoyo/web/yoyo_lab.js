@@ -35,6 +35,7 @@
   var BISECT_ITERS = 80, MIN_FACTOR = 0.2, MAX_FACTOR = 5.0, SAFETY = 0.9;
   var ERROR_ORDER = 0.2, MAX_BRANCHES = 2, AT_MAX_REL = 1e-12;
   var EVENT_KINDS = ["turnaround", "hand_clearance", "slack"];
+  var START_EVENT_EPS = 1e-12;
   var DIRECTION = { turnaround: 1, hand_clearance: -1, slack: -1 };
 
   function positive(name, value) {
@@ -259,7 +260,11 @@
     var span = (cfg.duration - tStart) / g.time, steps = [], nd = toNd(cfg, g, start);
     var local = 0, h = Math.min(0.01, span / 100, MAX_STEP_ND), reason = "horizon";
     var slack = null, guard = 0, attempt, hit, landed;
-    while (local < span) {
+    if (eventValue("hand_clearance", nd, g) <= START_EVENT_EPS &&
+      rhs(nd, side, g)[0] < 0) {
+      reason = "hand_clearance";
+    }
+    while (local < span && reason === "horizon") {
       if (guard++ >= MAX_STEPS) throw new RangeError("integration did not converge");
       h = Math.min(h, span - local);
       attempt = rkStep(nd, h, side, g);
