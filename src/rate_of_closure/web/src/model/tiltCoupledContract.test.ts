@@ -1,0 +1,77 @@
+import { describe, expect, it, vi } from "vitest";
+import {
+  ZERO_PLANE_TILTS, clubheadWorldState, effectiveInPlaneGravity, golfDefaultParams,
+  simulateTiltCoupledPendulum, tiltCoupledDerivatives, tiltCoupledEnergy, tiltCoupledRk4Step,
+  type TiltCoupledState,
+} from "./doublePendulum";
+import type { Vec3 } from "./impactPhysics";
+
+const PARAMS = { ...golfDefaultParams(), rollInertia: 0.5, rollDamping: 0 };
+const REST: TiltCoupledState = [0, 0, 0, 0, 0, 0];
+const ZERO_G = [0, 0] as const;
+const MAX = Number.MAX_VALUE;
+
+describe("tilt-coupled pendulum numerical contract (#6383)", () => {
+  it("retains exact axial motion with no planar forcing", () => {
+    const state: TiltCoupledState = [0, 0, 1, 0, 0, 2];
+    const step = tiltCoupledRk4Step(PARAMS, state, 0, 0.5, {
+      gravity: 0, torqueAt: () => [0, 0, 2],
+    });
+    expect(step).toEqual([0, 0, 2.5, 0, 0, 4]);
+    expect(tiltCoupledEnergy(PARAMS, step, ZERO_G)).toBe(4);
+  });
+
+  it("rejects a missing roll even on the zero-step path", () => {
+    const state: TiltCoupledState = [...REST];
+    Reflect.deleteProperty(state, "2");
+    expect(() => simulateTiltCoupledPendulum(PARAMS, state, 0.01, 0)).toThrow(/state/);
+  });
+
+  it("does not interpret a sparse hub sample as stationary", () => {
+    const hub: Vec3 = [0, 0, 0];
+    Reflect.deleteProperty(hub, "1");
+    expect(() => effectiveInPlaneGravity(ZERO_PLANE_TILTS, hub)).toThrow(/hub acceleration/);
+  });
+
+  it("refuses a missing axial torque", () => {
+    const torque: Vec3 = [0, 0, 0];
+    Reflect.deleteProperty(torque, "2");
+    expect(() => tiltCoupledDerivatives(PARAMS, REST, ZERO_G, torque)).toThrow(/torques/);
+  });
+
+  it("refuses a missing gravity component before evaluating energy", () => {
+    const gravity: [number, number] = [0, 0];
+    Reflect.deleteProperty(gravity, "0");
+    expect(() => tiltCoupledEnergy(PARAMS, REST, gravity)).toThrow(/in-plane gravity/);
+  });
+
+  it("rejects an unrepresentable gravity projection", () => {
+    expect(() => effectiveInPlaneGravity(ZERO_PLANE_TILTS, [0, MAX, 0], MAX)).toThrow(RangeError);
+  });
+
+  it("rejects unrepresentable roll acceleration even with regular planar dynamics", () => {
+    expect(() => tiltCoupledDerivatives(PARAMS, REST, ZERO_G, [0, 0, MAX])).toThrow(RangeError);
+  });
+
+  it("refuses to report infinite kinetic energy", () => {
+    expect(() => tiltCoupledEnergy(PARAMS, [0, 0, 0, 0, 0, MAX], ZERO_G)).toThrow(RangeError);
+  });
+
+  it("rejects overflowing world kinematics", () => {
+    const state: TiltCoupledState = [0, 0, 0, MAX, 0, 0];
+    expect(() => clubheadWorldState(PARAMS, state, ZERO_PLANE_TILTS)).toThrow(RangeError);
+  });
+
+  it("rejects overflow confined to the final RK4 update", () => {
+    // Only k4 has nonzero roll acceleration. The final rate would be 2 * MAX.
+    const torqueAt = (time: number): Vec3 => [0, 0, time === 12 ? MAX / 2 : 0];
+    expect(() => simulateTiltCoupledPendulum(PARAMS, REST, 12, 1, { gravity: 0, torqueAt }))
+      .toThrow(RangeError);
+  });
+
+  it("rejects unrepresentable stage times before calling the forcing model", () => {
+    const torqueAt = vi.fn((): Vec3 => [0, 0, 0]);
+    expect(() => tiltCoupledRk4Step(PARAMS, REST, MAX, MAX, { torqueAt })).toThrow(RangeError);
+    expect(torqueAt).not.toHaveBeenCalled();
+  });
+});

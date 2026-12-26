@@ -372,13 +372,23 @@ function requireTiltContract(condition: boolean, message: string): void {
   if (!condition) throw new RangeError(message);
 }
 const finiteTilt = (value: number): boolean => Number.isFinite(value);
+function finiteComponents(values: readonly number[], size: number): boolean {
+  if (!Array.isArray(values) || values.length !== size) return false;
+  // Array.every skips holes, so a missing force could pass as zero.
+  for (let i = 0; i < size; i += 1) if (!finiteTilt(values[i])) return false;
+  return true;
+}
+function checkedTiltScalar(value: number, label: string): number {
+  requireTiltContract(finiteTilt(value), `${label} must be finite`);
+  return value;
+}
 function validateTilts(tilts: PlaneTilts): void {
   requireTiltContract(finiteTilt(tilts.yawRad), "yawRad must be finite");
   requireTiltContract(finiteTilt(tilts.sideTiltRad), "sideTiltRad must be finite");
   requireTiltContract(finiteTilt(tilts.forwardTiltRad), "forwardTiltRad must be finite");
 }
 function validateTiltVec3(vector: Vec3, name: string): void {
-  requireTiltContract(vector.length === 3 && vector.every(finiteTilt), `${name} must contain three finite components`);
+  requireTiltContract(finiteComponents(vector, 3), `${name} must contain three finite components`);
 }
 function validateTiltParams(p: TiltCoupledParams): void {
   const positive: Array<[string, number]> = [
@@ -393,13 +403,13 @@ function validateTiltParams(p: TiltCoupledParams): void {
   }
 }
 function validateTiltState(state: TiltCoupledState): void {
-  requireTiltContract(state.length === 6 && state.every(finiteTilt), "state must contain six finite components");
+  requireTiltContract(finiteComponents(state, 6), "state must contain six finite components");
 }
 function validateTiltTorques(torques: TiltCoupledTorques): void {
-  requireTiltContract(torques.length === 3 && torques.every(finiteTilt), "torques must contain three finite values");
+  requireTiltContract(finiteComponents(torques, 3), "torques must contain three finite values");
 }
 function validateTiltGravity(gravity: readonly [number, number]): void {
-  requireTiltContract(gravity.length === 2 && gravity.every(finiteTilt), "in-plane gravity must contain two finite components");
+  requireTiltContract(finiteComponents(gravity, 2), "in-plane gravity must contain two finite components");
 }
 /** Orthonormal swing-plane basis in the app frame from the three tilts. */
 function planeBasis(tilts: PlaneTilts): PlaneBasis {
@@ -426,10 +436,12 @@ export function effectiveInPlaneGravity(
   );
   if (hubAcceleration.every((value) => value === 0)) return base;
   const basis = planeBasis(tilts);
-  return [
+  const projected: [number, number] = [
     base[0] - dot(hubAcceleration, basis.horizontal),
     base[1] - dot(hubAcceleration, basis.up),
   ];
+  validateTiltGravity(projected);
+  return projected;
 }
 
 /** Derivative [omega1, omega2, rollRate, alpha1, alpha2, alphaRoll]. */
@@ -451,10 +463,8 @@ export function tiltCoupledDerivatives(
   );
   requireTiltContract(finiteTilt(alpha1) && finiteTilt(alpha2),
     "singular tilt-coupled double-pendulum mass matrix");
-  return [
-    omega1, omega2, rollRate, alpha1, alpha2,
-    (torques[2] - params.rollDamping * rollRate) / params.rollInertia,
-  ];
+  const alphaRoll = (torques[2] - params.rollDamping * rollRate) / params.rollInertia;
+  return [omega1, omega2, rollRate, alpha1, alpha2, checkedTiltScalar(alphaRoll, "roll acceleration")];
 }
 
 /** Total mechanical energy [J]: planar kinetic + roll kinetic + potential. */
@@ -481,7 +491,8 @@ export function tiltCoupledEnergy(
   const p1x = lc1 * e1x, p1y = lc1 * e1y;
   const p2x = l1 * e1x + lc2 * e2x, p2y = l1 * e1y + lc2 * e2y;
   const potential = -(m1 * (gx * p1x + gy * p1y) + m2 * (gx * p2x + gy * p2y));
-  return planarKinetic + 0.5 * params.rollInertia * rollRate ** 2 + potential;
+  const energy = planarKinetic + 0.5 * params.rollInertia * rollRate ** 2 + potential;
+  return checkedTiltScalar(energy, "mechanical energy");
 }
 
 interface TiltForcing {
@@ -520,15 +531,18 @@ function rk4TiltStep(
   dt: number,
   forcing: TiltForcing,
 ): TiltCoupledState {
+  const endTime = checkedTiltScalar(timeS + dt, "RK4 end time");
   const slope = (time: number, value: TiltCoupledState): TiltCoupledState =>
     tiltCoupledDerivatives(params, value, forcing.gravityAt(time), forcing.torqueAt(time));
   const k1 = slope(timeS, state);
   const k2 = slope(timeS + dt / 2, addScaledTilt(state, dt / 2, k1));
   const k3 = slope(timeS + dt / 2, addScaledTilt(state, dt / 2, k2));
-  const k4 = slope(timeS + dt, addScaledTilt(state, dt, k3));
-  return state.map((value, index) =>
+  const k4 = slope(endTime, addScaledTilt(state, dt, k3));
+  const next = state.map((value, index) =>
     value + (dt / 6) * (k1[index] + 2 * k2[index] + 2 * k3[index] + k4[index]),
   ) as TiltCoupledState;
+  validateTiltState(next);
+  return next;
 }
 function validateTiltStep(dt: number, nSteps: number): void {
   requireTiltContract(finiteTilt(dt) && dt > 0, "dt must be finite and > 0");
@@ -586,5 +600,9 @@ export function clubheadWorldState(
     basis.horizontal[1] * fx + basis.up[1] * fy,
     basis.horizontal[2] * fx + basis.up[2] * fy,
   ];
-  return { position: toWorld(x, y), velocity: toWorld(vx, vy), speedMps: Math.hypot(vx, vy) };
+  const position = toWorld(x, y);
+  const velocity = toWorld(vx, vy);
+  validateTiltVec3(position, "clubhead position");
+  validateTiltVec3(velocity, "clubhead velocity");
+  return { position, velocity, speedMps: checkedTiltScalar(Math.hypot(vx, vy), "clubhead speed") };
 }
