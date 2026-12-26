@@ -556,10 +556,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 8819,
+      "bytes_lf": 8223,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "f06083eec7532dee28e0bddd212fa186e6f957fa775dfd98da8f019ab8c73b5c",
+      "content_sha256_lf": "7033478ebe08888079bf9cf65dd74619cdd8343326c1bc8d62fe5cda8a5a637f",
       "family": "plot-engine-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-PLOT-ENGINE-TRENDLINE-PY-B8DF87BE68EB",
       "language": "python",
@@ -610,6 +610,7 @@
           }
         ],
         "test_paths": [
+          "src/p1am_control_system/backend/tests/test_data_explorer_trendline.py",
           "src/shared/python/plot_engine/tests/test_trendline.py",
           "tests/shared/python/plot_engine/test_trendline.py"
         ],

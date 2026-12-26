@@ -2671,6 +2671,7 @@
           "src/vessel_drafter/tests/test_electrode_advisor_defaults.py",
           "tests/architecture/test_tools_module_inventory_contract.py",
           "tests/astronaut_yoyo/test_yoyo_lab_6406.py",
+          "tests/astronaut_yoyo/test_yoyo_lab_6558.py",
           "tests/calc_backend/temperature_conversion_mcp_probe.py",
           "tests/calc_backend/test_acid_gas_dewpoint_nonfinite_6206.py",
           "tests/calc_backend/test_baghouse_fill_time_6206.py",

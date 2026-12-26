@@ -1052,10 +1052,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 5777,
+      "bytes_lf": 13323,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "81bff7db77d3f38ff28110b0645623d08954b732cd24de86a116e1e82c08d0a5",
+      "content_sha256_lf": "879d2c1f7fdbc88235eb90a83c830a33a0014dd64648d6c0db6e8b896dc02fe8",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-EXPONENTIAL-TREND-PY-B263E0E8D214",
       "language": "python",
@@ -1068,7 +1068,6 @@
         "public-api",
         "scientific-review-required",
         "source-provenance-unmapped",
-        "test-evidence-unmapped",
         "unit-contract-review"
       ],
       "states": {
@@ -1080,7 +1079,7 @@
         "public_surfaces": "mapped",
         "publication": "blocked",
         "routes": "not-applicable",
-        "tests": "unavailable",
+        "tests": "mapped",
         "units": "unavailable",
         "validation": "unavailable"
       },
@@ -1102,8 +1101,43 @@
           },
           {
             "kind": "constant",
+            "name": "_CURVE_FIT_MAXFEV",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_FOLD_RTOL",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_MAX_EXP_ARGUMENT",
+            "signature": null
+          },
+          {
+            "kind": "constant",
             "name": "_MAX_FOLD_EXPONENT",
             "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_NUMPY_FIT_CONVERGE_REL",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_NUMPY_FIT_STEP_REL",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_ORIGIN_INT_LIMIT",
+            "signature": null
+          },
+          {
+            "kind": "function",
+            "name": "compute_r_squared",
+            "signature": "y_true: np.ndarray, y_pred: np.ndarray, *, constant_perfect: bool=False"
           },
           {
             "kind": "function",
@@ -1112,11 +1146,23 @@
           },
           {
             "kind": "function",
+            "name": "numpy_curve_fit",
+            "signature": "model: Callable[..., np.ndarray], abscissa: np.ndarray, ordinate: np.ndarray, p0: Sequence[float], maxfev: int=_CURVE_FIT_MAXFEV"
+          },
+          {
+            "kind": "function",
+            "name": "refine_exponential",
+            "signature": "x: np.ndarray, y: np.ndarray, seed: tuple[float, float, float], curve_fit_fn: CurveFitFn"
+          },
+          {
+            "kind": "function",
             "name": "stabilize_exponential",
             "signature": "scale: float, rate: float, origin: float, x_check: np.ndarray"
           }
         ],
-        "test_paths": [],
+        "test_paths": [
+          "tests/shared/python/test_exponential_trend.py"
+        ],
         "unit_mentions": [],
         "validation_paths": []
       }
