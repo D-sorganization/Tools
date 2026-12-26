@@ -213,6 +213,7 @@
       }
       // Cubic Hermite over accepted steps [t0, y0, d0, t1, y1, d1].
       function yOf(tau) {
+        if (!segs.length) return u;
         for (var i = 0, s = segs[segs.length - 1]; i < segs.length; i++) if (tau <= segs[i][3] + 1e-15) { s = segs[i]; break; }
         var span = s[3] - s[0];
         var x = span <= 0 ? 0 : Math.min(1, Math.max(0, (tau - s[0]) / span));
@@ -276,6 +277,7 @@
         t = t1; u = step.un; du = d1;
         h = hh * Math.min(5, Math.max(0.2, 0.9 * Math.pow(step.e, -0.2)));
       }
+      if (stop < 0) tau = t;
       var reason = stop === 2 ? "slack" : stop === 0 ? "turnaround" : stop === 1 ? "hand_clearance" : "horizon";
       var sl = null, rows = [];
       // T = l*theta'^2/(1/mu + a^2/I) >= 0 makes compression unreachable; a
