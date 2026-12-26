@@ -3,10 +3,10 @@
   "entries": [
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 3583,
+      "bytes_lf": 3395,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "7fb16583239e0dc90c4949c465009fe43b059fe7c60403a5b6c7180be2b0534b",
+      "content_sha256_lf": "6ec7d745a3324d07121fb62d3555c83466112749aa8dc63cd889933dc75587cc",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-FALLING-CHAIN-INIT-PY-5CCF8F03578F",
       "language": "python",
@@ -59,32 +59,7 @@
           },
           {
             "kind": "re-export",
-            "name": "ChainState",
-            "signature": null
-          },
-          {
-            "kind": "re-export",
-            "name": "ChainTopology",
-            "signature": null
-          },
-          {
-            "kind": "re-export",
-            "name": "ConstraintSolverError",
-            "signature": null
-          },
-          {
-            "kind": "re-export",
             "name": "FreeFallBenchmarkReport",
-            "signature": null
-          },
-          {
-            "kind": "re-export",
-            "name": "RattleSolver",
-            "signature": null
-          },
-          {
-            "kind": "re-export",
-            "name": "StepResult",
             "signature": null
           },
           {
@@ -194,10 +169,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 18274,
+      "bytes_lf": 14555,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "030e90e3808cafce45c90892cf1eea7e7e00aa475ac0a5d9842c5b3c7e1778ea",
+      "content_sha256_lf": "635aaa67274f3ff0fccd041c5a1d7b1f8f1962345d4560da5e6d5740155e313d",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-FALLING-CHAIN-BENCHMARKS-PY-67279C7F23A0",
       "language": "python",
@@ -294,101 +269,6 @@
           "g",
           "m/s^2",
           "s"
-        ],
-        "validation_paths": []
-      }
-    },
-    {
-      "authority_status": "provisional",
-      "bytes_lf": 14986,
-      "classification": "calculation",
-      "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "1d53bea6d8b069568d701413c021c0d8c482911d258957cf25ee00c2f928a69e",
-      "family": "shared-tools-calculation",
-      "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-FALLING-CHAIN-RATTLE-CHAIN-PY-E2E740B1F826",
-      "language": "python",
-      "maintainer": "Tools module maintainers",
-      "path": "src/shared/python/falling_chain/rattle_chain.py",
-      "purpose": "Canonical planar bilateral-link RATTLE solver for falling-chain and whip work.",
-      "review_status": "review-required",
-      "risk_tags": [
-        "downstream-consumer-risk",
-        "public-api",
-        "scientific-review-required",
-        "source-provenance-unmapped",
-        "test-evidence-unmapped",
-        "unit-contract-review"
-      ],
-      "states": {
-        "adrs": "mapped",
-        "artifacts": "unmapped-pending-TOOLS-D7",
-        "chapters": "unmapped-pending-TOOLS-D4",
-        "citations": "unavailable",
-        "equation_pathway": "unmapped-pending-TOOLS-D4",
-        "public_surfaces": "mapped",
-        "publication": "blocked",
-        "routes": "not-applicable",
-        "tests": "unavailable",
-        "units": "mapped",
-        "validation": "unavailable"
-      },
-      "traceability": {
-        "adr_paths": [
-          "docs/adr/ADR-002-shared-library-module-structure.md",
-          "docs/adr/ADR-003-api-stability-policy.md"
-        ],
-        "artifact_sha256": [],
-        "chapter_paths": [],
-        "citation_refs": [],
-        "equation_refs": [],
-        "public_routes": [],
-        "public_surfaces": [
-          {
-            "kind": "class",
-            "name": "ChainState",
-            "signature": null
-          },
-          {
-            "kind": "class",
-            "name": "ChainTopology",
-            "signature": null
-          },
-          {
-            "kind": "class",
-            "name": "ConstraintSolverError",
-            "signature": null
-          },
-          {
-            "kind": "class",
-            "name": "RattleSolver",
-            "signature": null
-          },
-          {
-            "kind": "class",
-            "name": "StepResult",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "GRAVITY_AXIS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "LINK_DEFECT_TOLERANCE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "MAX_NEWTON_ITERATIONS",
-            "signature": null
-          }
-        ],
-        "test_paths": [],
-        "unit_mentions": [
-          "J",
-          "N",
-          "g"
         ],
         "validation_paths": []
       }

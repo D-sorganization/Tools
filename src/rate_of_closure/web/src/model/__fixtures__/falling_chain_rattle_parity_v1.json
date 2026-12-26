@@ -31,10 +31,10 @@
     }
   },
   "goldens": {
-    "support_impulse_norm_ns": 1.0661294450799823,
+    "support_impulse_norm_ns": 0.8550542346672831,
     "support_impulse_ns": [
-      -0.017790110743545893,
-      1.0659810062221011
+      -0.0004018147850252096,
+      0.855054140255067
     ],
     "supported_drop_duration_s": 0.1597,
     "supported_drop_links": 14,

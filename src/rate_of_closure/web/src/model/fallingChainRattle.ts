@@ -172,7 +172,15 @@ const foldedUTopology = (
     positions.push([2 * radius, -legLength + (legLength * index) / legSegments]);
   }
   const linkLengthsM = gaps(positions).map((gap) => norm(gap));
-  const nodeMassesKg = positions.map(() => totalMassKg / positions.length);
+  // Half-link lumping: each node carries half of each adjacent link, so
+  // refining legs or chords independently converges to one uniform chain.
+  const totalLinkLength = linkLengthsM.reduce((sum, length) => sum + length, 0);
+  const densityKgM = totalMassKg / totalLinkLength;
+  const nodeMassesKg = positions.map((_, index) => {
+    const left = index > 0 ? linkLengthsM[index - 1] : 0;
+    const right = index < linkLengthsM.length ? linkLengthsM[index] : 0;
+    return 0.5 * densityKgM * (left + right);
+  });
   return {
     topology: { linkLengthsM, nodeMassesKg, fixedNodeIndices: [0] },
     state: { positionsM: positions, velocitiesMs: positions.map(() => [0, 0] as Vec2) },

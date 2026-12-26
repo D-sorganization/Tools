@@ -82,6 +82,23 @@ describe("falling-chain RATTLE browser mirror parity", () => {
     expect(relativeChange(finerMesh.supportImpulseNormNs, base.supportImpulseNormNs)).toBeLessThanOrEqual(0.01);
   });
 
+  it("converges U-drop support impulse within 1% under independent leg or chord refinement", () => {
+    const baseParams = {
+      timestepS: parameters.supported_drop.timestep_s,
+      chords: parameters.supported_drop.chords,
+      legSegments: parameters.supported_drop.leg_segments,
+      lengthM: parameters.supported_drop.length_m,
+      totalMassKg: parameters.supported_drop.total_mass_kg,
+      gravityMS2: parameters.supported_drop.gravity_m_s2,
+    };
+    const base = runSupportedUDrop(baseParams);
+    const finerLegs = runSupportedUDrop({ ...baseParams, legSegments: baseParams.legSegments * 4 });
+    const finerChords = runSupportedUDrop({ ...baseParams, chords: baseParams.chords * 2 });
+
+    expect(relativeChange(finerLegs.supportImpulseNormNs, base.supportImpulseNormNs)).toBeLessThanOrEqual(0.01);
+    expect(relativeChange(finerChords.supportImpulseNormNs, base.supportImpulseNormNs)).toBeLessThanOrEqual(0.01);
+  });
+
   it("reproduces the Python whip amplification for the shared record", () => {
     const result = runTaperedWhip({
       timestepS: parameters.whip.timestep_s,

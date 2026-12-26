@@ -105,6 +105,36 @@ def test_supported_u_drop_support_impulse_converges_under_refinement() -> None:
     )
 
 
+def test_supported_u_drop_impulse_converges_under_independent_refinement() -> None:
+    """Benchmark 2 gate: refining legs or chords alone moves impulse <= 1%.
+
+    Equal-per-node masses hide behind simultaneous refinement because the
+    (wrong) mass ratio of unequal links is preserved; independent refinement
+    of leg segments (chords fixed) and of chords (legs fixed) must each
+    converge for a uniform chain lumped by adjacent link length.
+    """
+    base = run_supported_u_drop_benchmark(timestep_s=1e-4, chords=8, leg_segments=3)
+    finer_legs = run_supported_u_drop_benchmark(
+        timestep_s=1e-4, chords=8, leg_segments=12
+    )
+    finer_chords = run_supported_u_drop_benchmark(
+        timestep_s=1e-4, chords=16, leg_segments=3
+    )
+
+    assert (
+        _relative_change(
+            finer_legs.support_impulse_norm_ns, base.support_impulse_norm_ns
+        )
+        <= REFINEMENT_LIMIT
+    )
+    assert (
+        _relative_change(
+            finer_chords.support_impulse_norm_ns, base.support_impulse_norm_ns
+        )
+        <= REFINEMENT_LIMIT
+    )
+
+
 def test_tapered_whip_matches_launch_work_and_amplifies() -> None:
     """Benchmark 3: matched launch work, residuals < 1e-6, and amplification."""
     report = run_tapered_whip_benchmark(timestep_s=2e-4, links=24)
@@ -220,7 +250,7 @@ def test_shared_package_does_not_shadow_top_level_falling_chain_modules() -> Non
         "shared.python.falling_chain as shared_pkg; "
         "assert pkg_model.FallingChainError is pkg_contract.FallingChainError; "
         "assert pkg_model.ChainMesh is pkg_contract.ChainMesh; "
-        "assert hasattr(shared_pkg, 'RattleSolver')"
+        "assert hasattr(shared_pkg, 'run_supported_u_drop_benchmark'); "
     )
     result = subprocess.run(
         [sys.executable, "-c", probe],

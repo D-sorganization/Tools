@@ -1,10 +1,11 @@
 # Copyright (c) 2026 D-Sorganization. All rights reserved.
 """Canonical Falling-Chain / Whip physics core (issue #6559).
 
-The package ships the panel-specified planar bilateral-link RATTLE solver
-(:mod:`~shared.python.falling_chain.rattle_chain`) and the three acceptance
-benchmarks (:mod:`~shared.python.falling_chain.benchmarks`) that gate whip
-sign-off on measured amplification and convergence.
+The package ships the three acceptance benchmarks
+(:mod:`~shared.python.falling_chain.benchmarks`) that gate whip sign-off on
+measured amplification and convergence. The benchmarks run on the single
+canonical RATTLE kernel in :mod:`src.falling_chain.rattle_chain_model`
+(merged in #6565); there is no second solver here.
 
 The parameter record in ``FIXTURE_RELATIVE_PATH`` is the single source of truth
 shared with the browser JavaScript mirror, so both implementations are driven by
@@ -29,13 +30,6 @@ from .benchmarks import (
     run_supported_u_drop_benchmark,
     run_tapered_whip_benchmark,
 )
-from .rattle_chain import (
-    ChainState,
-    ChainTopology,
-    ConstraintSolverError,
-    RattleSolver,
-    StepResult,
-)
 
 # Preserve sibling top-level ``src/falling_chain`` modules when
 # ``src/shared/python`` precedes ``src`` on ``PYTHONPATH``.
@@ -43,12 +37,7 @@ __path__ = pkgutil.extend_path(__path__, __name__)
 
 __all__ = [
     "FIXTURE_RELATIVE_PATH",
-    "ChainState",
-    "ChainTopology",
-    "ConstraintSolverError",
     "FreeFallBenchmarkReport",
-    "RattleSolver",
-    "StepResult",
     "SupportedDropBenchmarkReport",
     "WhipBenchmarkReport",
     "benchmark_fixture_parameters",
