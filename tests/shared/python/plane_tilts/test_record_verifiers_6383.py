@@ -80,11 +80,11 @@ def test_axis_guide_verifier_rejects_forged_scale_and_bad_tolerance() -> None:
                 0.0,
                 (0.0, 0.0, 0.0),
                 1.0,
-                rel_tol=bad_tol,
+                rel_tol=bad_tol,  # type: ignore[arg-type]  # Exercise runtime validation.
             )
     with pytest.raises(PlaneAxisError):
         verify_plane_axis_guide(
-            "not-a-guide",
+            "not-a-guide",  # type: ignore[arg-type]  # Exercise runtime validation.
             0.0,
             0.0,
             0.0,
@@ -93,6 +93,7 @@ def test_axis_guide_verifier_rejects_forged_scale_and_bad_tolerance() -> None:
         )
 
 
+@np.errstate(over="raise", invalid="raise")
 def test_axis_guide_rejects_overflowed_tip_and_forged_finite_tip() -> None:
     guide = plane_axis_guide(0.0, 0.0, 0.0, (0.0, 0.0, 0.0), 1.0)
     with pytest.raises(PlaneAxisError) as info:
@@ -174,6 +175,7 @@ def test_section_jacobian_verifier_rejects_bad_tolerance(bad_tol: Any) -> None:
         verify_section_jacobian(fixed, fixed, [1.0, 0.0], [0.0, 1.0], rel_tol=bad_tol)
 
 
+@np.errstate(over="raise", invalid="raise")
 def test_section_jacobian_rejects_overflow_to_inf() -> None:
     fixed = np.array([[1e308, 1e308]])
     grad = np.array([1.0, 0.0])
@@ -185,6 +187,28 @@ def test_section_jacobian_rejects_overflow_to_inf() -> None:
     with pytest.raises(EventSectionError) as verify_info:
         verify_section_jacobian(forged_finite, fixed, grad, flow)
     _require(verify_info.value.code == "not_finite", "code == 'not_finite'")
+
+
+def test_forged_axis_with_opposite_extreme_origin_is_a_mismatch() -> None:
+    """Finite but opposite origins exceed even the largest permitted tolerance."""
+    origin = (1e308, 0.0, 0.0)
+    guide = plane_axis_guide(0.0, 0.0, 0.0, origin, 1.0)
+    forged = dataclasses.replace(guide, origin=-guide.origin)
+    with np.errstate(over="raise"), pytest.raises(PlaneAxisError) as info:
+        verify_plane_axis_guide(forged, 0.0, 0.0, 0.0, origin, 1.0, rel_tol=1.0)
+    _require(info.value.code == "mismatch", "opposite finite origins must disagree")
+
+
+def test_forged_extreme_jacobian_is_a_mismatch_with_unavailable_rows() -> None:
+    """The y component survives projection, and an unavailable row remains NaN."""
+    fixed = np.array([[0.0, 1e308], [math.nan, math.nan]])
+    grad = flow = [1.0, 0.0]
+    with np.errstate(over="raise", invalid="raise"):
+        verify_section_jacobian(fixed, fixed, grad, flow)
+        with pytest.raises(EventSectionError) as info:
+            verify_section_jacobian(-fixed, fixed, grad, flow, rel_tol=1.0)
+        _require(info.value.code == "mismatch", "opposite sensitivities must disagree")
+        _require(np.geterr()["over"] == "raise", "caller overflow policy changed")
 
 
 # --- auto-center verifier -------------------------------------------------------

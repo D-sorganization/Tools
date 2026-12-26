@@ -146,7 +146,9 @@ def plane_axis_guide(
     axes = []
     for index, name in enumerate(AXIS_NAMES):
         direction = np.array(rotation[:, index], dtype=np.float64)
-        tip = start + length * direction
+        # Let the finite check below classify overflow under any caller policy.
+        with np.errstate(over="ignore"):
+            tip = start + length * direction
         if not np.all(np.isfinite(tip)):
             raise PlaneAxisError(
                 "not_finite", f"{name}.tip overflowed to a non-finite value"
@@ -171,7 +173,10 @@ def _close(got: Any, want: NDArray[np.float64], name: str, tol: float) -> None:
     if not np.all(np.isfinite(want)):
         raise PlaneAxisError("not_finite", f"{name} reference is not finite")
     limit = tol * np.maximum(1.0, np.abs(want))
-    if np.any(np.abs(vec - want) > limit):
+    # An unrepresentable gap between finite points exceeds every finite limit.
+    with np.errstate(over="ignore"):
+        gap = np.abs(vec - want)
+    if np.any(gap > limit):
         raise PlaneAxisError("mismatch", f"{name} disagrees with the recomputed frame")
 
 
