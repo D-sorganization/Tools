@@ -30,7 +30,7 @@ from dataclasses import dataclass
 import numpy as np
 from scipy.linalg import solve_banded
 
-from src.falling_chain.mesh_contract import (
+from .mesh_contract import (
     DRIFT_TOL,
     POSITION_DEFECT_TOL,
     RESIDUAL_TOL,

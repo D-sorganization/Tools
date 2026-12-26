@@ -18,7 +18,6 @@
         "public-api",
         "scientific-review-required",
         "source-provenance-unmapped",
-        "test-evidence-unmapped",
         "unit-contract-review"
       ],
       "states": {
@@ -30,7 +29,7 @@
         "public_surfaces": "mapped",
         "publication": "blocked",
         "routes": "not-applicable",
-        "tests": "unavailable",
+        "tests": "mapped",
         "units": "mapped",
         "validation": "unavailable"
       },
@@ -101,7 +100,9 @@
             "signature": "name: str, value: object"
           }
         ],
-        "test_paths": [],
+        "test_paths": [
+          "tests/falling_chain/test_rattle_chain_model_6559.py"
+        ],
         "unit_mentions": [
           "J",
           "g"
@@ -111,10 +112,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 12895,
+      "bytes_lf": 12878,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "cc8cbec2795cf98d44983a15131816a2473a166f374f6b8423f6c9b776664ce5",
+      "content_sha256_lf": "690d0314d5d7cb3b2828f54156bc8e04dfa2cac850a056f78762a6025a3c62a2",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-FALLING-CHAIN-RATTLE-CHAIN-MODEL-PY-9C385C319733",
       "language": "python",

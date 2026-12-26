@@ -267,7 +267,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-document-processing.json"
     },
     {
-      "content_sha256_lf": "c564885c097360a1039249678f8a7933722febb34369d5912cedf5300f69d5b7",
+      "content_sha256_lf": "57307cf782c253b9d0343ee3d6de0972d05c31670a64e69ae19b4c058009d7c0",
       "entry_count": 2,
       "package": "src/falling_chain",
       "path": "manuals/tools/manifests/module-inventory/entries-src-falling-chain.json"

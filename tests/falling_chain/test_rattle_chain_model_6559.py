@@ -162,6 +162,18 @@ def test_characteristic_velocity_scale_is_recorded() -> None:
     assert run.v_c == pytest.approx(math.sqrt(G * 1.0), rel=1e-12)
 
 
+def test_package_imports_share_single_contract_identity() -> None:
+    import falling_chain.mesh_contract as pkg_contract
+    import falling_chain.rattle_chain_model as pkg_model
+    import src.falling_chain.mesh_contract as src_contract
+    import src.falling_chain.rattle_chain_model as src_model
+
+    assert pkg_model.FallingChainError is pkg_contract.FallingChainError
+    assert pkg_model.ChainMesh is pkg_contract.ChainMesh
+    assert src_model.FallingChainError is src_contract.FallingChainError
+    assert src_model.ChainMesh is src_contract.ChainMesh
+
+
 @pytest.mark.parametrize(
     ("field", "value"),
     [
