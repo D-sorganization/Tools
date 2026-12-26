@@ -147,7 +147,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-swing-core.json"
     },
     {
-      "content_sha256_lf": "1852a0261a5d8f8484b2a2a7b71a88892b4a7a4f70e20d21b77491f77721a8cc",
+      "content_sha256_lf": "cab2382c9c201f78d61b478aac523b1c252e825d61130d9b416d7841c25738b5",
       "entry_count": 38,
       "package": "rust_core/tools-core",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-tools-core.json"
@@ -265,6 +265,12 @@
       "entry_count": 27,
       "package": "src/document_processing",
       "path": "manuals/tools/manifests/module-inventory/entries-src-document-processing.json"
+    },
+    {
+      "content_sha256_lf": "57307cf782c253b9d0343ee3d6de0972d05c31670a64e69ae19b4c058009d7c0",
+      "entry_count": 2,
+      "package": "src/falling_chain",
+      "path": "manuals/tools/manifests/module-inventory/entries-src-falling-chain.json"
     },
     {
       "content_sha256_lf": "82864ea1396f3adf09ea2c4c843031023acd5faab13292e3f4f630d3bcf5be04",
