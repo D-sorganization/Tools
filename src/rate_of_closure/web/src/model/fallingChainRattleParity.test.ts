@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import type { BalancePeaks } from "./fallingChainBalance";
 import fixture from "./__fixtures__/falling_chain_rattle_parity_v1.json";
 import {
   rattleStep,
@@ -10,6 +11,14 @@ import {
   type ChainState,
   type ChainTopology,
 } from "./fallingChainRattle";
+
+const expectConserved = (result: BalancePeaks) => {
+  expect(result.maxRelativeLinkDrift).toBeLessThanOrEqual(1e-10);
+  expect(result.maxTangencyError).toBeLessThanOrEqual(1e-10);
+  expect(result.linearMomentumResidual).toBeLessThan(1e-6);
+  expect(result.angularMomentumResidual).toBeLessThan(1e-6);
+  expect(result.energyResidual).toBeLessThan(1e-6);
+};
 
 const parameters = fixture.parameters;
 const goldens = fixture.goldens;
@@ -35,7 +44,7 @@ describe("falling-chain RATTLE browser mirror parity", () => {
     expect(result.nodeAccelerationSpreadMS2).toBeLessThanOrEqual(
       1e-10 * result.gravityMS2,
     );
-    expect(result.energyResidual).toBeLessThan(1e-6);
+    expectConserved(result);
     expect(result.maxTensionN).toBeCloseTo(goldens.free_fall_max_tension_n, 10);
     expect(result.shapeDriftM).toBeCloseTo(goldens.free_fall_shape_drift_m, 12);
   });
@@ -55,7 +64,9 @@ describe("falling-chain RATTLE browser mirror parity", () => {
       expect(component).toBeCloseTo(goldens.support_impulse_ns[axis], 10);
     });
     expect(result.durationS).toBeCloseTo(goldens.supported_drop_duration_s, 12);
-    expect(result.energyResidual).toBeLessThan(1e-6);
+    expectConserved(result);
+    // Peak over the entire Python trajectory, including the final partial step.
+    expect(result.energyResidual).toBeCloseTo(1.2127756861523033e-8, 12);
     expect(result.supportImpulseNormNs / goldens.support_impulse_norm_ns).toBeCloseTo(1, 9);
   });
 
@@ -79,8 +90,7 @@ describe("falling-chain RATTLE browser mirror parity", () => {
       legSegments: baseParams.legSegments * 2,
     });
 
-    expect(finerTime.energyResidual).toBeLessThan(1e-6);
-    expect(finerMesh.energyResidual).toBeLessThan(1e-6);
+    [base, finerTime, finerMesh].forEach(expectConserved);
     expect(relativeChange(finerTime.supportImpulseNormNs, base.supportImpulseNormNs)).toBeLessThanOrEqual(0.01);
     expect(relativeChange(finerMesh.supportImpulseNormNs, base.supportImpulseNormNs)).toBeLessThanOrEqual(0.01);
   });
@@ -98,6 +108,7 @@ describe("falling-chain RATTLE browser mirror parity", () => {
     const finerLegs = runSupportedUDrop({ ...baseParams, legSegments: baseParams.legSegments * 4 });
     const finerChords = runSupportedUDrop({ ...baseParams, chords: baseParams.chords * 2 });
 
+    [base, finerLegs, finerChords].forEach(expectConserved);
     expect(relativeChange(finerLegs.supportImpulseNormNs, base.supportImpulseNormNs)).toBeLessThanOrEqual(0.01);
     expect(relativeChange(finerChords.supportImpulseNormNs, base.supportImpulseNormNs)).toBeLessThanOrEqual(0.01);
   });
@@ -112,6 +123,8 @@ describe("falling-chain RATTLE browser mirror parity", () => {
       launchWorkJ: parameters.whip.launch_work_j,
     });
 
+    expectConserved(result);
+    expect(result.energyResidual).toBeCloseTo(3.232860662505389e-7, 12);
     expect(result.workRelativeMismatch).toBeLessThan(1e-6);
     expect(result.maxInitialTangencyError).toBeLessThan(1e-10);
     expect(result.windowS).toBeCloseTo(goldens.whip_window_s, 12);
@@ -134,6 +147,7 @@ describe("falling-chain RATTLE browser mirror parity", () => {
 
     for (const links of [20, 24, 32]) {
       const res = runTaperedWhip({ ...whipBase, links });
+      expectConserved(res);
       expect(res.workRelativeMismatch).toBeLessThan(1e-6);
       expect(res.amplificationRatio).toBeGreaterThan(1.0);
     }
@@ -142,6 +156,7 @@ describe("falling-chain RATTLE browser mirror parity", () => {
     const finerTime = runTaperedWhip({ ...whipBase, timestepS: whipBase.timestepS / 2 });
     const finerMesh = runTaperedWhip({ ...whipBase, links: whipBase.links * 2 });
 
+    [base, finerTime, finerMesh].forEach(expectConserved);
     expect(finerTime.amplificationRatio).toBeGreaterThan(1.0);
     expect(finerMesh.amplificationRatio).toBeGreaterThan(1.0);
     expect(relativeChange(finerTime.amplificationRatio, base.amplificationRatio)).toBeLessThanOrEqual(0.01);
@@ -204,6 +219,25 @@ describe("falling-chain RATTLE browser mirror boundary validation", () => {
       [0, 0],
     ],
   };
+
+  it("bounds the full squared-length defect after a transverse kick", () => {
+    // A unit link with a pinned base has predicted defect (5/4 * 2^-20)^2.
+    // The full defect exceeds 1e-12 even though the constraint C does not.
+    const dt = 2 ** -20;
+    const speed = 5 / 4;
+    const predictedDefect = (speed * dt) ** 2;
+    expect(predictedDefect).toBeGreaterThan(1e-12);
+    expect(predictedDefect / 2).toBeLessThan(1e-12);
+    const step = rattleStep(
+      { linkLengthsM: [1], nodeMassesKg: [1, 1], fixedNodeIndices: [0] },
+      { positionsM: [[0, 0], [1, 0]], velocitiesMs: [[0, 0], [0, speed]] },
+      dt,
+      0,
+    );
+    const [x, y] = step.state.positionsM[1];
+    expect(y).toBe(speed * dt);
+    expect(Math.abs(x * x + y * y - 1)).toBeLessThanOrEqual(1e-12);
+  });
 
   it("stops gravity benchmarks at the requested horizon", () => {
     const durationS = validFreeFall.timestepS / 4;

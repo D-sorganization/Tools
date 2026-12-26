@@ -7,6 +7,7 @@
  * timestep, launch work and the velocity-tangency normalisation are identical.
  */
 
+import { ChainBalance, combinePeaks, type BalancePeaks } from "./fallingChainBalance";
 import {
   ConstraintSolverError,
   dot,
@@ -48,7 +49,7 @@ const SEMICIRCLE_RADIUS_FRACTION = 1 / 20;
 const WHIP_PAYLOAD_FRACTION = 0.1;
 const LAUNCH_PROFILE_FRACTION = 4;
 
-export interface FreeFallResult {
+export interface FreeFallResult extends BalancePeaks {
   readonly timestepS: number;
   readonly durationS: number;
   readonly links: number;
@@ -58,18 +59,16 @@ export interface FreeFallResult {
   readonly maxTensionN: number;
   readonly shapeDriftM: number;
   readonly nodeAccelerationSpreadMS2: number;
-  readonly energyResidual: number;
 }
 
-export interface SupportedDropResult {
+export interface SupportedDropResult extends BalancePeaks {
   readonly supportImpulseNormNs: number;
   readonly supportImpulseNs: Vec2;
   readonly durationS: number;
   readonly linkCount: number;
-  readonly energyResidual: number;
 }
 
-export interface WhipResult {
+export interface WhipResult extends BalancePeaks {
   readonly launchWorkJ: number;
   readonly uniformLaunchWorkJ: number;
   readonly taperedLaunchWorkJ: number;
@@ -115,12 +114,13 @@ export const runFreeFall = (parameters: FreeFallParameters): FreeFallResult => {
     velocitiesMs: startPositions.map(() => [0, 0] as Vec2),
   };
   const durationS = parameters.durationS ?? 0.5 * Math.sqrt(lengthM / gravityMS2);
-  const initialEnergy = totalEnergyJ(topology, start, gravityMS2);
+  const balance = new ChainBalance(topology, start, gravityMS2);
 
   let current = start;
   let maxTensionN = 0;
   for (const dt of benchmarkSteps(durationS, timestepS)) {
     const outcome = rattleStep(topology, current, dt, gravityMS2);
+    balance.record(outcome, dt);
     current = outcome.state;
     outcome.linkTensionsN.forEach((tension) => {
       maxTensionN = Math.max(maxTensionN, Math.abs(tension));
@@ -140,11 +140,6 @@ export const runFreeFall = (parameters: FreeFallParameters): FreeFallResult => {
   const accY = current.velocitiesMs.map((v, i) => (v[1] - start.velocitiesMs[i][1]) / durationS);
   const spreadX = Math.max(...accX) - Math.min(...accX);
   const spreadY = Math.max(...accY) - Math.min(...accY);
-  const velocityScale = Math.sqrt(gravityMS2 * lengthM);
-  const energyResidual =
-    Math.abs(totalEnergyJ(topology, current, gravityMS2) - initialEnergy) /
-    (totalMassKg * velocityScale * velocityScale);
-
   return {
     timestepS,
     durationS,
@@ -155,7 +150,7 @@ export const runFreeFall = (parameters: FreeFallParameters): FreeFallResult => {
     maxTensionN,
     shapeDriftM,
     nodeAccelerationSpreadMS2: Math.max(spreadX, spreadY),
-    energyResidual,
+    ...balance.peaks,
   };
 };
 
@@ -204,29 +199,20 @@ export const runSupportedUDrop = (parameters: SupportedDropParameters): Supporte
   validateSupportedDropParameters(parameters);
   const { topology, state } = foldedUTopology(parameters);
   const durationS = 0.5 * Math.sqrt(parameters.lengthM / parameters.gravityMS2);
-  const totalMass = topology.nodeMassesKg.reduce((sum, mass) => sum + mass, 0);
-  const velocityScale = Math.sqrt(parameters.gravityMS2 * parameters.lengthM);
+  const balance = new ChainBalance(topology, state, parameters.gravityMS2);
   let current = state;
-  let impulseX = 0;
-  let impulseY = 0;
-  const initialEnergy = totalEnergyJ(topology, state, parameters.gravityMS2);
   for (const dt of benchmarkSteps(durationS, parameters.timestepS)) {
     const result = rattleStep(topology, current, dt, parameters.gravityMS2);
+    balance.record(result, dt);
     current = result.state;
-    result.supportImpulseNs.forEach((impulse) => {
-      impulseX += impulse[0];
-      impulseY += impulse[1];
-    });
   }
-  const energyResidual =
-    Math.abs(totalEnergyJ(topology, current, parameters.gravityMS2) - initialEnergy) /
-    (totalMass * velocityScale * velocityScale);
+  const supportImpulseNs = balance.supportImpulseNs;
   return {
-    supportImpulseNormNs: Math.hypot(impulseX, impulseY),
-    supportImpulseNs: [impulseX, impulseY],
+    supportImpulseNormNs: norm(supportImpulseNs),
+    supportImpulseNs,
     durationS,
     linkCount: topology.linkLengthsM.length,
-    energyResidual,
+    ...balance.peaks,
   };
 };
 
@@ -288,19 +274,22 @@ const initialTangencyError = (topology: ChainTopology, state: ChainState): numbe
   return worst;
 };
 
-const peakTipSpeed = (
+const measureWhip = (
   topology: ChainTopology,
   state: ChainState,
   parameters: WhipParameters,
   windowS: number,
-): number => {
+) => {
+  const balance = new ChainBalance(topology, state, 0);
   let current = state;
   let peak = norm(state.velocitiesMs[state.velocitiesMs.length - 1]);
   for (const dt of benchmarkSteps(windowS, parameters.timestepS)) {
-    current = rattleStep(topology, current, dt, 0).state;
+    const step = rattleStep(topology, current, dt, 0);
+    balance.record(step, dt);
+    current = step.state;
     peak = Math.max(peak, norm(current.velocitiesMs[current.velocitiesMs.length - 1]));
   }
-  return peak;
+  return { peak, diagnostics: balance.peaks };
 };
 
 /** Benchmark 3 mirror: matched-work uniform vs tapered whip amplification. */
@@ -312,15 +301,16 @@ export const runTaperedWhip = (parameters: WhipParameters): WhipResult => {
   const taperedLaunch = launchState(taperedTopology, parameters);
   const velocityScale = Math.sqrt((2 * parameters.launchWorkJ) / parameters.totalMassKg);
   const windowS = (0.5 * parameters.lengthM) / velocityScale;
-  const uniformPeakTipSpeedMs = peakTipSpeed(uniformTopology, uniformLaunch.state, parameters, windowS);
-  const taperedPeakTipSpeedMs = peakTipSpeed(taperedTopology, taperedLaunch.state, parameters, windowS);
+  const uniform = measureWhip(uniformTopology, uniformLaunch.state, parameters, windowS);
+  const tapered = measureWhip(taperedTopology, taperedLaunch.state, parameters, windowS);
   return {
     launchWorkJ: parameters.launchWorkJ,
     uniformLaunchWorkJ: uniformLaunch.kinetic,
     taperedLaunchWorkJ: taperedLaunch.kinetic,
-    uniformPeakTipSpeedMs,
-    taperedPeakTipSpeedMs,
-    amplificationRatio: taperedPeakTipSpeedMs / uniformPeakTipSpeedMs,
+    ...combinePeaks(uniform.diagnostics, tapered.diagnostics),
+    uniformPeakTipSpeedMs: uniform.peak,
+    taperedPeakTipSpeedMs: tapered.peak,
+    amplificationRatio: tapered.peak / uniform.peak,
     workRelativeMismatch: Math.abs(uniformLaunch.kinetic - taperedLaunch.kinetic) / parameters.launchWorkJ,
     maxInitialTangencyError: Math.max(
       initialTangencyError(uniformTopology, uniformLaunch.state),
