@@ -31,19 +31,19 @@
     }
   },
   "goldens": {
-    "support_impulse_norm_ns": 0.8550542346672831,
+    "support_impulse_norm_ns": 0.8547844503155614,
     "support_impulse_ns": [
-      -0.0004018147850252096,
-      0.855054140255067
+      -0.0004009708051858386,
+      0.8547843562698664
     ],
-    "supported_drop_duration_s": 0.1597,
+    "supported_drop_duration_s": 0.15966497839052937,
     "supported_drop_links": 14,
     "launch_work_j": 0.25,
     "uniform_launch_work_j": 0.24999999999999997,
     "tapered_launch_work_j": 0.25,
-    "uniform_peak_tip_speed_m_s": 0.7321224084416571,
-    "tapered_peak_tip_speed_m_s": 0.9014356273327995,
-    "whip_amplification_ratio": 1.231263538636292,
+    "uniform_peak_tip_speed_m_s": 0.7320312520279243,
+    "tapered_peak_tip_speed_m_s": 0.9013220404389011,
+    "whip_amplification_ratio": 1.2312616953743376,
     "whip_window_s": 0.7071067811865475,
     "amplification_exceeds_unity": true,
     "free_fall_max_tension_n": 0.0,

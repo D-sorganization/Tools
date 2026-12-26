@@ -51,6 +51,9 @@ describe("falling-chain RATTLE browser mirror parity", () => {
     });
 
     expect(result.linkCount).toBe(goldens.supported_drop_links);
+    result.supportImpulseNs.forEach((component, axis) => {
+      expect(component).toBeCloseTo(goldens.support_impulse_ns[axis], 10);
+    });
     expect(result.durationS).toBeCloseTo(goldens.supported_drop_duration_s, 12);
     expect(result.energyResidual).toBeLessThan(1e-6);
     expect(result.supportImpulseNormNs / goldens.support_impulse_norm_ns).toBeCloseTo(1, 9);
@@ -201,6 +204,27 @@ describe("falling-chain RATTLE browser mirror boundary validation", () => {
       [0, 0],
     ],
   };
+
+  it("stops gravity benchmarks at the requested horizon", () => {
+    const durationS = validFreeFall.timestepS / 4;
+    expect(runFreeFall({ ...validFreeFall, durationS }).durationS).toBe(durationS);
+    const drop = runSupportedUDrop(validDrop);
+    expect(drop.durationS).toBe(0.5 * Math.sqrt(validDrop.lengthM / validDrop.gravityMS2));
+  });
+
+  it("excludes whip peaks beyond the window using a partial last step", () => {
+    // Python reference restarted after 42 full steps for the final 2/256 s.
+    const whip = runTaperedWhip({ ...validWhip, links: 2, timestepS: 3 / 256, launchWorkJ: 0.5 });
+    expect(whip.windowS).toBe(0.5);
+    expect(whip.uniformPeakTipSpeedMs).toBeCloseTo(0.6221518018007826, 10);
+    expect(whip.taperedPeakTipSpeedMs).toBeCloseTo(0.6846466461003633, 10);
+  });
+
+  it("counts a partial final step against the canonical solver budget", () => {
+    const timestepS = 1 / 65536;
+    const durationS = 50000.25 * timestepS;
+    expect(() => runFreeFall({ ...validFreeFall, links: 1, timestepS, durationS })).toThrow(/budget/);
+  });
 
   it("rejects invalid runSupportedUDrop parameters at the boundary", () => {
     expect(() => runSupportedUDrop({ ...validDrop, totalMassKg: -1 })).toThrow(/totalMassKg/);

@@ -25,7 +25,7 @@ verified that code omits inertial coupling and constraint reactions.
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 from scipy.linalg import solve_banded
@@ -111,6 +111,7 @@ class _SolverParams:
 class _RunTrace:
     """Recorded trajectory and force/impulse ledgers from a RATTLE run."""
 
+    time_s: np.ndarray
     pos_hist: np.ndarray
     vel_hist: np.ndarray
     tension: np.ndarray
@@ -217,13 +218,18 @@ def _step_rattle(
     q_pred = q_old + params.dt * v_old + 0.5 * params.dt * params.dt * params.accel
     q_pred[params.pin_idx] = params.pin_anchor
     q, lam = _shake_stage(q_pred, e_old, params)
-    v_tent = (q - q_old) / params.dt + 0.5 * params.dt * params.accel
+    # A short final drift can be smaller than one position ulp. Apply the
+    # constraint kick directly so subtracting nearby positions cannot erase v.
+    first_force = _jacobian_transpose(lam, e_old)
+    v_tent = v_old + params.dt * (
+        params.accel - 0.5 * params.inv_m[:, None] * first_force
+    )
     v_tent[params.pin_idx] = 0.0
     v, mu = _velocity_stage(q, v_tent, params)
     v[params.pin_idx] = 0.0
     e = q[1:] - q[:-1]
     node_force = params.mass[:, None] * params.accel - 0.5 * (
-        _jacobian_transpose(lam, e_old) + _jacobian_transpose(mu, e)
+        first_force + _jacobian_transpose(mu, e)
     )
     react = np.zeros_like(node_force)
     react[params.pin_idx] = -node_force[params.pin_idx]
@@ -248,7 +254,12 @@ def _build_params(
     duration = validate_scalar("duration_s", duration_s)
     if not 0.0 < dt <= _MAX_DT_S:
         raise FallingChainError(f"dt_s must be in (0, {_MAX_DT_S}], got {dt}")
-    steps = int(round(duration / dt))
+    if duration <= 0 or duration > _MAX_STEPS * dt:
+        raise FallingChainError(f"duration_s must be in (0, {_MAX_STEPS * dt}]")
+    # Compare grid times directly. Division can round an off-grid endpoint
+    # onto an integer or put an exact endpoint just above one.
+    whole = math.floor(duration / dt)
+    steps = whole + int(whole * dt < duration)
     if not 1 <= steps <= _MAX_STEPS:
         raise FallingChainError(
             f"step count must be in [1, {_MAX_STEPS}], got {duration / dt:g}"
@@ -275,10 +286,19 @@ def _build_params(
 
 
 def simulate(mesh: ChainMesh, dt_s: float, duration_s: float) -> ChainRun:
-    """Integrate one bilateral RATTLE run over the validated mesh."""
+    """Integrate through exactly duration_s, shortening only the last step.
+
+    Args:
+        mesh: Initial bilateral chain satisfying length and velocity constraints.
+        dt_s: Positive nominal RATTLE step in seconds.
+        duration_s: Positive horizon within the step budget.
+    """
     params, q, v, steps = _build_params(mesh, dt_s, duration_s)
     nodes = params.mass.size
+    time_s = params.dt * np.arange(steps + 1, dtype=float)
+    time_s[-1] = duration_s
     trace = _RunTrace(
+        time_s=time_s,
         pos_hist=np.empty((steps + 1, nodes, 2)),
         vel_hist=np.empty((steps + 1, nodes, 2)),
         tension=np.empty((steps, params.d.size)),
@@ -288,11 +308,14 @@ def simulate(mesh: ChainMesh, dt_s: float, duration_s: float) -> ChainRun:
     )
     trace.pos_hist[0], trace.vel_hist[0] = q, v
     for k in range(steps):
-        q, v, step_tension, react, ang_delta = _step_rattle(q, v, params)
+        step = params
+        if k == steps - 1 and steps * params.dt != duration_s:
+            step = replace(params, dt=float(duration_s - time_s[k]))
+        q, v, step_tension, react, ang_delta = _step_rattle(q, v, step)
         trace.pos_hist[k + 1], trace.vel_hist[k + 1] = q, v
         trace.tension[k] = step_tension
         trace.reaction[k] = react
-        trace.impulse[k + 1] = trace.impulse[k] + params.dt * react.sum(axis=0)
+        trace.impulse[k + 1] = trace.impulse[k] + step.dt * react.sum(axis=0)
         trace.ang_ledger[k + 1] = trace.ang_ledger[k] + ang_delta
     return _measure(params, trace)
 
@@ -300,7 +323,7 @@ def simulate(mesh: ChainMesh, dt_s: float, duration_s: float) -> ChainRun:
 def _measure(params: _SolverParams, trace: _RunTrace) -> ChainRun:
     """Assemble the sampled run with the panel's conservation metrics."""
     pos_hist, vel_hist = trace.pos_hist, trace.vel_hist
-    time_s = params.dt * np.arange(pos_hist.shape[0], dtype=float)
+    time_s = trace.time_s
     chord = np.linalg.norm(pos_hist[:, 1:] - pos_hist[:, :-1], axis=2)
     drift = float(np.max(np.abs(chord - params.d) / params.d, initial=0.0))
     rel_vel = np.einsum(
