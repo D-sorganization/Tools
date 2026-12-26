@@ -226,6 +226,7 @@
       }
       function bisectRoot(i, lo, hi) {
         var flo = evAt(i, yOf(lo));
+        if (flo === 0) return lo;
         for (var it = 0; it < AXLE.BISECT_ITERS; it++) {
           if (hi - lo <= 8 * Number.EPSILON * Math.max(1, Math.abs(hi))) break;
           var mid = 0.5 * (lo + hi), fm = evAt(i, yOf(mid));
@@ -234,7 +235,7 @@
         }
         return 0.5 * (lo + hi);
       }
-      function cross(i, f0, f1) { return DIRS[i] > 0 ? f0 < 0 && f1 >= 0 : f0 > 0 && f1 <= 0; }
+      function cross(i, f0, f1) { return DIRS[i] > 0 ? f0 <= 0 && f1 >= 0 : f0 >= 0 && f1 <= 0; }
       function earliestRoot(seg) {
         var best = null;
         for (var i = 0; i < 3; i++) {

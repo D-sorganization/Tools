@@ -40,6 +40,8 @@ CASES: dict[str, AxleYoyoParams] = {
     "payout_neg": _c(-20.0, 0.0, wrap_side=1),
     "rewind_a": _c(25.0, 0.3, initial_length_m=0.12),
     "rewind_b": _c(-25.0, -0.3, initial_length_m=0.12),
+    "lmin_rewind_loaded": _c(25.0, 0.8, initial_length_m=0.06, wrap_side=1),
+    "lmin_rewind_zero_td": _c(25.0, 0.0, initial_length_m=0.06, wrap_side=1),
     "horizon_pre": _c(max_duration_s=0.5),
     "horizon_post": _c(max_duration_s=1.55),
     "zero_h": _c(30.0, _ZH),
@@ -160,6 +162,9 @@ def test_js_axle_core_matches_python_reference(name: str, js_payload: dict) -> N
         assert js["termination_reason"] == "hand_clearance"
         assert not js["spin_crossed_zero"] and not js["tether_slack"]
         assert js["path"][-1][1] == pytest.approx(2.0 * p.axle_radius_m, rel=PARITY)
+    if name.startswith("lmin_rewind"):
+        assert js["termination_reason"] == "hand_clearance"
+        assert js["hand_clearance_time_s"] == pytest.approx(0.0, abs=PARITY * sc[1])
     if name.startswith("horizon"):
         assert js["termination_reason"] == "horizon"
         assert js["path"][-1][0] == pytest.approx(p.max_duration_s, rel=PARITY)
