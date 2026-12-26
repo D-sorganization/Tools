@@ -5875,10 +5875,113 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 12808,
+      "bytes_lf": 1494,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "f5148831c76246989bb9a010ce5140c6c28a555798e1e084d06376b245fe1f3d",
+      "content_sha256_lf": "b442495160c5d2d4f5bffb753a78d68e6f25a3f08228af70152122e84b53f1b1",
+      "family": "rate-of-closure-non-calculation",
+      "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-FALLINGCHAINBALANCE-TEST-TS-07C919FD3B9E",
+      "language": "typescript",
+      "maintainer": "Rate of Closure maintainers",
+      "path": "src/rate_of_closure/web/src/model/fallingChainBalance.test.ts",
+      "purpose": null,
+      "review_status": "inventory-baseline",
+      "risk_tags": [],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "not-applicable",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "not-applicable",
+        "equation_pathway": "not-applicable",
+        "public_surfaces": "unavailable",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "not-applicable",
+        "units": "not-applicable",
+        "validation": "not-applicable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [],
+        "test_paths": [],
+        "unit_mentions": [],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "not-applicable",
+      "bytes_lf": 5738,
+      "classification": "non-calculation",
+      "classification_basis": "no-conservative-calculation-signal",
+      "content_sha256_lf": "694978971eff345ac62bb6aa4c77eb4214203d028ca31e1c4df1329b9520a4bf",
+      "family": "rate-of-closure-non-calculation",
+      "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-FALLINGCHAINBALANCE-TS-0FDBE642829F",
+      "language": "typescript",
+      "maintainer": "Rate of Closure maintainers",
+      "path": "src/rate_of_closure/web/src/model/fallingChainBalance.ts",
+      "purpose": null,
+      "review_status": "inventory-baseline",
+      "risk_tags": [
+        "public-api"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "not-applicable",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "not-applicable",
+        "equation_pathway": "not-applicable",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "not-applicable",
+        "units": "not-applicable",
+        "validation": "not-applicable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md",
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "export",
+            "name": "BalancePeaks",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "ChainBalance",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "combinePeaks",
+            "signature": null
+          }
+        ],
+        "test_paths": [],
+        "unit_mentions": [],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "not-applicable",
+      "bytes_lf": 12462,
+      "classification": "non-calculation",
+      "classification_basis": "no-conservative-calculation-signal",
+      "content_sha256_lf": "05576ce724640ff7d9a50077273928de3c66a8e0dab668307806d588962e6494",
       "family": "rate-of-closure-non-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-FALLINGCHAINRATTLE-TS-E15FA7D6EFB6",
       "language": "typescript",
@@ -5951,10 +6054,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 10082,
+      "bytes_lf": 10168,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "b05e5c9a0bb07598d8dbac399e6bf4c64e339056b76e1445bde9a63e924ad133",
+      "content_sha256_lf": "50b0107213f830d9ddd9467109139f95cbfefad44376892b3e424d4d69bcbda2",
       "family": "rate-of-closure-non-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-FALLINGCHAINRATTLECORE-TS-D8DF47E6B993",
       "language": "typescript",
@@ -6027,10 +6130,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 14108,
+      "bytes_lf": 15552,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "92451c80d6c23174cc3ce4f6f8833f6cc1d604e680aa2f4bbb3e24dc6be10274",
+      "content_sha256_lf": "5d85d150696434af640ee3f30173b59e898aa16ef02379eb06d22b65f8ae9cff",
       "family": "rate-of-closure-non-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-FALLINGCHAINRATTLEPARITY-TEST-TS-FD985FA454D7",
       "language": "typescript",

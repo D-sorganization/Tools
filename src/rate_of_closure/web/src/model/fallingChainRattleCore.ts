@@ -130,8 +130,9 @@ const projectPositions = (
   const squared = lengths.map((length) => length * length);
   for (let iteration = 0; iteration < MAX_NEWTON_ITERATIONS; iteration += 1) {
     const defect = constraintDefect(projected, lengths);
+    // Newton uses C, but the panel and Python bound the squared-length error 2C.
     const converged = defect.every(
-      (value, index) => Math.abs(value) <= LINK_DEFECT_TOLERANCE * squared[index],
+      (value, index) => 2 * Math.abs(value) <= LINK_DEFECT_TOLERANCE * squared[index],
     );
     if (converged) {
       return { positions: projected, multipliers };
