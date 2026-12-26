@@ -157,7 +157,7 @@ def test_supported_drop_keeps_constraints_and_tangency() -> None:
 
 
 def test_unsupported_fold_transfer_is_governed_by_resolved_link_dynamics() -> None:
-    """A valid folded unsupported chain conserves energy to machine precision."""
+    """An L-bent unsupported chain with relative motion exercises fold dynamics."""
     topology = _uniform_topology(10)
     solver = RattleSolver(topology, gravity_m_s2=GRAVITY)
     link = float(topology.link_lengths_m[0])
@@ -167,19 +167,45 @@ def test_unsupported_fold_transfer_is_governed_by_resolved_link_dynamics() -> No
     folded[1:, 0] = np.arange(topology.link_count, dtype=np.float64) * link
     assert _relative_link_drift(folded, topology) <= LINK_LENGTH_DRIFT_LIMIT
 
-    def relative_energy_loss(dt_s: float, steps: int) -> float:
-        state = ChainState(positions_m=folded, velocities_m_s=np.zeros_like(folded))
-        start = solver.total_energy_j(state)
+    # Tangency-consistent non-zero relative velocity (J v = 0 at t = 0):
+    # link 0 is vertical -> v_0y == v_1y (0), while v_0x != v_1x swings link 0;
+    # links 1..9 are horizontal -> v_1x == ... == v_10x (0), while v_y varies.
+    initial_velocities = np.zeros_like(folded)
+    initial_velocities[0, 0] = 1.5
+    initial_velocities[1:, 1] = 1.5 * np.linspace(0.0, 1.0, topology.link_count)
+    initial_state = ChainState(positions_m=folded, velocities_m_s=initial_velocities)
+    assert _max_tangency_error(initial_state, topology) <= TANGENCY_LIMIT
+    initial_relative = folded[1:] - folded[0]
+
+    def run_fold(dt_s: float, steps: int) -> tuple[float, float, float, float]:
+        state = initial_state
+        start_energy = solver.total_energy_j(state)
+        max_drift = 0.0
+        max_tangency = 0.0
         for _ in range(steps):
             state = solver.step(state, dt_s).state
+            max_drift = max(
+                max_drift, _relative_link_drift(state.positions_m, topology)
+            )
+            max_tangency = max(max_tangency, _max_tangency_error(state, topology))
         scale = solver.mass_kg * solver.characteristic_speed_m_s**2
-        return abs(solver.total_energy_j(state) - start) / scale
+        energy_loss = abs(solver.total_energy_j(state) - start_energy) / scale
+        rel_delta = (state.positions_m[1:] - state.positions_m[0]) - initial_relative
+        relative_motion = float(np.max(np.linalg.norm(rel_delta, axis=1)))
+        return energy_loss, relative_motion, max_drift, max_tangency
 
-    coarse = relative_energy_loss(4e-4, 300)
-    fine = relative_energy_loss(2e-4, 600)
+    coarse_loss, coarse_motion, coarse_drift, coarse_tangency = run_fold(2e-4, 300)
+    fine_loss, fine_motion, fine_drift, fine_tangency = run_fold(1e-4, 600)
 
-    assert coarse < 1e-12
-    assert fine < 1e-12
+    assert coarse_motion > 0.5 * link
+    assert fine_motion > 0.5 * link
+    assert coarse_drift <= LINK_LENGTH_DRIFT_LIMIT
+    assert fine_drift <= LINK_LENGTH_DRIFT_LIMIT
+    assert coarse_tangency <= TANGENCY_LIMIT
+    assert fine_tangency <= TANGENCY_LIMIT
+    assert coarse_loss < 1e-6
+    assert fine_loss < 1e-6
+    assert fine_loss < 0.3 * coarse_loss
 
 
 def test_support_impulse_recovered_from_multipliers_matches_momentum_balance() -> None:
