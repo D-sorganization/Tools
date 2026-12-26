@@ -99,10 +99,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 6099,
+      "bytes_lf": 19431,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "520573514d793ff2e7374d94946784124699ea5ea996a4826d43d645402a8539",
+      "content_sha256_lf": "de042ccfb6949380adbc089041ae34a177093782bae69ae9acd8d3726190c8e2",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-ASTRONAUT-YOYO-YOYO-LAB-MODEL-PY-E0F5BBE07180",
       "language": "python",
@@ -142,6 +142,26 @@
         "public_surfaces": [
           {
             "kind": "class",
+            "name": "AxleYoyoParams",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "AxleYoyoRun",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "ConservationReport",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "TurnaroundEvent",
+            "signature": null
+          },
+          {
+            "kind": "class",
             "name": "YoyoLabError",
             "signature": null
           },
@@ -177,12 +197,28 @@
           },
           {
             "kind": "function",
+            "name": "detect_slack_onset",
+            "signature": "t_start: float, t_end: float, tension_fn: Callable[[float], float], eps_t: float, root_tol_s: float"
+          },
+          {
+            "kind": "function",
             "name": "simulate",
             "signature": "initial_length_m: float, final_length_m: float, mass_ratio: float, initial_spin_radps: float, samples: int=601"
+          },
+          {
+            "kind": "function",
+            "name": "simulate_axle_yoyo",
+            "signature": "params: AxleYoyoParams"
+          },
+          {
+            "kind": "function",
+            "name": "slack_threshold_n",
+            "signature": "params: AxleYoyoParams, v_scale_mps: float"
           }
         ],
         "test_paths": [
-          "tests/astronaut_yoyo/test_yoyo_lab_6406.py"
+          "tests/astronaut_yoyo/test_yoyo_lab_6406.py",
+          "tests/astronaut_yoyo/test_yoyo_lab_6558.py"
         ],
         "unit_mentions": [
           "g",
