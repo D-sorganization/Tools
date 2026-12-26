@@ -54,10 +54,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 5406,
+      "bytes_lf": 18671,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "b7e6bfbca6507517bbbf56c06d58121874901875d860e117cd40c5b6c441b8b3",
+      "content_sha256_lf": "8aae214339f53229b725b254c33571615373d2357ce508725bbc46e36a36b896",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-ASTRONAUT-YOYO-WEB-YOYO-LAB-JS-A8B0BFF50564",
       "language": "javascript",
