@@ -104,6 +104,19 @@ describe("traceBallisticFlight", () => {
 });
 
 describe("solveAutoCenterTilt", () => {
+  it("returns the exact lateral sample when subtraction loses the landing offset", () => {
+    const launch = { ...LAUNCH, azimuthRad: 2 ** -100, spinRadS: 0 };
+    const landing = traceBallisticFlight(launch);
+    expect(landing.landed).toBe(true);
+    expect(landing.endpoint.yM).toBeGreaterThan(0);
+    const result = solveAutoCenterTilt({
+      launch, tiltBracketRad: [0, 0.4], targetLateralM: 2 ** -21,
+    });
+    expect(result.iterations).toBe(0);
+    expect(result.optimalTiltRad).toBe(0);
+    expect(result.lateralDispersionM).toBe(landing.endpoint.yM);
+  });
+
   it("rejects a midair endpoint even when its lateral position matches the target exactly", () => {
     const launch = { ...LAUNCH, azimuthRad: 0, maxTimeS: 0.01 };
     const trace = traceBallisticFlight(launch);
