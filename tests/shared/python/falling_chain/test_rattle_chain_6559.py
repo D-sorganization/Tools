@@ -303,6 +303,22 @@ def test_solver_rejects_mismatched_state_shape() -> None:
         solver.step(state, 1e-4)
 
 
+@pytest.mark.parametrize("bad_value", [float("nan"), float("inf")])
+def test_solver_rejects_nonfinite_state_entries(bad_value: float) -> None:
+    """Non-finite positions or velocities are rejected at step entry."""
+    topology = _uniform_topology(2)
+    solver = RattleSolver(topology, gravity_m_s2=GRAVITY)
+    base = _straight_along_x(topology)
+    bad_pos = base.positions_m.copy()
+    bad_pos[1, 0] = bad_value
+    with pytest.raises(ValueError, match="finite"):
+        solver.step(ChainState(bad_pos, base.velocities_m_s), 1e-4)
+    bad_vel = base.velocities_m_s.copy()
+    bad_vel[1, 1] = bad_value
+    with pytest.raises(ValueError, match="finite"):
+        solver.step(ChainState(base.positions_m, bad_vel), 1e-4)
+
+
 def test_swinging_chain_is_time_reversible_and_conserves_energy() -> None:
     """Symplectic RATTLE reverses to initial state and keeps energy residual < 1e-6."""
     topology = _uniform_topology(4, fixed=(0,))
