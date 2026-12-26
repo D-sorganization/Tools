@@ -43,7 +43,7 @@ _MAX_TILT_DEG: Final[float] = 90.0
 _JS_EXPONENT_HIGH: Final[int] = 21
 _JS_EXPONENT_LOW: Final[int] = -6
 _DECIMAL_PATTERN: Final[re.Pattern[str]] = re.compile(
-    r"-?(?:[0-9]+\.?[0-9]*|\.[0-9]+)(?:[eE][+-]?[0-9]+)?"
+    r"-?([0-9]+\.?[0-9]*|\.[0-9]+)(?:[eE][+-]?[0-9]+)?"
 )
 _BAD_PERCENT: Final[re.Pattern[str]] = re.compile(r"%(?![0-9A-Fa-f]{2})")
 _CLUB_URL_KEY: Final[str] = "club"
@@ -125,11 +125,11 @@ DEFAULT_PLANE_TILTS_STATE: Final[PlaneTiltsShareState] = PlaneTiltsShareState(
 
 def js_number_string(value: float) -> str:
     """Return ``String(value)`` as ECMAScript spells it (finite ``value`` only)."""
-    if isinstance(value, (bool, np.bool_)) or not math.isfinite(float(value)):
+    number = _real_or_none(value)
+    if number is None:
         raise PlaneTiltsShareError(
             "SHARE_INVALID_NUMBER", "value must be a finite real"
         )
-    number = float(value)
     if number == 0.0:
         return "0"
     sign, digit_tuple, exponent = Decimal(repr(abs(number))).as_tuple()
@@ -159,11 +159,16 @@ def _in_range(value: float, field: _NumericField) -> bool:
 
 def _real_or_none(raw: object) -> float | None:
     """Return a finite float for a real non-bool number, else None."""
-    if isinstance(raw, (bool, np.bool_)) or not isinstance(
+    if isinstance(raw, (bool, np.bool_, np.timedelta64)) or not isinstance(
         raw, (int, float, np.integer, np.floating)
     ):
         return None
-    number = float(raw)
+    try:
+        number = float(raw)
+    except OverflowError:
+        return None
+    if number == 0.0 and raw != 0:
+        return None
     return number if math.isfinite(number) else None
 
 
@@ -229,6 +234,17 @@ def _parse_query(text: str) -> dict[str, str]:
     return params
 
 
+def _decode_number(raw: str) -> float | None:
+    """Reject nonzero significands lost to underflow, including negative spin."""
+    match = _DECIMAL_PATTERN.fullmatch(raw)
+    if match is None:
+        return None
+    number = float(raw)
+    if number == 0.0 and re.search("[1-9]", match[1]):
+        return None
+    return number
+
+
 def _decode_state(text: str) -> PlaneTiltsShareState:
     params = _parse_query(text)
     if "v" not in params:
@@ -241,7 +257,7 @@ def _decode_state(text: str) -> PlaneTiltsShareState:
     values: dict[str, object] = {}
     for field in _NUMERIC_FIELDS:
         raw = params[field.url_key]
-        values[field.key] = float(raw) if _DECIMAL_PATTERN.fullmatch(raw) else None
+        values[field.key] = _decode_number(raw)
     return _validated_state(values, params[_CLUB_URL_KEY])
 
 

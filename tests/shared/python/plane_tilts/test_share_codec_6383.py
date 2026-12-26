@@ -8,7 +8,9 @@ so the suite behaves the same under ``python -O``.
 from __future__ import annotations
 
 import dataclasses
+import json
 import math
+from pathlib import Path
 from typing import Any
 
 import numpy as np
@@ -33,19 +35,18 @@ DEFAULT_URL = (
 
 def _state(**overrides: Any) -> PlaneTiltsShareState:
     """Return a valid non-default state with ``overrides`` applied."""
-    base = {
-        "yaw_deg": 12.5,
-        "side_tilt_deg": -4.25,
-        "forward_tilt_deg": 7.0,
-        "ball_speed_mps": 71.3,
-        "launch_angle_rad": 0.31,
-        "azimuth_rad": -0.05,
-        "spin_rad_s": 310.0,
-        "spin_axis_tilt_rad": 0.12,
-        "club_mesh_id": "iron-7",
-    }
-    base.update(overrides)
-    return PlaneTiltsShareState(**base)
+    base = PlaneTiltsShareState(
+        yaw_deg=12.5,
+        side_tilt_deg=-4.25,
+        forward_tilt_deg=7.0,
+        ball_speed_mps=71.3,
+        launch_angle_rad=0.31,
+        azimuth_rad=-0.05,
+        spin_rad_s=310.0,
+        spin_axis_tilt_rad=0.12,
+        club_mesh_id="iron-7",
+    )
+    return dataclasses.replace(base, **overrides)
 
 
 # Expected values are String(x) from Node (ECMAScript Number::toString).
@@ -223,3 +224,43 @@ def test_states_are_immutable_and_clubs_are_the_approved_set() -> None:
     with pytest.raises(dataclasses.FrozenInstanceError):
         DEFAULT_PLANE_TILTS_STATE.yaw_deg = 1.0  # type: ignore[misc]
     assert DEFAULT_PLANE_TILTS_STATE.club_mesh_id in APPROVED_CLUB_MESH_IDS
+
+
+_NUMBER_CASES = (
+    Path(__file__).resolve().parents[4]
+    / "src/rate_of_closure/web/src/model/__fixtures__/plane_tilts_share_numbers_v1.json"
+)
+
+
+@pytest.mark.parametrize("case", json.loads(_NUMBER_CASES.read_text(encoding="utf-8")))
+def test_shared_spin_boundaries(case: dict[str, str]) -> None:
+    """An unrepresentable spin must never become a valid spinless launch."""
+    query = DEFAULT_URL.replace("spin=260", f"spin={case['spin']}")
+    result = decode_plane_tilts_url_v1(query)
+    assert result.error_code == case.get("error")
+    assert result.fallback_applied == ("error" in case)
+    if result.fallback_applied:
+        assert result.state == DEFAULT_PLANE_TILTS_STATE
+    else:
+        expected = DEFAULT_URL.replace("spin=260", f"spin={case['canonical']}")
+        assert encode_plane_tilts_url_v1(result.state) == expected
+
+
+@pytest.mark.parametrize(
+    "number", [10**400, np.timedelta64(1, "s")], ids=["overflow", "duration"]
+)
+def test_invalid_numeric_type_has_a_share_error(number: Any) -> None:
+    """Both public encoders reject values outside the binary64 real domain."""
+    with pytest.raises(PlaneTiltsShareError, match="SHARE_INVALID_NUMBER"):
+        encode_plane_tilts_url_v1(_state(spin_rad_s=number))
+    with pytest.raises(PlaneTiltsShareError, match="SHARE_INVALID_NUMBER"):
+        js_number_string(number)
+
+
+def test_extended_precision_spin_cannot_disappear_on_encode() -> None:
+    """On platforms with wider exponents, narrowing must not erase spin."""
+    spin = np.nextafter(np.longdouble(0), np.longdouble(1))
+    if float(spin) != 0.0:
+        pytest.skip("longdouble has no wider exponent range")
+    with pytest.raises(PlaneTiltsShareError, match="SHARE_INVALID_NUMBER"):
+        encode_plane_tilts_url_v1(_state(spin_rad_s=spin))
