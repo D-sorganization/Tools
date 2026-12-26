@@ -92,7 +92,8 @@
           "tests/rate_of_closure/test_screw_analysis_contracts_6391.py",
           "tests/rate_of_closure/test_screw_analysis_verifier_6391.py",
           "tests/rate_of_closure/test_screw_axis_golden.py",
-          "tests/rate_of_closure/test_screw_inputs_split_6391.py"
+          "tests/rate_of_closure/test_screw_inputs_split_6391.py",
+          "tests/rate_of_closure/test_screw_joint_stencil.py"
         ],
         "unit_mentions": [],
         "validation_paths": [

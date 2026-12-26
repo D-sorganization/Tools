@@ -22068,10 +22068,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 13408,
+      "bytes_lf": 14032,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "3701c7c2f9119e90e3e6832c21ff5576c9d58dd280f35dffe926a0fdb04ddff9",
+      "content_sha256_lf": "5480c838da2a9419f6a8001d7850d8d2081726d835b94ce65166c787e6e40dab",
       "family": "rate-of-closure-non-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-SCREWAXISKERNEL-TEST-TS-CB9BF75D3AB1",
       "language": "typescript",
