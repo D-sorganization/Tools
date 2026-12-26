@@ -527,6 +527,12 @@ jobs:
   # only when a dispatch names an authorised runner, and both the shell check and
   # the harness refuse to file evidence from another OS. A Linux wheel under a
   # macOS label is exactly the fake pass #5684 rejects.
+  #
+  # The harness files a Python row only when an interpreter reporting that
+  # release exists on the host, so the job provisions the documented 3.10-3.13
+  # matrix itself: a bare authorised runner can fill all four rows without a
+  # pre-provisioned dev machine. Provisioning is capacity-neutral — none of
+  # these steps schedule, and the job still needs an operator-dispatched runner.
   native-wheel-qualify:
     # Fork PRs never run on the self-hosted fleet (#4464).
     if: >-
@@ -554,6 +560,23 @@ jobs:
         with:
           components: rustfmt, clippy
 
+      - name: Set up Python 3.10
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.10"
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Set up Python 3.13
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+
       - name: Assert native host platform
         shell: bash
         run: |
@@ -570,10 +593,14 @@ jobs:
         run: python -m pip install maturin pytest
 
       - name: Qualify native wheel
+        working-directory: rust_core/ai_backend
+        # The harness builds this crate (whose pyproject declares >=3.10) and is
+        # invoked by absolute workspace path so the crate cwd cannot redirect the
+        # evidence outdir away from the path the upload step reads.
         run: >-
-          python scripts/qualify_ai_backend_wheel.py
+          python "${{ github.workspace }}/scripts/qualify_ai_backend_wheel.py"
           --require-platform "${{ inputs.native_platform }}"
-          --outdir dist/native-evidence
+          --outdir "${{ github.workspace }}/dist/native-evidence"
 
       - name: Upload native wheel evidence
         if: always()
