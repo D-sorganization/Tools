@@ -18,6 +18,7 @@ Example:
 
 from __future__ import annotations
 
+import copy
 import functools
 import inspect
 from collections.abc import Callable
@@ -69,10 +70,10 @@ class ToolParameter:
 
     name: str
     description: str
-    type: str = "string"
+    type: str | list[str] | None = "string"
     required: bool = True
     default: Any = None
-    enum: list[str] | None = None
+    enum: list[Any] | None = None
 
     def to_json_schema(self) -> dict[str, Any]:
         """Convert to JSON Schema format.
@@ -81,11 +82,14 @@ class ToolParameter:
             JSON Schema property definition.
         """
         schema: dict[str, Any] = {
-            "type": self.type,
             "description": self.description,
         }
+        if self.type is not None:
+            schema["type"] = (
+                list(self.type) if isinstance(self.type, list) else self.type
+            )
         if self.enum:
-            schema["enum"] = self.enum
+            schema["enum"] = list(self.enum)
         if self.default is not None:
             schema["default"] = self.default
         return schema
@@ -121,6 +125,10 @@ class Tool:
     # IO tools leave this False so they keep running off the UI thread and
     # never block it.
     requires_main_thread: bool = False
+    # Optional raw JSON Schema object (used for MCP tools so composed schemas
+    # such as ``anyOf``, ``type: [...]``, ``$ref``/``$defs``, ``items``, and
+    # numeric bounds survive intact for provider declarations and validation).
+    input_schema: dict[str, Any] | None = None
 
     def to_json_schema(self) -> dict[str, Any]:
         """Convert to JSON Schema for AI providers.
@@ -128,6 +136,13 @@ class Tool:
         Returns:
             Complete JSON Schema tool definition.
         """
+        if self.input_schema is not None:
+            return {
+                "name": self.name,
+                "description": self.description,
+                "parameters": copy.deepcopy(self.input_schema),
+            }
+
         properties = {}
         required = []
 
@@ -191,23 +206,26 @@ class Tool:
             if param.required and param.name not in arguments:
                 errors.append(f"Missing required parameter: {param.name}")
 
-        # Check unknown parameters
-        known_params = {p.name for p in self.parameters}
-        for arg_name in arguments:
-            if arg_name not in known_params:
-                errors.append(f"Unknown parameter: {arg_name}")
+        # Check unknown parameters (JSON Schema allows additional properties
+        # unless ``additionalProperties`` is explicitly False).
+        if (
+            self.input_schema is None
+            or self.input_schema.get("additionalProperties") is False
+        ):
+            known_params = {p.name for p in self.parameters}
+            for arg_name in arguments:
+                if arg_name not in known_params:
+                    errors.append(f"Unknown parameter: {arg_name}")
 
-        # Check enum constraints
+        # Check enum constraints (strict type+value equality so bool != int).
         for param in self.parameters:
-            if (
-                param.enum
-                and param.name in arguments
-                and arguments[param.name] not in param.enum
-            ):
-                errors.append(
-                    f"Invalid value for {param.name}: {arguments[param.name]}. "
-                    f"Must be one of: {param.enum}"
-                )
+            if param.enum and param.name in arguments:
+                val = arguments[param.name]
+                if not any(type(val) is type(opt) and val == opt for opt in param.enum):
+                    errors.append(
+                        f"Invalid value for {param.name}: {val}. "
+                        f"Must be one of: {param.enum}"
+                    )
 
         return errors
 
@@ -610,16 +628,81 @@ class ToolRegistry:
         count = 0
         for entry in merged:
             namespaced = entry["namespaced_name"]
+            raw_schema = entry.get("input_schema")
             tool = Tool(
                 name=namespaced,
                 description=entry.get("description", ""),
                 handler=_unsupported_local_handler,
+                parameters=_parameters_from_mcp_schema(raw_schema),
+                input_schema=_normalize_mcp_input_schema(raw_schema),
+                # External side effects are unknown: never run unapproved.
+                requires_confirmation=True,
             )
             tool._mcp_source = entry.get("source")  # type: ignore[attr-defined]
             self._tools[namespaced] = tool
             count += 1
         logger.info("Merged %d MCP tools into registry", count)
         return count
+
+
+def _normalize_mcp_input_schema(input_schema: Any) -> dict[str, Any] | None:
+    """Return a defensive copy of an MCP ``input_schema`` or ``None``."""
+    if not isinstance(input_schema, dict):
+        return None
+    schema = copy.deepcopy(input_schema)
+    schema.setdefault("type", "object")
+    if (
+        schema.get("type") == "object"
+        and "properties" not in schema
+        and not any(k in schema for k in ("anyOf", "oneOf", "allOf", "$ref"))
+    ):
+        schema["properties"] = {}
+    return schema
+
+
+def _extract_mcp_param_type(spec: dict[str, Any]) -> str | list[str] | None:
+    """Preserve plain or list JSON Schema ``type`` without fabricating strings."""
+    raw_type = spec.get("type")
+    if isinstance(raw_type, str):
+        return raw_type
+    if (
+        isinstance(raw_type, list)
+        and raw_type
+        and all(isinstance(t, str) for t in raw_type)
+    ):
+        return list(raw_type)
+    return None
+
+
+def _parameters_from_mcp_schema(input_schema: Any) -> list[ToolParameter]:
+    """Project an MCP ``input_schema`` onto ``ToolParameter`` definitions.
+
+    Preserves list ``type`` unions, leaves ``type`` unset for composed
+    schemas (``anyOf``/``$ref``), and keeps ``enum``/``default`` metadata.
+    Malformed schemas yield no parameters rather than raising during refresh.
+    """
+    if not isinstance(input_schema, dict):
+        return []
+    properties = input_schema.get("properties")
+    if not isinstance(properties, dict):
+        return []
+    required = set(input_schema.get("required") or ())
+    parameters: list[ToolParameter] = []
+    for name, spec in properties.items():
+        if not isinstance(name, str) or not isinstance(spec, dict):
+            continue
+        raw_enum = spec.get("enum")
+        parameters.append(
+            ToolParameter(
+                name=name,
+                description=str(spec.get("description", "")),
+                type=_extract_mcp_param_type(spec),
+                required=name in required,
+                default=spec.get("default"),
+                enum=list(raw_enum) if isinstance(raw_enum, list) else None,
+            )
+        )
+    return parameters
 
 
 def _unsupported_local_handler(*_args: Any, **_kwargs: Any) -> ToolResult:

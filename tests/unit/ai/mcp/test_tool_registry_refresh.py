@@ -118,3 +118,51 @@ async def test_executing_mcp_tool_locally_raises() -> None:
     assert tool is not None
     with pytest.raises(ToolExecutionError):
         tool.handler()
+
+
+@pytest.mark.asyncio
+async def test_refresh_preserves_composed_and_rich_mcp_input_schema() -> None:
+    rich_schema: dict[str, Any] = {
+        "type": "object",
+        "properties": {
+            "limit": {"anyOf": [{"type": "integer"}, {"type": "null"}]},
+            "name": {"type": ["string", "null"], "description": "Optional name"},
+            "payload": {"$ref": "#/$defs/Payload"},
+            "mode": {"type": "string", "enum": ["fast", "safe"]},
+            "tags": {"type": "array", "items": {"type": "string"}},
+            "score": {"type": "number", "minimum": 0.0, "maximum": 1.0},
+            "nested": {
+                "type": "object",
+                "properties": {"flag": {"type": "boolean"}},
+                "required": ["flag"],
+            },
+        },
+        "required": ["payload"],
+        "additionalProperties": False,
+        "$defs": {
+            "Payload": {
+                "type": "object",
+                "properties": {"a": {"type": "integer"}},
+                "required": ["a"],
+            }
+        },
+    }
+    entry = _mcp_entry("srv", "complex", "Complex MCP tool")
+    entry["input_schema"] = rich_schema
+
+    registry = ToolRegistry()
+    await registry.refresh(FakePool([entry]))
+    tool = registry.get_tool("srv:complex")
+    assert tool is not None
+
+    declared = tool.to_json_schema()["parameters"]
+    assert declared == rich_schema
+    assert tool.to_openai_format()["function"]["parameters"] == rich_schema
+    assert tool.to_anthropic_format()["input_schema"] == rich_schema
+
+    # ToolParameter projection also avoids stringifying lists or inventing "string".
+    by_name = {p.name: p for p in tool.parameters}
+    assert by_name["limit"].type is None
+    assert by_name["name"].type == ["string", "null"]
+    assert by_name["payload"].type is None
+    assert by_name["mode"].enum == ["fast", "safe"]

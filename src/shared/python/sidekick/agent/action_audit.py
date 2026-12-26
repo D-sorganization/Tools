@@ -14,10 +14,12 @@ recording. Matching is token-based (case-insensitive, splitting on
 as ``access_token``, ``client_secret``, ``Authorization`` and
 ``x-api-key`` are masked while benign keys that merely contain a
 sensitive substring (``author``, ``monkey``) are not. Redaction
-recurses into nested mappings and sequences, and masks
-``Bearer``/``Basic`` credential values under any key. Adding a new
-sensitive token requires a deliberate change here, not a per-call
-decision at the call site.
+recurses into nested mappings and sequences, and masks value-shaped
+secrets (``Bearer``/``Basic`` credentials, URL userinfo passwords,
+sensitive URL query/fragment parameters, JWTs, and ``sk-`` tokens) in
+both strings and byte buffers under any key. Adding a new sensitive
+token requires a deliberate change here, not a per-call decision at
+the call site.
 
 Design contracts:
 
@@ -41,6 +43,7 @@ from collections.abc import Mapping
 from datetime import datetime
 from pathlib import Path
 from typing import Any
+from urllib.parse import unquote
 
 from .action_service import RecordedCall
 
@@ -84,8 +87,28 @@ _SENSITIVE_TOKENS: frozenset[str] = frozenset(
 _KEY_COMPANIONS: frozenset[str] = frozenset(
     {"access", "api", "apikey", "encryption", "master", "private", "secret", "signing"}
 )
-_AUTH_SCHEME_RE: re.Pattern[str] = re.compile(
-    r"\b(Bearer|Basic)[\s:]+[A-Za-z0-9._\-+/=]+", re.IGNORECASE
+_BEARER_RE: re.Pattern[str] = re.compile(
+    r"\b(Bearer)[\s:]+[A-Za-z0-9._\-+/=]+", re.IGNORECASE
+)
+# ``basic`` is an ordinary English word, so only a base64-like payload counts:
+# 8+ characters with an uppercase, digit or symbol after the first one.
+_BASIC_RE: re.Pattern[str] = re.compile(
+    r"\b(Basic)[\s:]+(?=[A-Za-z0-9+/=]{8})"
+    r"(?=(?-i:[A-Za-z0-9+/][a-z]*[A-Z0-9+/=]))[A-Za-z0-9+/=]+",
+    re.IGNORECASE,
+)
+_URL_USERINFO_RE: re.Pattern[str] = re.compile(
+    r"((?:[a-zA-Z][a-zA-Z0-9+.-]*:)?//)([^/\s@:?#]*):([^/\s@?#]+)@"
+)
+_URL_PARAM_RE: re.Pattern[str] = re.compile(
+    r"([?&#;])([^=&#;\s]+)(?:=|%3d)([^&#;\s]+)", re.IGNORECASE
+)
+_JWT_RE: re.Pattern[str] = re.compile(
+    r"\beyJ[A-Za-z0-9_-]{2,}={0,2}\.[A-Za-z0-9_-]{3,}={0,2}"
+    r"\.[A-Za-z0-9_-]{3,}={0,2}(?![A-Za-z0-9_-])"
+)
+_SK_TOKEN_RE: re.Pattern[str] = re.compile(
+    r"(?<![A-Za-z0-9_-])sk-(?:(?:proj|ant|live|test)-[A-Za-z0-9_-]{3,}|[A-Za-z0-9_-]{8,})(?![A-Za-z0-9_-])"
 )
 _REDACTED = "***"
 _MEMORY_TAIL_SIZE = 64
@@ -111,8 +134,43 @@ def _is_sensitive_key(key: str) -> bool:
     return "key" in tokens and any(token in _KEY_COMPANIONS for token in tokens)
 
 
+def _is_token_count(key: str, value: Any) -> bool:
+    """Return True for numeric ``*_tokens`` budgets such as ``max_tokens``."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return False
+    tokens = _key_tokens(key)
+    return "tokens" in tokens and not any(
+        token in _SENSITIVE_TOKENS - {"tokens"} for token in tokens
+    )
+
+
+def _redact_url_param(match: re.Match[str]) -> str:
+    """Mask URL query/fragment values whose parameter key is sensitive."""
+    sep, raw_key, _raw_val = match.groups()
+    if _is_sensitive_key(unquote(raw_key)):
+        return f"{sep}{raw_key}={_REDACTED}"
+    return match.group(0)
+
+
+def _redact_str(text: str) -> str:
+    """Mask credential-shaped substrings inside a text value."""
+    text = _BEARER_RE.sub(rf"\1 {_REDACTED}", text)
+    text = _BASIC_RE.sub(rf"\1 {_REDACTED}", text)
+    text = _URL_USERINFO_RE.sub(rf"\1\2:{_REDACTED}@", text)
+    text = _URL_PARAM_RE.sub(_redact_url_param, text)
+    text = _JWT_RE.sub(_REDACTED, text)
+    return _SK_TOKEN_RE.sub(_REDACTED, text)
+
+
+def _redact_bytes(data: bytes | bytearray) -> bytes | bytearray:
+    """Mask credential-shaped substrings inside a byte buffer without mutation."""
+    decoded = data.decode("utf-8", errors="surrogateescape")
+    redacted = _redact_str(decoded).encode("utf-8", errors="surrogateescape")
+    return bytearray(redacted) if isinstance(data, bytearray) else redacted
+
+
 def _redact_value(value: Any) -> Any:
-    """Recurse into mappings/sequences; mask auth-scheme credentials."""
+    """Recurse into mappings/sequences; mask value-shaped credentials."""
     if isinstance(value, Mapping):
         return redact_secrets(value)
     if isinstance(value, list):
@@ -124,24 +182,32 @@ def _redact_value(value: Any) -> Any:
     if isinstance(value, set):
         return {_redact_value(item) for item in value}
     if isinstance(value, str):
-        return _AUTH_SCHEME_RE.sub(rf"\1 {_REDACTED}", value)
+        return _redact_str(value)
+    if isinstance(value, (bytes, bytearray)):
+        return _redact_bytes(value)
     return value
 
 
 def redact_secrets(payload: Mapping[str, Any]) -> dict[str, Any]:
-    """Return a deep copy of ``payload`` with sensitive keys masked.
+    """Return a deep copy of ``payload`` with sensitive keys and values masked.
 
     Key matching is token-based and case-insensitive, so compound
     names (``access_token``, ``client_secret``, ``Authorization``,
     ``apiKey``, ``x-api-key``) are masked while benign keys that only
     contain a sensitive substring (``author``, ``monkey``) are not.
     Nested mappings and sequences (lists/tuples/sets) are recursed
-    into, and ``Bearer``/``Basic`` credential values are masked under
+    into, and value-shaped secrets (``Bearer``/``Basic`` credentials,
+    URL userinfo passwords, sensitive URL query/fragment parameters,
+    JWTs, and ``sk-`` tokens) are masked in strings and bytes under
     any key. The input is never mutated.
     """
     out: dict[str, Any] = {}
     for key, value in payload.items():
-        if isinstance(key, str) and _is_sensitive_key(key):
+        if (
+            isinstance(key, str)
+            and _is_sensitive_key(key)
+            and not _is_token_count(key, value)
+        ):
             out[key] = _REDACTED
             continue
         out[key] = _redact_value(value)

@@ -485,6 +485,7 @@
           "tests/unit/sidekick/agent/test_cli_bridge.py",
           "tests/unit/sidekick/agent/test_host_adapter.py",
           "tests/unit/sidekick/agent/test_subtab_adapter.py",
+          "tests/unit/sidekick/agent/test_turn_runner.py",
           "tests/unit/sidekick/conftest.py",
           "tests/unit/sidekick/test_chat_settings.py",
           "tests/unit/sidekick/test_notes_tab.py",

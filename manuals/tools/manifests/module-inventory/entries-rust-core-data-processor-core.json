@@ -463,6 +463,7 @@
           "tests/unit/repo_hygiene/test_agents_md_hygiene_6369.py",
           "tests/unit/rust/test_ai_backend_native_matrix_single_authority_6542.py",
           "tests/unit/rust/test_ai_backend_native_wheel_matrix.py",
+          "tests/unit/sidekick/agent/test_turn_runner.py",
           "tests/unit/sidekick/test_dock_keyboard_shortcuts.py",
           "tests/unit/sidekick/test_standalone_canonical_package.py",
           "tests/unit/test_fc020_live_wiring_6441.py",
