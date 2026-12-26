@@ -542,3 +542,17 @@ for (const width of [1280, 390]) {
     await expect(lab.getByLabel("Instantaneous axis")).toBeVisible();
   });
 }
+
+for (const width of [1280, 390]) {
+  test(`Plane Tilts guide uses the swing forward sign at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto("/?v=1&yaw=0&side=0&fwd=30&spd=65&la=0.22&az=0&spin=260&axt=0&club=iron-7#plane-tilts");
+    const axes = page.getByLabel("Plane axis directions");
+    await axes.scrollIntoViewIfNeeded();
+    await expect(axes).toBeInViewport();
+    await expect(axes).toContainText("target: [0.87, -0.50, 0.00]");
+    await expect(axes).toContainText("up: [0.50, 0.87, 0.00]");
+    await expect(axes).toContainText("right: [0.00, 0.00, 1.00]");
+    await expect(page.getByRole("link", { name: "Open setup" })).toHaveAttribute("href", /&fwd=30&/);
+  });
+}
