@@ -1,20 +1,28 @@
-"""Reference model for the Astronaut Yoyo Lab (Tools#6406).
+"""Reference model for the Astronaut Yoyo Lab (Tools#6558).
 
-An astronaut of mass ``q M`` and a station of mass ``M`` drift in zero g,
-joined by a taut tether whose length a reel drives from ``L0`` to ``L1`` along
-a smoothstep profile. Both bodies are integrated in the inertial frame; the
-tether pulls them together with the constraint tension (Baumgarte-stabilised)
+An astronaut's hand and a spinning axle drift in zero g, joined by a string
+wound on the axle of radius ``a``. The tangency point sits one axle radius off
+the axle centre on the side the string leaves the axle, ``s in {-1, +1}``, so
+rotating-frame no-slip kinematics give ``dl/dt = -s a (omega - dtheta/dt)``.
+On a taut branch the minimal-coordinate tension is
 
-    T = mu (|v_perp|^2 / r - L'' + 2 k (r' - L') + k^2 (r - L)),
+    T = l (dtheta/dt)^2 / (1/mu + a^2/I),
 
-an equal-and-opposite central pair, so linear and angular momentum are
-conserved and the spin obeys ``omega = H / (mu L^2)``. The tether power
-``-T r'`` is split into reel work in (winding) and brake dissipation (paying
-out): ``dKE = W_in - W_brake``. ``T < 0`` means the tether would have to push:
-the run is flagged slack. SI units, planar x-y frame (z up, right-handed), as
-in the other Tools labs. Integrated with SciPy's DOP853; the browser core in
-``web/yoyo_lab.js`` mirrors this model (parity is tested). Source explainer:
-the Muse zero-g "astronaut yoyo" page cited in #6406.
+the barycentre moves uniformly, and the centre-of-mass angular momentum
+``H = mu (r x r') + I omega`` and the kinetic energy are conserved. At full
+extension ``l = L_max`` an ideal elastic central attachment (Mechanism A)
+reverses the outward radial relative velocity, keeps the tangential velocity
+and the axle spin, and flips the wrap side, so both body positions stay
+continuous while the tangent point swaps sides of the axle. Inbound motion
+stops at the hand clearance ``l = 2 a``.
+
+Nondimensionalised (length ``/L``, time ``/(L/v_s)``, spin ``a/v_s``) and
+integrated with SciPy's DOP853 to ``rtol=1e-10``, ``atol=1e-12``, with event
+roots located inside ``1e-11 L/V``. Slack is confirmed only on strict entry
+into ``T < -eps_T``. The browser core in ``web/yoyo_lab.js`` mirrors this model
+with adaptive Dormand-Prince 5(4) and cubic Hermite dense output; parity is
+tested. Panel specification ``th_2db7a57432f0``; replaces the smoothstep reel
+profile of Tools#6406. SI units, planar x-y frame (z up, right-handed).
 """
 
 from __future__ import annotations
@@ -25,12 +33,6 @@ from dataclasses import dataclass
 
 import numpy as np
 from scipy.integrate import solve_ivp
-
-_STATION_MASS_KG = 1000.0
-_DRIFT_MPS = (0.05, 0.0)
-_REEL_TIME_S = 4.0
-_DURATION_S = 6.0
-_STABILISATION_RATE = 5.0  # Baumgarte k, 1/s
 
 
 def _cross(a: np.ndarray, b: np.ndarray) -> np.ndarray:
@@ -50,124 +52,12 @@ def _positive(name: str, value: float, *, high: float = math.inf) -> float:
     return float(value)
 
 
-def _reel_length(t: float | np.ndarray, l0: float, l1: float) -> tuple:
-    """Smoothstep tether length ``L`` and its first two time derivatives."""
-    s = np.clip(np.asarray(t, dtype=float) / _REEL_TIME_S, 0.0, 1.0)
-    on = (s > 0.0) & (s < 1.0)
-    d = l1 - l0
-    return (
-        l0 + d * s * s * (3.0 - 2.0 * s),
-        on * d * 6.0 * s * (1.0 - s) / _REEL_TIME_S,
-        on * d * (6.0 - 12.0 * s) / _REEL_TIME_S**2,
-    )
-
-
-@dataclass(frozen=True)
-class YoyoRun:
-    """Sampled run; arrays are indexed by sample, vectors are (n, 2)."""
-
-    time_s: np.ndarray
-    mass_astronaut_kg: float
-    mass_station_kg: float
-    drift_mps: tuple[float, float]
-    pos_astronaut: np.ndarray
-    pos_station: np.ndarray
-    vel_astronaut: np.ndarray
-    vel_station: np.ndarray
-    separation_m: np.ndarray
-    target_length_m: np.ndarray
-    tension_n: np.ndarray
-    angular_momentum_nms: np.ndarray
-    kinetic_energy_j: np.ndarray
-    reel_work_in_j: np.ndarray
-    brake_dissipation_j: np.ndarray
-    final_spin_radps: float
-    tether_slack: bool
-
-
-def simulate(
-    initial_length_m: float,
-    final_length_m: float,
-    mass_ratio: float,
-    initial_spin_radps: float,
-    samples: int = 601,
-) -> YoyoRun:
-    """Integrate one reel manoeuvre; see the module docstring for the model."""
-    l0 = _positive("initial_length_m", initial_length_m, high=100.0)
-    l1 = _positive("final_length_m", final_length_m, high=100.0)
-    q = _positive("mass_ratio", mass_ratio, high=1.0)
-    w0 = _positive("initial_spin_radps", initial_spin_radps, high=10.0)
-    if isinstance(samples, bool) or not isinstance(samples, int) or samples < 2:
-        raise YoyoLabError(f"samples must be an integer >= 2, got {samples!r}")
-    m_s, m_a = _STATION_MASS_KG, q * _STATION_MASS_KG
-    mu = m_a * m_s / (m_a + m_s)
-    k = _STABILISATION_RATE
-
-    def tension(t: float, y: np.ndarray) -> tuple[float, np.ndarray, float]:
-        rel, vel = y[0:2] - y[2:4], y[4:6] - y[6:8]
-        r = math.hypot(rel[0], rel[1])
-        e = rel / r
-        v_r = float(e @ vel)
-        length, rate, acc = (float(x) for x in _reel_length(t, l0, l1))
-        v_perp_sq = float(vel @ vel) - v_r * v_r
-        tn = mu * (v_perp_sq / r - acc + 2 * k * (v_r - rate) + k * k * (r - length))
-        return tn, e, v_r
-
-    def rhs(t: float, y: np.ndarray) -> np.ndarray:
-        tn, e, v_r = tension(t, y)
-        power = -tn * v_r
-        return np.concatenate(
-            [y[4:8], -tn / m_a * e, tn / m_s * e, [max(power, 0.0), max(-power, 0.0)]]
-        )
-
-    drift = np.asarray(_DRIFT_MPS)
-    spin_vel = np.array([0.0, w0 * l0])  # relative velocity, perpendicular to r
-    y0 = np.concatenate(
-        [
-            [m_s * l0 / (m_a + m_s), 0.0, -m_a * l0 / (m_a + m_s), 0.0],
-            drift + m_s / (m_a + m_s) * spin_vel,
-            drift - m_a / (m_a + m_s) * spin_vel,
-            [0.0, 0.0],
-        ]
-    )
-    t_eval = np.linspace(0.0, _DURATION_S, samples)
-    sol = solve_ivp(
-        rhs, (0.0, _DURATION_S), y0, "DOP853", t_eval, rtol=1e-11, atol=1e-12
-    )
-    if not sol.success:
-        raise YoyoLabError(f"integration failed: {sol.message}")
-    y = sol.y.T
-    rel, vel = y[:, 0:2] - y[:, 2:4], y[:, 4:6] - y[:, 6:8]
-    tn = np.array([tension(t, row)[0] for t, row in zip(t_eval, y, strict=True)])
-    h_z = _cross(y[:, 0:2], y[:, 4:6]) * m_a + _cross(y[:, 2:4], y[:, 6:8]) * m_s
-    ke = 0.5 * (m_a * np.sum(y[:, 4:6] ** 2, 1) + m_s * np.sum(y[:, 6:8] ** 2, 1))
-    sep = np.hypot(rel[:, 0], rel[:, 1])
-    return YoyoRun(
-        time_s=t_eval,
-        mass_astronaut_kg=m_a,
-        mass_station_kg=m_s,
-        drift_mps=_DRIFT_MPS,
-        pos_astronaut=y[:, 0:2],
-        pos_station=y[:, 2:4],
-        vel_astronaut=y[:, 4:6],
-        vel_station=y[:, 6:8],
-        separation_m=sep,
-        target_length_m=_reel_length(t_eval, l0, l1)[0],
-        tension_n=tn,
-        angular_momentum_nms=h_z,
-        kinetic_energy_j=ke,
-        reel_work_in_j=y[:, 8],
-        brake_dissipation_j=y[:, 9],
-        final_spin_radps=float(_cross(rel[-1], vel[-1]) / sep[-1] ** 2),
-        tether_slack=bool(np.any(tn < 0.0)),
-    )
-
-
 # --- Axle-winding dynamics & elastic central turnaround (Tools#6558) ----------
 
 _CLEAR_RADII, _RTOL, _ATOL, _ROOT_TOL_ND = 2.0, 1e-10, 1e-12, 1e-11
 _SLACK_SCALE, _CONS_TOL, _JUMP_RATIO = 1e-10, 1e-9, 1e-12
 _SCAN_PTS, _BISECT_ITERS, _MAX_STEP_ND = 257, 80, 0.5
+_START_GUARD, _NEAR_MAX_ND, _MIN_STEP_SCALE = 1e-15, 1e-9, 1e-12
 
 
 def _finite(name: str, val: float) -> float:
@@ -388,9 +278,16 @@ def _build_run(
     return AxleYoyoRun(*fields)
 
 
-def _ev(fn: Callable[[float, np.ndarray], float], d: float) -> Callable[..., float]:
-    fn.terminal, fn.direction = True, d  # type: ignore[attr-defined]
-    return fn
+def _ev(
+    fn: Callable[[float, np.ndarray], float],
+    d: float,
+    guard: tuple[float, float] | None = None,
+) -> Callable[..., float]:
+    def _wrapped(t: float, u: np.ndarray) -> float:
+        return guard[1] if guard is not None and t == guard[0] else fn(t, u)
+
+    _wrapped.terminal, _wrapped.direction = True, d  # type: ignore[attr-defined]
+    return _wrapped
 
 
 def _integrate_branch(
@@ -411,15 +308,22 @@ def _integrate_branch(
         vals = [-wrap * (w_n - a_nd * td), td, d_td, -wrap * l_n * td**2 / s_den]
         return np.array(vals)
 
-    evs = [
-        _ev(lambda _t, u: float(u[0] - 1.0), 1.0),
-        _ev(lambda _t, u: float(u[0] - _CLEAR_RADII * a_nd), -1.0),
-        _ev(lambda _t, u: float(tc * u[0] * u[2] ** 2 + eps_t), -1.0),
-    ]
     u0 = np.array([st0[0] / lm, st0[1], st0[2] * t_sc, st0[3] * a / v_sc])
     span = (t0 / t_sc, p.max_duration_s / t_sc)
-    opts = dict(rtol=_RTOL, atol=_ATOL, max_step=_MAX_STEP_ND, dense_output=True)
-    sol = solve_ivp(rhs, span, u0, "DOP853", events=evs, **opts)
+    dl0, _, dtd0, dw0 = (float(x) for x in rhs(span[0], u0))
+    l_min, d2l0 = _CLEAR_RADII * a_nd, -wrap * (dw0 - a_nd * dtd0)
+    g_max = (span[0], -_START_GUARD) if u0[0] >= 1.0 and dl0 < 0.0 else None
+    g_min = (span[0], _START_GUARD) if u0[0] <= l_min and dl0 > 0.0 else None
+    evs = [
+        _ev(lambda _t, u: float(u[0] - 1.0), 1.0, g_max),
+        _ev(lambda _t, u: float(u[0] - l_min), -1.0, g_min),
+        _ev(lambda _t, u: float(tc * u[0] * u[2] ** 2 + eps_t), -1.0),
+    ]
+    h_e = min(0.5 * (-dl0 / d2l0), _MAX_STEP_ND) if d2l0 > 0.0 and dl0 < 0.0 else 0.0
+    lo, hi = _MIN_STEP_SCALE * max(1.0, abs(span[0])), span[1] - span[0]
+    h0 = h_e if 1.0 - float(u0[0]) <= _NEAR_MAX_ND and lo < h_e < hi else None
+    opts = dict(rtol=_RTOL, atol=_ATOL, max_step=_MAX_STEP_ND, first_step=h0)
+    sol = solve_ivp(rhs, span, u0, "DOP853", events=evs, dense_output=True, **opts)
     if not sol.success or sol.sol is None:
         raise YoyoLabError(f"axle integration failed: {sol.message}")
     reason, slt = "horizon", None

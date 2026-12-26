@@ -292,9 +292,8 @@ jobs:
         working-directory: ${{ matrix.downstream.path }}
         run: |
           touch "${{ github.workspace }}/src/__init__.py" "${{ github.workspace }}/src/shared/__init__.py"
-          mkdir -p src/shared/python vendor/ud-tools/src/shared/python tests/support
-          touch src/shared/python/__init__.py vendor/ud-tools/src/shared/python/__init__.py
-          touch tests/__init__.py tests/support/__init__.py
+          mkdir -p src/shared/python tests/support
+          touch src/shared/python/__init__.py tests/__init__.py tests/support/__init__.py
           # Never `touch` an empty contracts.py here: downstream src precedes
           # Tools on sys.path in consumer tests, so an empty stub shadows the
           # real Tools module and breaks `from shared.python.contracts import
@@ -303,18 +302,16 @@ jobs:
           # module, falls back to a copy on hosts that refuse symlinks, and
           # proves the destination digest before renaming it into place, so no
           # failure path can leave an empty placeholder behind. A non-empty
-          # tracked downstream file is left untouched. The vendor pin is the
-          # exception: it is a pinned copy of this repo, so the replace flag binds it
-          # to the PR source instead of leaving a stale submodule copy.
+          # tracked downstream file is left untouched.
+          # Tools #6557: nothing under vendor/ud-tools may be created or
+          # rewritten in this step. UpstreamDrift's build hook
+          # (_validate_pinned_tools_checkout) refuses a pinned Tools tree that
+          # is not clean while it generates editable metadata, so binding the
+          # candidate to the pin has to wait for the step after the install.
           python "${{ github.workspace }}/scripts/ci/inject_downstream_module.py" inject \
             --source "${{ github.workspace }}/src/shared/python/contracts.py" \
             --destination src/shared/python/contracts.py \
             --requires StateError
-          python "${{ github.workspace }}/scripts/ci/inject_downstream_module.py" inject \
-            --source "${{ github.workspace }}/src/shared/python/contracts.py" \
-            --destination vendor/ud-tools/src/shared/python/contracts.py \
-            --requires StateError \
-            --replace
           if [ ! -f tests/support/suite_markers.py ]; then
             python -c "
           import pathlib
@@ -354,9 +351,12 @@ jobs:
           # stale or shadowing file fails this step by name, before the
           # dependency install, instead of surfacing as an ImportError inside
           # collection. The verifier hashes and parses the resolved file; it is
-          # never told what the injection step claims it wrote.
+          # never told what the injection step claims it wrote. Only the
+          # downstream root is in scope here: the pinned vendor tree is verified
+          # after the install, where the candidate is allowed to reach it
+          # (Tools #6557).
           injector="${{ github.workspace }}/scripts/ci/inject_downstream_module.py"
-          for injected_root in src vendor/ud-tools/src; do
+          for injected_root in src; do
             if [ ! -d "$injected_root/shared/python" ]; then
               echo "::error::injected root $injected_root/shared/python is missing"
               exit 1
@@ -373,19 +373,145 @@ jobs:
               $override_flag
           done
 
+      - name: Assert pristine pinned Tools vendor pin
+        # Tools #6557: the UpstreamDrift leg failed inside "Install downstream
+        # dependencies" with an opaque metadata-generation-failed because the
+        # lane had already dirtied the pinned snapshot. Prove the pin equals its
+        # recorded gitlink and is clean over the same paths the consumer's build
+        # hook checks, so a regression in the ordering names the step that
+        # dirtied it instead of the installer.
+        id: pristine_pin
+        if: steps.checkout_downstream.outcome == 'success' && steps.suite.outputs.available == 'true'
+        working-directory: ${{ matrix.downstream.path }}
+        run: |
+          if [ ! -e vendor/ud-tools/.git ]; then
+            echo "No pinned Tools vendor tree in ${{ matrix.downstream.name }}; nothing to prove."
+            exit 0
+          fi
+          gitlink="$(git ls-tree HEAD -- vendor/ud-tools | awk '{print $3}')"
+          head_sha="$(git -C vendor/ud-tools rev-parse HEAD)"
+          if [ -z "$gitlink" ] || [ "$head_sha" != "$gitlink" ]; then
+            echo "::error::vendor/ud-tools is at $head_sha, not the recorded gitlink $gitlink"
+            exit 1
+          fi
+          dirty="$(git -C vendor/ud-tools status --porcelain=v1 --untracked-files=all -- src/shared src/sidekick src/chat src/python/src/utils src/contracts.py)"
+          if [ -n "$dirty" ]; then
+            echo "::error::pinned Tools sources are not pristine before the editable install"
+            printf '%s\n' "$dirty"
+            exit 1
+          fi
+
       - name: Install downstream dependencies
         if: steps.checkout_downstream.outcome == 'success' && steps.suite.outputs.available == 'true'
         working-directory: ${{ matrix.downstream.path }}
         run: ${{ matrix.downstream.install }}
 
+      - name: Overlay the candidate Tools code on the pin
+        # Tools #6557: the candidate must be what the suite exercises, but the
+        # pinned snapshot only has to survive that mutation once its own
+        # packaging metadata is generated. Nothing after this step installs or
+        # packages the downstream, and the restore step returns the pin.
+        # Only a real pin is overlaid: a consumer without one has no
+        # vendor/ud-tools tree, and fabricating a directory there does not make
+        # it a package root (measured on the Gasification_Model leg, where the
+        # synthetic root merged as a namespace package and bound Tools instead).
+        id: candidate_overlay
+        if: steps.checkout_downstream.outcome == 'success' && steps.suite.outputs.available == 'true' && steps.pristine_pin.outcome == 'success'
+        working-directory: ${{ matrix.downstream.path }}
+        run: |
+          if [ ! -e vendor/ud-tools/.git ]; then
+            echo "No pinned Tools vendor tree in ${{ matrix.downstream.name }}; the candidate binds through the downstream root only."
+            exit 0
+          fi
+          mkdir -p vendor/ud-tools/src/shared/python
+          touch vendor/ud-tools/src/shared/python/__init__.py
+          python "${{ github.workspace }}/scripts/ci/inject_downstream_module.py" inject \
+            --source "${{ github.workspace }}/src/shared/python/contracts.py" \
+            --destination vendor/ud-tools/src/shared/python/contracts.py \
+            --requires StateError \
+            --replace
+
+      - name: Prove the candidate Tools module imports under the test path
+        # Tools #6557: a matching digest on disk does not show what the suite
+        # imports. Bind the module in a child interpreter for every injected
+        # root, so a stale pin, a published Tools wheel or a candidate that
+        # cannot be imported fails by name instead of turning the leg into a
+        # pin-only pass that never exercised the PR.
+        id: candidate_import
+        if: steps.checkout_downstream.outcome == 'success' && steps.suite.outputs.available == 'true' && steps.candidate_overlay.outcome == 'success'
+        working-directory: ${{ matrix.downstream.path }}
+        run: |
+          injector="${{ github.workspace }}/scripts/ci/inject_downstream_module.py"
+          candidate="${{ github.workspace }}/src/shared/python/contracts.py"
+          proven=0
+          candidate_roots="src"
+          if [ -e vendor/ud-tools/.git ]; then
+            candidate_roots="$candidate_roots vendor/ud-tools/src"
+          fi
+          for proven_root in $candidate_roots; do
+            if [ ! -d "$proven_root/shared/python" ]; then
+              # A declared root that is gone would narrow the proof silently.
+              echo "::error::declared candidate root $proven_root carries no shared/python package"
+              exit 1
+            fi
+            override_flag=""
+            if [ "${{ matrix.downstream.repo }}" = "D-sorganization/UpstreamDrift" ] && [ "$proven_root" = "src" ]; then
+              override_flag="--allow-downstream-override"
+            fi
+            python "$injector" prove \
+              --candidate "$candidate" \
+              --root "$proven_root" \
+              --module shared.python.contracts \
+              --requires StateError \
+              $override_flag
+            proven=$((proven + 1))
+          done
+          if [ "$proven" -lt 1 ]; then
+            echo "::error::No candidate root was proven; the lane cannot claim the candidate was tested"
+            exit 1
+          fi
+          if [ "${{ matrix.downstream.repo }}" = "D-sorganization/UpstreamDrift" ] && [ ! -d vendor/ud-tools/src/shared/python ]; then
+            echo "::error::the UpstreamDrift leg never proved its pinned Tools root"
+            exit 1
+          fi
+
       - name: Run downstream consumer contracts
-        if: steps.checkout_downstream.outcome == 'success' && steps.suite.outputs.available == 'true' && steps.injection.outcome == 'success'
+        id: consumer_run
+        if: steps.checkout_downstream.outcome == 'success' && steps.suite.outputs.available == 'true' && steps.injection.outcome == 'success' && steps.candidate_import.outcome == 'success'
         working-directory: ${{ matrix.downstream.path }}
         env:
           QT_QPA_PLATFORM: offscreen
           REQUIRE_REAL_UPSTREAM_DRIFT_TOOLS: ${{ matrix.downstream.env_name == 'REQUIRE_REAL_UPSTREAM_DRIFT_TOOLS' && '1' || '' }}
           REQUIRE_REAL_TOOLS_REPO: ${{ matrix.downstream.env_name == 'REQUIRE_REAL_TOOLS_REPO' && '1' || '' }}
         run: ${{ matrix.downstream.test_command }}
+
+      - name: Restore the pinned Tools vendor tree
+        # Tools #6557: the overlay exists only for the test stage, so the pin
+        # goes back to the recorded submodule content even when the suite is
+        # red, and the same scoped status the consumer's build hook uses proves
+        # that it did.
+        if: always() && steps.candidate_overlay.outcome == 'success'
+        working-directory: ${{ matrix.downstream.path }}
+        run: |
+          if [ ! -e vendor/ud-tools/.git ]; then
+            rm -f vendor/ud-tools/src/shared/python/contracts.py
+            exit 0
+          fi
+          git -C vendor/ud-tools checkout -- src/shared/python/contracts.py
+          if [ -n "$(git -C vendor/ud-tools status --porcelain=v1 --untracked-files=all -- src/shared)" ]; then
+            echo "::error::the test-only candidate overlay did not restore the pinned Tools tree"
+            exit 1
+          fi
+
+      - name: Require the downstream suite to have executed
+        # Tools #6557: this leg went green while its contract suite never ran,
+        # because a failed install skipped it. A required suite that does not
+        # complete successfully is a failure of the lane, never a skip (#4920).
+        id: suite_executed
+        if: always() && steps.suite.outputs.available == 'true' && steps.consumer_run.outcome != 'success'
+        run: |
+          echo "::error::${{ matrix.downstream.repo }} tests/shared_contracts never completed successfully (consumer run outcome: ${{ steps.consumer_run.outcome }})."
+          exit 1
 
       - name: Summary
         if: always() && steps.checkout_downstream.outcome == 'success' && steps.suite.outputs.available == 'true'

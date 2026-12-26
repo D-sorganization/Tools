@@ -16,6 +16,12 @@ because a later step (or a reverted ``touch``) can re-shadow the module after
 injection succeeded. Exit codes: 0 verified, 1 finding, 2 contract error.
 Branches are explicit ``_reject`` raises rather than ``assert`` because the
 gate runs under ``python -O``, where assertions disappear.
+
+Refs Tools #6557. A downstream that packages its pinned Tools snapshot rejects a
+dirty pin *while* generating editable metadata, so the candidate may only reach
+the pinned tree after that install, and ``verify`` alone is not proof: it
+compares files, while ``prove`` asks a child interpreter which file the module
+actually binds, so a stale pin or a published wheel cannot pass as the candidate.
 """
 
 from __future__ import annotations
@@ -26,8 +32,9 @@ import hashlib
 import json
 import os
 import shutil
+import subprocess
 import sys
-from collections.abc import Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import NoReturn
@@ -50,6 +57,12 @@ SHADOW_UNPARSEABLE = "SHADOW_MODULE_UNPARSEABLE"
 SHADOW_CONTENT_MISMATCH = "SHADOW_CONTENT_MISMATCH"
 SHADOW_WRONG_TARGET = "SHADOW_WRONG_TARGET"
 SHADOW_DANGLING = "SHADOW_DANGLING_LINK"
+
+IMPORT_FAILED = "CANDIDATE_IMPORT_FAILED"
+NO_MODULE_ORIGIN = "CANDIDATE_NO_ORIGIN"
+ORIGIN_OUTSIDE_ROOT = "CANDIDATE_ORIGIN_OUTSIDE_ROOT"
+STALE_MODULE_RESOLVED = "CANDIDATE_STALE_MODULE"
+PROVEN_MISSING_NAME = "CANDIDATE_MISSING_NAME"
 
 _STAGE_MARK = ".inject-tmp"
 _READ_CHUNK = 1 << 20
@@ -82,6 +95,17 @@ class ResolutionRecord:
     source_sha256: str
     resolved_sha256: str
     matches_source: bool
+    defines: tuple[str, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class ProvenRecord:
+    """The file a child interpreter actually bound for a module name."""
+
+    origin: str
+    candidate_sha256: str
+    origin_sha256: str
+    matches_candidate: bool
     defines: tuple[str, ...]
 
 
@@ -280,6 +304,103 @@ def verify_resolution(
     )
 
 
+_PROBE = """
+import importlib
+import json
+import os
+import sys
+
+sys.path.insert(0, sys.argv[1])
+try:
+    module = importlib.import_module(sys.argv[2])
+except Exception as error:
+    sys.stdout.write(
+        json.dumps({"error": type(error).__name__ + ": " + str(error), "origin": ""})
+    )
+else:
+    origin = getattr(module, "__file__", None) or ""
+    if origin:
+        origin = os.path.abspath(origin)
+    bound = [name for name in sys.argv[3].split(",") if name and hasattr(module, name)]
+    sys.stdout.write(json.dumps({"error": "", "origin": origin, "defines": bound}))
+""".strip()
+
+
+def _probe_result(completed: subprocess.CompletedProcess[str]) -> tuple[str, list[str]]:
+    """Return the origin and bound names a probe reported, or refuse."""
+    if completed.returncode != 0:
+        detail = (
+            f"probe exited {completed.returncode}: {completed.stderr.strip()[-200:]}"
+        )
+        _reject(IMPORT_FAILED, detail)
+    try:
+        report = json.loads(completed.stdout)
+    except ValueError as exc:
+        _reject(IMPORT_FAILED, f"probe printed no parsable report: {exc}")
+    if report.get("error"):
+        _reject(IMPORT_FAILED, str(report["error"]))
+    origin = str(report.get("origin") or "")
+    if not origin:
+        _reject(NO_MODULE_ORIGIN, "the imported module reports no __file__")
+    defines = [str(name) for name in report.get("defines") or []]
+    return origin, defines
+
+
+def prove_import(
+    candidate: Path,
+    root: Path,
+    module: str,
+    requires: Sequence[str] = (),
+    *,
+    allow_downstream_override: bool = False,
+    env: Mapping[str, str] | None = None,
+) -> ProvenRecord:
+    """Prove a child interpreter binds ``module`` from ``root`` to the candidate.
+
+    ``verify`` compares files on disk; this asks the interpreter, so a stale pin,
+    a published Tools wheel, or a candidate that cannot even be imported is
+    refused instead of reporting a green lane that never exercised the PR
+    (Tools #6557). Byte-code writing stays off so proving cannot dirty the pin the
+    install step just validated.
+    """
+    candidate = Path(candidate)
+    root = Path(root)
+    candidate_sha, _ = _inspect_source(candidate, requires)
+    child_env = {**os.environ, **(env or {})}
+    child_env["PYTHONDONTWRITEBYTECODE"] = "1"
+    # Absolute before the child starts: the probe reports ``__file__`` relative to
+    # its own cwd, so a relative ``--root`` would double the path there.
+    root = Path(os.path.abspath(str(root)))
+    argv = [sys.executable, "-B", "-c", _PROBE, str(root), module, ",".join(requires)]
+    completed = subprocess.run(
+        argv,
+        capture_output=True,
+        text=True,
+        cwd=str(root),
+        env=child_env,
+        check=False,
+    )
+    origin, defines = _probe_result(completed)
+    origin_path = Path(origin)
+    # Containment is lexical on purpose: the injector binds a pinned destination to
+    # the candidate with a symlink, so resolving links would reject the very shape
+    # this lane depends on. The digest comparison below is what proves identity.
+    if not origin_path.is_relative_to(root):
+        detail = f"{module} binds {origin_path}, which is not under the {root} root"
+        _reject(ORIGIN_OUTSIDE_ROOT, detail)
+    origin_sha = _sha256(origin_path)
+    if origin_sha == candidate_sha:
+        return ProvenRecord(origin, candidate_sha, origin_sha, True, tuple(defines))
+    if not allow_downstream_override or origin_path.is_symlink():
+        detail = f"{module} binds {origin_path}, not the candidate module"
+        _reject(STALE_MODULE_RESOLVED, detail)
+    missing = sorted(set(requires) - set(defines))
+    if missing:
+        detail = f"the imported {module} at {origin_path} lacks {missing}"
+        _reject(PROVEN_MISSING_NAME, detail)
+    return ProvenRecord(origin, candidate_sha, origin_sha, False, tuple(defines))
+
+
 def _document(kind: str, **fields: object) -> str:
     return json.dumps({"kind": kind, **fields}, sort_keys=True, ensure_ascii=True)
 
@@ -307,8 +428,34 @@ def _run_verify(args: argparse.Namespace) -> int:
     return 0
 
 
+def _run_prove(args: argparse.Namespace) -> int:
+    record = prove_import(
+        args.candidate,
+        args.root,
+        args.module,
+        args.requires,
+        allow_downstream_override=args.allow_downstream_override,
+    )
+    sys.stdout.write(
+        _document("candidate_import", passed=True, **asdict(record)) + "\n"
+    )
+    return 0
+
+
+_RUNNERS: dict[str, Callable[[argparse.Namespace], int]] = {
+    "inject": _run_inject,
+    "verify": _run_verify,
+    "prove": _run_prove,
+}
+_KINDS = {
+    "inject": "injection",
+    "verify": "resolution",
+    "prove": "candidate_import",
+}
+
+
 def main(argv: Sequence[str] | None = None) -> int:
-    """Run ``inject`` or ``verify`` and print exactly one JSON document."""
+    """Run ``inject``, ``verify`` or ``prove`` and print exactly one JSON document."""
     parser = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
     commands = parser.add_subparsers(dest="command", required=True)
     inject = commands.add_parser("inject", help="link or copy the real module")
@@ -330,18 +477,27 @@ def main(argv: Sequence[str] | None = None) -> int:
         action="store_true",
         help="admit a preserved downstream-owned regular file that defines the required names",
     )
+    prove = commands.add_parser("prove", help="bind the module in a child interpreter")
+    prove.add_argument("--candidate", required=True, type=Path)
+    prove.add_argument("--root", required=True, type=Path)
+    prove.add_argument("--module", required=True)
+    prove.add_argument("--requires", action="append", default=[])
+    prove.add_argument(
+        "--allow-downstream-override",
+        action="store_true",
+        help="admit a downstream-owned regular module that defines the required names",
+    )
     args = parser.parse_args(argv)
-    runner = _run_inject if args.command == "inject" else _run_verify
     try:
-        return runner(args)
+        return _RUNNERS[args.command](args)
     except InjectionError as exc:
-        kind = "injection" if args.command == "inject" else "resolution"
+        kind = _KINDS[args.command]
         sys.stdout.write(
             _document(kind, passed=False, code=exc.code, detail=exc.detail) + "\n"
         )
         return 1
     except OSError as exc:
-        kind = "injection" if args.command == "inject" else "resolution"
+        kind = _KINDS[args.command]
         sys.stdout.write(
             _document(kind, passed=False, code="IO", detail=str(exc)) + "\n"
         )
