@@ -257,10 +257,26 @@
     MAX_STEP_ND);
   }
 
+  // With zero tangent rate the tension vanishes. The initial spin is
+  // constant, even across the wrap change. Compare times in SI units.
+  function neutralStop(cfg, tStart, length, side) {
+    const speed = -side * cfg.axleRadius * cfg.spin;
+    const boundary = speed > 0 ? cfg.maxLength : cfg.handClearance;
+    if (speed === 0 || (boundary - length) * speed < 0) {
+      throw new RangeError("neutral motion must approach its boundary");
+    }
+    const arrival = tStart + (boundary - length) / speed;
+    if (arrival > cfg.duration) return { end: cfg.duration, reason: "horizon" };
+    return { end: arrival, reason: speed > 0 ? "turnaround" : "hand_clearance" };
+  }
+
   // Integrate one smooth taut branch to its first terminal event, then resample
   // it on a uniform grid through cubic Hermite dense output.
   function integrateBranch(cfg, g, tStart, start, side) {
-    var span = (cfg.duration - tStart) / g.time, steps = [], nd = toNd(cfg, g, start);
+    const stop = cfg.rate === 0 ? neutralStop(cfg, tStart, start[0], side) : null;
+    const span = ((stop ? stop.end : cfg.duration) - tStart) / g.time;
+    const steps = [];
+    let nd = toNd(cfg, g, start);
     var local = 0, h = Math.min(0.01, span / 100, MAX_STEP_ND), reason = "horizon";
     var slack = null, guard = 0, attempt, hit, landed;
     const atClearance = start[0] === cfg.handClearance;
@@ -277,7 +293,7 @@
         continue;
       }
       attempt.t0 = local;
-      hit = firstEvent(attempt, g, atClearance);
+      hit = stop ? null : firstEvent(attempt, g, atClearance);
       if (!hit) {
         steps.push(attempt);
         nd = attempt.next;
@@ -294,17 +310,19 @@
       if (hit.kind === "slack") slack = tStart + local * g.time;
       break;
     }
+    const end = stop ? stop.end : tStart + local * g.time;
     return {
-      times: resampleTimes(cfg, g, local, tStart),
+      times: resampleTimes(cfg, tStart, end),
       states: resampleStates(cfg, g, steps, local, nd, tStart),
-      end: tStart + local * g.time, final: nd, reason: reason, slackTime: slack
+      end, final: nd, reason: stop ? stop.reason : reason, slackTime: slack
     };
   }
 
-  function resampleTimes(cfg, g, end, tStart) {
+  function resampleTimes(cfg, tStart, end) {
     var times = [];
     for (var index = 0; index < cfg.samples; index++) {
-      times.push(tStart + end * index / (cfg.samples - 1) * g.time);
+      const fraction = index / (cfg.samples - 1);
+      times.push(fraction === 1 ? end : tStart + (end - tStart) * fraction);
     }
     return times;
   }

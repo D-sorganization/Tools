@@ -32,6 +32,8 @@ from dataclasses import dataclass
 import numpy as np
 from scipy.integrate import DOP853, solve_ivp
 
+from ._axle_events import branch_events, neutral_stop, resolve_event
+
 
 def _cross(a: np.ndarray, b: np.ndarray) -> np.ndarray:
     """Planar (z-component) cross product of (..., 2) arrays."""
@@ -53,7 +55,7 @@ def _positive(name: str, value: float, *, high: float = math.inf) -> float:
 _CLEAR_RADII, _RTOL, _ATOL, _ROOT_TOL_ND = 2.0, 1e-10, 1e-12, 1e-11
 _SLACK_SCALE, _CONS_TOL, _JUMP_RATIO = 1e-10, 1e-9, 1e-12
 _SCAN_PTS, _BISECT_ITERS, _MAX_STEP_ND = 257, 80, 0.5
-_START_GUARD, _NEAR_MAX_ND, _MIN_STEP_SCALE = 1e-15, 1e-9, 1e-12
+_NEAR_MAX_ND, _MIN_STEP_SCALE = 1e-9, 1e-12
 
 
 def _finite(name: str, val: float) -> float:
@@ -275,18 +277,6 @@ def _build_run(
     return AxleYoyoRun(*fields)
 
 
-def _ev(
-    fn: Callable[[float, np.ndarray], float],
-    d: float,
-    guard: tuple[float, float] | None = None,
-) -> Callable[..., float]:
-    def _wrapped(t: float, u: np.ndarray) -> float:
-        return guard[1] if guard is not None and t == guard[0] else fn(t, u)
-
-    _wrapped.terminal, _wrapped.direction = True, d  # type: ignore[attr-defined]
-    return _wrapped
-
-
 def _rewind_method(mu_nd: float, i_nd: float) -> type[DOP853]:
     # DOP853 evaluates the trial step before checking clearance. For l >= 2a,
     # energy bounds |l'|/V by Cauchy-Schwarz applied to a(omega - theta').
@@ -320,17 +310,18 @@ def _integrate_branch(
         return np.array(vals)
 
     u0 = np.array([st0[0] / lm, st0[1], st0[2] * t_sc, st0[3] * a / v_sc])
-    span = (t0 / t_sc, p.max_duration_s / t_sc)
+    end, reason = p.max_duration_s, "horizon"
+    neutral = p.initial_angular_rate_radps == 0.0
+    if neutral:
+        speed = -wrap * a * p.initial_spin_radps
+        boundary = lm if speed > 0 else _CLEAR_RADII * a
+        end, reason = neutral_stop((t0, end), float(st0[0]), boundary, speed)
+    span = (t0 / t_sc, end / t_sc)
     dl0, _, dtd0, dw0 = (float(x) for x in rhs(span[0], u0))
     l_min, d2l0 = _CLEAR_RADII * a_nd, -wrap * (dw0 - a_nd * dtd0)
-    g_max = (span[0], -_START_GUARD) if u0[0] >= 1.0 and dl0 < 0.0 else None
-    evs = [
-        _ev(lambda _t, u: float(u[0] - 1.0), 1.0, g_max),
-        _ev(lambda _t, u: float(tc * u[0] * u[2] ** 2 + eps_t), -1.0),
-    ]
-    # At any nonstationary l' = 0, l" > 0. A departing branch cannot return to 2a.
-    if st0[0] != _CLEAR_RADII * a:
-        evs.append(_ev(lambda _t, u: float(u[0] - l_min), -1.0))
+    lower = None if st0[0] == _CLEAR_RADII * a else l_min
+    guard = span[0] if u0[0] >= 1.0 and dl0 < 0.0 else None
+    evs = None if neutral else branch_events(guard, lower, tc, eps_t)
     h_e = min(0.5 * (-dl0 / d2l0), _MAX_STEP_ND) if d2l0 > 0.0 and dl0 < 0.0 else 0.0
     lo, hi = _MIN_STEP_SCALE * max(1.0, abs(span[0])), span[1] - span[0]
     h0 = h_e if 1.0 - float(u0[0]) <= _NEAR_MAX_ND and lo < h_e < hi else None
@@ -340,18 +331,17 @@ def _integrate_branch(
     if not sol.success or sol.sol is None:
         raise YoyoLabError(f"axle integration failed: {sol.message}")
     slt = None
-    extension, slack, *clearance = sol.t_events
-    reason = "turnaround" if extension.size else "horizon"
-    if slack.size:
-        reason, te = "slack", float(slack[0]) * t_sc
+    if not neutral:
+        reason = resolve_event(sol.t_events)
+    if reason == "slack":
+        te = float(sol.t[-1]) * t_sc
         t_fn = lambda t: float(tc * sol.sol(t / t_sc)[0] * sol.sol(t / t_sc)[2] ** 2)  # noqa: E731
         slt = detect_slack_onset(t0, te, t_fn, eps_t, _ROOT_TOL_ND * t_sc) or te
-    elif clearance and clearance[0].size:
-        reason = "hand_clearance"
     t_nd = np.linspace(span[0], float(sol.t[-1]), p.samples_per_segment)
     ue = sol.sol(t_nd).T
     cols = [ue[:, 0] * lm, ue[:, 1], ue[:, 2] / t_sc, ue[:, 3] * v_sc / a]
-    return t_nd * t_sc, np.column_stack(cols), reason, slt
+    times = np.linspace(t0, end, p.samples_per_segment) if neutral else t_nd * t_sc
+    return times, np.column_stack(cols), reason, slt
 
 
 def simulate_axle_yoyo(params: AxleYoyoParams) -> AxleYoyoRun:
