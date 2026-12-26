@@ -1939,3 +1939,159 @@ def test_a_versioned_interpreter_needs_a_recorded_version_to_agree_with(
     record = _native_record(module, "Linux")
     record["python_version"] = python_version
     assert module._trusted_native_records([record]) == []
+
+
+# --- #5684 slice: the retained-wheel handle the record names was never read ---
+
+_FORGED_ARTIFACT_HANDLES = (
+    "wheel-Linux-AMD64-py3.12",
+    "wheel-Darwin-AMD64-py3.12",
+    "wheel-Windows-ARM64-py3.12",
+    "wheel-Windows-AMD64-py3.13",
+    "wheel-Windows-x86_64-py3.1",
+    "wheel-windows-AMD64-py3.12",
+    "wheel-Windows-AMD64-py3.12-amd64",
+    "wheel-Windows-AMD64-py3.12.1",
+    "native-wheel-evidence-Windows",
+    "ai_backend-2.1.0-cp312-cp312-win_amd64.whl",
+    "",
+    "   ",
+)
+
+
+@pytest.mark.parametrize("system", ["Windows", "Linux", "Darwin"])
+@pytest.mark.parametrize("version", ["3.10", "3.13"])
+def test_producer_records_the_canonical_artifact_handle(
+    system: str, version: str
+) -> None:
+    """The handle is derived from the record, so a real run cannot mis-file it."""
+    module = _load()
+    record = _native_record(module, system, version)
+    expected = module.ARTIFACT_NAME_TEMPLATE.format(
+        system=system,
+        runner_arch=record["runner_arch"],
+        python_version=version,
+    )
+    assert record["artifact_name"] == expected
+    assert module.artifact_names_record(record) is True
+
+
+@pytest.mark.parametrize("handle", _FORGED_ARTIFACT_HANDLES)
+def test_trusted_records_reject_an_artifact_handle_from_another_cell(
+    handle: str,
+) -> None:
+    """A handle is a download target, so a near miss is a dead end, not a pass.
+
+    ``artifact_name`` is the only field that says *which retained artifact* the
+    wheel in this record lives in, and the consumer never read it: an auditor
+    following ``wheel-Linux-AMD64-py3.12`` out of a Windows row downloads another
+    cell's wheel, or nothing at all, and still signs the row off (#5684).
+    """
+    module = _load()
+    record = _native_record(module, "Windows")
+    assert len(module._trusted_native_records([record])) == 1, "positive control"
+    record["artifact_name"] = handle
+    assert module._trusted_native_records([record]) == []
+    assert module.artifact_names_record(record) is False
+
+
+@pytest.mark.parametrize("handle", [None, 12345, True, float("nan"), ["wheel"]])
+def test_trusted_records_reject_an_artifact_handle_that_is_not_a_name(
+    handle: Any,
+) -> None:
+    """DbC boundary: a non-string handle names no artifact at all."""
+    module = _load()
+    record = _native_record(module, "Windows")
+    record["artifact_name"] = handle
+    assert module._trusted_native_records([record]) == []
+    assert module.artifact_names_record(record) is False
+
+
+def test_trusted_records_reject_a_record_without_an_artifact_handle() -> None:
+    """The handle is a provenance field: omitting it leaves nothing to audit."""
+    module = _load()
+    record = _native_record(module, "Windows")
+    del record["artifact_name"]
+    assert module._trusted_native_records([record]) == []
+    assert module.artifact_names_record(record) is False
+
+
+@pytest.mark.parametrize(
+    ("system", "handle"),
+    [
+        ("Windows", "wheel-Windows-AMD64-py3.12"),
+        ("Windows", "wheel-Windows-X64-py3.12"),
+        ("Windows", "wheel-Windows-x86_64-py3.12"),
+        ("Darwin", "wheel-Darwin-ARM64-py3.12"),
+        ("Darwin", "wheel-Darwin-aarch64-py3.12"),
+        ("Linux", "wheel-Linux-X64-py3.12"),
+        ("Linux", "wheel-Linux-amd64-py3.12"),
+    ],
+)
+def test_trusted_records_keep_every_arch_spelling_of_the_host_family(
+    system: str, handle: str
+) -> None:
+    """No false positive: CI names the artifact from ``runner.arch`` instead.
+
+    ``X64`` and ``AMD64`` are one CPU family, exactly as
+    :func:`arch_names_describe_one_family` already treats them, so the handle is
+    bound by family rather than spelling.
+    """
+    module = _load()
+    record = _native_record(module, system)
+    record["artifact_name"] = handle
+    assert len(module._trusted_native_records([record])) == 1, handle
+
+
+def test_artifact_handle_rule_ignores_the_committed_windows_matrix() -> None:
+    """The committed evidence already names its own handles; none may be dropped."""
+    module = _load()
+    records = json.loads(module.NATIVE_WHEEL_EVIDENCE.read_text(encoding="utf-8"))[
+        "records"
+    ]
+    assert [r["artifact_name"] for r in records] == [
+        f"wheel-Windows-AMD64-py{version}" for version in module.DOCUMENTED_PYTHONS
+    ]
+    assert all(module.artifact_names_record(record) for record in records)
+    verdicts = module.platform_verdicts(module._trusted_native_records(records))
+    assert verdicts["Windows"] == module.QUALIFIED
+
+
+@pytest.mark.parametrize(
+    "handle",
+    ["wheel-Linux-X64-py3.11", "wheel-Windows-ARM64-py3.10"],
+)
+def test_one_forged_artifact_handle_reopens_the_committed_windows_row(
+    handle: str, tmp_path: Path
+) -> None:
+    """Editing only ``records[0]["artifact_name"]`` must reopen the row."""
+    module = _load()
+    evidence = json.loads(module.NATIVE_WHEEL_EVIDENCE.read_text(encoding="utf-8"))
+    path = tmp_path / "evidence.json"
+    label = "Native Windows Python matrix"
+
+    path.write_text(json.dumps(evidence), encoding="utf-8")
+    control = module.render_wheel_summary("success", "success", path)
+    assert "QUALIFIED" in _summary_row(control, label), "positive control"
+
+    assert evidence["records"][0]["python_requested"] == "3.10"
+    evidence["records"][0]["artifact_name"] = handle
+    path.write_text(json.dumps(evidence), encoding="utf-8")
+    forged = module.render_wheel_summary("success", "success", path)
+    assert "missing 3.10" in _open_row(forged, label)
+
+
+def test_artifact_handle_template_matches_the_workflow_upload_name() -> None:
+    """A silent rename in CI would orphan every committed handle."""
+    module = _load()
+    workflow = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
+    upload = next(
+        step
+        for step in workflow["jobs"]["build-wheels"]["steps"]
+        if step.get("name") == "Upload wheel artifact"
+    )
+    assert upload["with"]["name"] == module.ARTIFACT_NAME_TEMPLATE.format(
+        system="${{ runner.os }}",
+        runner_arch="${{ runner.arch }}",
+        python_version="${{ matrix.python-version }}",
+    )
