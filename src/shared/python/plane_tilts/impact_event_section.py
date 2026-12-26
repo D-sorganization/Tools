@@ -117,8 +117,10 @@ def _scaled_section(
     f_hat, f_scale = _unit_and_scale(direction)
     dot = float(g_hat @ f_hat)
     magnitude = float(np.linalg.norm(g_hat) * np.linalg.norm(f_hat))
-    with np.errstate(over="ignore"):
-        floor = float(np.float64(DENOMINATOR_SCALE_FLOOR) / g_scale / f_scale)
+    # Inverting a subnormal gradient first can overflow even for a resolved
+    # crossing. Divide by the larger scale first, as in the web impact map.
+    larger, smaller = max(g_scale, f_scale), min(g_scale, f_scale)
+    floor = DENOMINATOR_SCALE_FLOOR / larger / smaller
     if abs(dot) <= DENOMINATOR_EPSILON * max(magnitude, floor):
         raise EventSectionError(
             "not_transversal",
@@ -130,7 +132,12 @@ def _scaled_section(
 def event_time_shift_row(grad_g: Any, flow: Any) -> NDArray[np.float64]:
     """Return ``r`` with ``dt* = r . dx``: the event-time shift per state change."""
     g_hat, _, f_scale, dot = _scaled_section(grad_g, flow)
-    return np.asarray((-g_hat / dot) / f_scale, dtype=np.float64)
+    # A valid projection need not have a representable dimensional time shift.
+    with np.errstate(over="ignore"):
+        shift = np.asarray((-g_hat / dot) / f_scale, dtype=np.float64)
+    if not np.isfinite(shift).all():
+        raise EventSectionError("not_finite", "event time shift overflowed")
+    return shift
 
 
 def event_projection(grad_g: Any, flow: Any) -> NDArray[np.float64]:
