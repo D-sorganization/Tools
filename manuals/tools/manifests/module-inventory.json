@@ -111,7 +111,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-matlab.json"
     },
     {
-      "content_sha256_lf": "c29f22583b034143107e0bfbc055cb7be4901e3c30a564ac7c381558a72661c2",
+      "content_sha256_lf": "77f62cdeeeb40e71bec31640597827b8af4e2ab4b3087ef70e0ce7967d89236b",
       "entry_count": 13,
       "package": "root",
       "path": "manuals/tools/manifests/module-inventory/entries-root.json"
@@ -543,7 +543,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-rate-of-closure-web-src-hooks.json"
     },
     {
-      "content_sha256_lf": "629363eb0556634d9014f438ea2044c25e09016e0326b2d25b0ae5ef09b6c087",
+      "content_sha256_lf": "4ec11bd48f1b888f1aadb1eba11c9e6501e13052970ad83c5342bc1a62527e48",
       "entry_count": 438,
       "package": "src/rate_of_closure/web/src/model",
       "path": "manuals/tools/manifests/module-inventory/entries-src-rate-of-closure-web-src-model.json"
@@ -663,8 +663,8 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-data-processor-io.json"
     },
     {
-      "content_sha256_lf": "265ec4cb378fd82ebb2d3d680837e4decbb3c711c816435891524d77727245b1",
-      "entry_count": 3,
+      "content_sha256_lf": "5c2349fa109584b616beb94e375cf414df993e25d997346facb57440b5d7c5c5",
+      "entry_count": 5,
       "package": "src/shared/python/falling_chain",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-falling-chain.json"
     },

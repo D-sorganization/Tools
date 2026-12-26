@@ -18,7 +18,7 @@
       "gravity_m_s2": 9.80665
     },
     "whip": {
-      "timestep_s": 0.0004,
+      "timestep_s": 0.0002,
       "links": 24,
       "length_m": 1.0,
       "total_mass_kg": 1.0,
@@ -31,19 +31,19 @@
     }
   },
   "goldens": {
-    "support_impulse_norm_ns": 1.066255444902548,
+    "support_impulse_norm_ns": 1.0661294450799823,
     "support_impulse_ns": [
-      -0.01784254744628224,
-      1.066106147287857
+      -0.017790110743545893,
+      1.0659810062221011
     ],
     "supported_drop_duration_s": 0.1597,
     "supported_drop_links": 14,
     "launch_work_j": 0.25,
     "uniform_launch_work_j": 0.24999999999999997,
     "tapered_launch_work_j": 0.25,
-    "uniform_peak_tip_speed_m_s": 0.7272905983805341,
-    "tapered_peak_tip_speed_m_s": 0.8967281170492972,
-    "whip_amplification_ratio": 1.232970863429352,
+    "uniform_peak_tip_speed_m_s": 0.7321224084416571,
+    "tapered_peak_tip_speed_m_s": 0.9014356273327995,
+    "whip_amplification_ratio": 1.231263538636292,
     "whip_window_s": 0.7071067811865475,
     "amplification_exceeds_unity": true,
     "free_fall_max_tension_n": 0.0,

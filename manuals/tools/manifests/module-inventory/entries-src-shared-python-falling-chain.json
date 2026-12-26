@@ -6,7 +6,7 @@
       "bytes_lf": 3392,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "6bcf4f20f2154c35bed3a1b316b10e579e41c2e0b0b98967be7fb1827ba79d2d",
+      "content_sha256_lf": "6440e40f557611f21bbc8dda240cb6e3c6d8267e155d0c6a130e704c03bba822",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-FALLING-CHAIN-INIT-PY-5CCF8F03578F",
       "language": "python",
@@ -123,10 +123,81 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 17259,
+      "bytes_lf": 2349,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "067b88d3b2c4b88ebb8055c909bd637b29f03143536fe737d90f9bdc470b18ce",
+      "content_sha256_lf": "1ba558dc45b8aee9ec3f728c01f7785a6af5732ebb78e8ab273aa07da22b9927",
+      "family": "shared-tools-calculation",
+      "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-FALLING-CHAIN-VALIDATION-PY-3FB0B8A684FB",
+      "language": "python",
+      "maintainer": "Tools module maintainers",
+      "path": "src/shared/python/falling_chain/_validation.py",
+      "purpose": "Shared boundary-validation helpers for the falling-chain package.",
+      "review_status": "review-required",
+      "risk_tags": [
+        "downstream-consumer-risk",
+        "public-api",
+        "scientific-review-required",
+        "source-provenance-unmapped",
+        "test-evidence-unmapped",
+        "unit-contract-review"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "unmapped-pending-TOOLS-D7",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "unavailable",
+        "equation_pathway": "unmapped-pending-TOOLS-D4",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "unavailable",
+        "units": "unavailable",
+        "validation": "unavailable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md",
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "function",
+            "name": "as_finite_vector",
+            "signature": "name: str, values: object, expected_size: int | None"
+          },
+          {
+            "kind": "function",
+            "name": "require_min_int",
+            "signature": "name: str, value: object, minimum: int"
+          },
+          {
+            "kind": "function",
+            "name": "require_positive_real",
+            "signature": "name: str, value: object"
+          },
+          {
+            "kind": "function",
+            "name": "require_real_float",
+            "signature": "name: str, value: object"
+          }
+        ],
+        "test_paths": [],
+        "unit_mentions": [],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "provisional",
+      "bytes_lf": 18274,
+      "classification": "calculation",
+      "classification_basis": "scientific-library-import",
+      "content_sha256_lf": "030e90e3808cafce45c90892cf1eea7e7e00aa475ac0a5d9842c5b3c7e1778ea",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-FALLING-CHAIN-BENCHMARKS-PY-67279C7F23A0",
       "language": "python",
@@ -165,21 +236,6 @@
         "equation_refs": [],
         "public_routes": [],
         "public_surfaces": [
-          {
-            "kind": "class",
-            "name": "FreeFallBenchmarkReport",
-            "signature": null
-          },
-          {
-            "kind": "class",
-            "name": "SupportedDropBenchmarkReport",
-            "signature": null
-          },
-          {
-            "kind": "class",
-            "name": "WhipBenchmarkReport",
-            "signature": null
-          },
           {
             "kind": "constant",
             "name": "DEFAULT_LAUNCH_WORK_J",
@@ -228,7 +284,7 @@
           {
             "kind": "function",
             "name": "run_tapered_whip_benchmark",
-            "signature": "timestep_s: float=0.0004, *, links: int=24, length_m: float=1.0, total_mass_kg: float=1.0, taper_ratio: float=DEFAULT_TAPER_RATIO, launch_work_j: float=DEFAULT_LAUNCH_WORK_J"
+            "signature": "timestep_s: float=0.0002, *, links: int=24, length_m: float=1.0, total_mass_kg: float=1.0, taper_ratio: float=DEFAULT_TAPER_RATIO, launch_work_j: float=DEFAULT_LAUNCH_WORK_J"
           }
         ],
         "test_paths": [
@@ -244,10 +300,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 14692,
+      "bytes_lf": 14986,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "c9e1dc19953452b3a1404b3dc66f755c3aa1464fad1b5ec608194bf015eb12e4",
+      "content_sha256_lf": "1d53bea6d8b069568d701413c021c0d8c482911d258957cf25ee00c2f928a69e",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-FALLING-CHAIN-RATTLE-CHAIN-PY-E2E740B1F826",
       "language": "python",
@@ -334,6 +390,68 @@
           "N",
           "g"
         ],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "not-applicable",
+      "bytes_lf": 1800,
+      "classification": "non-calculation",
+      "classification_basis": "no-conservative-calculation-signal",
+      "content_sha256_lf": "d3ae548af46831061228f289c3819f907b07c3e504ed5042d75cf61d5a60ed8c",
+      "family": "shared-tools-non-calculation",
+      "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-FALLING-CHAIN-REPORTS-PY-A7164DDBE91A",
+      "language": "python",
+      "maintainer": "Tools module maintainers",
+      "path": "src/shared/python/falling_chain/reports.py",
+      "purpose": "Immutable benchmark report dataclasses for the falling-chain suite.",
+      "review_status": "inventory-baseline",
+      "risk_tags": [
+        "downstream-consumer-risk",
+        "public-api"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "not-applicable",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "not-applicable",
+        "equation_pathway": "not-applicable",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "not-applicable",
+        "units": "not-applicable",
+        "validation": "not-applicable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md",
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "class",
+            "name": "FreeFallBenchmarkReport",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "SupportedDropBenchmarkReport",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "WhipBenchmarkReport",
+            "signature": null
+          }
+        ],
+        "test_paths": [],
+        "unit_mentions": [],
         "validation_paths": []
       }
     }

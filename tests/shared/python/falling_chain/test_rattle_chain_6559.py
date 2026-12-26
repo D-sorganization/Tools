@@ -92,15 +92,22 @@ def test_free_fall_preserves_shape_and_carries_no_tension() -> None:
         )
 
     expected_velocity = -GRAVITY * 500 * dt
+    vel_scale = abs(expected_velocity)
     assert np.allclose(
-        state.velocities_m_s[:, 1], expected_velocity, rtol=0.0, atol=1e-12
+        state.velocities_m_s[:, 1], expected_velocity, rtol=1e-12, atol=0.0
     )
-    assert np.allclose(state.velocities_m_s[:, 0], 0.0, atol=1e-12)
+    assert np.allclose(
+        state.velocities_m_s[:, 0], 0.0, rtol=0.0, atol=1e-12 * vel_scale
+    )
     assert _relative_link_drift(state.positions_m, topology) <= LINK_LENGTH_DRIFT_LIMIT
     start = _straight_along_x(topology).positions_m
     displacement = state.positions_m - start
+    disp_scale = float(np.linalg.norm(displacement[0]))
     assert np.allclose(
-        displacement, np.repeat(displacement[:1], len(displacement), axis=0), atol=1e-12
+        displacement,
+        np.repeat(displacement[:1], len(displacement), axis=0),
+        rtol=1e-12,
+        atol=1e-12 * disp_scale,
     )
 
 
@@ -112,11 +119,21 @@ def test_hanging_chain_at_rest_reports_static_link_tensions() -> None:
 
     step = solver.step(state, 1e-4)
 
-    assert np.allclose(step.state.positions_m, state.positions_m, atol=1e-12)
-    assert np.allclose(step.state.velocities_m_s, 0.0, atol=1e-12)
-    weight_below = np.cumsum(topology.node_masses_kg[::-1])[::-1][1:]
+    length_scale = topology.total_length_m
+    speed_scale = solver.characteristic_speed_m_s
     assert np.allclose(
-        step.link_tensions_n, GRAVITY * weight_below, rtol=1e-10, atol=1e-12
+        step.state.positions_m, state.positions_m, rtol=1e-12, atol=1e-12 * length_scale
+    )
+    assert np.allclose(
+        step.state.velocities_m_s, 0.0, rtol=0.0, atol=1e-12 * speed_scale
+    )
+    weight_below = np.cumsum(topology.node_masses_kg[::-1])[::-1][1:]
+    force_scale = topology.total_mass_kg * GRAVITY
+    assert np.allclose(
+        step.link_tensions_n,
+        GRAVITY * weight_below,
+        rtol=1e-10,
+        atol=1e-12 * force_scale,
     )
 
 
@@ -139,12 +156,15 @@ def test_supported_drop_keeps_constraints_and_tangency() -> None:
 
 
 def test_unsupported_fold_transfer_is_governed_by_resolved_link_dynamics() -> None:
-    """A folded unsupported chain must move, and its dissipation must scale with dt."""
+    """A valid folded unsupported chain conserves energy to machine precision."""
     topology = _uniform_topology(10)
     solver = RattleSolver(topology, gravity_m_s2=GRAVITY)
-    x = np.concatenate(([0.0], np.cumsum(topology.link_lengths_m)))
-    folded = np.column_stack((x, np.zeros_like(x)))
-    folded[1:, 1] = topology.link_lengths_m
+    link = float(topology.link_lengths_m[0])
+    # L-bent chain: link 0 is vertical (length d), links 1..9 are horizontal (length d).
+    folded = np.zeros((topology.node_count, 2), dtype=np.float64)
+    folded[1:, 1] = link
+    folded[1:, 0] = np.arange(topology.link_count, dtype=np.float64) * link
+    assert _relative_link_drift(folded, topology) <= LINK_LENGTH_DRIFT_LIMIT
 
     def relative_energy_loss(dt_s: float, steps: int) -> float:
         state = ChainState(positions_m=folded, velocities_m_s=np.zeros_like(folded))
@@ -183,10 +203,25 @@ def test_support_impulse_recovered_from_multipliers_matches_momentum_balance() -
 
 
 def test_support_impulse_is_applied_only_at_fixed_nodes() -> None:
-    """The reaction impulse must live on the supported node, nowhere else."""
+    """The reaction impulse must live on the supported nodes, nowhere else."""
     topology = _uniform_topology(6, fixed=(0, 3))
     solver = RattleSolver(topology, gravity_m_s2=GRAVITY)
-    state = _hanging_state(topology)
+    link = float(topology.link_lengths_m[0])
+    # U-loop between fixed anchors 0=(0,0) and 3=(d,0), plus tail 4..6 hanging from 3.
+    positions = np.array(
+        [
+            [0.0, 0.0],
+            [0.0, -link],
+            [link, -link],
+            [link, 0.0],
+            [link, -link],
+            [link, -2.0 * link],
+            [link, -3.0 * link],
+        ],
+        dtype=np.float64,
+    )
+    assert _relative_link_drift(positions, topology) <= LINK_LENGTH_DRIFT_LIMIT
+    state = ChainState(positions_m=positions, velocities_m_s=np.zeros_like(positions))
 
     step = solver.step(state, 1e-4)
 
@@ -194,6 +229,8 @@ def test_support_impulse_is_applied_only_at_fixed_nodes() -> None:
     moving = np.ones(len(topology.node_masses_kg), dtype=bool)
     moving[list(topology.fixed_node_indices)] = False
     assert np.allclose(step.support_impulse_ns[moving], 0.0, atol=0.0)
+    assert np.linalg.norm(step.support_impulse_ns[0]) > 0.0
+    assert np.linalg.norm(step.support_impulse_ns[3]) > 0.0
 
 
 @pytest.mark.parametrize(
@@ -254,3 +291,92 @@ def test_solver_rejects_mismatched_state_shape() -> None:
     )
     with pytest.raises(ValueError):
         solver.step(state, 1e-4)
+
+
+def test_swinging_chain_is_time_reversible_and_conserves_energy() -> None:
+    """Symplectic RATTLE reverses to initial state and keeps energy residual < 1e-6."""
+    topology = _uniform_topology(4, fixed=(0,))
+    solver = RattleSolver(topology, gravity_m_s2=GRAVITY)
+    start = _straight_along_x(topology)
+    dt = 2e-4
+    steps = 150
+
+    state = start
+    energy_start = solver.total_energy_j(start)
+    for _ in range(steps):
+        state = solver.step(state, dt).state
+
+    scale = solver.mass_kg * solver.characteristic_speed_m_s**2
+    energy_residual = abs(solver.total_energy_j(state) - energy_start) / scale
+    assert energy_residual < 1e-6
+
+    reversed_state = ChainState(
+        positions_m=state.positions_m.copy(),
+        velocities_m_s=-state.velocities_m_s.copy(),
+    )
+    for _ in range(steps):
+        reversed_state = solver.step(reversed_state, dt).state
+
+    assert np.allclose(
+        reversed_state.positions_m,
+        start.positions_m,
+        rtol=1e-9,
+        atol=1e-9 * topology.total_length_m,
+    )
+    assert np.allclose(
+        reversed_state.velocities_m_s,
+        0.0,
+        rtol=0.0,
+        atol=1e-9 * solver.characteristic_speed_m_s,
+    )
+
+
+@pytest.mark.parametrize(
+    "bad_gravity",
+    [True, False, float("nan"), float("inf"), float("-inf"), -1.0, "9.8"],
+)
+def test_solver_rejects_invalid_gravity(bad_gravity: object) -> None:
+    """Gravity must be a finite non-negative real number, never bool/NaN/inf/str."""
+    topology = _uniform_topology(2)
+    with pytest.raises((TypeError, ValueError)):
+        RattleSolver(topology, gravity_m_s2=bad_gravity)  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize(
+    "bad_dt",
+    [True, False, float("nan"), float("inf"), float("-inf"), -1e-4, 0.0, "1e-4"],
+)
+def test_solver_rejects_invalid_timestep_edge_cases(bad_dt: object) -> None:
+    """Timestep rejects bool, NaN, inf, non-positive, and wrong-type inputs."""
+    topology = _uniform_topology(2)
+    solver = RattleSolver(topology, gravity_m_s2=GRAVITY)
+    state = _straight_along_x(topology)
+    with pytest.raises((TypeError, ValueError)):
+        solver.step(state, bad_dt)  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"link_lengths_m": [True, 0.5], "node_masses_kg": [1.0, 1.0, 1.0]},
+        {"link_lengths_m": [0.5, 0.5], "node_masses_kg": [1.0, True, 1.0]},
+        {"link_lengths_m": [float("nan"), 0.5], "node_masses_kg": [1.0, 1.0, 1.0]},
+        {"link_lengths_m": [0.5, 0.5], "node_masses_kg": [1.0, float("inf"), 1.0]},
+        {
+            "link_lengths_m": [0.5, 0.5],
+            "node_masses_kg": [1.0, 1.0, 1.0],
+            "fixed_node_indices": (True,),
+        },
+        {
+            "link_lengths_m": [0.5, 0.5],
+            "node_masses_kg": [1.0, 1.0, 1.0],
+            "fixed_node_indices": (0, 1),
+        },
+    ],
+)
+def test_topology_rejects_bool_nonfinite_and_adjacent_fixed_inputs(
+    kwargs: dict[str, object],
+) -> None:
+    """Boundary validation rejects bools, NaN/inf, and adjacent fixed nodes."""
+    with pytest.raises((TypeError, ValueError)):
+        ChainTopology(**kwargs)  # type: ignore[arg-type]

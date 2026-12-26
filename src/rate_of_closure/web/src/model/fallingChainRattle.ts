@@ -99,19 +99,30 @@ const constraintDefect = (positions: readonly Vec2[], lengths: readonly number[]
     (gap, index) => 0.5 * (dot(gap, gap) - lengths[index] * lengths[index]),
   );
 
+const asymmetricConstraintMatrix = (
+  leftPositions: readonly Vec2[],
+  rightPositions: readonly Vec2[],
+  inverses: readonly number[],
+): { lower: number[]; diagonal: number[]; upper: number[] } => {
+  const leftGap = gaps(leftPositions);
+  const rightGap = gaps(rightPositions);
+  const diagonal = leftGap.map(
+    (vector, index) => (inverses[index] + inverses[index + 1]) * dot(vector, rightGap[index]),
+  );
+  const lower = leftGap.slice(1).map(
+    (vector, index) => -inverses[index + 1] * dot(vector, rightGap[index]),
+  );
+  const upper = leftGap.slice(0, -1).map(
+    (vector, index) => -inverses[index + 1] * dot(vector, rightGap[index + 1]),
+  );
+  return { lower, diagonal, upper };
+};
+
 const constraintMatrix = (
   positions: readonly Vec2[],
   inverses: readonly number[],
-): { lower: number[]; diagonal: number[]; upper: number[] } => {
-  const gap = gaps(positions);
-  const diagonal = gap.map(
-    (vector, index) => (inverses[index] + inverses[index + 1]) * dot(vector, vector),
-  );
-  const offDiagonal = gap.slice(0, -1).map(
-    (vector, index) => -inverses[index + 1] * dot(gap[index + 1], vector),
-  );
-  return { lower: offDiagonal, diagonal, upper: offDiagonal };
-};
+): { lower: number[]; diagonal: number[]; upper: number[] } =>
+  asymmetricConstraintMatrix(positions, positions, inverses);
 
 const nodalConstraintForces = (
   positions: readonly Vec2[],
@@ -132,12 +143,13 @@ const nodalConstraintForces = (
 };
 
 const projectPositions = (
-  positions: readonly Vec2[],
+  basePositions: readonly Vec2[],
+  predictedPositions: readonly Vec2[],
   lengths: readonly number[],
   inverses: readonly number[],
   scaleS: number,
 ): { positions: Vec2[]; multipliers: number[] } => {
-  let projected = positions.map((point) => [point[0], point[1]] as Vec2);
+  let projected = predictedPositions.map((point) => [point[0], point[1]] as Vec2);
   const multipliers = new Array<number>(lengths.length).fill(0);
   const squared = lengths.map((length) => length * length);
   for (let iteration = 0; iteration < MAX_NEWTON_ITERATIONS; iteration += 1) {
@@ -148,21 +160,21 @@ const projectPositions = (
     if (converged) {
       return { positions: projected, multipliers };
     }
-    const matrix = constraintMatrix(projected, inverses);
+    const matrix = asymmetricConstraintMatrix(projected, basePositions, inverses);
     const increment = solveTridiagonal(
       matrix.lower,
       matrix.diagonal,
       matrix.upper,
       defect.map((value) => value / scaleS),
     );
-    const nodal = nodalConstraintForces(projected, increment);
-    projected = projected.map((point, index) => [
-      point[0] - scaleS * inverses[index] * nodal[index][0],
-      point[1] - scaleS * inverses[index] * nodal[index][1],
-    ] as Vec2) as Vec2[];
     increment.forEach((value, index) => {
       multipliers[index] += value;
     });
+    const nodal = nodalConstraintForces(basePositions, multipliers);
+    projected = predictedPositions.map((point, index) => [
+      point[0] - scaleS * inverses[index] * nodal[index][0],
+      point[1] - scaleS * inverses[index] * nodal[index][1],
+    ] as Vec2) as Vec2[];
   }
   throw new ConstraintSolverError("Newton-SHAKE failed to reach the defect tolerance");
 };
@@ -215,8 +227,14 @@ export const rattleStep = (
     point[1] + dtS * velocityHalf[index][1],
   ] as Vec2);
 
-  const positionStage = projectPositions(predicted, lengths, inverses, 0.5 * dtS * dtS);
-  const positionForces = nodalConstraintForces(positionStage.positions, positionStage.multipliers);
+  const positionStage = projectPositions(
+    state.positionsM,
+    predicted,
+    lengths,
+    inverses,
+    0.5 * dtS * dtS,
+  );
+  const positionForces = nodalConstraintForces(state.positionsM, positionStage.multipliers);
   const kickedHalf: Vec2[] = velocityHalf.map((velocity, index) =>
     fixed[index]
       ? [0, 0]

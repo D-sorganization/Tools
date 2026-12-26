@@ -19,6 +19,7 @@ describe("falling-chain RATTLE browser mirror parity", () => {
 
     expect(result.linkCount).toBe(goldens.supported_drop_links);
     expect(result.durationS).toBeCloseTo(goldens.supported_drop_duration_s, 12);
+    expect(result.energyResidual).toBeLessThan(1e-6);
     expect(result.supportImpulseNormNs / goldens.support_impulse_norm_ns).toBeCloseTo(1, 9);
   });
 

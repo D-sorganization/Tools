@@ -85,7 +85,7 @@ def benchmark_fixture_parameters() -> dict[str, Any]:
             "gravity_m_s2": STANDARD_GRAVITY_M_S2,
         },
         "whip": {
-            "timestep_s": 4e-4,
+            "timestep_s": 2e-4,
             "links": 24,
             "length_m": 1.0,
             "total_mass_kg": 1.0,

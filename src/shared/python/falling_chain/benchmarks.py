@@ -16,12 +16,17 @@ refinement sweep (timestep halving, mesh doubling) can gate on ``<= 1%``.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 from typing import Final
 
 import numpy as np
 
-from .rattle_chain import ChainState, ChainTopology, FloatArray, RattleSolver
+from ._validation import FloatArray, require_min_int, require_positive_real
+from .rattle_chain import ChainState, ChainTopology, RattleSolver
+from .reports import (
+    FreeFallBenchmarkReport,
+    SupportedDropBenchmarkReport,
+    WhipBenchmarkReport,
+)
 
 STANDARD_GRAVITY_M_S2: Final[float] = 9.80665  # m/s^2, ISO 80000-3 standard gravity
 SEMICIRCLE_RADIUS_FRACTION: Final[float] = 1.0 / 20.0
@@ -33,60 +38,16 @@ LAUNCH_PROFILE_FRACTION: Final[float] = 4.0
 """Coefficient of ``s`` in the transverse profile ``(1 - 4 s / L)_+^2``."""
 
 
-@dataclass(frozen=True)
-class FreeFallBenchmarkReport:
-    """Measured outcome of the unsupported free-fall benchmark."""
-
-    timestep_s: float
-    duration_s: float
-    links: int
-    total_mass_kg: float
-    gravity_m_s2: float
-    max_tension_n: float
-    shape_drift_m: float
-    node_acceleration_spread_m_s2: float
-    energy_residual: float
-    linear_momentum_residual: float
-    angular_momentum_residual: float
-
-
-@dataclass(frozen=True)
-class SupportedDropBenchmarkReport:
-    """Measured outcome of the supported folded U-drop benchmark."""
-
-    timestep_s: float
-    duration_s: float
-    chords: int
-    leg_segments: int
-    links: int
-    total_mass_kg: float
-    gravity_m_s2: float
-    support_impulse_ns: FloatArray
-    support_impulse_norm_ns: float
-    support_impulse_consistency_residual: float
-    max_relative_link_drift: float
-    energy_residual: float
-
-
-@dataclass(frozen=True)
-class WhipBenchmarkReport:
-    """Measured outcome of the matched-work tapered-whip benchmark."""
-
-    timestep_s: float
-    links: int
-    length_m: float
-    total_mass_kg: float
-    taper_ratio: float
-    launch_work_j: float
-    uniform_launch_work_j: float
-    tapered_launch_work_j: float
-    uniform_peak_tip_speed_m_s: float
-    tapered_peak_tip_speed_m_s: float
-    work_relative_mismatch: float
-    amplification_ratio: float
-    max_initial_tangency_error: float
-    energy_residual: float
-    window_s: float
+def _angular_momentum_z(masses: FloatArray, state: ChainState) -> float:
+    return float(
+        np.sum(
+            masses
+            * (
+                state.positions_m[:, 0] * state.velocities_m_s[:, 1]
+                - state.positions_m[:, 1] * state.velocities_m_s[:, 0]
+            )
+        )
+    )
 
 
 def _uniform_chain_topology(
@@ -148,15 +109,7 @@ def _normalised_residuals(
     )
 
     def moments(state: ChainState) -> float:
-        return float(
-            np.sum(
-                masses
-                * (
-                    state.positions_m[:, 0] * state.velocities_m_s[:, 1]
-                    - state.positions_m[:, 1] * state.velocities_m_s[:, 0]
-                )
-            )
-        )
+        return _angular_momentum_z(masses, state)
 
     gravity_moment_per_second = float(
         np.sum(masses * (after.positions_m[:, 0] * gravity_vector[1]))
@@ -189,10 +142,13 @@ def run_free_fall_benchmark(
         ``links`` and ``timestep_s`` are positive.
     """
 
-    if links < 1:
-        raise ValueError("links must be at least 1")
-    if timestep_s <= 0.0:
-        raise ValueError("timestep_s must be positive")
+    links = require_min_int("links", links, 1)
+    timestep_s = require_positive_real("timestep_s", timestep_s)
+    length_m = require_positive_real("length_m", length_m)
+    total_mass_kg = require_positive_real("total_mass_kg", total_mass_kg)
+    gravity_m_s2 = require_positive_real("gravity_m_s2", gravity_m_s2)
+    if duration_s is not None:
+        duration_s = require_positive_real("duration_s", duration_s)
     topology = _uniform_chain_topology(links, length_m, total_mass_kg)
     solver = RattleSolver(topology, gravity_m_s2=gravity_m_s2)
     window = (
@@ -220,6 +176,7 @@ def run_free_fall_benchmark(
         timestep_s=timestep_s,
         duration_s=steps * timestep_s,
         links=links,
+        length_m=length_m,
         total_mass_kg=float(topology.total_mass_kg),
         gravity_m_s2=gravity_m_s2,
         max_tension_n=max_tension,
@@ -296,20 +253,38 @@ def run_supported_u_drop_benchmark(
 ) -> SupportedDropBenchmarkReport:
     """Benchmark 2: release a folded chain from rest with one end fixed."""
 
-    if timestep_s <= 0.0:
-        raise ValueError("timestep_s must be positive")
+    dt = require_positive_real("timestep_s", timestep_s)
+    chords = require_min_int("chords", chords, MINIMUM_U_DROP_CHORDS)
+    leg_segments = require_min_int("leg_segments", leg_segments, 1)
+    length_m = require_positive_real("length_m", length_m)
+    total_mass_kg = require_positive_real("total_mass_kg", total_mass_kg)
+    gravity_m_s2 = require_positive_real("gravity_m_s2", gravity_m_s2)
     topology, start = _folded_u_topology(chords, leg_segments, length_m, total_mass_kg)
     solver = RattleSolver(topology, gravity_m_s2=gravity_m_s2)
     window = 0.5 * np.sqrt(length_m / gravity_m_s2)
-    steps = max(1, int(np.ceil(window / timestep_s)))
-    dt = timestep_s
+    steps = max(1, int(np.ceil(window / dt)))
 
     state = start
+    masses = topology.node_masses_kg
     accumulated_support = np.zeros_like(start.positions_m)
+    external_moment = 0.0
     max_drift = 0.0
     for _ in range(steps):
         step = solver.step(state, dt)
-        state = step.state
+        next_state = step.state
+        external_moment += 0.5 * dt * float(
+            np.sum(
+                masses
+                * (state.positions_m[:, 0] + next_state.positions_m[:, 0])
+                * (-gravity_m_s2)
+            )
+        ) + float(
+            np.sum(
+                state.positions_m[:, 0] * step.support_impulse_ns[:, 1]
+                - state.positions_m[:, 1] * step.support_impulse_ns[:, 0]
+            )
+        )
+        state = next_state
         accumulated_support += step.support_impulse_ns
         measured = np.linalg.norm(np.diff(state.positions_m, axis=0), axis=1)
         drift = float(
@@ -320,15 +295,19 @@ def run_supported_u_drop_benchmark(
     energy_residual, _, _ = _normalised_residuals(
         solver, start, state, accumulated_support, steps * dt
     )
-    momentum_change = topology.node_masses_kg @ state.velocities_m_s - (
-        topology.node_masses_kg @ start.velocities_m_s
-    )
+    momentum_change = masses @ state.velocities_m_s - (masses @ start.velocities_m_s)
     gravity_impulse = solver.mass_kg * solver.gravity_vector_m_s2 * steps * dt
     balance_impulse = momentum_change - gravity_impulse
+    velocity_scale = solver.characteristic_speed_m_s
     consistency = float(
         np.linalg.norm(accumulated_support.sum(axis=0) - balance_impulse)
-        / (solver.mass_kg * solver.characteristic_speed_m_s)
+        / (solver.mass_kg * velocity_scale)
     )
+    angular_residual = abs(
+        _angular_momentum_z(masses, state)
+        - _angular_momentum_z(masses, start)
+        - external_moment
+    ) / (solver.mass_kg * topology.total_length_m * velocity_scale)
     return SupportedDropBenchmarkReport(
         timestep_s=dt,
         duration_s=steps * dt,
@@ -342,6 +321,7 @@ def run_supported_u_drop_benchmark(
         support_impulse_consistency_residual=consistency,
         max_relative_link_drift=max_drift,
         energy_residual=energy_residual,
+        angular_momentum_residual=angular_residual,
     )
 
 
@@ -353,11 +333,15 @@ def _whip_topology(
 ) -> ChainTopology:
     driveline_mass = (1.0 - WHIP_PAYLOAD_FRACTION) * total_mass_kg
     link_length = length_m / links
-    midpoints_m = (np.arange(links) + 0.5) * link_length
-    if taper_ratio == 1.0:
-        shape = np.ones(links, dtype=np.float64)
-    else:
-        shape = 1.0 - (1.0 - 1.0 / taper_ratio) * midpoints_m / length_m
+    midpoints_m = (np.arange(links, dtype=np.float64) + 0.5) * link_length
+    shape: FloatArray = (
+        np.ones(links, dtype=np.float64)
+        if taper_ratio == 1.0
+        else np.asarray(
+            1.0 - (1.0 - 1.0 / taper_ratio) * midpoints_m / length_m,
+            dtype=np.float64,
+        )
+    )
     weights = shape * link_length
     link_masses = driveline_mass * weights / np.sum(weights)
 
@@ -397,21 +381,38 @@ def _initial_tangency_error(state: ChainState, topology: ChainTopology) -> float
     return float(np.max(np.abs(axial) / topology.link_lengths_m))
 
 
-def _peak_tip_speed(
-    solver: RattleSolver, state: ChainState, timestep_s: float, window_s: float
-) -> tuple[float, float]:
+def _run_whip_case(
+    solver: RattleSolver,
+    start: ChainState,
+    timestep_s: float,
+    window_s: float,
+    velocity_scale: float,
+) -> tuple[float, float, float, float]:
     steps = max(1, int(np.ceil(window_s / timestep_s)))
+    masses = solver.topology.node_masses_kg
+    state = start
     peak = float(np.linalg.norm(state.velocities_m_s[-1]))
-    initial_energy = solver.total_energy_j(state)
+    initial_energy = solver.total_energy_j(start)
+    initial_p = masses @ start.velocities_m_s
+    initial_l = _angular_momentum_z(masses, start)
     for _ in range(steps):
         state = solver.step(state, timestep_s).state
         peak = max(peak, float(np.linalg.norm(state.velocities_m_s[-1])))
-    final_energy = solver.total_energy_j(state)
-    return peak, abs(final_energy - initial_energy)
+    energy_res = abs(solver.total_energy_j(state) - initial_energy) / (
+        solver.mass_kg * velocity_scale**2
+    )
+    linear_res = float(
+        np.linalg.norm(masses @ state.velocities_m_s - initial_p)
+        / (solver.mass_kg * velocity_scale)
+    )
+    angular_res = abs(_angular_momentum_z(masses, state) - initial_l) / (
+        solver.mass_kg * solver.topology.total_length_m * velocity_scale
+    )
+    return peak, energy_res, linear_res, angular_res
 
 
 def run_tapered_whip_benchmark(
-    timestep_s: float = 4e-4,
+    timestep_s: float = 2e-4,
     *,
     links: int = 24,
     length_m: float = 1.0,
@@ -426,14 +427,14 @@ def run_tapered_whip_benchmark(
         ``launch_work_j`` is positive.
     """
 
-    if links < 2:
-        raise ValueError("links must be at least 2")
+    links = require_min_int("links", links, 2)
+    timestep_s = require_positive_real("timestep_s", timestep_s)
+    length_m = require_positive_real("length_m", length_m)
+    total_mass_kg = require_positive_real("total_mass_kg", total_mass_kg)
+    taper_ratio = require_positive_real("taper_ratio", taper_ratio)
+    launch_work_j = require_positive_real("launch_work_j", launch_work_j)
     if taper_ratio < 1.0:
         raise ValueError("taper_ratio must be at least 1")
-    if launch_work_j <= 0.0:
-        raise ValueError("launch_work_j must be positive")
-    if timestep_s <= 0.0:
-        raise ValueError("timestep_s must be positive")
 
     uniform_topology = _whip_topology(links, length_m, total_mass_kg, 1.0)
     tapered_topology = _whip_topology(links, length_m, total_mass_kg, taper_ratio)
@@ -444,18 +445,17 @@ def run_tapered_whip_benchmark(
         tapered_topology, launch_work_j, length_m
     )
 
-    velocity_scale = np.sqrt(2.0 * launch_work_j / total_mass_kg)
+    velocity_scale = float(np.sqrt(2.0 * launch_work_j / total_mass_kg))
     window = 0.5 * length_m / velocity_scale
     uniform_solver = RattleSolver(uniform_topology, gravity_m_s2=0.0)
     tapered_solver = RattleSolver(tapered_topology, gravity_m_s2=0.0)
 
-    uniform_peak, uniform_drift = _peak_tip_speed(
-        uniform_solver, uniform_state, timestep_s, window
+    uniform_peak, u_e, u_p, u_l = _run_whip_case(
+        uniform_solver, uniform_state, timestep_s, window, velocity_scale
     )
-    tapered_peak, tapered_drift = _peak_tip_speed(
-        tapered_solver, tapered_state, timestep_s, window
+    tapered_peak, t_e, t_p, t_l = _run_whip_case(
+        tapered_solver, tapered_state, timestep_s, window, velocity_scale
     )
-    energy_scale = total_mass_kg * velocity_scale**2
     return WhipBenchmarkReport(
         timestep_s=timestep_s,
         links=links,
@@ -473,6 +473,8 @@ def run_tapered_whip_benchmark(
             _initial_tangency_error(uniform_state, uniform_topology),
             _initial_tangency_error(tapered_state, tapered_topology),
         ),
-        energy_residual=max(uniform_drift, tapered_drift) / energy_scale,
+        energy_residual=max(u_e, t_e),
+        linear_momentum_residual=max(u_p, t_p),
+        angular_momentum_residual=max(u_l, t_l),
         window_s=window,
     )

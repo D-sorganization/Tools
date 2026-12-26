@@ -41,47 +41,41 @@ def test_free_fall_benchmark_is_rigid_and_tension_free() -> None:
     """Benchmark 1: shape preserved, every node at g, all link tensions zero."""
     report = run_free_fall_benchmark(timestep_s=2e-4, links=8)
 
-    assert report.shape_drift_m <= 1e-12
+    assert report.shape_drift_m <= 1e-12 * report.length_m
     assert report.max_tension_n <= 1e-10 * report.total_mass_kg * report.gravity_m_s2
     assert report.energy_residual < RESIDUAL_LIMIT
     assert report.linear_momentum_residual < RESIDUAL_LIMIT
     assert report.angular_momentum_residual < RESIDUAL_LIMIT
-    assert report.node_acceleration_spread_m_s2 <= 1e-10
+    assert report.node_acceleration_spread_m_s2 <= 1e-10 * report.gravity_m_s2
 
 
 def test_supported_u_drop_is_lossless_and_momentum_consistent() -> None:
-    """Benchmark 2: constraints hold and the support impulse balances momentum."""
+    """Benchmark 2: constraints hold and support impulse balances momentum."""
     report = run_supported_u_drop_benchmark(timestep_s=4e-4, chords=8, leg_segments=3)
 
     assert report.max_relative_link_drift <= TANGENCY_LIMIT
     assert report.support_impulse_consistency_residual < RESIDUAL_LIMIT
+    assert report.angular_momentum_residual < RESIDUAL_LIMIT
+    assert report.energy_residual < RESIDUAL_LIMIT
     assert report.support_impulse_norm_ns > 0.0
     assert np.isfinite(report.support_impulse_ns).all()
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "Panel energy budget not met by the specified RATTLE scheme: the velocity "
-        "projection dissipates energy at first order (measured 7.4e-05 normalized at "
-        "timestep 1e-04, halving with the timestep). Meeting 1e-06 needs an "
-        "energy-preserving integrator; tracked in the PR body 'Blocked:' section."
-    ),
-)
 def test_supported_u_drop_energy_residual_meets_panel_budget() -> None:
     """Benchmark 2 panel gate: normalized energy residual below 1e-6."""
     report = run_supported_u_drop_benchmark(timestep_s=1e-4, chords=8, leg_segments=3)
 
     assert report.energy_residual < RESIDUAL_LIMIT
+    assert report.angular_momentum_residual < RESIDUAL_LIMIT
 
 
-def test_supported_u_drop_energy_dissipation_is_first_order_in_timestep() -> None:
-    """The measured dissipation must shrink with the timestep, not sit at a floor."""
+def test_supported_u_drop_energy_error_is_second_order_in_timestep() -> None:
+    """True symplectic RATTLE energy error shrinks quadratically with dt."""
     coarse = run_supported_u_drop_benchmark(timestep_s=2e-4, chords=8, leg_segments=3)
     fine = run_supported_u_drop_benchmark(timestep_s=1e-4, chords=8, leg_segments=3)
 
     assert fine.energy_residual < coarse.energy_residual
-    assert fine.energy_residual <= 0.6 * coarse.energy_residual
+    assert fine.energy_residual <= 0.3 * coarse.energy_residual
 
 
 def test_supported_u_drop_support_impulse_converges_under_refinement() -> None:
@@ -109,15 +103,18 @@ def test_supported_u_drop_support_impulse_converges_under_refinement() -> None:
 
 
 def test_tapered_whip_matches_launch_work_and_amplifies() -> None:
-    """Benchmark 3: matched input work, then tapered tip speed exceeds uniform."""
-    report = run_tapered_whip_benchmark(timestep_s=4e-4, links=24)
+    """Benchmark 3: matched launch work, residuals < 1e-6, and amplification."""
+    report = run_tapered_whip_benchmark(timestep_s=2e-4, links=24)
 
     assert report.work_relative_mismatch <= WORK_MATCH_LIMIT
     assert report.max_initial_tangency_error <= TANGENCY_LIMIT
+    assert report.energy_residual < RESIDUAL_LIMIT
+    assert report.linear_momentum_residual < RESIDUAL_LIMIT
+    assert report.angular_momentum_residual < RESIDUAL_LIMIT
     assert report.amplification_ratio > 1.0
 
 
-@pytest.mark.parametrize(("timestep_s", "links"), [(5e-4, 20), (4e-4, 24), (4e-4, 32)])
+@pytest.mark.parametrize(("timestep_s", "links"), [(2e-4, 20), (2e-4, 24), (2e-4, 32)])
 def test_tapered_whip_amplifies_at_every_tested_resolution(
     timestep_s: float, links: int
 ) -> None:
@@ -125,14 +122,15 @@ def test_tapered_whip_amplifies_at_every_tested_resolution(
     report = run_tapered_whip_benchmark(timestep_s=timestep_s, links=links)
 
     assert report.work_relative_mismatch <= WORK_MATCH_LIMIT
+    assert report.energy_residual < RESIDUAL_LIMIT
     assert report.amplification_ratio > 1.0
 
 
 def test_tapered_whip_ratio_converges_under_refinement() -> None:
     """Benchmark 3 gate: ratio moves <= 1% under timestep halving and mesh doubling."""
-    base = run_tapered_whip_benchmark(timestep_s=5e-4, links=20)
-    finer_time = run_tapered_whip_benchmark(timestep_s=2.5e-4, links=20)
-    finer_mesh = run_tapered_whip_benchmark(timestep_s=5e-4, links=40)
+    base = run_tapered_whip_benchmark(timestep_s=2e-4, links=20)
+    finer_time = run_tapered_whip_benchmark(timestep_s=1e-4, links=20)
+    finer_mesh = run_tapered_whip_benchmark(timestep_s=2e-4, links=40)
 
     assert (
         _relative_change(finer_time.amplification_ratio, base.amplification_ratio)
@@ -188,3 +186,19 @@ def test_shared_fixture_is_valid_json_with_normalisation_record() -> None:
     assert normalisation["profile"] == "(1 - 4*s/L)_+^2"
     assert normalisation["tangency"] == "J v = 0 at t = 0"
     assert payload["goldens"]["amplification_exceeds_unity"] is True
+
+
+def test_benchmarks_reject_bool_nan_inf_and_wrong_types() -> None:
+    """Benchmark entry points validate bools, NaN/inf, and out-of-range inputs."""
+    with pytest.raises((TypeError, ValueError)):
+        run_free_fall_benchmark(timestep_s=True)  # type: ignore[arg-type]
+    with pytest.raises((TypeError, ValueError)):
+        run_free_fall_benchmark(links=True)  # type: ignore[arg-type]
+    with pytest.raises((TypeError, ValueError)):
+        run_supported_u_drop_benchmark(timestep_s=float("nan"))
+    with pytest.raises((TypeError, ValueError)):
+        run_supported_u_drop_benchmark(chords=True)  # type: ignore[arg-type]
+    with pytest.raises((TypeError, ValueError)):
+        run_tapered_whip_benchmark(taper_ratio=float("inf"))
+    with pytest.raises((TypeError, ValueError)):
+        run_tapered_whip_benchmark(launch_work_j=True)  # type: ignore[arg-type]
