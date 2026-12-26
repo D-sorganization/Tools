@@ -1,0 +1,12 @@
+[
+  { "spin": "-1e-999", "error": "SHARE_INVALID_NUMBER" },
+  { "spin": "1e-999", "error": "SHARE_INVALID_NUMBER" },
+  { "spin": "-.01E-400", "error": "SHARE_INVALID_NUMBER" },
+  { "spin": "2e-324", "error": "SHARE_INVALID_NUMBER" },
+  { "spin": "1e999", "error": "SHARE_INVALID_NUMBER" },
+  { "spin": "-5e-324", "error": "SHARE_OUT_OF_RANGE" },
+  { "spin": "5e-324", "canonical": "5e-324" },
+  { "spin": "3e-324", "canonical": "5e-324" },
+  { "spin": "-0.00e-999", "canonical": "0" },
+  { "spin": ".0E%2B999", "canonical": "0" }
+]
