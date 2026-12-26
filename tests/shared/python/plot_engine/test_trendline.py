@@ -100,13 +100,27 @@ def test_exponential_trendline_fits_positive_values() -> None:
 def test_exponential_trendline_rejects_nonpositive_y_values() -> None:
     with pytest.raises(
         ValueError,
-        match="Exponential fit requires all y > 0",
-    ):
+        match="all y > 0",
+    ) as excinfo:
         compute_trendline(
             np.array([0.0, 1.0, 2.0]),
             np.array([0.0, -1.0, 2.0]),
             trend_type="exponential",
         )
+    msg = str(excinfo.value)
+    assert "strictly positive y" in msg
+    assert "2 of 3" in msg
+    assert "got 2" not in msg
+
+
+def test_compute_trendline_rejects_bool_nan_inf_and_wrong_types() -> None:
+    y = np.array([1.0, 2.0, 4.0])
+    with pytest.raises(TypeError, match="bool"):
+        compute_trendline(np.array([True, False, True]), y, trend_type="exponential")
+    with pytest.raises(ValueError, match="finite"):
+        compute_trendline(np.array([0.0, np.nan, 2.0]), y, trend_type="exponential")
+    with pytest.raises(ValueError, match="finite"):
+        compute_trendline(np.array([0.0, np.inf, 2.0]), y, trend_type="exponential")
 
 
 def test_exponential_trendline_falls_back_to_log_fit_on_curve_fit_failure(
@@ -123,6 +137,27 @@ def test_exponential_trendline_falls_back_to_log_fit_on_curve_fit_failure(
 
     assert result.coefficients == pytest.approx([2.0, 0.25])
     assert result.y_pred == pytest.approx(y)
+
+
+def test_exponential_negative_origin_and_large_x_fallback(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    x_neg = np.array([-2023.0, -2022.0, -2021.0, -2020.0])
+    y = np.array([100.0, 110.0, 121.0, 133.1])
+    res_neg = compute_trendline(x_neg, y, trend_type="exponential", n_points=4)
+    assert "(x + 2021.5)" in res_neg.equation
+    assert res_neg.coefficients[2] == pytest.approx(-2021.5)
+    assert res_neg.y_pred == pytest.approx(y, rel=1e-9)
+
+    def fail_fit(*_a: object, **_k: object) -> tuple[object, object]:
+        raise RuntimeError("optimizer failed")
+
+    monkeypatch.setattr(trendline_module, "curve_fit", fail_fit)
+    x_pos = np.array([2020.0, 2021.0, 2022.0, 2023.0])
+    res_fb = compute_trendline(x_pos, y, trend_type="exponential", n_points=4)
+    assert res_fb.fit_method == "log_linear_fallback"
+    assert "2.437e-82" not in res_fb.equation and "(x - 2021.5)" in res_fb.equation
+    assert res_fb.y_pred == pytest.approx(y, rel=1e-9)
 
 
 def test_power_trendline_filters_to_positive_x_and_y_values() -> None:
