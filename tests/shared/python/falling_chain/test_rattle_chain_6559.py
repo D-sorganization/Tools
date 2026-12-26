@@ -18,6 +18,7 @@ import pytest
 from shared.python.falling_chain import (
     ChainState,
     ChainTopology,
+    ConstraintSolverError,
     RattleSolver,
 )
 
@@ -231,6 +232,15 @@ def test_support_impulse_is_applied_only_at_fixed_nodes() -> None:
     assert np.allclose(step.support_impulse_ns[moving], 0.0, atol=0.0)
     assert np.linalg.norm(step.support_impulse_ns[0]) > 0.0
     assert np.linalg.norm(step.support_impulse_ns[3]) > 0.0
+
+
+def test_singular_taut_collinear_span_raises_constraint_solver_error() -> None:
+    """A taut collinear span between two fixed anchors has a singular Jacobian."""
+    topology = _uniform_topology(6, fixed=(0, 3))
+    solver = RattleSolver(topology, gravity_m_s2=GRAVITY)
+    state = _hanging_state(topology)
+    with pytest.raises(ConstraintSolverError, match="singular"):
+        solver.step(state, 1e-4)
 
 
 @pytest.mark.parametrize(
