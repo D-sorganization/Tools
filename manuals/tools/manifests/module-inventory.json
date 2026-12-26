@@ -147,7 +147,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-swing-core.json"
     },
     {
-      "content_sha256_lf": "1cb047b9278542e048e5ad65fbf4875225ca6b415bbf32cadf854410697ae6af",
+      "content_sha256_lf": "4cdfe38b5505070b2167ff0c9480ae7befe3f50e1f1b6917028da6bad67c9d0a",
       "entry_count": 38,
       "package": "rust_core/tools-core",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-tools-core.json"
@@ -265,12 +265,6 @@
       "entry_count": 27,
       "package": "src/document_processing",
       "path": "manuals/tools/manifests/module-inventory/entries-src-document-processing.json"
-    },
-    {
-      "content_sha256_lf": "a30aacec31ee18b428ffc5e61c9397692189f9ca79a87a0d897c8cab6ff6aa87",
-      "entry_count": 2,
-      "package": "src/falling_chain",
-      "path": "manuals/tools/manifests/module-inventory/entries-src-falling-chain.json"
     },
     {
       "content_sha256_lf": "82864ea1396f3adf09ea2c4c843031023acd5faab13292e3f4f630d3bcf5be04",
@@ -549,7 +543,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-rate-of-closure-web-src-hooks.json"
     },
     {
-      "content_sha256_lf": "001e73f7115b82a3a08264bb3bc52d4bf64be985b5dcfdb7a97eaa4d017c7f3c",
+      "content_sha256_lf": "b397d2da6269aa71a592f6c9c37337fb2114d53d9e89eb3b1a5dd9873d40edd4",
       "entry_count": 441,
       "package": "src/rate_of_closure/web/src/model",
       "path": "manuals/tools/manifests/module-inventory/entries-src-rate-of-closure-web-src-model.json"
@@ -669,8 +663,8 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-data-processor-io.json"
     },
     {
-      "content_sha256_lf": "73b32b1816de3bac3b9493582156d6e10e1c6d3929d68e026b92eb47f8fd35a9",
-      "entry_count": 4,
+      "content_sha256_lf": "ff4a23514879b31363ca0d72fa94e8c86b9b1b04f09b4da1fbec73ed5184333c",
+      "entry_count": 6,
       "package": "src/shared/python/falling_chain",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-falling-chain.json"
     },

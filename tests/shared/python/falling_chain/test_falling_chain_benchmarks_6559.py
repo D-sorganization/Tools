@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -237,24 +238,55 @@ def test_benchmarks_reject_bool_nan_inf_and_wrong_types() -> None:
         run_tapered_whip_benchmark(launch_work_j=True)  # type: ignore[arg-type]
 
 
-def test_shared_package_does_not_shadow_top_level_falling_chain_modules() -> None:
-    """Ensure sibling src/falling_chain modules resolve when shared precedes src."""
-    repo_root = Path(__file__).resolve().parents[4]
-    env = os.environ.copy()
-    env["PYTHONPATH"] = os.pathsep.join(
-        [str(repo_root / "src" / "shared" / "python"), str(repo_root / "src")]
-    )
+def _installed_layout_root(tmp_path: Path) -> Path:
+    """Lay the shipped ``shared.python.falling_chain`` package out as a wheel does.
+
+    A wheel installs ``shared/python/falling_chain`` under ``site-packages`` and
+    ships no ``src`` tree, so the parent packages are stubs and only the
+    falling-chain package is copied.
+    """
+    source = Path(__file__).resolve().parents[4] / "src" / "shared" / "python"
+    site_packages = tmp_path / "site-packages"
+    parents = site_packages / "shared" / "python"
+    parents.mkdir(parents=True)
+    (site_packages / "shared" / "__init__.py").write_text("", encoding="utf-8")
+    (parents / "__init__.py").write_text("", encoding="utf-8")
+    shutil.copytree(source / "falling_chain", parents / "falling_chain")
+    return site_packages
+
+
+def test_installed_layout_imports_and_runs_without_the_repository_src_tree(
+    tmp_path: Path,
+) -> None:
+    """The shipped wheel imports and runs with no repository tree on sys.path.
+
+    Regression for the packaging blocker: ``benchmarks`` used to import the
+    kernel as ``src.falling_chain.rattle_chain_model``, which only resolves
+    with the repository root on the path, so the installed wheel raised
+    ``ModuleNotFoundError: No module named 'src'``.
+    """
+    site_packages = _installed_layout_root(tmp_path)
     probe = (
-        "import falling_chain.mesh_contract as pkg_contract, "
-        "falling_chain.rattle_chain_model as pkg_model, "
-        "shared.python.falling_chain as shared_pkg; "
-        "assert pkg_model.FallingChainError is pkg_contract.FallingChainError; "
-        "assert pkg_model.ChainMesh is pkg_contract.ChainMesh; "
-        "assert hasattr(shared_pkg, 'run_supported_u_drop_benchmark'); "
+        "import os; "
+        "import shared.python.falling_chain as falling_chain; "
+        "import shared.python.falling_chain.rattle_chain_model as kernel; "
+        "site = os.environ['PROBE_SITE'].replace('\\\\', '/').lower(); "
+        "paths = [falling_chain.__file__.replace('\\\\', '/').lower(), "
+        "kernel.__file__.replace('\\\\', '/').lower()]; "
+        "assert all(p.startswith(site) for p in paths), paths; "
+        "assert kernel.ChainMesh is falling_chain.ChainMesh; "
+        "fall = falling_chain.run_free_fall_benchmark(timestep_s=1e-3, links=4); "
+        "assert fall.shape_drift_m <= 1e-12 * fall.length_m; "
+        "drop = falling_chain.run_supported_u_drop_benchmark("
+        "timestep_s=2e-4, chords=8, leg_segments=3); "
+        "assert drop.support_impulse_norm_ns > 0.0; "
     )
+    env = os.environ.copy()
+    env["PYTHONPATH"] = str(site_packages)
+    env["PROBE_SITE"] = str(site_packages)
     result = subprocess.run(
         [sys.executable, "-c", probe],
-        cwd=repo_root,
+        cwd=str(tmp_path),
         env=env,
         capture_output=True,
         text=True,

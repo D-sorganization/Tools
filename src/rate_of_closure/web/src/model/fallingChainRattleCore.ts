@@ -1,6 +1,6 @@
 /**
  * Planar bilateral-link symplectic RATTLE core (browser mirror of
- * `src/shared/python/falling_chain/rattle_chain.py`, issue #6559).
+ * `src/shared/python/falling_chain/rattle_chain_model.py`, issue #6559).
  *
  * Coordinates are planar Cartesian positions `q_i`; a link of length `d_i`
  * carries the bilateral constraint `C_i = 0.5 * (|q_{i+1} - q_i|^2 - d_i^2) = 0`.

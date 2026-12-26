@@ -3,10 +3,10 @@
   "entries": [
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 3395,
+      "bytes_lf": 3506,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "6ec7d745a3324d07121fb62d3555c83466112749aa8dc63cd889933dc75587cc",
+      "content_sha256_lf": "6200e751369ddabc197fbf25a43f3ab106b2501804a850a200c1b494c1ae1cc5",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-FALLING-CHAIN-INIT-PY-5CCF8F03578F",
       "language": "python",
@@ -59,6 +59,21 @@
           },
           {
             "kind": "re-export",
+            "name": "ChainMesh",
+            "signature": null
+          },
+          {
+            "kind": "re-export",
+            "name": "ChainRun",
+            "signature": null
+          },
+          {
+            "kind": "re-export",
+            "name": "FallingChainError",
+            "signature": null
+          },
+          {
+            "kind": "re-export",
             "name": "FreeFallBenchmarkReport",
             "signature": null
           },
@@ -85,6 +100,11 @@
           {
             "kind": "re-export",
             "name": "run_tapered_whip_benchmark",
+            "signature": null
+          },
+          {
+            "kind": "re-export",
+            "name": "simulate",
             "signature": null
           }
         ],
@@ -169,10 +189,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 14555,
+      "bytes_lf": 14530,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "635aaa67274f3ff0fccd041c5a1d7b1f8f1962345d4560da5e6d5740155e313d",
+      "content_sha256_lf": "3862692ea382255726a9da347f04a934e33f985775a5cffbb3bc60e477370f56",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-FALLING-CHAIN-BENCHMARKS-PY-67279C7F23A0",
       "language": "python",
@@ -269,6 +289,217 @@
           "g",
           "m/s^2",
           "s"
+        ],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "provisional",
+      "bytes_lf": 7019,
+      "classification": "calculation",
+      "classification_basis": "scientific-library-import",
+      "content_sha256_lf": "2b55c7231d630817f12c9c72fc324f12a084970597bd1016ba4f0743710f44bb",
+      "family": "shared-tools-calculation",
+      "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-FALLING-CHAIN-MESH-CONTRACT-PY-CBA6A6B6CCDD",
+      "language": "python",
+      "maintainer": "Tools module maintainers",
+      "path": "src/shared/python/falling_chain/mesh_contract.py",
+      "purpose": "Design-by-Contract validation and panel thresholds for Falling-Chain meshes.",
+      "review_status": "review-required",
+      "risk_tags": [
+        "downstream-consumer-risk",
+        "public-api",
+        "scientific-review-required",
+        "source-provenance-unmapped",
+        "unit-contract-review"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "unmapped-pending-TOOLS-D7",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "unavailable",
+        "equation_pathway": "unmapped-pending-TOOLS-D4",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "mapped",
+        "units": "mapped",
+        "validation": "unavailable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md",
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "class",
+            "name": "ChainMesh",
+            "signature": null
+          },
+          {
+            "kind": "class",
+            "name": "FallingChainError",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "DRIFT_TOL",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "POSITION_DEFECT_TOL",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "RESIDUAL_TOL",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "TANGENCY_TOL",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_MAX_GRAVITY_MPS2",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_STANDARD_GRAVITY_MPS2",
+            "signature": null
+          },
+          {
+            "kind": "function",
+            "name": "characteristic_speed",
+            "signature": "d: np.ndarray, mass: np.ndarray, vel: np.ndarray, gravity: float"
+          },
+          {
+            "kind": "function",
+            "name": "mesh_arrays",
+            "signature": "mesh: ChainMesh"
+          },
+          {
+            "kind": "function",
+            "name": "validate_scalar",
+            "signature": "name: str, value: object"
+          }
+        ],
+        "test_paths": [
+          "tests/shared/python/falling_chain/test_rattle_chain_model_6559.py"
+        ],
+        "unit_mentions": [
+          "J",
+          "g"
+        ],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "provisional",
+      "bytes_lf": 12878,
+      "classification": "calculation",
+      "classification_basis": "scientific-library-import",
+      "content_sha256_lf": "690d0314d5d7cb3b2828f54156bc8e04dfa2cac850a056f78762a6025a3c62a2",
+      "family": "shared-tools-calculation",
+      "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-FALLING-CHAIN-RATTLE-CHAIN-MODEL-PY-6FA8D1EBBEDE",
+      "language": "python",
+      "maintainer": "Tools module maintainers",
+      "path": "src/shared/python/falling_chain/rattle_chain_model.py",
+      "purpose": "Canonical planar bilateral-link RATTLE solver for the Falling-Chain Lab.",
+      "review_status": "review-required",
+      "risk_tags": [
+        "downstream-consumer-risk",
+        "public-api",
+        "scientific-review-required",
+        "source-provenance-unmapped",
+        "unit-contract-review"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "unmapped-pending-TOOLS-D7",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "unavailable",
+        "equation_pathway": "unmapped-pending-TOOLS-D4",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "mapped",
+        "units": "mapped",
+        "validation": "unavailable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md",
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "class",
+            "name": "ChainRun",
+            "signature": null
+          },
+          {
+            "kind": "function",
+            "name": "simulate",
+            "signature": "mesh: ChainMesh, dt_s: float, duration_s: float"
+          },
+          {
+            "kind": "re-export",
+            "name": "ChainMesh",
+            "signature": null
+          },
+          {
+            "kind": "re-export",
+            "name": "DRIFT_TOL",
+            "signature": null
+          },
+          {
+            "kind": "re-export",
+            "name": "FallingChainError",
+            "signature": null
+          },
+          {
+            "kind": "re-export",
+            "name": "POSITION_DEFECT_TOL",
+            "signature": null
+          },
+          {
+            "kind": "re-export",
+            "name": "RESIDUAL_TOL",
+            "signature": null
+          },
+          {
+            "kind": "re-export",
+            "name": "TANGENCY_TOL",
+            "signature": null
+          },
+          {
+            "kind": "re-export",
+            "name": "mesh_arrays",
+            "signature": null
+          }
+        ],
+        "test_paths": [
+          "tests/shared/python/falling_chain/test_falling_chain_benchmarks_6559.py",
+          "tests/shared/python/falling_chain/test_rattle_chain_model_6559.py"
+        ],
+        "unit_mentions": [
+          "J",
+          "g"
         ],
         "validation_paths": []
       }

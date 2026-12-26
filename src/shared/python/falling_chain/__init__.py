@@ -4,8 +4,10 @@
 The package ships the three acceptance benchmarks
 (:mod:`~shared.python.falling_chain.benchmarks`) that gate whip sign-off on
 measured amplification and convergence. The benchmarks run on the single
-canonical RATTLE kernel in :mod:`src.falling_chain.rattle_chain_model`
-(merged in #6565); there is no second solver here.
+canonical RATTLE kernel in
+:mod:`~shared.python.falling_chain.rattle_chain_model` (merged in #6565); there
+is no second solver here, and the kernel ships inside this package so the
+``ud-tools`` wheel imports it without the repository ``src`` tree.
 
 The parameter record in ``FIXTURE_RELATIVE_PATH`` is the single source of truth
 shared with the browser JavaScript mirror, so both implementations are driven by
@@ -15,7 +17,6 @@ identical geometry, timestep, launch work and velocity-tangency normalisation.
 from __future__ import annotations
 
 import json
-import pkgutil
 from pathlib import Path
 from typing import Any, Final
 
@@ -30,13 +31,18 @@ from .benchmarks import (
     run_supported_u_drop_benchmark,
     run_tapered_whip_benchmark,
 )
-
-# Preserve sibling top-level ``src/falling_chain`` modules when
-# ``src/shared/python`` precedes ``src`` on ``PYTHONPATH``.
-__path__ = pkgutil.extend_path(__path__, __name__)
+from .rattle_chain_model import (
+    ChainMesh,
+    ChainRun,
+    FallingChainError,
+    simulate,
+)
 
 __all__ = [
+    "ChainMesh",
+    "ChainRun",
     "FIXTURE_RELATIVE_PATH",
+    "FallingChainError",
     "FreeFallBenchmarkReport",
     "SupportedDropBenchmarkReport",
     "WhipBenchmarkReport",
@@ -45,6 +51,7 @@ __all__ = [
     "run_free_fall_benchmark",
     "run_supported_u_drop_benchmark",
     "run_tapered_whip_benchmark",
+    "simulate",
 ]
 
 FIXTURE_RELATIVE_PATH: Final[str] = (

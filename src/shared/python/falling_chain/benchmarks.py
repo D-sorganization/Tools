@@ -14,10 +14,10 @@ Every measured quantity is reported alongside its normalised residuals so a
 refinement sweep (timestep halving, mesh doubling) can gate on ``<= 1%``.
 
 The benchmarks run on the single canonical RATTLE kernel merged in #6565
-(:mod:`src.falling_chain.rattle_chain_model`); this module only builds its
-meshes and reduces its runs to the panel reports. Uniform chains are lumped
-by adjacent link length (half-link lumping), so refining the U-drop legs or
-the semicircle chords independently converges to the same continuum chain.
+(:mod:`shared.python.falling_chain.rattle_chain_model`); this module only
+builds its meshes and reduces its runs to the panel reports. Uniform chains are
+lumped by adjacent link length (half-link lumping), so refining the U-drop legs
+or the semicircle chords independently converges to the same continuum chain.
 """
 
 from __future__ import annotations
@@ -26,10 +26,9 @@ from typing import Final
 
 import numpy as np
 
-from src.falling_chain.mesh_contract import ChainMesh
-from src.falling_chain.rattle_chain_model import ChainRun, simulate
-
 from ._validation import FloatArray, require_min_int, require_positive_real
+from .mesh_contract import ChainMesh
+from .rattle_chain_model import ChainRun, simulate
 from .reports import (
     FreeFallBenchmarkReport,
     SupportedDropBenchmarkReport,

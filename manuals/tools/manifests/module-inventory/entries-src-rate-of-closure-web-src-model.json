@@ -5951,10 +5951,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 10076,
+      "bytes_lf": 10082,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "90af9f9f07a2e0f9c91ed1337eb9cb7e6462d38fa49dc130c5ec6a8a718ac206",
+      "content_sha256_lf": "b05e5c9a0bb07598d8dbac399e6bf4c64e339056b76e1445bde9a63e924ad133",
       "family": "rate-of-closure-non-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-FALLINGCHAINRATTLECORE-TS-D8DF47E6B993",
       "language": "typescript",
