@@ -160,7 +160,11 @@ export interface AutoCenterResult {
   readonly iterations: number;
 }
 
-interface Sample { readonly tilt: number; readonly residual: number; }
+interface Sample {
+  readonly tilt: number;
+  readonly landingM: number;
+  readonly residual: number;
+}
 
 function validateRequest(request: AutoCenterRequest, maxIterations: number, tol: number): void {
   const [low, high] = request.tiltBracketRad;
@@ -173,11 +177,11 @@ function validateRequest(request: AutoCenterRequest, maxIterations: number, tol:
   requireInRange(request.targetLateralM ?? 0, "targetLateralM", -Number.MAX_VALUE, Number.MAX_VALUE);
 }
 
-function result(sample: Sample, target: number, iterations: number): AutoCenterResult {
+function result(sample: Sample, iterations: number): AutoCenterResult {
   return Object.freeze({
     converged: true,
     optimalTiltRad: sample.tilt + 0,
-    lateralDispersionM: sample.residual + target + 0,
+    lateralDispersionM: sample.landingM,
     iterations,
   });
 }
@@ -207,12 +211,14 @@ export function solveAutoCenterTilt(request: AutoCenterRequest): AutoCenterResul
     if (!trace.landed) {
       throw new AutoCenterError("AUTO_CENTER_NO_LANDING", "flight time limit reached before landing");
     }
-    return { tilt, residual: trace.endpoint.yM - target };
+    // Subtracting the target can erase a small but real landing offset.
+    const landingM = trace.endpoint.yM;
+    return { tilt, landingM, residual: landingM - target };
   };
   let low = evaluate(request.tiltBracketRad[0]);
   let high = evaluate(request.tiltBracketRad[1]);
   for (const endpoint of [low, high]) {
-    if (Math.abs(endpoint.residual) <= tol) return result(endpoint, target, 0);
+    if (Math.abs(endpoint.residual) <= tol) return result(endpoint, 0);
   }
   if (Math.sign(low.residual) === Math.sign(high.residual)) {
     throw new AutoCenterError("AUTO_CENTER_UNBRACKETED", "landing offset does not change sign across the bracket");
@@ -221,7 +227,7 @@ export function solveAutoCenterTilt(request: AutoCenterRequest): AutoCenterResul
   for (let iteration = 1; iteration <= maxIterations; iteration += 1) {
     const tilt = (low.tilt * high.residual - high.tilt * low.residual) / (high.residual - low.residual);
     const probe = evaluate(tilt);
-    if (Math.abs(probe.residual) <= tol) return result(probe, target, iteration);
+    if (Math.abs(probe.residual) <= tol) return result(probe, iteration);
     if (Math.sign(probe.residual) === Math.sign(low.residual)) {
       low = probe;
       if (side === -1) high = { ...high, residual: high.residual / 2 };
