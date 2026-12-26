@@ -16,9 +16,10 @@ not a release of the Python row it is filed under is refused by the producer and
 dropped by the consumer, the two recorded architecture names must resolve to one
 CPU family and the recorded tag lists must be tag lists of the wheel named, a
 record whose interpreter path the claiming OS cannot print is dropped the same
-way, a record that omits any provenance field carries no auditable evidence, and a
-system stays ``OPEN`` until every documented Python version has a passing native
-build. An interpreter only counts once it has actually built a clean venv,
+way, a record whose wheel handle is not the artifact its own system, Python row
+and host family upload is dropped the same way, a record that omits any
+provenance field carries no auditable evidence, and a system stays ``OPEN`` until
+every documented Python version has a passing native build. An interpreter only counts once it has actually built a clean venv,
 because a launcher can report a version it cannot serve.
 
 Evidence written on one host retains the other platforms' records from
@@ -220,6 +221,15 @@ _VERSION_PROBE = "import sys; print('%d.%d' % sys.version_info[:2])"
 CI_COMPATIBLE_EVIDENCE_KEYS = frozenset(
     "runner_os runner_arch machine python_executable python_version wheel_file "
     "wheel_tags compatible_tags".split()
+)
+# The retained wheel is addressed by name, so the record has to carry the handle
+# its own facts produce. ``build-wheels`` uploads exactly this spelling, which a
+# test pins so a CI rename cannot silently orphan every committed handle.
+ARTIFACT_NAME_TEMPLATE = "wheel-{system}-{runner_arch}-py{python_version}"
+# The architecture accepts ``_`` because ``runner.arch``/``machine`` spell the
+# x86 family as ``x86_64`` as well as ``AMD64``.
+_ARTIFACT_HANDLE_RE = re.compile(
+    r"^wheel-(?P<system>[A-Za-z]+)-(?P<arch>[A-Za-z0-9_]+)-py(?P<version>\d+\.\d+)$"
 )
 # Runs in the clean venv, where pip's vendored packaging is the only parser -- the
 # same one the CI evidence step uses.
@@ -458,7 +468,11 @@ def evidence_record(
         "source": "local",
         "notes": notes,
         "oracles": dict(oracles),
-        "artifact_name": f"wheel-{system}-{facts['runner_arch']}-py{python_requested}",
+        "artifact_name": ARTIFACT_NAME_TEMPLATE.format(
+            system=system,
+            runner_arch=facts["runner_arch"],
+            python_version=python_requested,
+        ),
         "failed_oracles": failed,
         "qualified": not failed,
     }
@@ -817,6 +831,36 @@ def _record_matches_host(record: dict[str, Any], wheel_file: str) -> bool:
     return host is not None and host in _wheel_architecture_families(wheel_file)
 
 
+def artifact_names_record(record: Any) -> bool:
+    """True when ``record`` names the retained wheel its own facts upload.
+
+    The handle is the thing a reviewer downloads, so it has to be the one this
+    record's system, Python row and host family spell: ``wheel-Linux-X64-py3.11``
+    filed under a Windows 3.13 row sends the audit to another cell's wheel, which
+    is the untraceable "retained" claim #5684 is about. The architecture is
+    compared by CPU family rather than spelling because CI names the artifact
+    from ``runner.arch`` (``X64``) while the OS prints ``machine`` (``AMD64``),
+    the same equivalence :func:`arch_names_describe_one_family` already grants.
+    Postcondition: a missing, blank, non-string or foreign-shaped handle never
+    names a record, so such a record fails closed.
+    """
+    if not isinstance(record, dict):
+        return False
+    handle = record.get("artifact_name")
+    if not isinstance(handle, str):
+        return False
+    named = _ARTIFACT_HANDLE_RE.match(handle.strip())
+    if named is None:
+        return False
+    host = _architecture_family(str(record.get("machine", "")))
+    return (
+        named.group("system") == str(record.get("system", ""))
+        and named.group("version") == str(record.get("python_requested", ""))
+        and host is not None
+        and host == _architecture_family(named.group("arch"))
+    )
+
+
 def _trusted_native_records(records: list[Any]) -> list[dict[str, Any]]:
     """Keep records a committed file may use. Ignore a stored qualified flag."""
     trusted: list[dict[str, Any]] = []
@@ -845,6 +889,8 @@ def _trusted_native_records(records: list[Any]) -> list[dict[str, Any]]:
         if not interpreter_path_is_native_to(
             record.get("python_executable"), system, record.get("python_version")
         ):
+            continue
+        if not artifact_names_record(record):
             continue
         if not isinstance(oracles, dict):
             continue
