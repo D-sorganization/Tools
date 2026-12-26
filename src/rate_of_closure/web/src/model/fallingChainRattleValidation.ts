@@ -102,7 +102,8 @@ export const requireMinInteger = (
   return value;
 };
 
-const requireVec2Array = (
+/** Require exactly one finite planar vector per node, including pinned nodes. */
+export const requireVec2Array = (
   name: string,
   vectors: unknown,
   expectedLength: number,

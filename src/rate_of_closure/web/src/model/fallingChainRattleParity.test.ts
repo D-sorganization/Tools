@@ -66,7 +66,8 @@ describe("falling-chain RATTLE browser mirror parity", () => {
     expect(result.durationS).toBeCloseTo(goldens.supported_drop_duration_s, 12);
     expectConserved(result);
     // Peak over the entire Python trajectory, including the final partial step.
-    expect(result.energyResidual).toBeCloseTo(1.2127756861523033e-8, 12);
+    expect(relativeChange(result.energyResidual, goldens.supported_drop_peak_energy_residual))
+      .toBeLessThan(1e-6);
     expect(result.supportImpulseNormNs / goldens.support_impulse_norm_ns).toBeCloseTo(1, 9);
   });
 
@@ -124,7 +125,8 @@ describe("falling-chain RATTLE browser mirror parity", () => {
     });
 
     expectConserved(result);
-    expect(result.energyResidual).toBeCloseTo(3.232860662505389e-7, 12);
+    expect(relativeChange(result.energyResidual, goldens.whip_peak_energy_residual))
+      .toBeLessThan(1e-8);
     expect(result.workRelativeMismatch).toBeLessThan(1e-6);
     expect(result.maxInitialTangencyError).toBeLessThan(1e-10);
     expect(result.windowS).toBeCloseTo(goldens.whip_window_s, 12);
