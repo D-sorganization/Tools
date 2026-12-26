@@ -606,6 +606,7 @@
           "tests/rate_of_closure/test_workspace_variation_session.py",
           "tests/scripts/test_generate_tools_json.py",
           "tests/shared/python/chat/test_terminal_runtime.py",
+          "tests/shared/python/falling_chain/test_falling_chain_benchmarks_6559.py",
           "tests/shared/python/golf_club/test_putter_head.py",
           "tests/shared/python/launch_monitor/test_importer.py",
           "tests/test_asteroid_jumper/test_jump_lab_6405.py",
