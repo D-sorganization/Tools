@@ -171,7 +171,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-shared-scripts.json"
     },
     {
-      "content_sha256_lf": "143430435658d82a61ddc0695b55aa43e793ef337a84b9f2d0278b697c5cc288",
+      "content_sha256_lf": "ba73ec1a52c91908dca2d063006c999940ac99babfdab3e8403a4b90358e5913",
       "entry_count": 1,
       "package": "src",
       "path": "manuals/tools/manifests/module-inventory/entries-src.json"
