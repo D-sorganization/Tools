@@ -203,3 +203,56 @@ def test_js_axle_core_fails_closed_preconditions() -> None:
         "}catch(e){return e instanceof RangeError;}})));"
     )
     assert _run_node(script, timeout=120) == [True] * len(bad)
+
+
+# Exactly representable units: V = 1 m/s and L/V = 1 s. With zero angular
+# rate the tension is zero, so the initial length changes at exactly ±1 m/s.
+_RADIUS = 2.0**-5
+_GAP = 2.0**-41
+
+
+def _boundary_event(params: AxleYoyoParams, engine: str) -> float | None:
+    """Return the first event time, or None if the horizon wins."""
+    if engine == "DOP853":
+        run = model.simulate_axle_yoyo(params)
+        assert run.conservation.within_tolerances
+        return run.turnaround.time_s if run.turnaround else run.hand_clearance_time_s
+    script = (
+        f"const lab=require({json.dumps(str(WEB / 'yoyo_lab.js'))});"
+        f"const run=lab.simulateAxle({json.dumps(asdict(params))});"
+        "console.log(JSON.stringify(run))"
+    )
+    js = _run_node(script)
+    assert js["conservation"]["within_tolerances"]
+    if js["turnaround"]:
+        return float(js["turnaround"]["time_s"])
+    clearance = js["hand_clearance_time_s"]
+    return None if clearance is None else float(clearance)
+
+
+@pytest.mark.parametrize("engine", ["DOP853", "javascript"])
+@pytest.mark.parametrize("spin_sign", [-1, 1])
+@pytest.mark.parametrize("outbound", [True, False])
+@pytest.mark.parametrize("duration", [_GAP / 2, 0.03125])
+def test_finite_travel_inside_event_boundaries(
+    engine: str, spin_sign: int, outbound: bool, duration: float
+) -> None:
+    """A small positive gap is neither an initial event nor a zero-time jump."""
+    params = AxleYoyoParams(
+        initial_length_m=1.0 - _GAP if outbound else 2 * _RADIUS + _GAP,
+        max_length_m=1.0,
+        axle_radius_m=_RADIUS,
+        axle_inertia_kgm2=1.5 * _RADIUS**2,
+        mass_hand_kg=1.0,
+        mass_axle_kg=1.0,
+        initial_spin_radps=spin_sign / _RADIUS,
+        wrap_side=-spin_sign if outbound else spin_sign,
+        max_duration_s=duration,
+    )
+    event = _boundary_event(params, engine)
+    if duration < _GAP:
+        assert event is None
+    else:
+        assert event is not None
+        speed = _RADIUS * abs(params.initial_spin_radps)
+        assert abs(event * speed - _GAP) <= 4 * math.ulp(params.max_length_m)

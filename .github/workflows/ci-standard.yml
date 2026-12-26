@@ -247,6 +247,19 @@ jobs:
           grep -v -E '^tests/|/tests/' changed_python_files.txt > changed_mypy_files.txt || true
           cat changed_python_files.txt
 
+      - name: Check shared wheel imports (advisory)
+        if: >-
+          vars.DISABLE_WHEEL_IMPORT_ADVISORY != 'true' &&
+          (github.event_name == 'pull_request' || github.event_name == 'merge_group')
+        continue-on-error: true
+        timeout-minutes: 1
+        env:
+          BASE_SHA: ${{ github.event.merge_group.base_sha || github.event.pull_request.base.sha }}
+        run: |
+          set -eo pipefail
+          git diff --name-only --diff-filter=ACMR -z "$BASE_SHA" HEAD -- src/shared/python |
+            python -m scripts.ci.wheel_import_advisory
+
       - name: Lint (Ruff)
         run: |
           if [ -s changed_python_files.txt ]; then

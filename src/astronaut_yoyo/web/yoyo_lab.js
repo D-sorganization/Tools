@@ -33,9 +33,8 @@
   };
   var CLEAR_RADII = 2.0, MAX_STEP_ND = 0.05, MAX_STEPS = 400000;
   var BISECT_ITERS = 80, MIN_FACTOR = 0.2, MAX_FACTOR = 5.0, SAFETY = 0.9;
-  var ERROR_ORDER = 0.2, MAX_BRANCHES = 2, AT_MAX_REL = 1e-12;
+  const ERROR_ORDER = 0.2, MAX_BRANCHES = 2;
   var EVENT_KINDS = ["turnaround", "hand_clearance", "slack"];
-  var START_EVENT_EPS = 1e-12;
   var DIRECTION = { turnaround: 1, hand_clearance: -1, slack: -1 };
 
   function positive(name, value) {
@@ -238,10 +237,12 @@
   // the event state carries the 5th-order accuracy of the step rather than the
   // cubic dense output's.
   function landOnEvent(nd, h, side, g, kind) {
-    var lo = 0, hi = h, mid;
-    for (var iteration = 0; iteration < BISECT_ITERS &&
-      hi - lo > TOLERANCES.root; iteration++) {
-      mid = 0.5 * (lo + hi);
+    // The allowed root error can exceed the entire trip from a near-boundary
+    // launch. Refine the final time bracket to machine precision in L/V units.
+    let lo = 0, hi = h;
+    for (let iteration = 0; iteration < BISECT_ITERS &&
+      hi - lo > Number.EPSILON; iteration++) {
+      const mid = 0.5 * (lo + hi);
       if (reached(kind, eventValue(kind, rkStep(nd, mid, side, g).next, g))) hi = mid;
       else lo = mid;
     }
@@ -260,7 +261,7 @@
     var span = (cfg.duration - tStart) / g.time, steps = [], nd = toNd(cfg, g, start);
     var local = 0, h = Math.min(0.01, span / 100, MAX_STEP_ND), reason = "horizon";
     var slack = null, guard = 0, attempt, hit, landed;
-    if (eventValue("hand_clearance", nd, g) <= START_EVENT_EPS &&
+    if (start[0] === cfg.handClearance &&
       rhs(nd, side, g)[0] < 0) {
       reason = "hand_clearance";
     }
@@ -415,7 +416,7 @@
         outcome = { reason: "slack", time: null, slack: time };
         break;
       }
-      var atMax = Math.abs(current[0] - cfg.maxLength) <= AT_MAX_REL * cfg.maxLength;
+      const atMax = current[0] === cfg.maxLength;
       if (turn === null && atMax && -side * cfg.axleRadius * (current[3] - current[2]) > 0) {
         segments.push(point(cfg, g, time, current, side));
         var early = turnaround(cfg, g, time, toNd(cfg, g, current), side);
