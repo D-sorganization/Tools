@@ -72,7 +72,8 @@ def _js(params: dict[str, Any]) -> dict[str, Any]:
         f"const L=require({json.dumps(str(CORE))});"
         f"console.log(JSON.stringify(L.simulateAxle({json.dumps(params)})));"
     )
-    return _node(script)
+    result: dict[str, Any] = _node(script)
+    return result
 
 
 def _scales(params: dict[str, Any]) -> tuple[float, float]:
@@ -95,7 +96,13 @@ def _cancellation() -> dict[str, Any]:
 
 
 FIXTURES: dict[str, dict[str, Any]] = {
-    "loaded_rewind": _params(),
+    "high_orbital_rate_turnaround": _params(),
+    "loaded_rewind": _params(
+        initial_length_m=0.12, initial_spin_radps=25.0, initial_angular_rate_radps=0.3
+    ),
+    "loaded_rewind_negative_spin": _params(
+        initial_length_m=0.12, initial_spin_radps=-25.0, initial_angular_rate_radps=-0.3
+    ),
     "payout_positive_spin": _params(
         initial_spin_radps=20.0, initial_angular_rate_radps=0.0, wrap_side=-1
     ),
@@ -211,16 +218,43 @@ console.log(JSON.stringify({{info: info, strokes: calls.length}}));
     assert payload["strokes"] > 10
 
 
+@pytest.mark.parametrize("name", ["loaded_rewind", "loaded_rewind_negative_spin"])
+def test_browser_core_loaded_rewind_reaches_hand_clearance_before_spin_zero(
+    name: str,
+) -> None:
+    """Loaded T > 0 rewind fixtures reach l_min = 2a before spin crosses zero."""
+    params = FIXTURES[name]
+    js, py = _js(params), _py(params)
+    assert js["turnaround"] is not None and py.turnaround is not None
+    assert js["tether_slack"] is False and py.tether_slack is False
+    assert js["termination_reason"] == "hand_clearance" == py.termination_reason
+    assert js["spin_crossed_zero"] is False and py.spin_crossed_zero is False
+    assert min(js["tension_n"]) > 0.0
+    assert js["length_m"][-1] == pytest.approx(2.0 * AXLE_RADIUS_M, rel=1e-6)
+
+
 def test_browser_core_rejects_invalid_inputs() -> None:
-    """Fail closed on every precondition the Python model enforces."""
+    """Fail closed on bools, NaN/inf, out-of-range values, and wrong types."""
     bad = [
         _params(axle_radius_m=0.0),
+        _params(axle_radius_m=False),
         _params(initial_length_m=0.01),
+        _params(initial_length_m=1.5),
         _params(max_length_m=0.04),
+        _params(max_length_m=float("inf")),
         _params(wrap_side=0),
+        _params(wrap_side=True),
         _params(initial_spin_radps=float("nan")),
+        _params(initial_spin_radps=True),
+        _params(initial_spin_radps="25"),
+        _params(initial_angular_rate_radps=float("inf")),
         _params(samples_per_segment=1),
+        _params(samples_per_segment=True),
         _params(mass_hand_kg=-1.0),
+        _params(max_duration_s=0.0),
+        _params(axle_inertia_kgm2=None),
+        _params(drift_mps="bad"),
+        _params(drift_mps=[0.0, float("-inf")]),
     ]
     script = f"""
 const L = require({json.dumps(str(CORE))});
@@ -232,6 +266,31 @@ function verdict(c) {{
 console.log(JSON.stringify(cases.map(verdict)));
 """
     assert _node(script) == [True] * len(bad)
+
+
+def test_page_defaults_rewind_cleanly_and_clears_canvas_on_error() -> None:
+    """Default page inputs reach hand clearance without spin zero; errors clear view."""
+    html = PAGE.read_text(encoding="utf-8")
+    defaults = {
+        m.group(1): float(m.group(2))
+        for m in re.finditer(r'<input id="([\w-]+)"[^>]*value="([^"]+)"', html)
+    }
+    page_params = _params(
+        initial_length_m=defaults["initial-length"],
+        max_length_m=defaults["max-length"],
+        axle_radius_m=defaults["axle-radius"],
+        axle_inertia_kgm2=defaults["axle-inertia"],
+        initial_spin_radps=defaults["initial-spin"],
+        initial_angular_rate_radps=defaults["orbital-rate"],
+        drift_mps=[0.05, 0.0],
+    )
+    js = _js(page_params)
+    assert js["turnaround"] is not None
+    assert js["termination_reason"] == "hand_clearance"
+    assert js["spin_crossed_zero"] is False
+    assert js["tether_slack"] is False
+    catch_block = re.search(r"catch\s*\([^)]*\)\s*\{([^}]*)\}", html)
+    assert catch_block is not None and "clearRect(" in catch_block.group(1)
 
 
 def test_page_is_offline_and_drives_the_axle_core() -> None:
@@ -255,7 +314,7 @@ def test_page_is_offline_and_drives_the_axle_core() -> None:
 def test_legacy_reel_profile_is_retired_from_both_cores() -> None:
     """The superseded #6406 smoothstep reel model is gone from Python and JS."""
     assert not hasattr(model, "_reel_length")
-    assert not hasattr(model, "simulate") or not hasattr(model, "YoyoRun")
+    assert not hasattr(model, "simulate") and not hasattr(model, "YoyoRun")
     script = f"""
 const L = require({json.dumps(str(CORE))});
 console.log(JSON.stringify(typeof L.simulate));

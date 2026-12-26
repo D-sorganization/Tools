@@ -31,7 +31,7 @@ report the momentum, angular-momentum and energy residuals of the run. SI units,
 planar x-y frame (z up), as in the other Tools labs. Panel specification
 <code>th_2db7a57432f0</code> for Tools#6558; supersedes the reel profile of Tools#6406.</p>
 <label for="initial-length">Initial string length l<sub>0</sub> (m): <output id="l0-out"></output></label>
-<input id="initial-length" type="range" min="0.1" max="1" step="0.01" value="0.25" />
+<input id="initial-length" type="range" min="0.1" max="1" step="0.01" value="0.12" />
 <label for="max-length">Full extension L<sub>max</sub> (m): <output id="lmax-out"></output></label>
 <input id="max-length" type="range" min="0.4" max="1.6" step="0.02" value="1.2" />
 <label for="axle-radius">Axle radius a (m): <output id="a-out"></output></label>
@@ -41,7 +41,7 @@ planar x-y frame (z up), as in the other Tools labs. Panel specification
 <label for="initial-spin">Axle spin &omega;<sub>0</sub> (rad/s): <output id="w-out"></output></label>
 <input id="initial-spin" type="range" min="-40" max="40" step="1" value="25" />
 <label for="orbital-rate">Orbital rate &theta;&#8242;<sub>0</sub> (rad/s): <output id="rate-out"></output></label>
-<input id="orbital-rate" type="range" min="-1" max="1" step="0.01" value="0.8" />
+<input id="orbital-rate" type="range" min="-1" max="1" step="0.01" value="0.3" />
 <p aria-live="polite"><output id="verdict" class="result"></output></p>
 <canvas id="view" width="600" height="360" role="img"
   aria-label="Strings, axle circles and the wrap-side switch of the astronaut yoyo run"></canvas>
@@ -103,14 +103,15 @@ planar x-y frame (z up), as in the other Tools labs. Panel specification
   }
 
   function update() {
-    var config = params(), verdict = $("verdict"), run;
+    var config = params(), verdict = $("verdict"), canvas = $("view"), run;
     SHOWN.forEach(function (row) {
       $(row[1]).textContent = row[2](+$(row[0]).value);
     });
     try {
       run = YoyoLab.simulateAxle(config);
-      YoyoView.renderAxle($("view").getContext("2d"), run, config);
+      YoyoView.renderAxle(canvas.getContext("2d"), run, config);
     } catch (error) {
+      canvas.getContext("2d").clearRect(0, 0, canvas.width, canvas.height);
       verdict.textContent = error.message;
       verdict.className = "result slack";
       return;
