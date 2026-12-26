@@ -77,8 +77,8 @@ def js_payload() -> dict[str, Any]:
     pairs = [[name, asdict(p)] for name, p in CASES.items()]
     script = (
         f"const L=require({json.dumps(str(WEB / 'yoyo_lab.js'))});"
-        f"console.log(JSON.stringify({{axle:L.AXLE,runs:{json.dumps(pairs)}"
-        ".map(x=>[x[0],L.simulateAxleYoyo(x[1])])}))"
+        f"console.log(JSON.stringify({{axle:L.TOLERANCES,runs:{json.dumps(pairs)}"
+        ".map(x=>[x[0],L.simulateAxle(x[1])])}))"
     )
     payload: dict[str, Any] = _run_node(script)
     return payload
@@ -86,14 +86,29 @@ def js_payload() -> dict[str, Any]:
 
 def _assert_states(sc: Scales, py: Any, js: dict) -> None:
     lm, t_sc, v_sc, w_sc, mu = sc
-    fin = js["path"][-1]  # [t, l, th, td, w, wrap, T]
+    fin = (
+        js["time_s"][-1],
+        js["length_m"][-1],
+        js["angle_rad"][-1],
+        js["angular_rate_radps"][-1],
+        js["spin_radps"][-1],
+        js["wrap_side"][-1],
+        js["tension_n"][-1],
+    )
+    # Relative parity: scale by the characteristic scale or the Python
+    # magnitude, whichever is larger (final rates/tension can far exceed
+    # the initial-energy scales, e.g. the zero angular-momentum case).
     checks = [
         (py.time_s[-1], fin[0], t_sc),
         (py.length_m[-1], fin[1], lm),
-        (py.angle_rad[-1], fin[2], 1.0),
-        (py.angular_rate_radps[-1], fin[3], v_sc / lm),
+        (py.angle_rad[-1], fin[2], max(1.0, abs(py.angle_rad[-1]))),
+        (
+            py.angular_rate_radps[-1],
+            fin[3],
+            max(v_sc / lm, abs(py.angular_rate_radps[-1])),
+        ),
         (py.spin_radps[-1], fin[4], w_sc),
-        (py.tension_n[-1], fin[6], mu * v_sc**2 / lm),
+        (py.tension_n[-1], fin[6], max(mu * v_sc**2 / lm, abs(py.tension_n[-1]))),
     ]
     assert all(abs(a - b) <= PARITY * s for a, b, s in checks)
     assert int(py.wrap_side[-1]) == int(fin[5])
@@ -127,8 +142,8 @@ def test_js_axle_core_matches_python_reference(name: str, js_payload: dict) -> N
     py = model.simulate_axle_yoyo(p)
     js = dict(js_payload["runs"])[name]
     ax = js_payload["axle"]
-    tol_keys = ("RTOL", "ATOL", "CONS_TOL", "CLEAR_RADII")
-    assert [ax[k] for k in tol_keys] == [1e-10, 1e-12, CONS_TOL, 2]
+    tol_keys = ("rtol", "atol", "linear", "jump")
+    assert [ax[k] for k in tol_keys] == [1e-12, 1e-14, CONS_TOL, 1e-12]
     assert js["termination_reason"] == py.termination_reason
     assert js["tether_slack"] is py.tether_slack
     assert js["spin_crossed_zero"] is bool(py.spin_crossed_zero)
@@ -138,7 +153,7 @@ def test_js_axle_core_matches_python_reference(name: str, js_payload: dict) -> N
     sc = _scales(p)
     if sc is None:
         assert hc is None and js["turnaround"] is None
-        assert py.length_m[-1] == pytest.approx(js["path"][-1][1])
+        assert py.length_m[-1] == pytest.approx(js["length_m"][-1])
         return
     if hc is not None:
         assert abs(hc - js["hand_clearance_time_s"]) <= PARITY * sc[1]
@@ -161,13 +176,13 @@ def test_js_axle_core_matches_python_reference(name: str, js_payload: dict) -> N
     if name.startswith("rewind"):
         assert js["termination_reason"] == "hand_clearance"
         assert not js["spin_crossed_zero"] and not js["tether_slack"]
-        assert js["path"][-1][1] == pytest.approx(2.0 * p.axle_radius_m, rel=PARITY)
+        assert js["length_m"][-1] == pytest.approx(2.0 * p.axle_radius_m, rel=PARITY)
     if name.startswith("lmin_rewind"):
         assert js["termination_reason"] == "hand_clearance"
         assert js["hand_clearance_time_s"] == pytest.approx(0.0, abs=PARITY * sc[1])
     if name.startswith("horizon"):
         assert js["termination_reason"] == "horizon"
-        assert js["path"][-1][0] == pytest.approx(p.max_duration_s, rel=PARITY)
+        assert js["time_s"][-1] == pytest.approx(p.max_duration_s, rel=PARITY)
     if name == "zero_h":
         assert abs(py.angular_momentum_com_nms[0]) <= 1e-14
 
@@ -184,7 +199,7 @@ def test_js_axle_core_fails_closed_preconditions() -> None:
         f"const L=require({json.dumps(str(WEB / 'yoyo_lab.js'))});"
         f"const base={json.dumps(asdict(_BASE))},bad={json.dumps(bad)};"
         "console.log(JSON.stringify(bad.map(c=>{try{"
-        "L.simulateAxleYoyo(Object.assign({},base,c));return false;"
+        "L.simulateAxle(Object.assign({},base,c));return false;"
         "}catch(e){return e instanceof RangeError;}})));"
     )
     assert _run_node(script, timeout=120) == [True] * len(bad)

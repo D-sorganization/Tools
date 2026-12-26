@@ -215,3 +215,13 @@ describe("screw axis lab replay (pointwise twist -> frozen path + readout)", () 
     }
   });
 });
+
+it("rejects sparse angle samples before replay, including for translation", () => {
+  const angles = Array<number>(2);
+  angles[1] = Math.PI;
+  const omega: Vec3 = [0, 0, 1];
+  const velocity: Vec3 = [1, 0, 0];
+  const twist = analyzeComTwistChecked(omega, velocity);
+  expect(() => fixedScrewPointPath(twist, 0, angles)).toThrow(RangeError);
+  expect(() => frozenScrewReplay([0, 0, 0], velocity, 0, angles)).toThrow(RangeError);
+});

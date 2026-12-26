@@ -655,10 +655,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 7833,
+      "bytes_lf": 8281,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "76d4c8be24ee3277f00c12fc724b37cc420c29eb6e71d89697f55f1af97177d9",
+      "content_sha256_lf": "62a4578ee9edd7dc2885827788a06e57c6e40caeca8e447a54594f6451d2fcbf",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-PLANE-TILTS-PLANE-AXIS-GUIDE-PY-D7E41970FB57",
       "language": "python",

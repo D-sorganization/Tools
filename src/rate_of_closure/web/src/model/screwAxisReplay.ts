@@ -19,9 +19,11 @@
 import type { Vec3 } from "./screwAnalysis";
 import {
   analyzeComTwistChecked,
+  DEFAULT_SCREW_THRESHOLDS,
   type ComTwistResultTs,
   type ScrewThresholdConfigTs,
 } from "./screwAxisKernel";
+import { finitePath, requirePathGeometry } from "./screwPathContract";
 
 const dot = (a: Vec3, b: Vec3): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const cross = (a: Vec3, b: Vec3): Vec3 => [
@@ -33,42 +35,15 @@ const norm = (a: Vec3): number => Math.hypot(a[0], a[1], a[2]);
 const canon = (x: number): number => (x === 0 ? 0 : x);
 const canonVec = (v: readonly number[]): Vec3 => [canon(v[0]), canon(v[1]), canon(v[2])];
 
-/** Python `AXIS_UNIT_ATOL`: how far `axisHat` may sit from unit length. */
-const AXIS_UNIT_ATOL = 1e-12;
-
-function requireFiniteScalar(name: string, value: unknown): number {
-  if (typeof value !== "number" || Number.isNaN(value) || !Number.isFinite(value)) {
-    throw new RangeError(`${name} must be a finite number`);
+function requireAngles(angles: readonly number[]): void {
+  if (!Array.isArray(angles)) throw new RangeError("angles_rad must be an array");
+  for (const angle of angles) {
+    if (!Number.isFinite(angle)) throw new RangeError("angles_rad must be finite numbers");
   }
-  return canon(value);
-}
-
-/** Refuse a direction that is not unit length (Python `_require_unit_direction`, `AXIS_UNIT_ATOL`). */
-function requireUnitDirection(axis: readonly number[]): Vec3 {
-  const scale = requireFiniteVec3("twist.axisHat", axis);
-  const length = norm(scale);
-  // Written as a positive test so a NaN length (a non-finite component) is refused
-  // rather than slipping through a `>` comparison.
-  if (!(Math.abs(length - 1) <= AXIS_UNIT_ATOL)) {
-    throw new RangeError("twist.axisHat must be unit length");
-  }
-  return scale;
-}
-
-function requireFiniteVec3(name: string, value: readonly number[]): Vec3 {
-  if (!Array.isArray(value) || value.length !== 3) {
-    throw new RangeError(`${name} must be a 3-vector`);
-  }
-  return [
-    requireFiniteScalar(`${name}[0]`, value[0]),
-    requireFiniteScalar(`${name}[1]`, value[1]),
-    requireFiniteScalar(`${name}[2]`, value[2]),
-  ];
 }
 
 /** Reference radius: the axis-aligned seed least parallel to `axis` (Python `_unit_perpendicular`). */
-function unitPerpendicular(axis: Vec3): Vec3 {
-  const unit = requireUnitDirection(axis);
+function unitPerpendicular(unit: Vec3): Vec3 {
   const seeds: Vec3[] = [
     [1, 0, 0],
     [0, 1, 0],
@@ -101,11 +76,8 @@ export function fixedScrewPointPath(
   tracerRadiusM: number,
   anglesRad: readonly number[],
 ): Vec3[] {
-  const radius = requireFiniteScalar("tracer_radius_m", tracerRadiusM);
-  if (radius < 0) throw new RangeError("tracer_radius_m must be >= 0");
-  if (!Array.isArray(anglesRad) || anglesRad.some((a) => typeof a !== "number" || !Number.isFinite(a))) {
-    throw new RangeError("angles_rad must be finite numbers");
-  }
+  const radius = requirePathGeometry(twist, tracerRadiusM);
+  requireAngles(anglesRad);
   const pitch = twist.pitchMPerRad;
   if (pitch === null) {
     throw new RangeError("a swept-angle path needs a screw twist");
@@ -124,12 +96,7 @@ export function fixedScrewPointPath(
       origin[2] + radius * (cosT * e1[2] + sinT * e2[2]) + pitch * theta * axis[2],
     ]);
   });
-  // Python `_require_finite_outputs`: a non-finite position is refused rather than
-  // handed to a consumer that will draw it.
-  if (positions.some((point) => point.some((value) => !Number.isFinite(value)))) {
-    throw new RangeError("screw path positions must be finite");
-  }
-  return positions;
+  return finitePath(positions);
 }
 
 /** One pointwise twist wired to its frozen path and the readout the lab shows. */
@@ -163,21 +130,16 @@ export function frozenScrewReplay(
   vCmMps: Vec3,
   tracerRadiusM: number,
   anglesRad: readonly number[],
-  thresholds: ScrewThresholdConfigTs = {
-    lengthScaleM: 1,
-    epsOmegaAbs: 1e-9,
-    epsVAbs: 1e-9,
-    epsRel: 1e-9,
-  },
+  thresholds: ScrewThresholdConfigTs = DEFAULT_SCREW_THRESHOLDS,
 ): ScrewReplayRecordTs {
   const twist = analyzeComTwistChecked(omegaRadS, vCmMps, thresholds);
-  const radius = requireFiniteScalar("tracer_radius_m", tracerRadiusM);
-  if (radius < 0) throw new RangeError("tracer_radius_m must be >= 0");
-  if (!Array.isArray(anglesRad) || anglesRad.some((a) => typeof a !== "number" || !Number.isFinite(a))) {
-    throw new RangeError("angles_rad must be finite numbers");
+  let path: Vec3[] | null = null;
+  if (twist.kind === "screw") {
+    path = fixedScrewPointPath(twist, tracerRadiusM, anglesRad);
+  } else {
+    requirePathGeometry(twist, tracerRadiusM);
+    requireAngles(anglesRad);
   }
-  const path =
-    twist.kind === "screw" ? fixedScrewPointPath(twist, radius, anglesRad) : null;
   return {
     kind: twist.kind,
     referenceLabel: twist.referenceLabel,
