@@ -301,3 +301,31 @@ def test_central_jump_keeps_the_tangent_rate(
     else:
         assert rates[0] == rates[1] == sign * rate
         assert tensions[0] == tensions[1] > 0
+
+
+@pytest.mark.parametrize("sign", [-1, 1])
+def test_loaded_slider_launch_cannot_reach_clearance(sign: int) -> None:
+    """A central attachment cannot remove angular momentum to force a return."""
+    params = _c(
+        sign * 1.0,
+        sign * 0.5,
+        initial_length_m=0.5,
+        drift_mps=(0.05, 0.0),
+    )
+    # With A = I + mu*a², Cauchy-Schwarz requires H² <= 2 E (A + mu*l²).
+    # The initial angular momentum exceeds the bound at hand clearance.
+    radius = params.axle_radius_m
+    inertia = params.axle_inertia_kgm2 + _MU * radius**2
+    orbital = _MU * params.initial_length_m**2
+    spin = params.initial_spin_radps
+    rate = params.initial_angular_rate_radps
+    momentum = inertia * spin + orbital * rate
+    twice_energy = inertia * spin**2 + orbital * rate**2
+    assert momentum**2 > twice_energy * (inertia + _MU * (2 * radius) ** 2)
+
+    py = model.simulate_axle_yoyo(params)
+    js = _browser_run(params)
+    assert py.conservation.within_tolerances
+    assert py.turnaround is not None and js["turnaround"] is not None
+    assert py.hand_clearance_time_s is None and js["hand_clearance_time_s"] is None
+    assert py.termination_reason == js["termination_reason"] != "hand_clearance"
