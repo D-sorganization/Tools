@@ -180,7 +180,17 @@ jobs:
         # worktrees, so without this step every fresh-provider-import contract
         # fails with ModuleNotFoundError for e.g. logging_pkg (#5085).
         if: steps.checkout_downstream.outcome == 'success' && matrix.downstream.repo == 'D-sorganization/UpstreamDrift'
-        run: git -C "${{ matrix.downstream.path }}" submodule update --init --depth 1 vendor/ud-tools
+        run: |
+          git -C "${{ matrix.downstream.path }}" submodule update --init --depth 1 vendor/ud-tools
+          # Tools #6557: `submodule update` leaves tracked files untouched when
+          # the submodule already sits at the recorded gitlink, so the previous
+          # run's in-place candidate overlay would survive into this one on a
+          # reused fleet workspace. Restore the pin before the pristine gate
+          # measures this run's mutations, or the gate fails on the second run
+          # and UpstreamDrift's metadata hook sees the same dirty tree again.
+          vendor="${{ matrix.downstream.path }}/vendor/ud-tools"
+          git -C "$vendor" reset --hard --quiet
+          git -C "$vendor" clean -ffdx --quiet
 
       - name: Select persistent Python tool cache
         run: |

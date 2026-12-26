@@ -371,6 +371,26 @@ def test_pristine_vendor_assertion_precedes_install() -> None:
     assert "exit 1" in run
 
 
+def test_vendor_pin_is_restored_before_the_pristine_gate() -> None:
+    """Tools #6557: the reused workspace must start from the pin's own bytes.
+
+    ``git submodule update --init`` leaves tracked files alone when the
+    submodule already sits at the recorded gitlink, so the previous run's
+    in-place candidate overlay survives into the next run. Without restoring
+    the pin first, the pristine gate fails on every run after the first (and
+    UpstreamDrift's editable metadata generation sees the same dirty tree this
+    change exists to avoid).
+    """
+    steps = _steps(_workflow())
+    init = _step_index(steps, "Initialize downstream vendor pins (UpstreamDrift)")
+    assert init < _step_index(steps, "Assert pristine pinned Tools vendor checkout")
+    run = str(steps[init]["run"])
+    assert "submodule update --init" in run
+    assert "reset --hard" in run
+    assert "clean -ffdx" in run
+    assert run.index("submodule update --init") < run.index("reset --hard")
+
+
 def test_candidate_import_proof_precedes_downstream_tests() -> None:
     """Tools #6557: prove exact candidate origin+digest before pytest."""
     steps = _steps(_workflow())
