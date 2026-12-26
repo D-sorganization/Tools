@@ -218,7 +218,8 @@
         ],
         "test_paths": [
           "tests/astronaut_yoyo/test_yoyo_lab_6406.py",
-          "tests/astronaut_yoyo/test_yoyo_lab_6558.py"
+          "tests/astronaut_yoyo/test_yoyo_lab_6558.py",
+          "tests/astronaut_yoyo/test_yoyo_lab_6571.py"
         ],
         "unit_mentions": [
           "g",
