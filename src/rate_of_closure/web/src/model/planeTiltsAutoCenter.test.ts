@@ -18,6 +18,16 @@ const LAUNCH: BallisticLaunchInput = {
 };
 
 describe("traceBallisticFlight", () => {
+  it.each(["stepS", "maxTimeS"])("rejects an explicit null %s from JSON", (field) => {
+    const input = { ...LAUNCH, [field]: null };
+    expect(() => traceBallisticFlight(input)).toThrow(new RegExp(field));
+  });
+
+  it("uses the default flight grid only for omitted or undefined options", () => {
+    const implicit = traceBallisticFlight({ ...LAUNCH, stepS: undefined });
+    expect(implicit).toEqual(traceBallisticFlight({ ...LAUNCH, stepS: 0.001, maxTimeS: 10 }));
+  });
+
   it("returns finite, time-ordered samples bounded by launch energy", () => {
     const trace = traceBallisticFlight({ ...LAUNCH, spinAxisTiltRad: 0.05 });
     const reachM = LAUNCH.ballSpeedMps * 10;
@@ -104,6 +114,15 @@ describe("traceBallisticFlight", () => {
 });
 
 describe("solveAutoCenterTilt", () => {
+  it.each(["targetLateralM", "maxIterations", "residualTolM"])(
+    "rejects an explicit null %s even when the default target is an endpoint root",
+    (field) => {
+      const launch = { ...LAUNCH, azimuthRad: 0 };
+      const request = { launch, tiltBracketRad: [0, 0.4] as const, [field]: null };
+      expect(() => solveAutoCenterTilt(request)).toThrow(new RegExp(field));
+    },
+  );
+
   it.each([-1, 1])("resolves the exact midpoint of a tiny signed bracket (%i)", (sign) => {
     const launch = { ...LAUNCH, azimuthRad: 0 };
     const edge = sign * 2 ** -600;
