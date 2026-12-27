@@ -337,8 +337,14 @@ def _measure(params: _SolverParams, trace: _RunTrace) -> ChainRun:
         else 0.0
     )
     kinetic = 0.5 * np.einsum("tni,n,tni->t", vel_hist, params.mass, vel_hist)
-    potential = params.gravity * np.einsum("tn,n->t", pos_hist[:, :, 1], params.mass)
-    energy_gap = np.abs(kinetic + potential - (kinetic[0] + potential[0]))
+    heights = pos_hist[:, :, 1]
+    potential = params.gravity * np.einsum("tn,n->t", heights, params.mass)
+    # A large common height can absorb the entire kinetic change in K + U.
+    energy_change = kinetic - kinetic[0]
+    if params.gravity:
+        energy_change += params.gravity * np.einsum(
+            "tn,n->t", heights - heights[0], params.mass
+        )
     momentum = np.einsum("tni,n->ti", vel_hist, params.mass)
     gravity_p = np.array([0.0, -params.gravity * params.total_mass]) * time_s[:, None]
     linear_gap = np.linalg.norm(
@@ -361,7 +367,7 @@ def _measure(params: _SolverParams, trace: _RunTrace) -> ChainRun:
         v_c=params.v_c,
         link_length_drift=drift,
         tangency_error=tangency,
-        energy_residual=_residual(energy_gap, scale_e),
+        energy_residual=_residual(np.abs(energy_change), scale_e),
         linear_residual=_residual(linear_gap, scale_lin),
         angular_residual=_residual(angular_gap, scale_ang),
     )

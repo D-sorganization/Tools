@@ -6,6 +6,7 @@ import {
   type StepResult,
   type Vec2,
   requireFiniteNumber,
+  requireNonNegativeFinite,
   requirePositiveFinite,
   requireVec2Array,
 } from "./fallingChainRattleValidation";
@@ -64,7 +65,8 @@ function linkErrors(lengths: readonly number[], state: ChainState, speed: number
 /** Track a benchmark with fixed supports and no drive after launch. */
 export class ChainBalance {
   private expected: ReturnType<typeof momentum>;
-  private readonly initialEnergy: number;
+  private readonly launchWork: number;
+  private readonly initialHeights: readonly number[];
   private readonly speed: number;
   private readonly linearScale: number;
   private readonly angularScale: number;
@@ -79,21 +81,22 @@ export class ChainBalance {
     initial: ChainState,
     private readonly gravityMS2: number,
   ) {
-    this.initialEnergy = totalEnergyJ(topology, initial, gravityMS2);
+    requireNonNegativeFinite("gravityMS2", gravityMS2);
+    this.launchWork = totalEnergyJ(topology, initial, 0);
+    this.initialHeights = initial.positionsM.map((point) => point[1]);
     const length = sum(topology.linkLengthsM);
     const mass = sum(topology.nodeMassesKg);
-    const launchWork = totalEnergyJ(topology, initial, 0);
-    this.speed = Math.sqrt(Math.max(gravityMS2 * length, 2 * launchWork / mass));
+    this.speed = Math.sqrt(Math.max(gravityMS2 * length, 2 * this.launchWork / mass));
     this.linearScale = requirePositiveFinite("momentum scale", mass * this.speed);
     this.angularScale = requirePositiveFinite("angular scale", this.linearScale * length);
     this.energyScale = requirePositiveFinite("energy scale", this.linearScale * this.speed);
     this.previous = initial;
     this.expected = momentum(topology, initial);
-    this.maxima = this.measure(initial, this.initialEnergy, this.expected);
+    this.maxima = this.measure(initial, 0, this.expected);
   }
 
   private measure(
-    state: ChainState, energy: number, expected: ReturnType<typeof momentum>,
+    state: ChainState, energyChange: number, expected: ReturnType<typeof momentum>,
   ): BalancePeaks {
     const actual = momentum(this.topology, state);
     const gap = Math.hypot(
@@ -101,7 +104,7 @@ export class ChainBalance {
       actual.vertical - expected.vertical,
     );
     const sample = {
-      energyResidual: Math.abs(energy - this.initialEnergy) / this.energyScale,
+      energyResidual: Math.abs(energyChange) / this.energyScale,
       linearMomentumResidual: gap / this.linearScale,
       angularMomentumResidual: Math.abs(actual.angular - expected.angular) / this.angularScale,
       ...linkErrors(this.topology.linkLengthsM, state, this.speed),
@@ -114,7 +117,8 @@ export class ChainBalance {
   record(step: StepResult, dtS: number): void {
     const dt = requirePositiveFinite("dtS", dtS);
     // totalEnergyJ validates every position and velocity before any indexing below.
-    const energy = totalEnergyJ(this.topology, step.state, this.gravityMS2);
+    const kineticChange = totalEnergyJ(this.topology, step.state, 0) - this.launchWork;
+    let massHeightChange = 0;
     requireVec2Array("supportImpulseNs", step.supportImpulseNs, this.topology.nodeMassesKg.length);
     const expected = { ...this.expected };
     let supportX = this.supportX;
@@ -123,6 +127,8 @@ export class ChainBalance {
       const impulse = step.supportImpulseNs[index];
       const before = this.previous.positionsM[index];
       const after = step.state.positionsM[index];
+      // Subtract heights before summing so a common offset cannot hide drift.
+      if (this.gravityMS2 > 0) massHeightChange += mass * (after[1] - this.initialHeights[index]);
       const gravityImpulse = -mass * this.gravityMS2 * dt;
       supportX += impulse[0];
       supportY += impulse[1];
@@ -134,7 +140,8 @@ export class ChainBalance {
     // Finite inputs can still overflow during accumulation or normalization.
     requireFiniteNumber("supportImpulseNs[0]", supportX);
     requireFiniteNumber("supportImpulseNs[1]", supportY);
-    const sample = this.measure(step.state, energy, expected);
+    const energyChange = kineticChange + this.gravityMS2 * massHeightChange;
+    const sample = this.measure(step.state, energyChange, expected);
     this.maxima = combinePeaks(this.maxima, sample);
     this.supportX = supportX;
     this.supportY = supportY;

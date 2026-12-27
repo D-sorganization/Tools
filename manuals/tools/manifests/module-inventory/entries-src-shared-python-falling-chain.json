@@ -405,10 +405,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 13889,
+      "bytes_lf": 14106,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "12162fd75f4426734ea73f9b78421993578d6310ca61cb5692672a14c761643b",
+      "content_sha256_lf": "d48e1d5ddc6bf2145c2475573cd04a2e7599cc9295f778d6354e9df499c0e320",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-FALLING-CHAIN-RATTLE-CHAIN-MODEL-PY-6FA8D1EBBEDE",
       "language": "python",

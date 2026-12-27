@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ChainState, StepResult, Vec2 } from "./fallingChainRattleValidation";
 import { ChainBalance } from "./fallingChainBalance";
+import { rattleStep } from "./fallingChainRattleCore";
 
 const rod = { linkLengthsM: [2], nodeMassesKg: [2, 2], fixedNodeIndices: [0] };
 const rest = { positionsM: [[1, 0], [3, 0]], velocitiesMs: [[0, 0], [0, 0]] } as const;
@@ -23,6 +24,26 @@ function expectAtomicRejection(step: StepResult, reason: RegExp, dt = 0.5) {
 }
 
 describe("RATTLE balance diagnostics", () => {
+  it.each([0, 2 ** 40, -(2 ** 40), 2 ** 44, -(2 ** 44)])(
+    "counts the recorded free-fall drop from height %s", (height) => {
+      const free = { linkLengthsM: [1], nodeMassesKg: [1, 1], fixedNodeIndices: [] };
+      const start: ChainState = {
+        positionsM: [[0, height], [1, height]],
+        velocitiesMs: [[1, 0], [1, 0]],
+      };
+      const dt = 1 / 64;
+      const gravity = 4;
+      const balance = new ChainBalance(free, start, gravity);
+      const step = rattleStep(free, start, dt, gravity);
+      balance.record(step, dt);
+      // At either large offset the recorded fall vanishes, leaving ΔK / (M g L).
+      const resolved = Math.abs(height) <= 2 ** 40;
+      expect(step.state.positionsM[0][1] - height).toBe(resolved ? -1 / 2048 : 0);
+      expect(step.state.velocitiesMs[0][1]).toBe(-1 / 16);
+      expect(balance.peaks.energyResidual).toBe(resolved ? 0 : 1 / 2048);
+    },
+  );
+
   it("measures known errors at a displaced support and retains transient peaks", () => {
     // Inject a defective step. The two gravity kicks give moment -9, the
     // support gives +1, and the momentum defect is (4, 3). Vc = 2.

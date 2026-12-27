@@ -48,7 +48,7 @@
     "amplification_exceeds_unity": true,
     "free_fall_max_tension_n": 0.0,
     "free_fall_shape_drift_m": 0.0,
-    "supported_drop_peak_energy_residual": 1.2127756861523033e-08,
+    "supported_drop_peak_energy_residual": 1.2127756895486406e-08,
     "whip_peak_energy_residual": 3.232860662505389e-07
   }
 }
