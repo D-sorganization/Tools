@@ -14,6 +14,7 @@ import numpy as np
 import pytest
 
 from shared.python.plane_tilts.auto_center_solver import (
+    MAX_ITERATIONS_CEILING,
     AutoCenterError,
     AutoCenterResult,
     solve_auto_center_tilt,
@@ -254,3 +255,65 @@ def test_auto_center_verifier_rejects_huge_int_inputs() -> None:
     with pytest.raises(AutoCenterError) as target_info:
         verify_auto_center_result(result, model, (-1.0, 1.0), target_lateral_m=10**400)
     _require(target_info.value.code == "BAD_TARGET", "code == 'BAD_TARGET'")
+
+
+@pytest.mark.parametrize("target", [-64.0, 64.0])
+def test_reported_landing_must_meet_requested_residual(target: float) -> None:
+    """Relative agreement with a fresh evaluation cannot certify a missed target."""
+    tolerance = 2.0**-30
+
+    def landing(tilt: float) -> float:
+        return target + tilt
+
+    result = solve_auto_center_tilt(
+        landing, (-1.0, 1.0), target_lateral_m=target, residual_tol_m=tolerance
+    )
+    forged = dataclasses.replace(result, lateral_dispersion_m=target + 2 * tolerance)
+    with pytest.raises(AutoCenterError, match="RESULT_MISMATCH"):
+        verify_auto_center_result(
+            forged,
+            landing,
+            (-1.0, 1.0),
+            target_lateral_m=target,
+            residual_tol_m=tolerance,
+        )
+
+
+@pytest.mark.parametrize("endpoint", [-1.0, 1.0])
+def test_auto_center_endpoint_at_residual_limit_is_valid(endpoint: float) -> None:
+    """Both bracket ends permit an inclusive residual bound and zero iterations."""
+    tolerance = 2.0**-30
+
+    def landing(tilt: float) -> float:
+        return tilt - endpoint + tolerance
+
+    result = solve_auto_center_tilt(landing, (-1.0, 1.0), residual_tol_m=tolerance)
+    _require(result == AutoCenterResult(endpoint, tolerance, 0), "endpoint fixture")
+    verify_auto_center_result(result, landing, (-1.0, 1.0), residual_tol_m=tolerance)
+
+
+@pytest.mark.parametrize(
+    ("tilt", "iterations", "code"),
+    [
+        (0.0, 0, "RESULT_MISMATCH"),
+        (-1.0, 1, "RESULT_MISMATCH"),
+        (1.0, 1, "RESULT_MISMATCH"),
+        (0.0, MAX_ITERATIONS_CEILING + 1, "BAD_RESULT"),
+        (0.0, np.timedelta64(1, "ns"), "BAD_RESULT"),
+    ],
+)
+def test_auto_center_rejects_impossible_iteration_evidence(
+    tilt: float, iterations: Any, code: str
+) -> None:
+    """Only endpoint roots have zero probes and no solve can exceed its ceiling."""
+    candidate = AutoCenterResult(tilt, 0.0, iterations)
+    with pytest.raises(AutoCenterError, match=code):
+        verify_auto_center_result(candidate, lambda angle: angle - tilt, (-1.0, 1.0))
+
+
+def test_duration_is_not_a_lateral_distance() -> None:
+    """A duration with zero ticks cannot serve as a measured zero in metres."""
+    duration: Any = np.timedelta64(0, "ns")
+    forged = AutoCenterResult(0.0, duration, 1)
+    with pytest.raises(AutoCenterError, match="BAD_RESULT"):
+        verify_auto_center_result(forged, lambda tilt: tilt, (-1.0, 1.0))
