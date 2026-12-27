@@ -1,4 +1,4 @@
-"""Exact neutral event times on either side of the observation horizon (#6558)."""
+"""Neutral event times and loaded spins at the observation horizon (#6558)."""
 
 from __future__ import annotations
 
@@ -78,3 +78,35 @@ def test_neutral_event_at_closed_horizon(
     )
     assert all(tension == 0.0 for tension in run["tension_n"])
     assert run["conservation"]["within_tolerances"]
+
+
+@pytest.mark.parametrize("engine", ["python", "javascript"])
+@pytest.mark.parametrize("sign", [-1, 1])
+@pytest.mark.parametrize("opposing_torque", [False, True])
+def test_spin_direction_with_tiny_nonzero_launch(
+    engine: str, sign: int, opposing_torque: bool
+) -> None:
+    """Positive tension makes the sign of the spin acceleration exactly −s."""
+    radius = 2.0**-5
+    spin = sign * 2.0**-550
+    params = model.AxleYoyoParams(
+        initial_length_m=0.5,
+        max_length_m=1.0,
+        axle_radius_m=radius,
+        axle_inertia_kgm2=1.5 * radius**2,
+        mass_hand_kg=1.0,
+        mass_axle_kg=1.0,
+        initial_spin_radps=spin,
+        initial_angular_rate_radps=-4.0 * sign,
+        wrap_side=sign if opposing_torque else -sign,
+        max_duration_s=2.0**-6,
+    )
+    run = _simulate(params, engine)
+    assert run["termination_reason"] == "horizon"
+    assert run["turnaround"] is None
+    assert run["conservation"]["within_tolerances"]
+    assert min(run["tension_n"]) > 0
+    spins = run["spin_radps"]
+    assert spins[0] == spin
+    assert (float(spins[-1]) * sign < 0) is opposing_torque
+    assert run["spin_crossed_zero"] is opposing_torque
