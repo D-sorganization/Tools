@@ -172,6 +172,79 @@ export interface FiniteHelicalAxisTs {
   pitchMPerRad: number;
 }
 
+// Dekker's split keeps the low product bits that survive cancellation in ω × v.
+const SPLITTER = 2 ** 27 + 1;
+const MAX_BINARY_EXPONENT = 1023;
+const MIN_NORMAL = 2 ** -1022;
+// Leave room for the 27-bit split and the three terms of a projection.
+const SPLIT_LIMIT = 2 ** 990;
+const VELOCITY_DIVISOR = 2 ** 40;
+
+function highPart(value: number): number {
+  const shifted = value * SPLITTER;
+  return shifted - (shifted - value);
+}
+
+function productTail(left: number, right: number, product: number): number {
+  const highLeft = highPart(left);
+  const highRight = highPart(right);
+  const lowLeft = left - highLeft;
+  const lowRight = right - highRight;
+  return ((highLeft * highRight - product + lowLeft * highRight)
+    + highLeft * lowRight) + lowLeft * lowRight;
+}
+
+function determinant(topLeft: number, topRight: number, bottomLeft: number, bottomRight: number): number {
+  const positive = topLeft * bottomRight;
+  const negative = topRight * bottomLeft;
+  return (positive - negative)
+    + (productTail(topLeft, bottomRight, positive) - productTail(topRight, bottomLeft, negative));
+}
+
+function compensatedDot(spin: Vec3, travel: Vec3): number {
+  let sum = 0;
+  let tail = 0;
+  for (const [index, component] of spin.entries()) {
+    const product = component * travel[index];
+    const next = sum + product;
+    const roundedProduct = next - sum;
+    tail += (sum - (next - roundedProduct)) + (product - roundedProduct);
+    tail += productTail(component, travel[index], product);
+    sum = next;
+  }
+  return sum + tail;
+}
+
+/** Form the offset and pitch per radian before the interval can erase them. */
+function finiteAxisBasis(omega: Vec3, velocity: Vec3) {
+  // Exact binary rescaling protects both the product split and the squared norm.
+  const exponent = Math.floor(Math.log2(Math.max(...omega.map(Math.abs))));
+  if (exponent === -Infinity) throw new RangeError("pure translation has no finite helical axis");
+  const spinScale = 2 ** Math.min(MAX_BINARY_EXPONENT, exponent);
+  // Keep a common scale so a large transverse speed cannot erase a small advance.
+  const divisor = Math.max(...velocity.map(Math.abs)) / spinScale > SPLIT_LIMIT ? VELOCITY_DIVISOR : 1;
+  const spin = omega.map((value) => value / spinScale) as Vec3;
+  const travel = velocity.map((value) => value / (spinScale * divisor)) as Vec3;
+  const [wx, wy, wz] = spin;
+  const [vx, vy, vz] = travel;
+  const squared = dot(spin, spin);
+  const ratio = (value: number) => (value / squared) * divisor;
+  const offset: Vec3 = [
+    ratio(determinant(wy, wz, vy, vz)),
+    ratio(determinant(wz, wx, vz, vx)),
+    ratio(determinant(wx, wy, vx, vy)),
+  ];
+  const scaledRate = norm(spin);
+  const axisHat = scale(spin, 1 / scaledRate);
+  return { offset, pitch: ratio(compensatedDot(spin, travel)), axisHat, scaledRate, spinScale };
+}
+
+function halfAngleCotangent(angle: number): number {
+  // The equivalent full-angle identity avoids halving a subnormal angle.
+  if (angle < Math.PI / 2) return (angle / Math.sin(angle)) * ((1 + Math.cos(angle)) / 2);
+  return (angle / 2) / Math.tan(angle / 2);
+}
+
 /**
  * Finite helical axis (Chasles) of the displacement the twist produces over
  * `deltaTimeS`, for the point at the COM.
@@ -182,20 +255,23 @@ export interface FiniteHelicalAxisTs {
  */
 export function finiteHelicalAxis(twist: Twist6, deltaTimeS: number): FiniteHelicalAxisTs {
   if (!Number.isFinite(deltaTimeS) || deltaTimeS <= 0) throw new RangeError("deltaTimeS must be finite and > 0");
-  if (twist.length !== 6 || twist.some((value) => !Number.isFinite(value))) {
+  if (!Array.isArray(twist) || twist.length !== 6 || ![...twist].every(Number.isFinite)) {
     throw new RangeError("twist must be a finite six-vector");
   }
   const omega: Vec3 = [twist[0], twist[1], twist[2]];
-  const rate = norm(omega);
-  if (!(rate > 0)) throw new RangeError("pure translation has no finite helical axis");
-  const angle = rate * deltaTimeS;
+  const { offset, pitch: pitchMPerRad, axisHat, scaledRate, spinScale } =
+    finiteAxisBasis(omega, [twist[3], twist[4], twist[5]]);
+  const rate = scaledRate * spinScale;
+  const angle = rate < MIN_NORMAL && deltaTimeS > 1
+    ? scaledRate * (spinScale * deltaTimeS) : rate * deltaTimeS;
   if (!(angle < 2 * Math.PI)) throw new RangeError("interval must be shorter than one full turn");
-  const axisHat = scale(omega, 1 / rate);
-  const along = dot([twist[3], twist[4], twist[5]], axisHat) * deltaTimeS;
-  const shift = sub(scale([twist[3], twist[4], twist[5]], deltaTimeS), scale(axisHat, along));
-  const half = 0.5 / Math.tan(angle / 2);
-  const axisPointM = add(scale(shift, 0.5), scale(cross(axisHat, shift), half));
-  const pitchMPerRad = along / angle;
+  if (!(angle > 0)) throw new RangeError("rotation angle must be positive");
+  const along = pitchMPerRad * angle;
+  // With r = ω × v / |ω|², the transverse displacement is θ (r × axisHat).
+  // Subtracting the axial advance from the total first amplifies noise near 2π.
+  const drift = cross(offset, axisHat);
+  const halfShift = angle < MIN_NORMAL ? scale(scale(drift, angle), 0.5) : scale(drift, angle / 2);
+  const axisPointM = add(halfShift, scale(offset, halfAngleCotangent(angle)));
   if (![angle, along, pitchMPerRad, ...axisPointM, ...axisHat].every(Number.isFinite)) {
     throw new RangeError("finite helical axis must be finite");
   }
