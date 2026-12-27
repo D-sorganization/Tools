@@ -567,6 +567,41 @@ def test_container_shell_uses_mounted_workspace_after_checkout() -> None:
         assert "RATE_VISUAL_BASELINE_CANDIDATE_DIR" not in job["env"]
 
 
+def test_variation_visual_lifecycle_has_bounded_worker_timeout() -> None:
+    """#6604: the multi-phase Worker lifecycle must not inherit the 45s default.
+
+    Run 52064106430 timed out twice at the final individual-mode ``Done:``
+    assertion (status stuck at ``0/4``) on the shared self-hosted runner,
+    while the same desktop pass finished in seconds. Give this one long
+    lifecycle test, like the visual-evidence passes, its own bounded budget
+    and give each Worker-completion assertion more than the 10s expect
+    default, without relaxing any visual assertion.
+    """
+    spec = (
+        REPO_ROOT / "src/rate_of_closure/web/e2e/variation-visual-state.spec.ts"
+    ).read_text(encoding="utf-8")
+
+    named = dict(re.findall(r"const\s+(\w*TIMEOUT\w*)\s*=\s*([\d_]+);", spec))
+    assert named, "variation visual-state spec declares no timeout constant"
+    budgets = {name: int(value.replace("_", "")) for name, value in named.items()}
+    lifecycle_budget = max(budgets.values())
+    assert lifecycle_budget >= 120_000
+    lifecycle_name = next(
+        name for name, value in budgets.items() if value == lifecycle_budget
+    )
+    assert f"test.setTimeout({lifecycle_name})" in spec
+
+    done_assertions = re.findall(
+        r"toContainText\(/Done:/,\s*\{\s*timeout:\s*([\d_]+|\w+)\s*\}\)", spec
+    )
+    assert len(done_assertions) == 2
+    resolved = [
+        int(value.replace("_", "")) if value[0].isdigit() else budgets[value]
+        for value in done_assertions
+    ]
+    assert all(value >= 60_000 for value in resolved)
+
+
 def test_container_browser_install_and_execution_share_an_owned_home() -> None:
     job = _workflow(PR_WORKFLOW_PATH)["jobs"]["production-worker-e2e"]
     prepare = _named_step(job, "Prepare isolated browser home")

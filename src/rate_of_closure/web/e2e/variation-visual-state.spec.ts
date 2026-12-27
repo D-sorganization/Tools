@@ -7,6 +7,18 @@ import { capturePageErrors, openVariation, setNumericField } from "./variationTe
 type StateName = "empty" | "loading-no-prior" | "error-empty" | "result" |
   "loading-prior" | "error-prior" | "individual-result";
 
+// This lifecycle visits seven visual states and runs the production Worker
+// in both batch and one-at-a-time modes. On the shared self-hosted runner
+// (#6604) it exceeded the suite's 45-second interactive-test default and
+// timed out at the final individual-mode completion assertion, so give it
+// its own bounded budget like the visual-evidence passes. Worker completion
+// additionally gets more than the 10-second expect default below; no visual
+// assertion or tolerance changes.
+const WORKER_LIFECYCLE_TIMEOUT_MS = 180_000;
+const WORKER_COMPLETION_TIMEOUT_MS = 60_000;
+
+test.setTimeout(WORKER_LIFECYCLE_TIMEOUT_MS);
+
 const expectedState: Record<StateName, { phase: string; origin: string }> = {
   empty: { phase: "empty", origin: "empty-preview" },
   "loading-no-prior": { phase: "loading", origin: "empty-preview" },
@@ -121,7 +133,8 @@ test("Variation keeps one meaningful visual through the production Worker lifecy
 
   blockWorker = false;
   await run.click();
-  await expect(page.getByRole("status", { name: "Variation status" })).toContainText(/Done:/);
+  await expect(page.getByRole("status", { name: "Variation status" }))
+    .toContainText(/Done:/, { timeout: WORKER_COMPLETION_TIMEOUT_MS });
   await capture(page, testInfo, "result");
   await expect(page.getByRole("group", { name: "Scatter matrix with marginal histograms" }))
     .not.toBeFocused();
@@ -182,7 +195,8 @@ test("Variation keeps one meaningful visual through the production Worker lifecy
   blockWorker = false;
   await page.emulateMedia({ reducedMotion: "reduce" });
   await run.click();
-  await expect(page.getByRole("status", { name: "Variation status" })).toContainText(/Done:/);
+  await expect(page.getByRole("status", { name: "Variation status" }))
+    .toContainText(/Done:/, { timeout: WORKER_COMPLETION_TIMEOUT_MS });
   await capture(page, testInfo, "individual-result");
   await expect(page.getByRole("button", { name: "Return to variation controls" }))
     .toBeVisible();
