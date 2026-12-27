@@ -17,6 +17,7 @@ from __future__ import annotations
 import math
 from collections.abc import Mapping
 from dataclasses import dataclass, fields
+from fractions import Fraction
 from typing import Any, Literal
 
 StateVec4 = tuple[float, float, float, float]
@@ -236,9 +237,24 @@ def _det_mass(p: TiltPendulumParams, d: float) -> float:
     return det
 
 
-def _pivot(p: TiltPendulumParams, s: StateVec4) -> float:
+def _pivot_weights(p: TiltPendulumParams, s: StateVec4) -> tuple[float, float]:
+    """Return the two coefficients of angular velocity in pivot momentum."""
     m11, m12, m22 = _mass(p, s[0] - s[1])
-    return _canon((m11 + m12) * s[2] + (m12 + m22) * s[3], "pivot momentum")
+    return m11 + m12, m12 + m22
+
+
+def _pivot(p: TiltPendulumParams, s: StateVec4) -> float:
+    first, second = _pivot_weights(p, s)
+    return _canon(first * s[2] + second * s[3], "pivot momentum")
+
+
+def _locked_rate(p: TiltPendulumParams, pre: StateVec4) -> float:
+    """Conserve pivot momentum with one shared rate for the locked pair."""
+    # The sum of the weights is the moment of inertia for rigid rotation.
+    # Round only after division: momentum alone can lose subnormal bits.
+    first, second = map(Fraction, _pivot_weights(p, pre))
+    momentum = first * Fraction(pre[2]) + second * Fraction(pre[3])
+    return _canon(float(momentum / (first + second)), "locked rate")
 
 
 def evaluate_rhs(params: TiltPendulumParams, state: StateVec4) -> StateVec4:
@@ -419,12 +435,13 @@ def apply_impact_map(
     if not vn > 0:
         raise KernelDomainError("INVALID_IMPACT_DOMAIN", f"not approaching: {vn} <= 0")
     imp = _canon((1 + e) * vn / denom, "in_plane_impulse")
-    post = (
-        pre[0],
-        pre[1],
-        _canon(pre[2] - x[0] * imp, "post omega1"),
-        _canon(pre[3] - x[1] * imp, "post omega2"),
-    )
+    if mode == _INTERNAL_LATCH and e == 0.0:
+        # Independent updates can round apart and trigger a second collision.
+        omega1 = omega2 = _locked_rate(p, pre)
+    else:
+        omega1 = _canon(pre[2] - x[0] * imp, "post omega1")
+        omega2 = _canon(pre[3] - x[1] * imp, "post omega2")
+    post = (pre[0], pre[1], omega1, omega2)
     # The map applies 100% of imp inside the swing plane, so the in-plane
     # impulse is imp for both modes; only the world reaction differs: an
     # internal latch has none, a distal stop reacts imp*tan(gamma) out of plane.

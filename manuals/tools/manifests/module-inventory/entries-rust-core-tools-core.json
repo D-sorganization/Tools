@@ -2781,6 +2781,7 @@
           "tests/shared/python/plane_tilts/test_impact_event_section_6383.py",
           "tests/shared/python/plane_tilts/test_pendulum_invariant_gate_6383.py",
           "tests/shared/python/plane_tilts/test_plane_axis_guide_6383.py",
+          "tests/shared/python/plane_tilts/test_plastic_latch_6383.py",
           "tests/shared/python/plane_tilts/test_record_verifiers_6383.py",
           "tests/shared/python/plane_tilts/test_share_codec_6383.py",
           "tests/shared/python/plane_tilts/test_tilt_double_pendulum_impact_kernel_6383.py",
