@@ -27,6 +27,8 @@ import {
 } from "./impactMapGeometry";
 
 const EPSILON = 1e-12;
+const MIN_NORMAL = 2 ** -1022; // Smallest normal IEEE 754 binary64 magnitude.
+const RATE_DIVISOR = 2 ** 512; // Half the binary64 exponent range.
 const DEG = 180 / Math.PI;
 
 function vectorPair(
@@ -70,7 +72,7 @@ function sectionFactors(gradG: readonly number[], flow: readonly number[], gT: n
     );
   }
   const shift = normal.map((entry) => -entry / denominator);
-  return { velocity, shift, flowScale };
+  return { gradient, normal, velocity, shift, gradientScale, flowScale, denominator };
 }
 
 /** `|g_x f| / (|g_x||f|)` in [0, 1]; 1 is a head-on crossing. */
@@ -88,7 +90,23 @@ export function transversality(gradG: readonly number[], flow: readonly number[]
 export function eventTimeShiftRow(
   gradG: readonly number[], flow: readonly number[], gT = 0,
 ): number[] {
-  const { shift, flowScale } = sectionFactors(gradG, flow, gT);
+  const { gradient, normal, shift, gradientScale, flowScale, denominator } =
+    sectionFactors(gradG, flow, gT);
+  // A subnormal intermediate can lose significant bits before the final
+  // division by a small flow scale restores a representable time shift.
+  if (gradient.some((entry, i) => entry !== 0 &&
+    (Math.abs(normal[i]) < MIN_NORMAL || Math.abs(shift[i]) < MIN_NORMAL))) {
+    let rate = gradientScale * flowScale * denominator;
+    let divisor = 1;
+    if (!Number.isFinite(rate)) {
+      // Reduce both operands by the same power of two before rounding the quotient.
+      divisor = RATE_DIVISOR;
+      rate = (gradientScale / divisor) * flowScale * denominator;
+    }
+    if (Number.isFinite(rate)) {
+      return finiteVector(gradient.map((entry) => -entry / divisor / rate), "event time shift");
+    }
+  }
   return finiteVector(shift.map((entry) => entry / flowScale), "event time shift");
 }
 
