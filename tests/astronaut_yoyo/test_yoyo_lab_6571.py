@@ -2,10 +2,16 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 import numpy as np
 import pytest
 
-from src.astronaut_yoyo.yoyo_lab_model import AxleYoyoParams, simulate_axle_yoyo
+from src.astronaut_yoyo.yoyo_lab_model import (
+    AxleYoyoParams,
+    YoyoLabError,
+    simulate_axle_yoyo,
+)
 
 _PR6568_L = 1.5379171586336606
 _PR6568_CASE = AxleYoyoParams(
@@ -65,9 +71,7 @@ def test_l0_near_max_length_and_outward_launch_integrate_second_segment(
     eps: float,
 ) -> None:
     """l0 at or within 1e-6 of L (inward or immediate outward) completes segment 2."""
-    inward = AxleYoyoParams(
-        **(_PR6568_CASE.__dict__ | {"initial_length_m": _PR6568_L - eps})
-    )
+    inward = replace(_PR6568_CASE, initial_length_m=_PR6568_L - eps)
     run_in = simulate_axle_yoyo(inward)
     assert run_in.turnaround is not None
     assert run_in.time_s[-1] - run_in.turnaround.time_s > 1e-3
@@ -111,7 +115,7 @@ def test_boundary_contracts_hand_clearance_and_short_horizon(td0: float) -> None
     assert run_rew.hand_clearance_time_s == pytest.approx(0.0, abs=1e-12)
     assert run_rew.time_s[-1] == pytest.approx(0.0, abs=1e-12)
 
-    short = AxleYoyoParams(**(_PR6568_CASE.__dict__ | {"max_duration_s": 1e-5}))
+    short = replace(_PR6568_CASE, max_duration_s=1e-5)
     run_short = simulate_axle_yoyo(short)
     assert run_short.termination_reason == "horizon"
     assert run_short.turnaround is None
@@ -119,10 +123,23 @@ def test_boundary_contracts_hand_clearance_and_short_horizon(td0: float) -> None
     assert run_short.length_m[-1] < _PR6568_L
     assert run_short.conservation.within_tolerances
 
-    at_turn = AxleYoyoParams(
-        **(_PR6568_CASE.__dict__ | {"max_duration_s": 0.007024491749900118})
-    )
+    at_turn = replace(_PR6568_CASE, max_duration_s=0.007024491749900118)
     run_turn = simulate_axle_yoyo(at_turn)
     assert run_turn.termination_reason == "horizon"
     assert run_turn.time_s[-1] == pytest.approx(0.007024491749900118, rel=1e-12)
     assert run_turn.conservation.within_tolerances
+
+
+@pytest.mark.parametrize("rate", [-1.0, 1.0])
+@pytest.mark.parametrize("side", [-1, 1])
+@pytest.mark.parametrize("angle", [0.0, 1.0])
+def test_full_extension_rejects_equal_nonzero_rates(
+    rate: float, side: int, angle: float
+) -> None:
+    """At equal nonzero rates the string would accelerate beyond full extension."""
+    with pytest.raises(YoyoLabError, match="full extension"):
+        simulate_axle_yoyo(
+            AxleYoyoParams(
+                1.0, 1.0, 0.03, 0.0002, 80.0, 0.25, rate, rate, angle, wrap_side=side
+            )
+        )
