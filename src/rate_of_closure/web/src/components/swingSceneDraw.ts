@@ -15,7 +15,7 @@ import {
 import { GOLF_BALL_RADIUS_M, type SimulationRunTs } from "../model/simulation";
 import { buildScrewGlyph, type Vec3 } from "../model/screwAnalysis";
 import { withAlpha } from "../model/theme";
-import { screwPresentation } from "./screwPresentation";
+import { nearestSwingIndex, screwPresentation } from "./screwPresentation";
 import { drawWedgeGroundOverlay } from "./wedgeGroundOverlay";
 import type { WedgeGroundClearancePayloadTs } from "../model/wedgeGroundClearance";
 import type { PlaneAxisGuide } from "../model/planeTiltsLab";
@@ -118,7 +118,8 @@ export function drawSwingScene(
     return;
   }
 
-  const swingEnd = run.swing[run.swing.length - 1].t;
+  const swingIndex = nearestSwingIndex(run, time);
+  const sampleTime = run.swing[swingIndex].t;
   const impactTime = run.impactTimeS;
   // Scale separation (#4120): the scene stays at swing scale unless
   // the opt-in 'Show Ball Flight' toggle expands it past impact.
@@ -240,12 +241,6 @@ export function drawSwingScene(
     ctx.stroke();
     ctx.lineWidth = 1;
   };
-  const boundedTime = Number.isFinite(time) ? Math.max(0, Math.min(time, swingEnd)) : 0;
-  const progress = swingEnd > 0 ? boundedTime / swingEnd : 0;
-  const swingIndex = Math.max(0, Math.min(
-    run.swing.length - 1,
-    Math.round(progress * (run.swing.length - 1)),
-  ));
   if (showSwingTrail) drawPath(run.swing.slice(0, swingIndex + 1), "#38bdf8", 2);
   if (showHandTrail) {
     // Hand = penultimate joint (pivot -> ... -> hand -> clubhead).
@@ -310,13 +305,14 @@ export function drawSwingScene(
       px(point[0] + 0.25 * point[2]),
       py(point[1] + 0.15 * point[2]),
     ];
-    drawScrewOverlay(ctx, run, boundedTime, screwEntityId, Math.max(extentX, extentY), project);
+    drawScrewOverlay(ctx, run, sampleTime, screwEntityId, Math.max(extentX, extentY), project);
   }
   if (wedgeClearance && !inFlight) {
     const project = (point: Vec3): ScreenPoint => [
       px(point[0] + 0.25 * point[2]),
       py(point[1] + 0.15 * point[2]),
     ];
+    const boundedTime = Math.max(0, Math.min(time, run.swing[run.swing.length - 1].t));
     drawWedgeGroundOverlay(ctx, wedgeClearance, boundedTime, project);
   }
 

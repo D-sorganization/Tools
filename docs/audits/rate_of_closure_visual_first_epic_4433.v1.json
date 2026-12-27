@@ -162,11 +162,12 @@
       "requirement_id": "V2.3",
       "requirement": "Provide discoverable direct visual interaction where scientifically appropriate.",
       "status": "partial",
-      "rationale": "Explorer, Putting, Flight, Launch Monitor, Plots, Simulation (including the shareable Plane Tilts launch preview and spin-axis Auto-Center control for Double Pendulum, #6383, and the Screw Axis Lab twist editor, scripted presets, tracer-radius control with the named trochoid curve and its r/d ratio from the shared Python contract (#6391), and spin-only frozen-screw and finite-helical-axis toggles, #6393, with the approved caption and separate translation and rest readouts at 1280 and 390 pixels), and Variation have interaction contracts. Variation now has a governed cross-surface matrix for execution-policy selection through export; applicability and parity are not adjudicated for all tabs.",
+      "rationale": "Explorer, Putting, Flight, Launch Monitor, Plots, Simulation (including the shareable Plane Tilts launch preview and spin-axis Auto-Center control for Double Pendulum, #6383, and the Screw Axis Lab twist editor, scripted presets, tracer-radius control with the named trochoid curve and its r/d ratio from the shared Python contract (#6391), and spin-only frozen-screw and finite-helical-axis toggles, #6393, with the approved caption and separate translation and rest readouts at 1280 and 390 pixels), and Variation have interaction contracts. For React double-pendulum playback (#6391), the keyboard test at 1280 and 390 pixels checks that both path counts include the pose at 9 ms and decrease when stepping back to 8 ms. The component test covers an exact midpoint on an uneven timeline. Variation now has a governed cross-surface matrix for execution-policy selection through export; applicability and parity are not adjudicated for all tabs.",
       "evidence_files": [
         "docs/audits/rate_of_closure_r14_3_surface_parity.v1.json",
         "tests/rate_of_closure/test_pyqt_variation_rendered_interactions.py",
         "tests/rate_of_closure/test_launch_monitor_linked_scatter_layout.py",
+        "src/rate_of_closure/web/src/components/SimulationScrubAuthority.test.tsx",
         "src/rate_of_closure/web/e2e/visualization-tab-visibility.spec.ts"
       ],
       "gaps": [
@@ -275,7 +276,7 @@
       "requirement_id": "V4.2",
       "requirement": "Use Playwright to verify every React tab, geometry, overflow, overlap, and supported states.",
       "status": "partial",
-      "rationale": "Every initial tab and viewport is protected, including the React putting playback transport (#4800 P8), and Launch Monitor Analytics re-measures its scatter landmark through result, error, pending-import loading, and demonstration (empty) states at all three reference viewports; the Simulation tab's Hand Path and Plane Axis Guide toggles and its labelled plane-axis guide readout are asserted at the 1440x900 authority viewport (#6385). At 1280 and 390 pixels the React guide reports the swing frame in app coordinates for a shared +30° forward tilt (#6383). The screenshots in docs/development/receipts/6383-guide-frame show both axes and their numeric readout. All supported state transitions are not exercised for the other tabs.",
+      "rationale": "Every initial tab and viewport is protected, including the React putting playback transport (#4800 P8), and Launch Monitor Analytics re-measures its scatter landmark through result, error, pending-import loading, and demonstration (empty) states at all three reference viewports; the Simulation tab's Hand Path and Plane Axis Guide toggles and its labelled plane-axis guide readout are asserted at the 1440x900 authority viewport (#6385). At 1280 and 390 pixels the React guide reports the swing frame in app coordinates for a shared +30° forward tilt (#6383). The screenshots in docs/development/receipts/6383-guide-frame show both axes and their numeric readout. At both widths the swing playback check scrubs to 0.200 s and returns to the start, checking the shoulder readout and trace counts (#6391). The uneven-grid captures in docs/development/receipts/6391-playback-time show the middle pose. Other tabs still lack full state coverage.",
       "evidence_files": [
         "src/rate_of_closure/web/e2e/putting-sample-inspector.spec.ts",
         "src/rate_of_closure/web/e2e/visualization-tab-visibility.spec.ts"

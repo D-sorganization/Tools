@@ -22,6 +22,7 @@ import { SpatialTargetSection } from "./SpatialTargetSection";
 import { WedgeGroundClearancePanel } from "./WedgeGroundClearancePanel";
 import { drawSwingScene } from "./swingSceneDraw";
 import {
+  nearestSwingIndex,
   screwEntityOptions,
   screwExplanation,
   screwPresentation,
@@ -94,7 +95,7 @@ export function SimulationDisplay({
         { yawDeg, sideTiltDeg, forwardTiltDeg }, [0, 0, 0], 0.75)
     : null), [showPlaneAxisGuide, yawDeg, sideTiltDeg, forwardTiltDeg]);
   const pathTraces = useMemo(() => (run && run.swing.length > 0
-    ? buildPathTraces(run.swing, time)
+    ? buildPathTraces(run.swing, run.swing[nearestSwingIndex(run, time)].t)
     : null), [run, time]);
 
   const groundTarget = useMemo(
