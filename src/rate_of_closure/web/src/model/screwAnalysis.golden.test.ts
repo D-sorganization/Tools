@@ -8,7 +8,8 @@ import { describe, expect, it } from "vitest";
 
 import fixture from "./__fixtures__/screw_axis_golden_v1.json";
 import projections from "./__fixtures__/screw_projection_v1.json";
-import { projectMotionChecked } from "./screwAxisKernel";
+import reconstruction from "./__fixtures__/screw_axis_reconstruction_v1.json";
+import { analyzeTwistChecked, projectMotionChecked } from "./screwAxisKernel";
 import {
   analyzeTwist,
   buildScrewGlyph,
@@ -36,6 +37,28 @@ function close(actual: unknown, expected: unknown): void {
 }
 
 describe("screw-axis golden fixture", () => {
+  it("preserves a unit lever arm when the reciprocal of squared spin rounds down", () => {
+    // The offset is rate² / rate² exactly, but rate² * (1 / rate²) loses a bit.
+    const rate = 7 * 2 ** 24;
+    const motion = analyzeTwistChecked([0, 0, rate, 0, -rate, 2], [0, 0, 0]);
+    expect(motion.axisPointM).toEqual([1, 0, 0]);
+    expect(motion.reconstructionResidualMps).toBe(0);
+  });
+
+  it.each(reconstruction.resolved)("reports the geometric residual for $id", (sample) => {
+    const motion = analyzeTwistChecked([0, 0, 1, 0, sample.velocity_y_m_s, 2], [sample.reference_x_m, 0, 0]);
+    expect(motion.axisPointM).toEqual([sample.axis_x_m, 0, 0]);
+    expect(motion.orbitalVelocityMps[1]).toBe(sample.orbital_y_m_s);
+    expect(motion.reconstructionResidualMps).toBe(sample.residual_m_s);
+  });
+
+  it.each(reconstruction.rejected)("rejects an inconsistent world axis for $id", (sample) => {
+    const twist: Twist6 = [0, 0, 1, 0, sample.velocity_y_m_s, 2];
+    const reference: Vec3 = [sample.reference_x_m, 0, 0];
+    expect(() => analyzeTwist(twist, reference)).toThrow(/reconstruct/);
+    expect(() => analyzeTwistChecked(twist, reference)).toThrow(/reconstruct/);
+  });
+
   it.each(projections.cases)("preserves signed projection along $id", (sample) => {
     const motion = analyzeTwist(projections.twist as Twist6, projections.reference_m as Vec3);
     const { probe } = projectMotionChecked(motion, { probe: sample.raw as Vec3 });

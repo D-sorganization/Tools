@@ -124,9 +124,11 @@ def _finite_motion(
         pitch = float(omega @ velocity / rate_squared)
         axis_point = reference + np.cross(omega, velocity) / rate_squared
         axial = pitch * omega
-        orbital = velocity - axial
-        radius = float(np.linalg.norm(reference - axis_point))
-        residual = float(np.linalg.norm(orbital + axial - velocity))
+        # Check the reported axis even when adding the offset lost precision.
+        arm = reference - axis_point
+        orbital = np.cross(omega, arm)
+        radius = math.hypot(*arm)
+        residual = math.hypot(*(orbital + axial - velocity))
     ensure(
         residual <= RECONSTRUCTION_TOLERANCE_M_S,
         "screw components must reconstruct velocity",

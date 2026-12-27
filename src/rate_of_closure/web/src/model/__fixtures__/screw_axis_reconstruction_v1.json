@@ -1,0 +1,26 @@
+{
+  "convention": "Unit z spin with 2 m/s axial speed. The axis x coordinate is reference_x_m minus velocity_y_m_s.",
+  "resolved": [
+    {
+      "id": "one_metre_at_last_consecutive_integer",
+      "reference_x_m": 9007199254740991,
+      "velocity_y_m_s": -1,
+      "axis_x_m": 9007199254740992,
+      "orbital_y_m_s": -1,
+      "residual_m_s": 0
+    },
+    {
+      "id": "quarter_ulp_below_residual_limit",
+      "reference_x_m": 8388608,
+      "velocity_y_m_s": -1.0000000004656613,
+      "axis_x_m": 8388609,
+      "orbital_y_m_s": -1,
+      "residual_m_s": 4.656612873077393e-10
+    }
+  ],
+  "rejected": [
+    { "id": "lost_one_metre", "reference_x_m": 9007199254740992, "velocity_y_m_s": -1 },
+    { "id": "rounded_to_two_metres", "reference_x_m": 9007199254740992, "velocity_y_m_s": -1.5 },
+    { "id": "negative_origin", "reference_x_m": -9007199254740992, "velocity_y_m_s": 1 }
+  ]
+}
