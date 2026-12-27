@@ -67,12 +67,14 @@ const validateOptions = (options: FlightSimulationOptions): void => {
   if (!Number.isInteger(sampleEvery) || sampleEvery < 1) {
     throw new RangeError("sampleEvery must be a positive integer");
   }
-  if (Math.ceil(maxTime / step) > MAX_FLIGHT_INTEGRATION_STEPS) {
-    throw new RangeError(
-      "integration step budget exceeds the synchronous limit of 50,000",
-    );
-  }
+  requireStepBudget(Math.ceil(maxTime / step));
 };
+
+function requireStepBudget(steps: number): void {
+  if (steps > MAX_FLIGHT_INTEGRATION_STEPS) {
+    throw new RangeError("integration step budget exceeds the synchronous limit of 50,000");
+  }
+}
 
 const aerodynamicAcceleration = (
   relativeVelocity: Vec3,
@@ -201,10 +203,66 @@ const sample = (state: IntegratorState, omega: Vec3): AngularFlightPoint => ({
   angularVelocityRadS: omega,
 });
 
-/** Retain the actual crossing event separately from rounded sample coordinates. */
-export function integrateFlightTrajectory(launch: Launch, options: FlightSimulationOptions) {
+function flightHeight(state: IntegratorState): number {
+  const height = state.position[2];
+  if (!Number.isFinite(height)) throw new RangeError("nonfinite flight height");
+  return height;
+}
+
+/** Refine the descending root of z(t) for an initially rising ball. */
+function launchPlaneReturn(
+  current: IntegratorState,
+  next: IntegratorState,
+  context: IntegratorContext,
+  stepS: number,
+): IntegratorState | null {
+  if (flightHeight(next) > 0) return null;
+  let steps = next.step;
+  const trial = (durationS: number): IntegratorState => {
+    requireStepBudget(++steps);
+    return rk4Step(current, context, durationS);
+  };
+
+  // A whole flight may fit in one step. The lower endpoint at launch is
+  // itself a root, so never use a chord through it to infer the landing.
+  let lowerS = 0;
+  let upperS = stepS;
+  let landing = next;
+  while (landing.position[2] < 0) {
+    const probeS = lowerS + (upperS - lowerS) / 2;
+    if (probeS === lowerS || probeS === upperS) break;
+    const probe = trial(probeS);
+    if (flightHeight(probe) > 0) {
+      lowerS = probeS;
+    } else {
+      upperS = probeS;
+      landing = probe;
+    }
+  }
+  // An exact zero at the first step also occurs when all heights underflow.
+  const airborne = current.step > 0 || lowerS > 0 || flightHeight(trial(upperS / 2)) > 0;
+  if (!airborne || !(landing.time > current.time && landing.velocity[2] < 0)) {
+    throw new RangeError("cannot resolve descending launch-plane contact");
+  }
+  return { ...landing, position: [landing.position[0], landing.position[1], 0] };
+}
+
+/**
+ * Track contact independently of sampled coordinates. The rising-launch mode
+ * requires positive vertical speed and the launch plane as its only surface.
+ * It refines the last RK4 step within the shared evaluation budget.
+ */
+export function integrateFlightTrajectory(
+  launch: Launch,
+  options: FlightSimulationOptions,
+  contactMode: "interpolate" | "risingLaunch" = "interpolate",
+) {
+  const resolveContact = contactMode === "risingLaunch" ? launchPlaneReturn : interpolatedContact;
   const context = createContext(launch, options);
   let state = initialState(launch);
+  if (contactMode === "risingLaunch" && (options.terminalGapM || !(state.velocity[2] > 0))) {
+    throw new RangeError("risingLaunch requires an upward launch and no custom surface");
+  }
   const trajectory = [sample(state, context.omega)];
   while (state.step < context.stepLimit) {
     const remainingS = context.maxTimeS - state.time;
@@ -212,7 +270,7 @@ export function integrateFlightTrajectory(launch: Launch, options: FlightSimulat
     const finalStep = state.step + 1 === context.stepLimit;
     const stepS = finalStep ? remainingS : Math.min(context.stepS, remainingS);
     const next = rk4Step(state, context, stepS);
-    const contact = interpolatedContact(state, next, context);
+    const contact = resolveContact(state, next, context, stepS);
     if (contact) {
       trajectory.push(sample(contact, context.omega));
       return { state: contact, trajectory, terminalContact: true };
