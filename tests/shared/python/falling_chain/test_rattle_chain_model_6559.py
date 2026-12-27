@@ -75,6 +75,28 @@ def test_free_fall_residuals_and_drifts_meet_panel_thresholds() -> None:
     assert run.angular_residual < RESIDUAL_TOL
 
 
+@pytest.mark.parametrize(
+    "height", [0.0, 2.0**40, -(2.0**40), 2.0**42, 2.0**44, -(2.0**44)]
+)
+def test_free_fall_energy_uses_the_recorded_drop(height: float) -> None:
+    """A lost displacement must register as energy drift at either height sign."""
+    mesh = ChainMesh(
+        lengths_m=(1.0,),
+        masses_kg=(1.0, 2.0),
+        positions=((0.0, height), (1.0, height)),
+        velocities=((1 / 16, 0.0), (1 / 16, 0.0)),
+        gravity_mps2=4.0,
+    )
+    step = 1 / 64
+    run = simulate(mesh, dt_s=step, duration_s=step)
+    # At 2**44 even half the smaller adjacent spacing exceeds g dt² / 2.
+    # At +2**42 the fall is one downward ulp, but the weighted sum loses it.
+    resolved = abs(height) <= 2.0**42
+    assert run.positions[-1, 0, 1] - height == (-1 / 2048 if resolved else 0)
+    assert run.kinetic_energy_j[-1] - run.kinetic_energy_j[0] == 3 / 512
+    assert run.energy_residual == (0 if resolved else 1 / 2048)
+
+
 def test_supported_single_link_follows_the_rigid_pendulum_energy_integral() -> None:
     mesh = _pendulum_mesh()
     run = simulate(mesh, dt_s=2.5e-4, duration_s=0.4)
