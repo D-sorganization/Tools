@@ -24,12 +24,12 @@ function expectAtomicRejection(step: StepResult, reason: RegExp, dt = 0.5) {
 }
 
 describe("RATTLE balance diagnostics", () => {
-  it.each([0, 2 ** 40, -(2 ** 40), 2 ** 44, -(2 ** 44)])(
+  it.each([0, 2 ** 40, -(2 ** 40), 2 ** 42, 2 ** 44, -(2 ** 44)])(
     "counts the recorded free-fall drop from height %s", (height) => {
-      const free = { linkLengthsM: [1], nodeMassesKg: [1, 1], fixedNodeIndices: [] };
+      const free = { linkLengthsM: [1], nodeMassesKg: [1, 2], fixedNodeIndices: [] };
       const start: ChainState = {
         positionsM: [[0, height], [1, height]],
-        velocitiesMs: [[1, 0], [1, 0]],
+        velocitiesMs: [[1 / 16, 0], [1 / 16, 0]],
       };
       const dt = 1 / 64;
       const gravity = 4;
@@ -37,7 +37,7 @@ describe("RATTLE balance diagnostics", () => {
       const step = rattleStep(free, start, dt, gravity);
       balance.record(step, dt);
       // At either large offset the recorded fall vanishes, leaving ΔK / (M g L).
-      const resolved = Math.abs(height) <= 2 ** 40;
+      const resolved = Math.abs(height) <= 2 ** 42;
       expect(step.state.positionsM[0][1] - height).toBe(resolved ? -1 / 2048 : 0);
       expect(step.state.velocitiesMs[0][1]).toBe(-1 / 16);
       expect(balance.peaks.energyResidual).toBe(resolved ? 0 : 1 / 2048);
