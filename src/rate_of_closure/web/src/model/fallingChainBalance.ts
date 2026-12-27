@@ -63,7 +63,7 @@ function linkErrors(lengths: readonly number[], state: ChainState, speed: number
 
 /** Track a benchmark with fixed supports and no drive after launch. */
 export class ChainBalance {
-  private readonly expected;
+  private expected: ReturnType<typeof momentum>;
   private readonly initialEnergy: number;
   private readonly speed: number;
   private readonly linearScale: number;
@@ -89,44 +89,56 @@ export class ChainBalance {
     this.energyScale = requirePositiveFinite("energy scale", this.linearScale * this.speed);
     this.previous = initial;
     this.expected = momentum(topology, initial);
-    this.maxima = this.measure(initial);
+    this.maxima = this.measure(initial, this.initialEnergy, this.expected);
   }
 
-  private measure(state: ChainState): BalancePeaks {
+  private measure(
+    state: ChainState, energy: number, expected: ReturnType<typeof momentum>,
+  ): BalancePeaks {
     const actual = momentum(this.topology, state);
     const gap = Math.hypot(
-      actual.horizontal - this.expected.horizontal,
-      actual.vertical - this.expected.vertical,
+      actual.horizontal - expected.horizontal,
+      actual.vertical - expected.vertical,
     );
-    const energy = totalEnergyJ(this.topology, state, this.gravityMS2);
     const sample = {
       energyResidual: Math.abs(energy - this.initialEnergy) / this.energyScale,
       linearMomentumResidual: gap / this.linearScale,
-      angularMomentumResidual: Math.abs(actual.angular - this.expected.angular) / this.angularScale,
+      angularMomentumResidual: Math.abs(actual.angular - expected.angular) / this.angularScale,
       ...linkErrors(this.topology.linkLengthsM, state, this.speed),
     };
     for (const [key, value] of Object.entries(sample)) requireFiniteNumber(key, value);
     return sample;
   }
 
-  /** Consume the actual step duration and the impulses from both constraint kicks. */
+  /** Apply both constraint kicks atomically. A rejected sample leaves the ledger unchanged. */
   record(step: StepResult, dtS: number): void {
     const dt = requirePositiveFinite("dtS", dtS);
-    // Check the entire impulse field before changing any cumulative quantity.
+    // totalEnergyJ validates every position and velocity before any indexing below.
+    const energy = totalEnergyJ(this.topology, step.state, this.gravityMS2);
     requireVec2Array("supportImpulseNs", step.supportImpulseNs, this.topology.nodeMassesKg.length);
+    const expected = { ...this.expected };
+    let supportX = this.supportX;
+    let supportY = this.supportY;
     this.topology.nodeMassesKg.forEach((mass, index) => {
       const impulse = step.supportImpulseNs[index];
       const before = this.previous.positionsM[index];
       const after = step.state.positionsM[index];
       const gravityImpulse = -mass * this.gravityMS2 * dt;
-      this.supportX += impulse[0];
-      this.supportY += impulse[1];
-      this.expected.horizontal += impulse[0];
-      this.expected.vertical += impulse[1] + gravityImpulse;
+      supportX += impulse[0];
+      supportY += impulse[1];
+      expected.horizontal += impulse[0];
+      expected.vertical += impulse[1] + gravityImpulse;
       // Gravity kicks act at opposite ends of a step. A support's arm is fixed.
-      this.expected.angular += cross(before, impulse) + (before[0] + after[0]) * 0.5 * gravityImpulse;
+      expected.angular += cross(before, impulse) + (before[0] + after[0]) * 0.5 * gravityImpulse;
     });
-    this.maxima = combinePeaks(this.maxima, this.measure(step.state));
+    // Finite inputs can still overflow during accumulation or normalization.
+    requireFiniteNumber("supportImpulseNs[0]", supportX);
+    requireFiniteNumber("supportImpulseNs[1]", supportY);
+    const sample = this.measure(step.state, energy, expected);
+    this.maxima = combinePeaks(this.maxima, sample);
+    this.supportX = supportX;
+    this.supportY = supportY;
+    this.expected = expected;
     this.previous = step.state;
   }
 
