@@ -5,7 +5,7 @@ import kernelFixture from "../model/__fixtures__/screw_axis_kernel_v1.json";
 import type { Vec3 } from "../model/screwAnalysis";
 import type { SimulationRunTs } from "../model/simulation";
 import { drawSwingScene } from "./swingSceneDraw";
-import { screwPresentation } from "./screwPresentation";
+import { nearestSwingIndex, screwPresentation } from "./screwPresentation";
 
 const ATOL = kernelFixture.tolerance.absolute;
 const times = kernelFixture.times_s;
@@ -69,6 +69,27 @@ describe("screw playback on the shared uneven unit-link grid", () => {
     expect(joint.motion.angularVelocityRadS[2]).toBe(stencil.omega_z_rad_per_step[index]);
     expect(joint.jointResidualMps).toBe(stencil.residual_m_per_step[index]);
     expect(club.motion.referencePointM).toEqual(run.swing[index].position);
+  });
+
+  it("distinguishes rounded gaps from an exact tie on a sparse millisecond grid", () => {
+    const run = unitLinkRun();
+    run.swing[1].t = 3 * 0.001;
+    run.swing[2].t = 19 * 0.001;
+    // In units of 2^-60 s the stored gaps are 9223372036854775 and 9223372036854776.
+    expect(nearestSwingIndex(run, 0.011)).toBe(1);
+    expect(nearestSwingIndex(run, 0.011000000000000001)).toBe(2);
+  });
+
+  it.each([
+    [2 ** -55, 0.5, 1, 0],
+    [-1, -0.5, -(2 ** -55), 1],
+    [-1, -(2 ** -55), 1, 0],
+    [-1, 0, 1, 1],
+  ])("compares the exact distances between %s, %s and %s", (left, time, right, expectedIndex) => {
+    const run = unitLinkRun();
+    run.swing[0].t = left;
+    run.swing[1].t = right;
+    expect(nearestSwingIndex(run, time)).toBe(expectedIndex);
   });
 
   it("recovers the exact middle sample even when it precedes a quarter of the run", () => {

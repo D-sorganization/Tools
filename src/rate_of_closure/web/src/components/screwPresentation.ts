@@ -47,6 +47,13 @@ export function screwEntityOptions(run: SimulationRunTs | null): ScrewEntityOpti
   return options;
 }
 
+/** Recover the rounding error of a finite end - start using TwoDiff. */
+function gapResidual(end: number, start: number, gap: number): number {
+  const recoveredStart = end - gap;
+  const recoveredEnd = gap + recoveredStart;
+  return (end - recoveredEnd) + (recoveredStart - start);
+}
+
 /** Select a recorded pose on a finite, strictly increasing swing timeline.
  * Clamp outside the run and preserve half-up playback at exact midpoints.
  */
@@ -65,7 +72,14 @@ export function nearestSwingIndex(run: SimulationRunTs, time: number): number {
     previous = stamp;
   }
   const next = swing[lower + 1];
-  return next && next.t - time <= time - swing[lower].t ? lower + 1 : lower;
+  const start = swing[lower].t;
+  if (!next || time <= start) return lower;
+  const elapsed = time - start;
+  const remaining = next.t - time;
+  if (elapsed !== remaining) return elapsed < remaining ? lower : lower + 1;
+  // A rounded tie can hide a one-bit difference between the recorded gaps.
+  return gapResidual(time, start, elapsed) < gapResidual(next.t, time, remaining)
+    ? lower : lower + 1;
 }
 
 export function screwPresentation(
