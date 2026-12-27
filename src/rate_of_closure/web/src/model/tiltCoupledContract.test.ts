@@ -4,12 +4,49 @@ import {
   simulateTiltCoupledPendulum, tiltCoupledDerivatives, tiltCoupledEnergy, tiltCoupledRk4Step,
   type TiltCoupledState,
 } from "./doublePendulum";
-import type { Vec3 } from "./impactPhysics";
+import { GRAVITY_M_S2, type Vec3 } from "./impactPhysics";
 
 const PARAMS = { ...golfDefaultParams(), rollInertia: 0.5, rollDamping: 0 };
 const REST: TiltCoupledState = [0, 0, 0, 0, 0, 0];
 const ZERO_G = [0, 0] as const;
 const MAX = Number.MAX_VALUE;
+
+describe("accelerating hub in a tilted plane (#6383)", () => {
+  const tilts = { yawRad: 0, sideTiltRad: Math.PI / 6, forwardTiltRad: Math.PI / 6 };
+  const freeFall: Vec3 = [0, -GRAVITY_M_S2, 0];
+
+  it("cancels gravity exactly in the freely falling frame", () => {
+    expect(effectiveInPlaneGravity(tilts, freeFall)).toEqual(ZERO_G);
+  });
+
+  it("keeps a released pendulum at rest relative to the falling hub", () => {
+    const initial: TiltCoupledState = [0.5, -0.25, 0, 0, 0, 0];
+    const step = tiltCoupledRk4Step(PARAMS, initial, 0, 1 / 64, {
+      tilts, hubAccelerationAt: () => freeFall,
+    });
+    expect(step).toEqual(initial);
+  });
+
+  it("preserves a transverse acceleration smaller than one ulp of gravity", () => {
+    const load = 2 ** -54;
+    const angle = Math.PI / 4;
+    const plane = { ...ZERO_PLANE_TILTS, forwardTiltRad: angle };
+    const hub: Vec3 = [load, -GRAVITY_M_S2, 0];
+    // Only the world x component remains. Its direction cosines are cos(f) and sin(f).
+    expect(effectiveInPlaneGravity(plane, hub)).toEqual([
+      -load * Math.cos(angle), -load * Math.sin(angle),
+    ]);
+  });
+
+  it("retains a finite projection when the vertical load exceeds binary64", () => {
+    const upward = 2 ** 1023;
+    const sideTiltRad = Math.PI / 3;
+    const plane = { ...ZERO_PLANE_TILTS, sideTiltRad };
+    const [horizontal, up] = effectiveInPlaneGravity(plane, [0, upward, 0], upward);
+    expect(horizontal).toBe(0);
+    expect(up).toBe(-2 * (upward * Math.cos(sideTiltRad)));
+  });
+});
 
 describe("tilt-coupled pendulum numerical contract (#6383)", () => {
   it("retains exact axial motion with no planar forcing", () => {
