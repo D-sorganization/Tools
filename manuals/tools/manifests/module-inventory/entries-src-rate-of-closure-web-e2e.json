@@ -431,10 +431,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 9377,
+      "bytes_lf": 10100,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "b5efef2b1467227ca4bf7e73b7afd728503e38abe07d66de8ec6ed9418d6c679",
+      "content_sha256_lf": "1c7a1d20395c230a5fdfda43d17ee873c4e90f966ceb9188c01e302e7410a1ad",
       "family": "rate-of-closure-non-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-E2E-VARIATION-VISUAL-STATE-SPEC-TS-F1ADF41124E4",
       "language": "typescript",
