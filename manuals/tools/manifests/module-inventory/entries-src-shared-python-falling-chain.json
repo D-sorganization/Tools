@@ -189,10 +189,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 14265,
+      "bytes_lf": 14629,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "ad42eaa98df4d2db7f8190e3ed956604d4b1eb563ce8444fb94d5fbf654c7d64",
+      "content_sha256_lf": "278f9370d7850f661b1cdb6d38914666b98d209e19535f621e9943aa113a63f6",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-FALLING-CHAIN-BENCHMARKS-PY-67279C7F23A0",
       "language": "python",
@@ -506,10 +506,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 1800,
+      "bytes_lf": 1844,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "d3ae548af46831061228f289c3819f907b07c3e504ed5042d75cf61d5a60ed8c",
+      "content_sha256_lf": "3ee11a2cfd8df4f2befdacbd49fa32a4138181e73e1ffe8a4b2771a36427b25d",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-FALLING-CHAIN-REPORTS-PY-A7164DDBE91A",
       "language": "python",
@@ -530,7 +530,7 @@
         "public_surfaces": "mapped",
         "publication": "blocked",
         "routes": "not-applicable",
-        "tests": "not-applicable",
+        "tests": "mapped",
         "units": "not-applicable",
         "validation": "not-applicable"
       },
@@ -547,6 +547,11 @@
         "public_surfaces": [
           {
             "kind": "class",
+            "name": "BalancePeaks",
+            "signature": null
+          },
+          {
+            "kind": "class",
             "name": "FreeFallBenchmarkReport",
             "signature": null
           },
@@ -561,7 +566,9 @@
             "signature": null
           }
         ],
-        "test_paths": [],
+        "test_paths": [
+          "tests/shared/python/falling_chain/test_falling_chain_benchmarks_6559.py"
+        ],
         "unit_mentions": [],
         "validation_paths": []
       }
