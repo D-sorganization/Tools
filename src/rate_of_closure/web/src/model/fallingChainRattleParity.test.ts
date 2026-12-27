@@ -1,6 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import type { BalancePeaks } from "./fallingChainBalance";
+import * as core from "./fallingChainRattleCore";
 import fixture from "./__fixtures__/falling_chain_rattle_parity_v1.json";
 import {
   rattleStep,
@@ -35,6 +36,33 @@ const relativeChange = (updated: number, baseline: number): number =>
   Math.abs(updated - baseline) / Math.abs(baseline);
 
 describe("falling-chain RATTLE browser mirror parity", () => {
+  it.each([
+    { links: 1, lengthM: 2, totalMassKg: 3, masses: [1.5, 1.5] },
+    { links: 3, lengthM: 1.5, totalMassKg: 6, masses: [1, 2, 2, 1] },
+    {
+      links: parameters.free_fall.links,
+      lengthM: parameters.free_fall.length_m,
+      totalMassKg: parameters.free_fall.total_mass_kg,
+      masses: goldens.free_fall_node_masses_kg,
+    },
+  ])("passes half-link masses to RATTLE for $links free-fall links", ({ masses, ...mesh }) => {
+    // Uniform acceleration and zero tension alone cannot detect a different mesh.
+    const step = vi.spyOn(core, "rattleStep");
+    const timestepS = parameters.free_fall.timestep_s;
+    try {
+      runFreeFall({
+        ...mesh,
+        timestepS,
+        durationS: timestepS,
+        gravityMS2: parameters.free_fall.gravity_m_s2,
+      });
+      expect(step).toHaveBeenCalledTimes(1);
+      expect(step.mock.calls[0][0].nodeMassesKg).toEqual(masses);
+    } finally {
+      step.mockRestore();
+    }
+  });
+
   it("reproduces the Python free-fall benchmark for the shared record", () => {
     const result = runFreeFall({
       timestepS: parameters.free_fall.timestep_s,
