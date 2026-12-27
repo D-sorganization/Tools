@@ -10,9 +10,17 @@ internal latch now uses one common rate from conserved pivot momentum at
 zero restitution. The strict approach test and all other contact laws
 are unchanged.
 
+Rounding the mass matrix before calculating momentum also gave a balanced
+pair of 0.3 m links a spurious rate of −1.23 × 10⁻¹⁶ rad/s. The kernel now
+uses exact ratios of the binary64 masses, lengths, rates and computed
+cosine for both momentum diagnostics and the locked rate. Regression
+tests distinguish exact rest from a one-ulp perturbation of the distal
+rate without introducing a speed threshold.
+
 An independent check used the two Cartesian point velocities of a straight
 chain to calculate angular momentum about the pivot. Each mass and length
-ranged independently over 1/16, 1/2, 1 and 8 in SI units. Rate pairs
+ranged independently over 1/16, 1/2, 1, 8, 0.3 and 0.7 in SI units. Rate pairs
 (−2, 1), (−1, 1), (−2, 3) and (1, 5) were scaled by powers of two with
-exponents 0, −48, −530 and −1060. All 4,096 cases matched the rational
-reference rounded to binary64 and rejected a second impact.
+exponents 0, −48, −530 and −1060. All 20,736 cases matched the rational
+reference rounded to binary64 for the locked rate and both momentum
+diagnostics. Each case rejected a second impact.

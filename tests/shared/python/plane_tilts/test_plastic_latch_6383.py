@@ -8,6 +8,7 @@ from shared.python.plane_tilts.tilt_double_pendulum_impact_kernel import (
     KernelDomainError,
     TiltPendulumParams,
     apply_impact_map,
+    evaluate_energy,
 )
 
 pytestmark = pytest.mark.unit
@@ -64,3 +65,28 @@ def test_common_length_scale_cancels_before_rounding_the_locked_rate() -> None:
     pre = (0.0, 0.0, -2000 * quantum, 1000 * quantum)
     result = apply_impact_map(params, pre, 0.0)
     assert result.post_state[2:] == (-800 * quantum, -800 * quantum)
+
+
+@pytest.mark.parametrize(
+    ("distal_length", "first_rate", "second_rate"),
+    [(0.3, -2.0, 3.0), (0.6, -3.0, 2.0), (0.15, -3.0, 10.0)],
+)
+def test_balanced_aligned_links_lock_at_rest(
+    distal_length: float, first_rate: float, second_rate: float
+) -> None:
+    """For L₂/L₁ = 1, 2, ½ the momentum weights are 3:2, 4:6, 10:3."""
+    params = TiltPendulumParams(1, 1, 0.3, distal_length)
+    pre = (0.0, 0.0, first_rate, second_rate)
+    result = apply_impact_map(params, pre, 0.0)
+    assert result.post_state[2:] == (0.0, 0.0)
+    assert result.pre_pivot_momentum_nms == result.post_pivot_momentum_nms == 0.0
+    assert evaluate_energy(params, pre).pivot_ang_momentum_nms == 0.0
+
+
+def test_lock_retains_a_single_ulp_of_unbalanced_motion() -> None:
+    """The extra distal speed contributes exactly 2/5 of its value."""
+    params = TiltPendulumParams(1, 1, 0.3, 0.3)
+    pre = (0.0, 0.0, -2.0, math.nextafter(3.0, math.inf))
+    result = apply_impact_map(params, pre, 0.0)
+    expected = 2 * math.ulp(3.0) / 5
+    assert result.post_state[2:] == (expected, expected)
