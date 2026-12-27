@@ -75,3 +75,44 @@ describe("tilt-coupled pendulum numerical contract (#6383)", () => {
     expect(torqueAt).not.toHaveBeenCalled();
   });
 });
+
+describe("absolute-link mass matrix parity with pendulum_invariant_gate (#6383)", () => {
+  // Point masses at unit link tips give M = [[m1 + m2, m2 cos(q2)], [m2 cos(q2), m2]].
+  const pointMasses = (m1: number, m2: number) => ({
+    ...PARAMS, m1, m2, l1: 1, lc1: 1, l2: 1, lc2: 1, i1: m1, i2: m2, d1: 0, d2: 0,
+  });
+  const bent: TiltCoupledState = [0, Math.PI / 2, 0, 0, 0, 0];
+
+  it("rejects the determinant floor but accepts twice the floor", () => {
+    const params = pointMasses(1e-6, 1e-6);
+    expect(() => tiltCoupledDerivatives(params, REST, ZERO_G)).toThrow(/mass matrix/);
+    expect(tiltCoupledDerivatives(params, bent, ZERO_G)).toEqual(REST);
+  });
+
+  it("rejects ill-conditioned aligned links even at zero load", () => {
+    const params = pointMasses(2 ** -26, 1);
+    expect(() => tiltCoupledDerivatives(params, REST, ZERO_G)).toThrow(/mass matrix/);
+    expect(tiltCoupledDerivatives(params, bent, ZERO_G)).toEqual(REST);
+  });
+
+  it("applies the condition limit in absolute angles, not the relative wrist basis", () => {
+    // Absolute condition ≈ 6.71e7. In wrist coordinates it exceeds 4e8.
+    const mass = 2 ** -24;
+    expect(tiltCoupledDerivatives(pointMasses(mass, 1), REST, ZERO_G, [mass, 0, 0]))
+      .toEqual([0, 0, 0, 1, -2, 0]);
+  });
+
+  it("checks intermediate alignment even when the initial matrix passes", () => {
+    const params = pointMasses(2 ** -26, 1);
+    const state: TiltCoupledState = [0, -1 / 16, 0, 0, 4, 0];
+    expect(() => tiltCoupledDerivatives(params, state, ZERO_G)).not.toThrow();
+    // The second RK4 stage lands at q2 = -1/16 + (1/64) * 4 = 0.
+    expect(() => tiltCoupledRk4Step(params, state, 0, 1 / 32, { gravity: 0 }))
+      .toThrow(/mass matrix/);
+  });
+
+  it("refuses indefinite inertia even when the solve returns finite values", () => {
+    const params = { ...pointMasses(1, 1), i2: 0.25 };
+    expect(() => tiltCoupledDerivatives(params, REST, ZERO_G)).toThrow(/mass matrix/);
+  });
+});
