@@ -4870,10 +4870,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 11874,
+      "bytes_lf": 11932,
       "classification": "calculation",
       "classification_basis": "path-marker:simulation",
-      "content_sha256_lf": "7168fd0cfa868d5fbf0bd64d426a7dfa052c44c06505a0e90d4cfd1f1f0ca49e",
+      "content_sha256_lf": "56898e555a3048b51bd196255bb715fdd314b118f6f59ea6dee20d1c6c3066bf",
       "family": "rate-of-closure-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-COMPONENTS-SIMULATIONDISPLAY-TSX-F5B003865F95",
       "language": "typescript-react",
@@ -5256,10 +5256,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 3103,
+      "bytes_lf": 3933,
       "classification": "calculation",
       "classification_basis": "path-marker:simulation",
-      "content_sha256_lf": "7ac4ecd4f5919ed839d10dcb083ca991887c057384d3e51a7d5b25544c502762",
+      "content_sha256_lf": "d7b7cbccd29bdaa460b087aaf136fcbedc8f2cd6bf90d5f118a07f9a1c27fa8a",
       "family": "rate-of-closure-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-COMPONENTS-SIMULATIONSCRUBAUTHORITY-TEST-TSX-5BE2FEE5FDD7",
       "language": "typescript-react",
@@ -9031,10 +9031,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 2292,
+      "bytes_lf": 5013,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "f5f1c593ff41197f54646ac6234997230675ae896d7abe6683c133e9ab879925",
+      "content_sha256_lf": "c2c0837d5fa26883d4c9ce53fd5a9693fbd6a2143957ffb89f43898bb590357e",
       "family": "rate-of-closure-non-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-COMPONENTS-SCREWPRESENTATION-TEST-TS-49EABB54D2E3",
       "language": "typescript",
@@ -9053,7 +9053,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "not-applicable",
-        "units": "not-applicable",
+        "units": "mapped",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -9067,16 +9067,18 @@
         "public_routes": [],
         "public_surfaces": [],
         "test_paths": [],
-        "unit_mentions": [],
+        "unit_mentions": [
+          "s"
+        ],
         "validation_paths": []
       }
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 5434,
+      "bytes_lf": 5954,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "1891ed78f8553e2923a30afb727bb6740950ffded244129604e559582c698f1f",
+      "content_sha256_lf": "f65ef2a669eeca947eeeb2492914ebca82a1b76ed871cae84dfc99998e430360",
       "family": "rate-of-closure-non-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-COMPONENTS-SCREWPRESENTATION-TS-41C554DE44C3",
       "language": "typescript",
@@ -9119,6 +9121,11 @@
           {
             "kind": "export",
             "name": "ScrewPresentation",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "nearestSwingIndex",
             "signature": null
           },
           {
@@ -9283,10 +9290,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 12476,
+      "bytes_lf": 12348,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "09a1beb4072dfe15b93ec884f06be302527c7be674f2f35d27695440a746535a",
+      "content_sha256_lf": "07fddb7497e8b138afec210978c258ce1846964072d58f40fc617de027da95fb",
       "family": "rate-of-closure-non-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-COMPONENTS-SWINGSCENEDRAW-TS-0D3D1B481AFB",
       "language": "typescript",

@@ -77,3 +77,18 @@ describe("Simulation impact-time execution authority", () => {
     expect(status).not.toHaveTextContent("x".repeat(513));
   });
 });
+
+describe("swing playback on a nonuniform timeline", () => {
+  it("counts trace points through the displayed pose at a half-step", () => {
+    renderSimulationPanel(null, undefined, (input) => {
+      const run = runSimulation({ ...input, sourceKind: "double_pendulum", swingDurationS: 1 });
+      return { ...run, swing: [run.swing[0], run.swing[250], run.swing[1000]] };
+    });
+    const slider = screen.getByLabelText("Playback timeline");
+    const counts = screen.getByText("Clubhead path").parentElement;
+    fireEvent.change(slider, { target: { value: "0.124" } });
+    expect(counts).toHaveTextContent("Hand path (1 samples) · Clubhead path (1 samples)");
+    fireEvent.change(slider, { target: { value: "0.125" } });
+    expect(counts).toHaveTextContent("Hand path (2 samples) · Clubhead path (2 samples)");
+  });
+});

@@ -47,14 +47,25 @@ export function screwEntityOptions(run: SimulationRunTs | null): ScrewEntityOpti
   return options;
 }
 
-function swingIndex(run: SimulationRunTs, time: number): number {
-  const end = run.swing[run.swing.length - 1].t;
-  const bounded = Number.isFinite(time) ? Math.max(0, Math.min(time, end)) : 0;
-  const progress = end > 0 ? bounded / end : 0;
-  return Math.max(0, Math.min(
-    run.swing.length - 1,
-    Math.round(progress * (run.swing.length - 1)),
-  ));
+/** Select a recorded pose on a finite, strictly increasing swing timeline.
+ * Clamp outside the run and preserve half-up playback at exact midpoints.
+ */
+export function nearestSwingIndex(run: SimulationRunTs, time: number): number {
+  const { swing } = run;
+  if (!swing.length) throw new RangeError("swing timeline is empty");
+  if (!Number.isFinite(time)) throw new RangeError("playback time must be finite");
+  let previous = -Infinity;
+  let lower = 0;
+  for (let index = 0; index < swing.length; index += 1) {
+    const stamp = swing[index]?.t;
+    if (!Number.isFinite(stamp) || stamp <= previous) {
+      throw new RangeError("swing times must be finite and strictly increasing");
+    }
+    if (stamp <= time) lower = index;
+    previous = stamp;
+  }
+  const next = swing[lower + 1];
+  return next && next.t - time <= time - swing[lower].t ? lower + 1 : lower;
 }
 
 export function screwPresentation(
@@ -62,7 +73,7 @@ export function screwPresentation(
   time: number,
   entityId: string,
 ): ScrewPresentation {
-  const index = swingIndex(run, time);
+  const index = nearestSwingIndex(run, time);
   const sample = run.swing[index];
   if (entityId === "club") {
     const twist: Twist6 = [...sample.angularVelocity, ...sample.velocity];
