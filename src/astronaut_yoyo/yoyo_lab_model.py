@@ -1,9 +1,8 @@
 """Reference model for the Astronaut Yoyo Lab (Tools#6558).
 
 A hand and an axle drift in zero g, joined by a string wound on radius ``a``.
-For wrap side ``s in {-1, +1}``, rotating-frame no-slip kinematics give
-``dl/dt = -s a (omega - dtheta/dt)``.
-On a taut branch the minimal-coordinate tension is
+For wrap side ``s in {-1, +1}``, no slip gives ``dl/dt = -s a (omega - dtheta/dt)``.
+The taut-branch tension is
 
     T = l (dtheta/dt)^2 / (1/mu + a^2/I),
 
@@ -105,11 +104,13 @@ class AxleYoyoParams:
         l0 = _finite("initial_length_m", self.initial_length_m)
         if self.max_length_m <= l_min or not (l_min <= l0 <= self.max_length_m):
             raise YoyoLabError(f"l0 outside [{l_min}, {self.max_length_m}]")
-        for (
-            k
-        ) in "initial_spin_radps initial_angular_rate_radps initial_angle_rad".split():
-            _finite(k, getattr(self, k))
-        _wrap(self.wrap_side, self.initial_spin_radps)
+        spin = _finite("initial_spin_radps", self.initial_spin_radps)
+        rate = _finite("initial_angular_rate_radps", self.initial_angular_rate_radps)
+        _finite("initial_angle_rad", self.initial_angle_rad)
+        _wrap(self.wrap_side, spin)
+        # Here l' = 0 but l'' = a²(T/I + rate²/l) > 0. No outward impulse applies.
+        if l0 == self.max_length_m and spin == rate != 0:
+            raise YoyoLabError("At full extension, use unequal rates or start at rest.")
         d, n = self.drift_mps, self.samples_per_segment
         if not isinstance(d, tuple | list) or len(d) != 2:
             raise YoyoLabError(f"drift_mps must be a 2-tuple, got {d!r}")

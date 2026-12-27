@@ -106,6 +106,10 @@
     if (cfg.initialLength < cfg.handClearance || cfg.initialLength > cfg.maxLength) {
       throw new RangeError("initial_length_m must lie in [2 * axle_radius_m, max_length_m]");
     }
+    // At equal rates l' = 0, but l'' = a²(T/I + rate²/l) is positive unless at rest.
+    if (cfg.initialLength === cfg.maxLength && cfg.spin === cfg.rate && cfg.spin !== 0) {
+      throw new RangeError("At full extension, use unequal rates or start at rest.");
+    }
     cfg.total = cfg.massHand + cfg.massAxle;
     cfg.mu = cfg.massHand * cfg.massAxle / cfg.total;
     return cfg;
