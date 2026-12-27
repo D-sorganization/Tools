@@ -193,7 +193,8 @@ def test_whip_reports_worst_trajectory_peaks(monkeypatch: pytest.MonkeyPatch) ->
         return run
 
     monkeypatch.setattr(benchmarks, "simulate", record)
-    report = run_tapered_whip_benchmark(1e-3, links=8)
+    # On the shared mesh the tapered run has the larger drift, before its last sample.
+    report = run_tapered_whip_benchmark()
     assert len(runs) == 2
     assert report.max_relative_link_drift == max(run.link_length_drift for run in runs)
     assert report.max_tangency_error == max(run.tangency_error for run in runs)
