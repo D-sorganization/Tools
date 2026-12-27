@@ -16,6 +16,7 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
+from unittest.mock import patch
 
 import numpy as np
 import pytest
@@ -52,6 +53,17 @@ def _assert_conserved(report: BalancePeaks) -> None:
     assert report.energy_residual < RESIDUAL_LIMIT
     assert report.linear_momentum_residual < RESIDUAL_LIMIT
     assert report.angular_momentum_residual < RESIDUAL_LIMIT
+
+
+def test_free_fall_solver_receives_shared_half_link_masses() -> None:
+    """Uniform gravity alone cannot distinguish two different mass meshes."""
+    fixture = load_benchmark_fixture()
+    inputs = fixture["parameters"]["free_fall"]
+    with patch.object(benchmarks, "simulate", wraps=simulate) as solver:
+        run_free_fall_benchmark(**inputs, duration_s=inputs["timestep_s"])
+    solver.assert_called_once()
+    mesh: ChainMesh = solver.call_args.args[0]
+    assert mesh.masses_kg == fixture["goldens"]["free_fall_node_masses_kg"]
 
 
 def test_free_fall_benchmark_is_rigid_and_tension_free() -> None:

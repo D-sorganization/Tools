@@ -46,6 +46,7 @@
     "whip_amplification_ratio": 1.2312616953743376,
     "whip_window_s": 0.7071067811865475,
     "amplification_exceeds_unity": true,
+    "free_fall_node_masses_kg": [0.0625, 0.125, 0.125, 0.125, 0.125, 0.125, 0.125, 0.125, 0.0625],
     "free_fall_max_tension_n": 0.0,
     "free_fall_shape_drift_m": 0.0,
     "supported_drop_peak_energy_residual": 1.2127756895486406e-08,

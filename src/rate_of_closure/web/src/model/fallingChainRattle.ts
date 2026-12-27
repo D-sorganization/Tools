@@ -94,15 +94,27 @@ function* benchmarkSteps(durationS: number, timestepS: number): Generator<number
   yield steps * timestepS === durationS ? timestepS : durationS - (steps - 1) * timestepS;
 }
 
+/** Each node carries half the mass of each adjacent link, including at a fold. */
+function halfLinkMasses(linkLengthsM: readonly number[], totalMassKg: number): number[] {
+  const totalLength = linkLengthsM.reduce((sum, length) => sum + length, 0);
+  const densityKgM = totalMassKg / totalLength;
+  return Array.from({ length: linkLengthsM.length + 1 }, (_, index) => {
+    const left = linkLengthsM[index - 1] ?? 0;
+    const right = linkLengthsM[index] ?? 0;
+    return 0.5 * densityKgM * (left + right);
+  });
+}
+
 /** Benchmark 1 mirror: unsupported straight chain released from rest in gravity. */
 export const runFreeFall = (parameters: FreeFallParameters): FreeFallResult => {
   validateFreeFallParameters(parameters);
   const { timestepS, links, lengthM, totalMassKg, gravityMS2 } = parameters;
   const linkLength = lengthM / links;
   const nodeCount = links + 1;
+  const linkLengthsM = new Array<number>(links).fill(linkLength);
   const topology: ChainTopology = {
-    linkLengthsM: new Array<number>(links).fill(linkLength),
-    nodeMassesKg: new Array<number>(nodeCount).fill(totalMassKg / nodeCount),
+    linkLengthsM,
+    nodeMassesKg: halfLinkMasses(linkLengthsM, totalMassKg),
     fixedNodeIndices: [],
   };
   const startPositions: Vec2[] = Array.from(
@@ -179,15 +191,7 @@ const foldedUTopology = (
     positions.push([2 * radius, -legLength + (legLength * index) / legSegments]);
   }
   const linkLengthsM = gaps(positions).map((gap) => norm(gap));
-  // Half-link lumping: each node carries half of each adjacent link, so
-  // refining legs or chords independently converges to one uniform chain.
-  const totalLinkLength = linkLengthsM.reduce((sum, length) => sum + length, 0);
-  const densityKgM = totalMassKg / totalLinkLength;
-  const nodeMassesKg = positions.map((_, index) => {
-    const left = index > 0 ? linkLengthsM[index - 1] : 0;
-    const right = index < linkLengthsM.length ? linkLengthsM[index] : 0;
-    return 0.5 * densityKgM * (left + right);
-  });
+  const nodeMassesKg = halfLinkMasses(linkLengthsM, totalMassKg);
   return {
     topology: { linkLengthsM, nodeMassesKg, fixedNodeIndices: [0] },
     state: { positionsM: positions, velocitiesMs: positions.map(() => [0, 0] as Vec2) },
