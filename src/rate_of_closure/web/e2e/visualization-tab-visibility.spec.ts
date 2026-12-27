@@ -516,6 +516,25 @@ test("a shared Plane Tilts flight opens with its profile and actions in view", a
 });
 
 for (const width of [1280, 390]) {
+  test(`Swing playback counts both traces through the selected pose at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto("/");
+    await page.getByRole("tab", { name: "Simulation", exact: true }).click();
+    await page.getByLabel("Swing Source").selectOption("double_pendulum");
+    await page.getByRole("button", { name: "Run Simulation" }).click();
+
+    const timeline = page.getByRole("slider", { name: "Playback timeline" });
+    const counts = page.locator("p").filter({ hasText: "Clubhead path" });
+    // The slider reports 0.009, slightly below the stored timestamp 9 * 0.001.
+    // The pose at 9 ms includes sample zero and all nine subsequent samples.
+    await timeline.press("Home");
+    for (let step = 0; step < 9; step += 1) await timeline.press("ArrowRight");
+    await expect(timeline).toHaveValue("0.009");
+    await expect(counts).toHaveText("Hand path (10 samples) · Clubhead path (10 samples)");
+    await timeline.press("ArrowLeft");
+    await expect(counts).toHaveText("Hand path (9 samples) · Clubhead path (9 samples)");
+  });
+
   test(`Screw Axis Lab describes the optional helix and hides axes without spin at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
     await page.goto("/");
