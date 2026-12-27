@@ -1,0 +1,22 @@
+[
+  {
+    "name": "diagonal translation",
+    "omega": [0, 0, 0], "velocity": [-2, 2, 0],
+    "kind": "pure-translation", "pitch": null, "offset": [0, 0, 0]
+  },
+  {
+    "name": "oblique screw",
+    "omega": [2, 2, 0], "velocity": [2, 0, 0],
+    "kind": "screw", "pitch": 0.5, "offset": [0, 0, -0.5]
+  },
+  {
+    "name": "negative pitch",
+    "omega": [0, -2, 2], "velocity": [0, 6, -2],
+    "kind": "screw", "pitch": -2, "offset": [-1, 0, 0]
+  },
+  {
+    "name": "perpendicular translation",
+    "omega": [2, 0, -2], "velocity": [1, 0, 1],
+    "kind": "screw", "pitch": 0, "offset": [0, -0.5, 0]
+  }
+]

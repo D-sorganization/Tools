@@ -18,11 +18,10 @@ from typing import Any
 import numpy as np
 import pytest
 
-from rate_of_closure.screw_axis_kernel_contract import validated_twist_state
+from rate_of_closure.screw_axis_kernel_contract import _cross, validated_twist_state
 from rate_of_closure.screw_axis_kernel_ref import (
     ScrewKernelContractError,
     ThresholdConfig,
-    _cross,
     _motion_thresholds,
     analyze_com_twist_checked,
     validate_fixture_payload,
@@ -102,6 +101,7 @@ def test_scripted_throw_presets_units_and_moving_axodes(
     )
     assert res.kind == "screw" and res.reference_label == "from the COM"
     assert res.pitch_unit == "m/rad" and res.lead_unit == "m/turn"
+    assert res.pitch_m_per_rad is not None and res.lead_m_per_turn is not None
     assert res.pitch_m_per_rad == pytest.approx(exp_h, abs=5e-4)
     assert res.lead_m_per_turn == pytest.approx(exp_lead, abs=5e-4)
     assert abs(res.lead_m_per_turn - 2.0 * math.pi * res.pitch_m_per_rad) <= 1e-12
@@ -123,8 +123,8 @@ def test_com_offset_world_origin_invariance_and_reconstruction() -> None:
     assert abs(dot) <= 1e-12
     h = res.pitch_m_per_rad
     assert h is not None
-    neg_r = tuple(-c for c in res.offset_from_com_m)
-    v_rec = tuple(h * w + c for w, c in zip(omega, _cross(omega, neg_r), strict=True))
+    orbital = _cross(omega, res.offset_from_com_m)
+    v_rec = tuple(h * w - c for w, c in zip(omega, orbital, strict=True))
     resid = math.sqrt(sum((a - b) ** 2 for a, b in zip(v_cm, v_rec, strict=True)))
     assert resid <= 1e-9
 
@@ -198,7 +198,7 @@ def test_validated_twist_state_is_where_the_boundary_fields_are_read_together() 
         (replace(honest, offset_d_m=0.05), "BAD_TWIST_STATE"),
         (replace(honest, offset_from_com_m=(0.0, 0.4, 0.0)), "BAD_TWIST_STATE"),
         (replace(honest, offset_from_com_m=(0.0, math.nan, 0.0)), "NON_FINITE_SCALAR"),
-        (replace(honest, offset_from_com_m="0.2"), "BAD_VEC3"),
+        (replace(honest, offset_from_com_m="0.2"), "BAD_VEC3"),  # type: ignore[arg-type]
         (replace(honest, axis_hat=(0.0, 0.0, 2.0)), "BAD_TWIST_STATE"),
         (replace(honest, axis_hat=(0.0, 0.0, 0.0)), "BAD_TWIST_STATE"),
         (replace(honest, pitch_m_per_rad=None), "BAD_TWIST_STATE"),
@@ -310,7 +310,7 @@ def test_large_magnitude_never_emits_inf() -> None:
     except ScrewKernelContractError:
         return
     assert math.isfinite(res.offset_d_m) and math.isfinite(res.moving_axode_radius_m)
-    assert all(math.isfinite(c) for c in res.offset_from_com_m)  # type: ignore[arg-type]
+    assert all(math.isfinite(c) for c in res.offset_from_com_m)
 
 
 @pytest.mark.parametrize(
@@ -337,3 +337,41 @@ def test_com_threshold_parity(sample: dict[str, Any]) -> None:
     result = analyze_com_twist_checked((0, 0, spin), (speed, 0, 0), thresholds)
     assert result.kind == sample["kind"]
     assert result.body_point_curve == sample["curve"]
+
+
+@pytest.mark.parametrize(
+    "sample",
+    json.loads(FIXTURE_PATH.with_name("screw_subnormal_v1.json").read_text("utf-8")),
+    ids=lambda case: case["name"],
+)
+def test_subnormal_com_geometry(sample: dict[str, Any]) -> None:
+    """A common power of two cancels from both omega·v/omega² and omega×v/omega²."""
+    quantum = math.ulp(0.0)
+    cfg = ThresholdConfig(eps_omega_abs=quantum, eps_v_abs=quantum, eps_rel=0)
+    omega, velocity = sample["omega"], sample["velocity"]
+    result = analyze_com_twist_checked(
+        [value * quantum for value in omega],
+        [value * quantum for value in velocity],
+        cfg,
+    )
+    direction = omega if any(omega) else velocity
+    assert result.kind == sample["kind"]
+    assert result.pitch_m_per_rad == sample["pitch"]
+    assert result.offset_from_com_m == tuple(sample["offset"])
+    assert result.axis_hat == tuple(x / math.hypot(*direction) for x in direction)
+    assert validated_twist_state(result).axis_hat == result.axis_hat
+    assert tuple(
+        parallel + transverse
+        for parallel, transverse in zip(
+            result.v_parallel_m_s, result.axis_translation_v_perp_m_s, strict=True
+        )
+    ) == tuple(value * quantum for value in velocity)
+
+
+def test_subnormal_spin_rejects_unrepresentable_geometry() -> None:
+    """A finite velocity can still require a pitch or offset outside binary64."""
+    quantum = math.ulp(0.0)
+    cfg = ThresholdConfig(eps_omega_abs=quantum, eps_rel=0)
+    for speed in (1.0, 2.0**300):
+        with pytest.raises(ScrewKernelContractError, match="NON_FINITE_SCALAR"):
+            analyze_com_twist_checked((2 * quantum, 0, 0), (0, speed, 0), cfg)

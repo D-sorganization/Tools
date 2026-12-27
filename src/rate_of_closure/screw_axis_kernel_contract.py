@@ -17,6 +17,7 @@ statement, so ``python -O`` cannot strip a guard: a violation raises
 from __future__ import annotations
 
 import math
+import sys
 from collections.abc import Sequence
 from dataclasses import dataclass
 
@@ -95,6 +96,35 @@ def _require_finite_outputs(values: Sequence[float]) -> None:
 
 def _cv(a: Sequence[float]) -> Vec3:
     return (_canon(a[0]), _canon(a[1]), _canon(a[2]))
+
+
+# Lifts every nonzero subnormal into [2^-306, 2^-254), where even its
+# square is normal. A common binary scale cancels from pitch and offset.
+_SUBNORMAL_LIFT = 2.0**768
+
+
+def _unit_axis(vector: Vec3, magnitude: float) -> Vec3:
+    """Normalize a nonzero direction before its norm loses significant bits."""
+    if magnitude < sys.float_info.min:
+        vector = _cv([value * _SUBNORMAL_LIFT for value in vector])
+        magnitude = _norm(vector)
+    return _cv([value / magnitude for value in vector])
+
+
+def _com_geometry(omega: Vec3, velocity: Vec3, spin: float) -> tuple[Vec3, float, Vec3]:
+    """Return the unit axis, pitch and offset for finite, resolved spin."""
+    if spin < sys.float_info.min:
+        basis = _cv([value * _SUBNORMAL_LIFT for value in omega])
+        velocity = _cv([value * _SUBNORMAL_LIFT for value in velocity])
+        _require_finite_outputs(velocity)
+        divisor = _dot(basis, basis)
+        axis = _unit_axis(basis, _norm(basis))
+    else:
+        axis = basis = _unit_axis(omega, spin)
+        divisor = spin
+    pitch = _dot(basis, velocity) / divisor
+    offset = _cv([value / divisor for value in _cross(basis, velocity)])
+    return axis, pitch, offset
 
 
 @dataclass(frozen=True)

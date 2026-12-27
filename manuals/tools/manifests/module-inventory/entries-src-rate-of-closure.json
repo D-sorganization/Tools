@@ -3872,10 +3872,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 13857,
+      "bytes_lf": 15068,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "e70a04225b9acf2ff65982cf027f5ff3601c0c9d657ef405153b58d654f5e9af",
+      "content_sha256_lf": "295251f2276099f66689b250a5dd04e1ccfb3b4764a7fcca7c8854c32f64b327",
       "family": "rate-of-closure-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-SCREW-AXIS-KERNEL-CONTRACT-PY-4A6A32FDA6F5",
       "language": "python",
@@ -3979,6 +3979,11 @@
             "signature": null
           },
           {
+            "kind": "constant",
+            "name": "_SUBNORMAL_LIFT",
+            "signature": null
+          },
+          {
             "kind": "function",
             "name": "validated_twist_state",
             "signature": "twist: ComTwistResult"
@@ -4051,10 +4056,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 16735,
+      "bytes_lf": 16645,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "804ea4036f5bf8e37b7e422a1f076412bb33cbdbd195aa6fa47fb61c674b80be",
+      "content_sha256_lf": "94bf847d0115fb1723a944717ea4d478eb0c2e1374aef2709c994922d2a5f795",
       "family": "rate-of-closure-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-SCREW-AXIS-KERNEL-REF-PY-149FF4FFDAA9",
       "language": "python",
