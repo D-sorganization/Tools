@@ -1,0 +1,12 @@
+{
+  "schema": "rate-of-closure/screw-joint-stencil/v1",
+  "step_exponents": [-550, -360, 0, 360, 550],
+  "time_in_steps": [0, 1, 4],
+  "joint_positions_m": [
+    [[0, 0, 0], [1, 0, 0]],
+    [[0, 0, 0], [0, 1, 0]],
+    [[0, 0, 0], [0, 1, 0]]
+  ],
+  "omega_z_rad_per_step": [1.25, 0.75, -0.75],
+  "residual_m_per_step": [1.25, 0.75, 0.75]
+}
