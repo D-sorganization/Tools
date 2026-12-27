@@ -119,7 +119,59 @@ export const rowTimesMatrix = (
     row.reduce((sum, entry, index) => sum + entry * matrix[index][column], 0),
   );
 
-export const clipUnit = (value: number): number => Math.max(-1, Math.min(1, value));
+// Dekker split for the 53-bit binary64 significand (27 high/low shift).
+const SPLITTER = 2 ** 27 + 1;
+const MAX_BINARY_EXPONENT = 1023;
+
+function splitHigh(value: number): number {
+  const shifted = SPLITTER * value;
+  return shifted - (shifted - value);
+}
+
+function productError(left: number, right: number, product: number): number {
+  const highLeft = splitHigh(left);
+  const highRight = splitHigh(right);
+  const lowLeft = left - highLeft;
+  const lowRight = right - highRight;
+  return ((highLeft * highRight - product + lowLeft * highRight)
+    + highLeft * lowRight) + lowLeft * lowRight;
+}
+
+/** Recover the trailing product bits that determine nearly parallel cross products. */
+function minor(left: number, right: number, otherLeft: number, otherRight: number): number {
+  const first = left * right;
+  const second = otherLeft * otherRight;
+  return (first - second)
+    + (productError(left, right, first) - productError(otherLeft, otherRight, second));
+}
+
+function binaryScaled(vector: readonly number[]): Vec3 {
+  // A power of two keeps the original significands and bounds the splitter.
+  const exponent = Math.floor(Math.log2(Math.max(...vector.map(Math.abs))));
+  const divisor = 2 ** Math.min(MAX_BINARY_EXPONENT, exponent);
+  return vector.map((entry) => entry / divisor) as Vec3;
+}
+
+/** Spin-loft angle and oriented plane for a differentiable impact map. */
+export function spinLoftGeometry(velocity: readonly number[], normal: readonly number[]) {
+  const travel = unitVec3(velocity, "face velocity");
+  const face = unitVec3(normal, "face normal");
+  // The sine remains resolved even when the cosine rounds to ±1.
+  // Form both arguments before rounding either vector to unit length.
+  const scaledVelocity = binaryScaled(velocity);
+  const scaledNormal = binaryScaled(normal);
+  const [vx, vy, vz] = scaledVelocity;
+  const [nx, ny, nz] = scaledNormal;
+  const plane = [minor(vy, nz, vz, ny), minor(vz, nx, vx, nz), minor(vx, ny, vy, nx)];
+  const peak = Math.max(...plane.map(Math.abs));
+  if (peak === 0) {
+    throw new RangeError("spin loft has no unique derivative for collinear velocity and normal");
+  }
+  // Scale first so a subnormal sine never needs a representable reciprocal.
+  const axis = unitVec3(plane.map((entry) => entry / peak), "spin loft axis");
+  const angleRad = Math.atan2(norm(plane), dot(scaledVelocity, scaledNormal));
+  return { travel, face, axis, angleRad };
+}
 
 /** Rodrigues rotation matrix for a rotation vector. */
 export function expSo3(rotvec: readonly number[]): Matrix {

@@ -97,3 +97,68 @@ describe("impact outcome row integrity (#6383)", () => {
     expect(() => evaluate(state, kin)).toThrow(/rate/i);
   });
 });
+
+describe("spin loft close to collinearity (#6383)", () => {
+  const facePlane = new BallPlaneEvent([0, 0, 0], [1, 0, 0]);
+  const degrees = 180 / Math.PI;
+  const speed = 32;
+  const ratio = 2 ** -32;
+
+  it.each([1, -1])("resolves the unsigned separation from the %i x direction", (direction) => {
+    const state = club([direction * speed, speed * ratio, 0]);
+    const map = impactOutcomeMap(state, facePlane, DEFAULT_TARGET_FRAME, {
+      flow: constantTwistFlow, step: ratio / 4,
+    });
+    const angle = direction > 0 ? Math.atan(ratio) : Math.PI - Math.atan(ratio);
+    expect(map.records.spin_loft_deg.value).toBe(angle * degrees);
+  });
+
+  it.each([[1, 1], [1, -1], [-1, 1], [-1, -1]])(
+    "keeps finite analytic sensitivities for axial sign %i and lateral sign %i",
+    (axial, lateral) => {
+      const state = club([axial * speed, lateral * speed * ratio, 0]);
+      const map = impactOutcomeMap(state, facePlane, DEFAULT_TARGET_FRAME, {
+        flow: constantTwistFlow, kinematicJacobian: rigidKinematicJacobian,
+      });
+      // atan2(|vy|, vx) has denominator vx² + vy². A face rotation
+      // about z subtracts its signed angle from the velocity heading.
+      const slope = degrees / (speed * (1 + ratio ** 2));
+      for (const row of [map.jacobianFixedTime[4], map.jacobian[4]]) {
+        expect(row[5]).toBe(-lateral * degrees);
+        expect(row[6]).toBe(-ratio * slope);
+        expect(row[7]).toBe(axial * lateral * slope);
+      }
+    },
+  );
+
+  it("keeps the separation of oblique directions two ulps apart", () => {
+    const diagonal = Math.SQRT1_2;
+    const gap = 2 * Number.EPSILON;
+    const state = new RigidClubState({
+      ...club([speed, speed * (1 + gap), 0]),
+      rotation: [[diagonal, -diagonal, 0], [diagonal, diagonal, 0], [0, 0, 1]],
+    });
+    const map = impactOutcomeMap(state, facePlane, DEFAULT_TARGET_FRAME, {
+      flow: constantTwistFlow, kinematicJacobian: rigidKinematicJacobian,
+    });
+    // Subtracting the two headings would lose the gap. Use tan(a - pi/4).
+    const expected = Math.atan(gap / (2 + gap)) * degrees;
+    expect(Math.abs(map.values[4] - expected)).toBeLessThanOrEqual(expected * Number.EPSILON);
+  });
+
+  it("rejects a central stencil that crosses the spin-loft cusp", () => {
+    const state = club([speed, speed * ratio, 0]);
+    expect(() => impactOutcomeMap(state, facePlane, DEFAULT_TARGET_FRAME, {
+      flow: constantTwistFlow,
+    })).toThrow(/spin.*loft.*step/i);
+  });
+
+  it.each([1, -1])("refuses an undefined derivative at exact alignment (%i)", (sign) => {
+    const state = club([sign * speed, 0, 0]);
+    for (const kinematicJacobian of [undefined, rigidKinematicJacobian]) {
+      expect(() => impactOutcomeMap(state, facePlane, DEFAULT_TARGET_FRAME, {
+        flow: constantTwistFlow, kinematicJacobian,
+      })).toThrow(/spin.*loft.*collinear/i);
+    }
+  });
+});

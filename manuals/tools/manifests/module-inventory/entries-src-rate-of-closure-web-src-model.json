@@ -9571,10 +9571,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 10492,
+      "bytes_lf": 10652,
       "classification": "calculation",
       "classification_basis": "path-marker:impact",
-      "content_sha256_lf": "805ce7e0f9d78136f1b93525fae6ad6ee616636358a7ae5d41a2c05ea4ecbfcc",
+      "content_sha256_lf": "17b1453460a6eebfc17312938bee719a716d5d8a35e14e0a0a7be07f4d217afa",
       "family": "rate-of-closure-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-IMPACTMAPJACOBIANS-TS-D8291E056151",
       "language": "typescript",
@@ -9666,10 +9666,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 4938,
+      "bytes_lf": 7272,
       "classification": "calculation",
       "classification_basis": "path-marker:impact",
-      "content_sha256_lf": "23a9d5dad57431df4cde28d593157cefee7fc7ae0f426640f04a941ffcf2ed68",
+      "content_sha256_lf": "25f023207887487f09f947e3f69abcc2e7f32c19b963890f14c000ed27b34cc5",
       "family": "rate-of-closure-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-IMPACTMAPMATH-TS-90FFF13506CC",
       "language": "typescript",
@@ -9726,11 +9726,6 @@
           {
             "kind": "export",
             "name": "add",
-            "signature": null
-          },
-          {
-            "kind": "export",
-            "name": "clipUnit",
             "signature": null
           },
           {
@@ -9805,6 +9800,11 @@
           },
           {
             "kind": "export",
+            "name": "spinLoftGeometry",
+            "signature": null
+          },
+          {
+            "kind": "export",
             "name": "sub",
             "signature": null
           },
@@ -9829,7 +9829,7 @@
       "bytes_lf": 12032,
       "classification": "calculation",
       "classification_basis": "path-marker:impact",
-      "content_sha256_lf": "18a849f373779ee4e8f9db83335c5283853e9c564805f0822acf555efb8ac269",
+      "content_sha256_lf": "0a974c2b08b5145ca708ebc233d60317c1e25da2c1dd34dc311f838b93f225d9",
       "family": "rate-of-closure-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-IMPACTOUTCOMEMAP-TEST-TS-908A82B77DCB",
       "language": "typescript",
@@ -9873,10 +9873,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 10113,
+      "bytes_lf": 10660,
       "classification": "calculation",
       "classification_basis": "path-marker:impact",
-      "content_sha256_lf": "43ec90f7a7de46e4a6f5f4b1a77d158fa1ecf1c129dde16bad8747b1d8aab7f3",
+      "content_sha256_lf": "a5e710f684d266527148fb6e116550132ceea38b76292f392d871e45633f023e",
       "family": "rate-of-closure-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-IMPACTOUTCOMEMAP-TS-6EE8383698D3",
       "language": "typescript",
@@ -9982,10 +9982,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 3498,
+      "bytes_lf": 6365,
       "classification": "calculation",
       "classification_basis": "path-marker:impact",
-      "content_sha256_lf": "856306a64e142f32ad0d33076100f16da29c60f7d953a3ff6705268071c2884b",
+      "content_sha256_lf": "933599d29219d66947d0581ad82b8d8db06131e5bbf005920b0adb15440d75ba",
       "family": "rate-of-closure-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-IMPACTOUTCOMEROWS-TEST-TS-7FA8E0B66D29",
       "language": "typescript",
