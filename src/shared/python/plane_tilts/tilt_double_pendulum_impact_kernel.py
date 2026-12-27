@@ -19,6 +19,8 @@ from collections.abc import Mapping
 from dataclasses import dataclass, fields
 from typing import Any, Literal
 
+from ._pendulum_potential import potential_energy_j
+
 StateVec4 = tuple[float, float, float, float]
 StepperKind = Literal["rk4", "symplectic_midpoint"]
 ImpactMode = Literal["internal_latch", "distal_stop"]
@@ -263,7 +265,7 @@ def evaluate_energy(params: TiltPendulumParams, state: StateVec4) -> EnergyDiagn
     kin = 0.5 * (m11 * s[2] ** 2 + 2 * m12 * s[2] * s[3] + m22 * s[3] ** 2)
     arm1 = (p.m1_kg + p.m2_kg) * p.l1_m
     arm2 = p.m2_kg * p.l2_m
-    pot = _g_eff(p) * (arm1 * (1 - math.cos(s[0])) + arm2 * (1 - math.cos(s[1])))
+    pot = potential_energy_j(_g_eff(p), (arm1, arm2), (s[0], s[1]))
     g_lat = _canon(p.g_m_s2 * math.sin(p.gamma_rad), "g_lat")
     tau = _canon(g_lat * (arm1 * math.cos(s[0]) + arm2 * math.cos(s[1])), "tau_oop")
     piv, ge = _pivot(p, s), _g_eff(p)
