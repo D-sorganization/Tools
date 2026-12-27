@@ -1,9 +1,26 @@
 import { describe, expect, it } from "vitest";
-import type { Vec2 } from "./fallingChainRattleValidation";
+import type { ChainState, StepResult, Vec2 } from "./fallingChainRattleValidation";
 import { ChainBalance } from "./fallingChainBalance";
 
 const rod = { linkLengthsM: [2], nodeMassesKg: [2, 2], fixedNodeIndices: [0] };
 const rest = { positionsM: [[1, 0], [3, 0]], velocitiesMs: [[0, 0], [0, 0]] } as const;
+
+const accepted: StepResult = { state: rest, linkTensionsN: [0], supportImpulseNs: [[0, 4], [0, 0]] };
+
+function expectAtomicRejection(step: StepResult, reason: RegExp, dt = 0.5) {
+  const balance = new ChainBalance(rod, rest, 2);
+  const reference = new ChainBalance(rod, rest, 2);
+  balance.record(accepted, 0.5);
+  reference.record(accepted, 0.5);
+  expect(() => balance.record(step, dt)).toThrow(reason);
+  expect(balance.supportImpulseNs).toEqual(reference.supportImpulseNs);
+  expect(balance.peaks).toEqual(reference.peaks);
+  // An invisible change to expected momentum or the previous state affects the next sample.
+  balance.record(accepted, 0.5);
+  reference.record(accepted, 0.5);
+  expect(balance.peaks).toEqual(reference.peaks);
+  expect(balance.supportImpulseNs).toEqual(reference.supportImpulseNs);
+}
 
 describe("RATTLE balance diagnostics", () => {
   it("measures known errors at a displaced support and retains transient peaks", () => {
@@ -35,15 +52,41 @@ describe("RATTLE balance diagnostics", () => {
     { label: "nonfinite coordinate", impulses: [[0, 1], [NaN, 0]] },
     { label: "sparse node", impulses: Object.assign(new Array(2), { 0: [0, 1] }) },
   ])("rejects a $label before applying any impulse", ({ impulses }) => {
-    const balance = new ChainBalance(rod, rest, 2);
-    const step = { state: rest, linkTensionsN: [0], supportImpulseNs: impulses as Vec2[] };
-    expect(() => balance.record(step, 0.5)).toThrow(/supportImpulseNs/);
-    expect(balance.supportImpulseNs).toEqual([0, 0]);
-    const valid = { ...step, supportImpulseNs: [[0, 4], [0, 0]] as const };
-    balance.record(valid, 0.5);
-    const fresh = new ChainBalance(rod, rest, 2);
-    fresh.record(valid, 0.5);
-    expect(balance.peaks).toEqual(fresh.peaks);
+    expectAtomicRejection({ ...accepted, supportImpulseNs: impulses as Vec2[] }, /supportImpulseNs/);
+  });
+
+  it.each<{ label: string; state: ChainState; reason: RegExp }>([
+    { label: "short positions", state: { ...rest, positionsM: [[1, 0]] }, reason: /positionsM/ },
+    { label: "short velocities", state: { ...rest, velocitiesMs: [[0, 0]] }, reason: /velocitiesMs/ },
+    {
+      label: "nonfinite velocity",
+      state: { ...rest, velocitiesMs: [[0, 0], [NaN, 0]] },
+      reason: /velocitiesMs/,
+    },
+    {
+      label: "energy overflow",
+      state: { ...rest, velocitiesMs: [[0, 0], [1e200, 0]] },
+      reason: /energyResidual/,
+    },
+  ])("preserves prior measurements after $label", ({ state, reason }) => {
+    expectAtomicRejection({ ...accepted, state, supportImpulseNs: [[1, 3], [0, 0]] }, reason);
+  });
+
+  it("discards the entire step when finite inputs overflow the gravity impulse", () => {
+    expectAtomicRejection(accepted, /finite/, Number.MAX_VALUE);
+  });
+
+  it("rejects support overflow even when the total external impulse cancels exactly", () => {
+    const vertical = { ...rest, positionsM: [[0, 0], [0, 2]] } as const;
+    const balance = new ChainBalance(rod, vertical, 2);
+    const dt = 2 ** 1020;
+    const support = 8 * dt; // Total weight is 8 N, with no moment about the origin.
+    const step = { ...accepted, state: vertical, supportImpulseNs: [[0, support], [0, 0]] } as const;
+    balance.record(step, dt);
+    expect(balance.peaks.linearMomentumResidual).toBe(0);
+    expect(() => balance.record(step, dt)).toThrow(/supportImpulseNs/);
+    expect(balance.supportImpulseNs).toEqual([0, support]);
+    expect(balance.peaks.linearMomentumResidual).toBe(0);
   });
 
   it("refuses undefined or overflowing normalization", () => {

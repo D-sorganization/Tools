@@ -187,7 +187,9 @@ def section_jacobian(fixed_time: Any, grad_g: Any, flow: Any) -> NDArray[np.floa
             "partial_nan", "an outcome row must be all NaN or all finite"
         )
     projection = event_projection(gradient, direction)
-    result = np.asarray(fixed @ projection, dtype=np.float64)
+    # Overflow and invalid intermediate sums both fail the finite-row check.
+    with np.errstate(over="ignore", invalid="ignore"):
+        result = np.asarray(fixed @ projection, dtype=np.float64)
     finite_rows = nan_count == 0
     if np.any(~np.isfinite(result[finite_rows])):
         raise EventSectionError(
@@ -238,5 +240,8 @@ def verify_section_jacobian(
     if np.any(~np.isfinite(want[~want_nan])):
         raise EventSectionError("not_finite", "recomputed J has non-finite entries")
     limit = tol * np.maximum(1.0, np.abs(want))
-    if np.any(np.abs(got - want) > limit):
+    # An overflowing finite-row difference is necessarily a mismatch.
+    with np.errstate(over="ignore"):
+        gap = np.abs(got - want)
+    if np.any(gap > limit):
         raise EventSectionError("mismatch", "candidate disagrees with recomputed J")

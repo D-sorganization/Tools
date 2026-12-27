@@ -5875,10 +5875,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 2484,
+      "bytes_lf": 4522,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "91b17a3fe1c7e0ec3fb970cce5d22efaff8baae1e2d4d47b21afcf061dcad2da",
+      "content_sha256_lf": "b454663fb4da1f741d3baa68c17e9c78b37e604fd1f34f4f3ce4a14854863451",
       "family": "rate-of-closure-non-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-FALLINGCHAINBALANCE-TEST-TS-07C919FD3B9E",
       "language": "typescript",
@@ -5897,7 +5897,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "not-applicable",
-        "units": "not-applicable",
+        "units": "mapped",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -5911,16 +5911,18 @@
         "public_routes": [],
         "public_surfaces": [],
         "test_paths": [],
-        "unit_mentions": [],
+        "unit_mentions": [
+          "N"
+        ],
         "validation_paths": []
       }
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 5937,
+      "bytes_lf": 6476,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "d2dd3456d4f32be8835b7c00d16545cf7396810dd57864f03f3466b450e8cd30",
+      "content_sha256_lf": "6b8967c021b79b2f62bb702940321c9f41073157da6dab8f5bf87ac8b2fe85ff",
       "family": "rate-of-closure-non-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-FALLINGCHAINBALANCE-TS-0FDBE642829F",
       "language": "typescript",
