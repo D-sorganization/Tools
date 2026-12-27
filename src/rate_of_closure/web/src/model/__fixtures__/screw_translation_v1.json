@@ -1,0 +1,20 @@
+[
+  {
+    "id": "rounded-reciprocal",
+    "velocity_m_s": [0, -49, 0],
+    "speed_m_s": 49,
+    "direction": [0, -1, 0]
+  },
+  {
+    "id": "three-four-five-times-two-to-1021",
+    "velocity_m_s": [6.741349255733685e307, 0, -8.98846567431158e307],
+    "speed_m_s": 1.1235582092889474e308,
+    "direction": [0.6, 0, -0.8]
+  },
+  {
+    "id": "maximum-finite-speed",
+    "velocity_m_s": [1.7976931348623157e308, 0, 0],
+    "speed_m_s": 1.7976931348623157e308,
+    "direction": [1, 0, 0]
+  }
+]

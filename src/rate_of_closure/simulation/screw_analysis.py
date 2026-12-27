@@ -178,10 +178,10 @@ def analyze_twist(twist: np.ndarray, reference_point_m: np.ndarray) -> ScrewMoti
     omega, velocity = values[:3], values[3:]
     with np.errstate(over="ignore", invalid="ignore"):
         omega_norm = float(np.linalg.norm(omega))
-        velocity_norm = float(np.linalg.norm(velocity))
     if omega_norm > _MOTION_EPS:
         return _finite_motion(omega, velocity, reference)
-    speed = velocity_norm
+    # A representable translation can have an unrepresentable squared speed.
+    speed = math.hypot(*velocity)
     kind = MotionKind.TRANSLATION if speed > _MOTION_EPS else MotionKind.STATIONARY
     ensure(math.isfinite(speed), "motion speed must be finite (overflow)", speed)
     direction = velocity / speed if speed > _MOTION_EPS else np.zeros(3)

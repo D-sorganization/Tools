@@ -61,6 +61,30 @@ def test_unrepresentable_signed_velocity_fails_closed() -> None:
         project_motion(oversized, {"probe": np.ones(3)})
 
 
+@pytest.mark.parametrize(
+    "case",
+    json.loads(FIXTURE_PATH.with_name("screw_translation_v1.json").read_text("utf-8")),
+    ids=lambda case: case["id"],
+)
+def test_translation_speed_and_direction(case: dict[str, Any]) -> None:
+    """Check speed before projection, even when its square overflows."""
+    twist = np.array([0, 0, 0, *case["velocity_m_s"]])
+    with np.errstate(all="raise"):
+        motion = analyze_twist(twist, np.zeros(3))
+    assert motion.kind.value == "translation"
+    assert motion.axis_point_m is None
+    assert motion.axial_speed_m_s == case["speed_m_s"]
+    np.testing.assert_array_equal(motion.axis_direction, case["direction"])
+    np.testing.assert_array_equal(motion.axial_velocity_m_s, case["velocity_m_s"])
+
+
+def test_unrepresentable_translation_speed_fails_closed() -> None:
+    """Two maximum components have no representable resultant speed."""
+    maximum = np.finfo(float).max
+    with pytest.raises(PostconditionError, match="speed"):
+        analyze_twist(np.array([0, 0, 0, maximum, maximum, 0]), np.zeros(3))
+
+
 def _close(actual: Any, expected: Any) -> None:
     if expected is None:
         assert actual is None
