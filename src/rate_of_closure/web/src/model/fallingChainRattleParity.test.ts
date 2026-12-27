@@ -22,6 +22,14 @@ const expectConserved = (result: BalancePeaks) => {
 
 const parameters = fixture.parameters;
 const goldens = fixture.goldens;
+const validWhip = {
+  timestepS: parameters.whip.timestep_s,
+  links: parameters.whip.links,
+  lengthM: parameters.whip.length_m,
+  totalMassKg: parameters.whip.total_mass_kg,
+  taperRatio: parameters.whip.taper_ratio,
+  launchWorkJ: parameters.whip.launch_work_j,
+};
 
 const relativeChange = (updated: number, baseline: number): number =>
   Math.abs(updated - baseline) / Math.abs(baseline);
@@ -92,8 +100,13 @@ describe("falling-chain RATTLE browser mirror parity", () => {
     });
 
     [base, finerTime, finerMesh].forEach(expectConserved);
-    expect(relativeChange(finerTime.supportImpulseNormNs, base.supportImpulseNormNs)).toBeLessThanOrEqual(0.01);
-    expect(relativeChange(finerMesh.supportImpulseNormNs, base.supportImpulseNormNs)).toBeLessThanOrEqual(0.01);
+    for (const refined of [finerTime, finerMesh]) {
+      const delta = Math.hypot(
+        refined.supportImpulseNs[0] - base.supportImpulseNs[0],
+        refined.supportImpulseNs[1] - base.supportImpulseNs[1],
+      );
+      expect(delta / base.supportImpulseNormNs).toBeLessThanOrEqual(0.01);
+    }
   });
 
   it("converges U-drop support impulse within 1% under independent leg or chord refinement", () => {
@@ -115,14 +128,7 @@ describe("falling-chain RATTLE browser mirror parity", () => {
   });
 
   it("reproduces the Python whip amplification for the shared record", () => {
-    const result = runTaperedWhip({
-      timestepS: parameters.whip.timestep_s,
-      links: parameters.whip.links,
-      lengthM: parameters.whip.length_m,
-      totalMassKg: parameters.whip.total_mass_kg,
-      taperRatio: parameters.whip.taper_ratio,
-      launchWorkJ: parameters.whip.launch_work_j,
-    });
+    const result = runTaperedWhip(validWhip);
 
     expectConserved(result);
     expect(relativeChange(result.energyResidual, goldens.whip_peak_energy_residual))
@@ -137,43 +143,32 @@ describe("falling-chain RATTLE browser mirror parity", () => {
     expect(result.taperedPeakTipSpeedMs / goldens.tapered_peak_tip_speed_m_s).toBeCloseTo(1, 6);
   });
 
-  it("amplifies across resolutions and converges within 1% under timestep halving and mesh doubling", () => {
-    const whipBase = {
-      timestepS: parameters.whip.timestep_s,
-      links: 20,
-      lengthM: parameters.whip.length_m,
-      totalMassKg: parameters.whip.total_mass_kg,
-      taperRatio: parameters.whip.taper_ratio,
-      launchWorkJ: parameters.whip.launch_work_j,
-    };
+  it.each([20, parameters.whip.links])(
+    "converges within 1% under timestep halving and mesh doubling from %i links",
+    (links) => {
+      const inputs = { ...validWhip, links };
+      const base = runTaperedWhip(inputs);
+      const finerTime = runTaperedWhip({ ...inputs, timestepS: inputs.timestepS / 2 });
+      const finerMesh = runTaperedWhip({ ...inputs, links: links * 2 });
+      for (const result of [base, finerTime, finerMesh]) {
+        expectConserved(result);
+        expect(result.workRelativeMismatch).toBeLessThan(1e-6);
+        expect(result.amplificationRatio).toBeGreaterThan(1);
+        expect(relativeChange(result.amplificationRatio, base.amplificationRatio))
+          .toBeLessThanOrEqual(0.01);
+      }
+    },
+  );
 
-    for (const links of [20, 24, 32]) {
-      const res = runTaperedWhip({ ...whipBase, links });
-      expectConserved(res);
-      expect(res.workRelativeMismatch).toBeLessThan(1e-6);
-      expect(res.amplificationRatio).toBeGreaterThan(1.0);
-    }
-
-    const base = runTaperedWhip(whipBase);
-    const finerTime = runTaperedWhip({ ...whipBase, timestepS: whipBase.timestepS / 2 });
-    const finerMesh = runTaperedWhip({ ...whipBase, links: whipBase.links * 2 });
-
-    [base, finerTime, finerMesh].forEach(expectConserved);
-    expect(finerTime.amplificationRatio).toBeGreaterThan(1.0);
-    expect(finerMesh.amplificationRatio).toBeGreaterThan(1.0);
-    expect(relativeChange(finerTime.amplificationRatio, base.amplificationRatio)).toBeLessThanOrEqual(0.01);
-    expect(relativeChange(finerMesh.amplificationRatio, base.amplificationRatio)).toBeLessThanOrEqual(0.01);
+  it("also amplifies at 32 links", () => {
+    const result = runTaperedWhip({ ...validWhip, links: 32 });
+    expectConserved(result);
+    expect(result.workRelativeMismatch).toBeLessThan(1e-6);
+    expect(result.amplificationRatio).toBeGreaterThan(1);
   });
 
   it("records the same launch work as the canonical Python core", () => {
-    const result = runTaperedWhip({
-      timestepS: parameters.whip.timestep_s,
-      links: parameters.whip.links,
-      lengthM: parameters.whip.length_m,
-      totalMassKg: parameters.whip.total_mass_kg,
-      taperRatio: parameters.whip.taper_ratio,
-      launchWorkJ: parameters.whip.launch_work_j,
-    });
+    const result = runTaperedWhip(validWhip);
 
     expect(result.uniformLaunchWorkJ / goldens.uniform_launch_work_j).toBeCloseTo(1, 12);
     expect(result.taperedLaunchWorkJ / goldens.tapered_launch_work_j).toBeCloseTo(1, 12);
@@ -188,14 +183,6 @@ describe("falling-chain RATTLE browser mirror boundary validation", () => {
     lengthM: parameters.supported_drop.length_m,
     totalMassKg: parameters.supported_drop.total_mass_kg,
     gravityMS2: parameters.supported_drop.gravity_m_s2,
-  };
-  const validWhip = {
-    timestepS: parameters.whip.timestep_s,
-    links: parameters.whip.links,
-    lengthM: parameters.whip.length_m,
-    totalMassKg: parameters.whip.total_mass_kg,
-    taperRatio: parameters.whip.taper_ratio,
-    launchWorkJ: parameters.whip.launch_work_j,
   };
   const validFreeFall = {
     timestepS: parameters.free_fall.timestep_s,

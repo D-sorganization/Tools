@@ -22,14 +22,16 @@ or the semicircle chords independently converges to the same continuum chain.
 
 from __future__ import annotations
 
+from dataclasses import asdict, dataclass
 from typing import Final
 
 import numpy as np
 
 from ._validation import FloatArray, require_min_int, require_positive_real
 from .mesh_contract import ChainMesh
-from .rattle_chain_model import simulate
+from .rattle_chain_model import ChainRun, simulate
 from .reports import (
+    BalancePeaks,
     FreeFallBenchmarkReport,
     SupportedDropBenchmarkReport,
     WhipBenchmarkReport,
@@ -43,6 +45,16 @@ DEFAULT_TAPER_RATIO: Final[float] = 10.0
 DEFAULT_LAUNCH_WORK_J: Final[float] = 0.25
 LAUNCH_PROFILE_FRACTION: Final[float] = 4.0
 """Coefficient of ``s`` in the transverse profile ``(1 - 4 s / L)_+^2``."""
+
+
+def _peaks(run: ChainRun) -> BalancePeaks:
+    return BalancePeaks(
+        energy_residual=run.energy_residual,
+        linear_momentum_residual=run.linear_residual,
+        angular_momentum_residual=run.angular_residual,
+        max_relative_link_drift=run.link_length_drift,
+        max_tangency_error=run.tangency_error,
+    )
 
 
 def _half_link_masses(link_lengths_m: FloatArray, total_mass_kg: float) -> FloatArray:
@@ -140,9 +152,7 @@ def run_free_fall_benchmark(
         max_tension_n=float(np.max(np.abs(run.link_tension_n), initial=0.0)),
         shape_drift_m=shape_drift,
         node_acceleration_spread_m_s2=spread,
-        energy_residual=run.energy_residual,
-        linear_momentum_residual=run.linear_residual,
-        angular_momentum_residual=run.angular_residual,
+        **asdict(_peaks(run)),
     )
 
 
@@ -220,9 +230,7 @@ def run_supported_u_drop_benchmark(
         support_impulse_ns=np.asarray(support_impulse, dtype=np.float64),
         support_impulse_norm_ns=float(np.linalg.norm(support_impulse)),
         support_impulse_consistency_residual=consistency,
-        max_relative_link_drift=run.link_length_drift,
-        energy_residual=run.energy_residual,
-        angular_momentum_residual=run.angular_residual,
+        **asdict(_peaks(run)),
     )
 
 
@@ -273,36 +281,50 @@ def _initial_tangency_error(
     return float(np.max(np.abs(axial) / link_lengths_m))
 
 
-def _run_whip_case(
-    links: int,
-    length_m: float,
-    total_mass_kg: float,
-    taper_ratio: float,
-    launch_work_j: float,
-    timestep_s: float,
-    window_s: float,
-) -> tuple[float, float, float, float, float, float]:
+@dataclass(frozen=True)
+class _WhipCase:
+    peak: float
+    work: float
+    tangency: float
+    peaks: BalancePeaks
+
+
+@dataclass(frozen=True)
+class _WhipSetup:
+    links: int
+    length_m: float
+    total_mass_kg: float
+    launch_work_j: float
+    timestep_s: float
+    window_s: float
+
+
+def _run_whip_case(setup: _WhipSetup, taper_ratio: float) -> _WhipCase:
     """Run one whip case on the canonical kernel; return peak, work, residuals."""
+    links, length_m = setup.links, setup.length_m
     link_lengths = np.full(links, length_m / links, dtype=np.float64)
-    masses = _whip_node_masses(links, length_m, total_mass_kg, taper_ratio)
+    masses = _whip_node_masses(links, length_m, setup.total_mass_kg, taper_ratio)
     positions, velocities, work = _launch_velocities(
-        masses, link_lengths, launch_work_j, length_m
+        masses, link_lengths, setup.launch_work_j, length_m
     )
     tangency = _initial_tangency_error(positions, velocities, link_lengths)
     run = simulate(
-        _mesh(link_lengths, masses, positions, velocities, 0.0), timestep_s, window_s
+        _mesh(link_lengths, masses, positions, velocities, 0.0),
+        setup.timestep_s,
+        setup.window_s,
     )
     tip_speeds = np.linalg.norm(run.velocities[:, -1], axis=1)
-    peak = float(
-        np.max(np.concatenate(([float(np.linalg.norm(velocities[-1]))], tip_speeds)))
-    )
-    return (
-        peak,
-        work,
-        run.energy_residual,
-        run.linear_residual,
-        run.angular_residual,
-        tangency,
+    return _WhipCase(float(tip_speeds.max()), work, tangency, _peaks(run))
+
+
+def _combined_peaks(left: BalancePeaks, right: BalancePeaks) -> BalancePeaks:
+    # Unlike built-in max, maximum propagates a NaN from either trajectory.
+    other = asdict(right)
+    return BalancePeaks(
+        **{
+            name: float(np.maximum(value, other[name]))
+            for name, value in asdict(left).items()
+        }
     )
 
 
@@ -332,12 +354,11 @@ def run_tapered_whip_benchmark(
 
     velocity_scale = float(np.sqrt(2.0 * launch_work_j / total_mass_kg))
     window = 0.5 * length_m / velocity_scale
-    uniform_peak, uniform_work, u_e, u_p, u_l, u_t = _run_whip_case(
-        links, length_m, total_mass_kg, 1.0, launch_work_j, timestep_s, window
+    setup = _WhipSetup(
+        links, length_m, total_mass_kg, launch_work_j, timestep_s, window
     )
-    tapered_peak, tapered_work, t_e, t_p, t_l, t_t = _run_whip_case(
-        links, length_m, total_mass_kg, taper_ratio, launch_work_j, timestep_s, window
-    )
+    uniform = _run_whip_case(setup, 1.0)
+    tapered = _run_whip_case(setup, taper_ratio)
     return WhipBenchmarkReport(
         timestep_s=timestep_s,
         links=links,
@@ -345,15 +366,13 @@ def run_tapered_whip_benchmark(
         total_mass_kg=total_mass_kg,
         taper_ratio=taper_ratio,
         launch_work_j=launch_work_j,
-        uniform_launch_work_j=uniform_work,
-        tapered_launch_work_j=tapered_work,
-        uniform_peak_tip_speed_m_s=uniform_peak,
-        tapered_peak_tip_speed_m_s=tapered_peak,
-        work_relative_mismatch=abs(uniform_work - tapered_work) / launch_work_j,
-        amplification_ratio=tapered_peak / uniform_peak,
-        max_initial_tangency_error=max(u_t, t_t),
-        energy_residual=max(u_e, t_e),
-        linear_momentum_residual=max(u_p, t_p),
-        angular_momentum_residual=max(u_l, t_l),
+        uniform_launch_work_j=uniform.work,
+        tapered_launch_work_j=tapered.work,
+        uniform_peak_tip_speed_m_s=uniform.peak,
+        tapered_peak_tip_speed_m_s=tapered.peak,
+        work_relative_mismatch=abs(uniform.work - tapered.work) / launch_work_j,
+        amplification_ratio=tapered.peak / uniform.peak,
+        max_initial_tangency_error=max(uniform.tangency, tapered.tangency),
         window_s=window,
+        **asdict(_combined_peaks(uniform.peaks, tapered.peaks)),
     )

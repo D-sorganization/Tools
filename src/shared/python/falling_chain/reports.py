@@ -8,8 +8,19 @@ from dataclasses import dataclass
 from ._validation import FloatArray
 
 
+@dataclass(frozen=True, kw_only=True)
+class BalancePeaks:
+    """Dimensionless maxima over every RATTLE sample, including launch."""
+
+    energy_residual: float
+    linear_momentum_residual: float
+    angular_momentum_residual: float
+    max_relative_link_drift: float
+    max_tangency_error: float
+
+
 @dataclass(frozen=True)
-class FreeFallBenchmarkReport:
+class FreeFallBenchmarkReport(BalancePeaks):
     """Measured outcome of the unsupported free-fall benchmark."""
 
     timestep_s: float
@@ -21,13 +32,10 @@ class FreeFallBenchmarkReport:
     max_tension_n: float
     shape_drift_m: float
     node_acceleration_spread_m_s2: float
-    energy_residual: float
-    linear_momentum_residual: float
-    angular_momentum_residual: float
 
 
 @dataclass(frozen=True)
-class SupportedDropBenchmarkReport:
+class SupportedDropBenchmarkReport(BalancePeaks):
     """Measured outcome of the supported folded U-drop benchmark."""
 
     timestep_s: float
@@ -40,13 +48,10 @@ class SupportedDropBenchmarkReport:
     support_impulse_ns: FloatArray
     support_impulse_norm_ns: float
     support_impulse_consistency_residual: float
-    max_relative_link_drift: float
-    energy_residual: float
-    angular_momentum_residual: float
 
 
 @dataclass(frozen=True)
-class WhipBenchmarkReport:
+class WhipBenchmarkReport(BalancePeaks):
     """Measured outcome of the matched-work tapered-whip benchmark."""
 
     timestep_s: float
@@ -62,7 +67,4 @@ class WhipBenchmarkReport:
     work_relative_mismatch: float
     amplification_ratio: float
     max_initial_tangency_error: float
-    energy_residual: float
-    linear_momentum_residual: float
-    angular_momentum_residual: float
     window_s: float
