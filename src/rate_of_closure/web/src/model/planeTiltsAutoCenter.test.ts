@@ -104,6 +104,34 @@ describe("traceBallisticFlight", () => {
 });
 
 describe("solveAutoCenterTilt", () => {
+  it.each([-1, 1])("resolves the exact midpoint of a tiny signed bracket (%i)", (sign) => {
+    const launch = { ...LAUNCH, azimuthRad: 0 };
+    const edge = sign * 2 ** -600;
+    const midpoint = edge / 2;
+    const target = traceBallisticFlight({ ...launch, spinAxisTiltRad: midpoint });
+    const outer = traceBallisticFlight({ ...launch, spinAxisTiltRad: edge });
+    expect(target.landed && outer.landed).toBe(true);
+    expect(Math.sign(target.endpoint.yM)).toBe(sign);
+    expect(outer.endpoint.yM).toBe(2 * target.endpoint.yM);
+    // The unscaled secant loses the entire numerator even though the root is normal.
+    expect(Math.abs(edge * target.endpoint.yM)).toBe(0);
+
+    const result = solveAutoCenterTilt({
+      launch, tiltBracketRad: sign < 0 ? [edge, 0] : [0, edge],
+      targetLateralM: target.endpoint.yM, residualTolM: Number.MIN_VALUE, maxIterations: 1,
+    });
+    expect(result.optimalTiltRad).toBe(midpoint);
+    expect(result.lateralDispersionM).toBe(target.endpoint.yM);
+    expect(result.iterations).toBe(1);
+  });
+
+  it("requires exactly two bracket endpoints even when the first is a root", () => {
+    const tiltBracketRad = [0, 0.4, 0.8] as unknown as readonly [number, number];
+    expect(() => solveAutoCenterTilt({
+      launch: { ...LAUNCH, azimuthRad: 0 }, tiltBracketRad,
+    })).toThrow(/tiltBracketRad/);
+  });
+
   it("returns the exact lateral sample when subtraction loses the landing offset", () => {
     const launch = { ...LAUNCH, azimuthRad: 2 ** -100, spinRadS: 0 };
     const landing = traceBallisticFlight(launch);

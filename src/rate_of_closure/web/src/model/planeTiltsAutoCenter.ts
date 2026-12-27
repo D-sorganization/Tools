@@ -167,6 +167,9 @@ interface Sample {
 }
 
 function validateRequest(request: AutoCenterRequest, maxIterations: number, tol: number): void {
+  if (!Array.isArray(request.tiltBracketRad) || request.tiltBracketRad.length !== 2) {
+    throw new RangeError("tiltBracketRad must contain exactly two endpoints");
+  }
   const [low, high] = request.tiltBracketRad;
   requireInRange(low, "tiltBracketRad[0]", -HALF_PI, HALF_PI);
   requireInRange(high, "tiltBracketRad[1]", -HALF_PI, HALF_PI);
@@ -175,6 +178,23 @@ function validateRequest(request: AutoCenterRequest, maxIterations: number, tol:
   requireInRange(maxIterations, "maxIterations", 1, MAX_ITERATIONS_CEILING);
   requireInRange(tol, "residualTolM", Number.MIN_VALUE, MAX_RESIDUAL_TOL_M);
   requireInRange(request.targetLateralM ?? 0, "targetLateralM", -Number.MAX_VALUE, Number.MAX_VALUE);
+}
+
+// Math.log2 rounds to 1024 near Number.MAX_VALUE, beyond the finite binary64 range.
+const MAX_FINITE_EXPONENT = 1023;
+
+function secantTilt(low: Sample, high: Sample): number {
+  // As in the Python oracle, rescale both Illinois weights by the same power
+  // of two before multiplying by tilt. A product can vanish before division.
+  const peak = Math.max(Math.abs(low.residual), Math.abs(high.residual));
+  const scale = 2 ** Math.min(MAX_FINITE_EXPONENT, Math.floor(Math.log2(peak)));
+  const left = low.residual / scale;
+  const right = high.residual / scale;
+  const tilt = (low.tilt * right - high.tilt * left) / (right - left);
+  if (!(low.tilt <= tilt && tilt <= high.tilt)) {
+    throw new AutoCenterError("AUTO_CENTER_NOT_CONVERGED", "secant left the bracket");
+  }
+  return tilt;
 }
 
 function result(sample: Sample, iterations: number): AutoCenterResult {
@@ -225,8 +245,7 @@ export function solveAutoCenterTilt(request: AutoCenterRequest): AutoCenterResul
   }
   let side = 0;
   for (let iteration = 1; iteration <= maxIterations; iteration += 1) {
-    const tilt = (low.tilt * high.residual - high.tilt * low.residual) / (high.residual - low.residual);
-    const probe = evaluate(tilt);
+    const probe = evaluate(secantTilt(low, high));
     if (Math.abs(probe.residual) <= tol) return result(probe, iteration);
     if (Math.sign(probe.residual) === Math.sign(low.residual)) {
       low = probe;
