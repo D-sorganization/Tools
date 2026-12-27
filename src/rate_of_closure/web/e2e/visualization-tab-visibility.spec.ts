@@ -575,3 +575,23 @@ for (const width of [1280, 390]) {
     await expect(page.getByRole("link", { name: "Open setup" })).toHaveAttribute("href", /&fwd=30&/);
   });
 }
+
+for (const width of [1280, 390]) {
+  test(`Swing playback keeps the shoulder readout and traces together at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto("/?v=1&yaw=0&side=-45&fwd=0&spd=65&la=0.22&az=0&spin=260&axt=0&club=iron-7#plane-tilts");
+    await page.getByLabel("Screw Motion Entity").selectOption("joint.shoulder");
+    await page.getByLabel("Path Trail", { exact: true }).check();
+    const readout = page.getByLabel("Screw Motion Explanation");
+    await expect(readout).toContainText("Shoulder Joint");
+    const start = await readout.innerText();
+    const timeline = page.getByLabel("Playback timeline");
+    await timeline.fill("0.2");
+    await expect(readout).not.toHaveText(start);
+    const counts = page.getByText(/Hand path .*Clubhead path/i);
+    await expect(counts).toHaveText("Hand path (201 samples) · Clubhead path (201 samples)");
+    await timeline.press("Home");
+    await expect(readout).toHaveText(start);
+    await expect(counts).toHaveText("Hand path (1 samples) · Clubhead path (1 samples)");
+  });
+}
