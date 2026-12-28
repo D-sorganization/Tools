@@ -901,10 +901,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 16755,
+      "bytes_lf": 18585,
       "classification": "calculation",
       "classification_basis": "path-marker:impact",
-      "content_sha256_lf": "750a34c0a837f35d707cd17c808786a60a19af390c5eb39123cc212ffbad4b24",
+      "content_sha256_lf": "91ff426f0abe7112f2e5e9ee16ebd6c6bacfdd050347ca677be235859dc2fa8b",
       "family": "pendulum-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-PLANE-TILTS-TILT-DOUBLE-PENDULUM-IMPACT-KERNEL-PY-4D2A9106752B",
       "language": "python",
@@ -1031,6 +1031,7 @@
         ],
         "test_paths": [
           "tests/shared/python/plane_tilts/test_pendulum_potential_6383.py",
+          "tests/shared/python/plane_tilts/test_plastic_latch_6383.py",
           "tests/shared/python/plane_tilts/test_tilt_double_pendulum_impact_kernel_6383.py"
         ],
         "unit_mentions": [
