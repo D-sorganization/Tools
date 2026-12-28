@@ -3,10 +3,10 @@
   "entries": [
     {
       "authority_status": "provisional",
-      "bytes_lf": 2482,
+      "bytes_lf": 3561,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "c2564d9b837f9f50e9fce2a47126aee7f81d24a4e496a47c93e0ee393c829faa",
+      "content_sha256_lf": "1b603e6a1472afa9323b9718d7e428c403358dc464b9c4707ece4680ed1f6f07",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-ASTRONAUT-YOYO-AXLE-EVENTS-PY-A0C84D0CADCA",
       "language": "python",
@@ -18,7 +18,6 @@
         "public-api",
         "scientific-review-required",
         "source-provenance-unmapped",
-        "test-evidence-unmapped",
         "unit-contract-review"
       ],
       "states": {
@@ -30,8 +29,8 @@
         "public_surfaces": "mapped",
         "publication": "blocked",
         "routes": "not-applicable",
-        "tests": "unavailable",
-        "units": "unavailable",
+        "tests": "mapped",
+        "units": "mapped",
         "validation": "unavailable"
       },
       "traceability": {
@@ -47,6 +46,11 @@
         "public_surfaces": [
           {
             "kind": "constant",
+            "name": "CLEAR_RADII",
+            "signature": null
+          },
+          {
+            "kind": "constant",
             "name": "_START_GUARD",
             "signature": null
           },
@@ -54,6 +58,11 @@
             "kind": "function",
             "name": "branch_events",
             "signature": "guard: float | None, lower: float | None, tension_scale: float, slack_threshold: float"
+          },
+          {
+            "kind": "function",
+            "name": "impact_components",
+            "signature": "geometry: tuple[float, float], rates: tuple[float, float], side: int"
           },
           {
             "kind": "function",
@@ -66,8 +75,12 @@
             "signature": "times: list[np.ndarray]"
           }
         ],
-        "test_paths": [],
-        "unit_mentions": [],
+        "test_paths": [
+          "tests/astronaut_yoyo/test_yoyo_lab_neutral_horizon.py"
+        ],
+        "unit_mentions": [
+          "m/s"
+        ],
         "validation_paths": []
       }
     },
@@ -120,10 +133,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 26153,
+      "bytes_lf": 26484,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "6e1b3fd03f20532bb3fc92b56fca66378838ccce33bbbe805be781cdb337afc7",
+      "content_sha256_lf": "00c7a9e63703dea6d8c9f694e309f6a33a6231abe3493b310b3c0aedcda22155",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-ASTRONAUT-YOYO-WEB-YOYO-LAB-JS-A8B0BFF50564",
       "language": "javascript",
@@ -207,10 +220,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 17539,
+      "bytes_lf": 17334,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "ed73066c8e422a55a75005165a057d86fe906bd3e3d36c78c7f9977cdf919acc",
+      "content_sha256_lf": "2d5659f2ac40493d3ed9c0bf3f9b8d14e62cb0de18876c9da95c90bdab18073f",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-ASTRONAUT-YOYO-YOYO-LAB-MODEL-PY-E0F5BBE07180",
       "language": "python",

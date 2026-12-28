@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import math
 from collections.abc import Callable
 
 import numpy as np
 
 _START_GUARD = 1e-15
+CLEAR_RADII = 2.0
 
 
 def neutral_stop(
@@ -73,3 +75,25 @@ def resolve_event(times: list[np.ndarray]) -> str:
     if clearance and clearance[0].size:
         return "hand_clearance"
     return "horizon"
+
+
+def impact_components(
+    geometry: tuple[float, float], rates: tuple[float, float], side: int
+) -> tuple[float, float]:
+    """Return signed radial and tangential speeds in m/s at full extension.
+
+    For length L > 2a and wrap side ±1, the tangent-frame components
+    of r and v are (L, side·a) and (-side·a·ω, L θ'). Project before rotating
+    so nearly equal rates do not lose their difference. A common binary
+    scale keeps the projection independent of the magnitude of L.
+    """
+    length, radius = geometry
+    rate, spin = rates
+    if not 0 < CLEAR_RADII * radius < length < math.inf or side not in (-1, 1):
+        raise ValueError("impact requires L > 2a > 0 and wrap side ±1")
+    scaled_length, exponent = math.frexp(length)
+    scaled_radius = math.ldexp(radius, -exponent)
+    distance = math.hypot(scaled_length, scaled_radius)
+    radial = side * radius * (rate - spin) * scaled_length
+    tangent = scaled_length * (length * rate) + scaled_radius * (radius * spin)
+    return radial / distance, tangent / distance

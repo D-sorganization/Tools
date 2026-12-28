@@ -2,17 +2,12 @@
 
 A hand and an axle drift in zero g, joined by a string wound on radius ``a``.
 For wrap side ``s in {-1, +1}``, no slip gives ``dl/dt = -s a (omega - dtheta/dt)``.
-The taut-branch tension is
-
-    T = l (dtheta/dt)^2 / (1/mu + a^2/I),
-
-the barycentre moves uniformly, and the centre-of-mass angular momentum
+Taut-branch tension is T = l (dtheta/dt)^2 / (1/mu + a^2/I). The barycentre
+moves uniformly, and the centre-of-mass angular momentum
 ``H = mu (r x r') + I omega`` and the kinetic energy are conserved. At full
-extension ``l = L_max`` an ideal elastic central attachment (Mechanism A)
-reverses the outward radial relative velocity, keeps the tangential velocity
-and the axle spin, and flips the wrap side, so both body positions stay
-continuous while the tangent point swaps sides of the axle. Inbound motion
-stops at the hand clearance ``l = 2 a``.
+extension the elastic central attachment (Mechanism A) reverses radial
+velocity and flips the wrap side, preserving positions, tangential velocity
+and spin. Inbound motion stops at hand clearance ``l = 2 a``.
 
 Nondimensionalised (length ``/L``, time ``/(L/v_s)``, spin ``a/v_s``) and
 integrated with SciPy's DOP853 to ``rtol=1e-10``, ``atol=1e-12``, with event
@@ -31,7 +26,13 @@ from dataclasses import dataclass
 import numpy as np
 from scipy.integrate import DOP853, solve_ivp
 
-from ._axle_events import branch_events, neutral_stop, resolve_event
+from ._axle_events import (
+    CLEAR_RADII,
+    branch_events,
+    impact_components,
+    neutral_stop,
+    resolve_event,
+)
 
 
 def _cross(a: np.ndarray, b: np.ndarray) -> np.ndarray:
@@ -51,7 +52,7 @@ def _positive(name: str, value: float, *, high: float = math.inf) -> float:
     return float(value)
 
 
-_CLEAR_RADII, _RTOL, _ATOL, _ROOT_TOL_ND = 2.0, 1e-10, 1e-12, 1e-11
+_RTOL, _ATOL, _ROOT_TOL_ND = 1e-10, 1e-12, 1e-11
 _SLACK_SCALE, _CONS_TOL, _JUMP_RATIO = 1e-10, 1e-9, 1e-12
 _SCAN_PTS, _BISECT_ITERS, _MAX_STEP_ND = 257, 80, 0.5
 _NEAR_MAX_ND, _MIN_STEP_SCALE = 1e-9, 1e-12
@@ -100,7 +101,7 @@ class AxleYoyoParams:
         pos = "axle_radius_m axle_inertia_kgm2 mass_hand_kg mass_axle_kg"
         for k in (*pos.split(), "max_length_m", "max_duration_s"):
             _positive(k, getattr(self, k))
-        l_min = _CLEAR_RADII * self.axle_radius_m
+        l_min = CLEAR_RADII * self.axle_radius_m
         l0 = _finite("initial_length_m", self.initial_length_m)
         if self.max_length_m <= l_min or not (l_min <= l0 <= self.max_length_m):
             raise YoyoLabError(f"l0 outside [{l_min}, {self.max_length_m}]")
@@ -228,22 +229,21 @@ def _turnaround(
     t_turn: float, st_b: np.ndarray, wrap_b: int, p: AxleYoyoParams
 ) -> tuple[np.ndarray, int, TurnaroundEvent]:
     t1 = np.array([t_turn])
-    ph, pa, vh, va, _ = _kinematics(t1, st_b[None, :], np.array([wrap_b]), p)
-    rv = ph[0] - pa[0]
-    rh = rv / math.hypot(float(rv[0]), float(rv[1]))
-    vr, vt = float(rh @ (vh[0] - va[0])), float(_cross(rh, vh[0] - va[0]))
-    if vr <= 0.0:
-        raise YoyoLabError(f"turnaround requires outward v_r > 0, got {vr!r}")
+    ph, pa, *_ = _kinematics(t1, st_b[None, :], np.array([wrap_b]), p)
     wrap_a, th_b, w_a, lm = -wrap_b, float(st_b[1]), float(st_b[3]), p.max_length_m
+    geometry = (lm, p.axle_radius_m)
+    vr, vt = impact_components(geometry, (float(st_b[2]), w_a), wrap_b)
+    _positive("outward v_r", vr)
+    _finite("tangential velocity", vt)
     th_a = th_b + 2.0 * wrap_b * math.atan2(p.axle_radius_m, lm)
-    # The central impulse preserves r × v = L² theta' + a² omega. With spin
-    # unchanged, theta' is invariant even when a Cartesian projection loses it.
+    # A central impulse preserves L² θ' + a² ω and spin, hence also θ'.
     st_a = np.array([lm, th_a, st_b[2], w_a])
-    ph_r, pa_r, vh_r, va_r, _ = _kinematics(t1, st_a[None, :], np.array([wrap_a]), p)
-    v_a = vh_r[0] - va_r[0]
+    ph_r, pa_r, *_ = _kinematics(t1, st_a[None, :], np.array([wrap_a]), p)
     dh = float(np.linalg.norm(ph_r[0] - ph[0]))
     da = float(np.linalg.norm(pa_r[0] - pa[0]))
-    ev_a = ((wrap_b, wrap_a), (vr, float(rh @ v_a)), (vt, float(_cross(rh, v_a))))
+    after_rates = (float(st_a[2]), float(st_a[3]))
+    radial, tangent = impact_components(geometry, after_rates, wrap_a)
+    ev_a = ((wrap_b, wrap_a), (vr, radial), (vt, tangent))
     ev_b = ((th_b, th_a), (w_a, w_a), (dh, da))
     return st_a, wrap_a, TurnaroundEvent(t_turn, *ev_a, *ev_b)
 
@@ -283,7 +283,7 @@ def _build_run(
 def _rewind_method(mu_nd: float, i_nd: float) -> type[DOP853]:
     # DOP853 evaluates the trial step before checking clearance. For l >= 2a,
     # energy bounds |l'|/V by Cauchy-Schwarz applied to a(omega - theta').
-    speed_bound = math.sqrt(1 / (mu_nd + i_nd) + 1 / (_CLEAR_RADII**2 * mu_nd))
+    speed_bound = math.sqrt(1 / (mu_nd + i_nd) + 1 / (CLEAR_RADII**2 * mu_nd))
 
     class _RewindDOP853(DOP853):
         def step(self) -> str | None:
@@ -321,12 +321,12 @@ def _integrate_branch(
     neutral = p.initial_angular_rate_radps == 0.0
     if neutral:
         speed = -wrap * a * p.initial_spin_radps
-        boundary = lm if speed > 0 else _CLEAR_RADII * a
+        boundary = lm if speed > 0 else CLEAR_RADII * a
         end, reason = neutral_stop((t0, end), float(st0[0]), boundary, speed)
     span = (t0 / t_sc, end / t_sc)
     dl0, _, dtd0, dw0 = (float(x) for x in rhs(span[0], u0))
-    l_min, d2l0 = _CLEAR_RADII * a_nd, -wrap * (dw0 - a_nd * dtd0)
-    lower = None if st0[0] == _CLEAR_RADII * a else l_min
+    l_min, d2l0 = CLEAR_RADII * a_nd, -wrap * (dw0 - a_nd * dtd0)
+    lower = None if st0[0] == CLEAR_RADII * a else l_min
     guard = span[0] if u0[0] >= 1.0 and dl0 < 0.0 else None
     evs = None if neutral else branch_events(guard, lower, tc, eps_t)
     h_e = min(0.5 * (-dl0 / d2l0), _MAX_STEP_ND) if d2l0 > 0.0 and dl0 < 0.0 else 0.0
@@ -364,7 +364,7 @@ def simulate_axle_yoyo(params: AxleYoyoParams) -> AxleYoyoRun:
     st = np.array([l0, th0, td0, w0], dtype=float)
     a, (mt, mu), iner = params.axle_radius_m, _masses(params), params.axle_inertia_kgm2
     e0 = 0.5 * (mu * ((a * w0) ** 2 + (l0 * td0) ** 2) + iner * w0**2)
-    inbound = l0 == _CLEAR_RADII * a and s0 * w0 > s0 * td0
+    inbound = l0 == CLEAR_RADII * a and s0 * w0 > s0 * td0
     if inbound or e0 == 0.0:
         end = 0.0 if inbound else params.max_duration_s
         ts = np.linspace(0.0, end, params.samples_per_segment)
