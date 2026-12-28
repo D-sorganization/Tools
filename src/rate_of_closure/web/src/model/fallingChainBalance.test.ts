@@ -165,3 +165,36 @@ describe("fixed support constraints", () => {
     expect(() => balance.record({ ...accepted, state }, 0.5)).toThrow(/anchor/);
   });
 });
+
+describe("support impulses belong only to fixed nodes", () => {
+  it("refuses a stationary unsupported rod even when invented reactions cancel gravity", () => {
+    const free = { ...rod, fixedNodeIndices: [] };
+    const balance = new ChainBalance(free, rest, 2);
+    // Each 2 kg mass receives −2 N·s from gravity. The fake impulses also
+    // cancel its moment exactly, leaving all five measured residuals zero.
+    const fake: StepResult = { ...accepted, supportImpulseNs: [[0, 2], [0, 2]] };
+    expect(() => balance.record(fake, 0.5)).toThrow(/supportImpulseNs\[0\]/);
+    const falling = rattleStep(free, rest, 0.5, 2);
+    balance.record(falling, 0.5);
+    expect(balance.supportImpulseNs).toEqual([0, 0]);
+    expect(Object.values(balance.peaks)).toEqual([0, 0, 0, 0, 0]);
+  });
+
+  it.each([[1, 0], [0, -1], [0, Number.MIN_VALUE]])(
+    "rejects a free tip impulse (%s, %s) without committing the base kick", (x, y) => {
+      expectAtomicRejection(
+        { ...accepted, supportImpulseNs: [[1, 3], [x, y]] },
+        /supportImpulseNs\[1\]/,
+      );
+    },
+  );
+
+  it("uses the launch support set even when the caller reuses the index array", () => {
+    const fixedNodeIndices = [1];
+    const balance = new ChainBalance({ ...rod, fixedNodeIndices }, rest, 2);
+    fixedNodeIndices[0] = 0;
+    expect(() => balance.record(accepted, 0.5)).toThrow(/supportImpulseNs\[0\]/);
+    balance.record({ ...accepted, supportImpulseNs: [[-0, 0], [0, 4]] }, 0.5);
+    expect(balance.supportImpulseNs).toEqual([0, 4]);
+  });
+});

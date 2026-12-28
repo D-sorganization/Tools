@@ -5940,10 +5940,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 7759,
+      "bytes_lf": 9292,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "7381d71be6d9a6bf15e51705ee91bbc87508a4752175f2aee608e43147bd6508",
+      "content_sha256_lf": "0deb51162ec0cb7d7939e4c779280c263476329d1b20e3268f9dca22f7601ad0",
       "family": "rate-of-closure-non-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-FALLINGCHAINBALANCE-TEST-TS-07C919FD3B9E",
       "language": "typescript",
@@ -5979,17 +5979,19 @@
         "unit_mentions": [
           "N",
           "g",
-          "m/s"
+          "kg",
+          "m/s",
+          "s"
         ],
         "validation_paths": []
       }
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 7521,
+      "bytes_lf": 7880,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "3e3c6c776c632994a927dab90e996c61e9d23559cea98cf49cf19e03d97b7540",
+      "content_sha256_lf": "7ea50cd92be59210721f0281ee48049ab8e6b32cccbb20000147b7c877dc59d2",
       "family": "rate-of-closure-non-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-FALLINGCHAINBALANCE-TS-0FDBE642829F",
       "language": "typescript",
