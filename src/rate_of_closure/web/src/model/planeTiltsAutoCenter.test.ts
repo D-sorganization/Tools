@@ -41,6 +41,19 @@ describe("return to the launch plane", () => {
     },
   );
 
+  it.each([2, 3, 10, 16, 32])("distinguishes the exact return after %i steps", (count) => {
+    const stepS = returnS / count;
+    const justBefore = returnS - 2 ** -61; // preceding binary64 value at 2⁻⁸ s
+    const airborne = traceBallisticFlight({ ...launch, stepS, maxTimeS: justBefore });
+    expect(airborne.landed).toBe(false);
+    expect(airborne.endpoint.tS).toBe(justBefore);
+    expect(airborne.endpoint.zM).toBeGreaterThan(0);
+    const landed = traceBallisticFlight({ ...launch, stepS, maxTimeS: returnS });
+    expect(landed.landed).toBe(true);
+    expect(landed.endpoint.tS).toBe(returnS);
+    expect(landed.endpoint.zM).toBe(0);
+  });
+
   it("keeps an airborne horizon just before the return", () => {
     const stepS = returnS - 1e-9;
     const trace = traceBallisticFlight({ ...launch, stepS, maxTimeS: stepS });
@@ -56,7 +69,7 @@ describe("return to the launch plane", () => {
     })).toThrow(/resolve descending/);
   });
 
-  it("counts contact refinements against the synchronous RK4 budget", () => {
+  it("counts contact refinements against the synchronous integration budget", () => {
     const stepS = returnS / 49_999.5;
     expect(() => traceBallisticFlight({
       ...launch, stepS, maxTimeS: stepS * 50_000,

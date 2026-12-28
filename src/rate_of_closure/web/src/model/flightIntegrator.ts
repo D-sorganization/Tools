@@ -21,6 +21,7 @@ import type {
 } from "./flight";
 import { windVelocityAt } from "./wind";
 
+const AERODYNAMIC_THRESHOLD_MPS = 0.1;
 const RPM_TO_RAD_S = (2 * Math.PI) / 60;
 const BALL_AREA_M2 = Math.PI * GOLF_BALL_RADIUS_M ** 2;
 /** Hard ceiling that keeps synchronous UI-thread RK4 work bounded. */
@@ -81,7 +82,7 @@ const aerodynamicAcceleration = (
   omega: Vec3,
 ): Vec3 => {
   const speed = norm(relativeVelocity);
-  if (speed < 0.1) return [0, 0, -GRAVITY_M_S2];
+  if (speed < AERODYNAMIC_THRESHOLD_MPS) return [0, 0, -GRAVITY_M_S2];
   const direction = scale(relativeVelocity, 1 / speed);
   const spin = norm(omega);
   const spinRatio = (spin * GOLF_BALL_RADIUS_M) / speed;
@@ -203,6 +204,26 @@ const sample = (state: IntegratorState, omega: Vec3): AngularFlightPoint => ({
   angularVelocityRadS: omega,
 });
 
+type FlightStep = (state: IntegratorState, durationS: number) => IntegratorState;
+
+/** In still air, speed on a gravity-only arc never exceeds its launch value. */
+function gravityStep(initial: Vec3): FlightStep {
+  const [vx, vy, vz] = initial;
+  const returnS = 2 * vz / GRAVITY_M_S2;
+  return (state, durationS) => {
+    const time = state.time + durationS;
+    // Factor the known roots so a one-ulp airborne interval survives at the horizon.
+    const height = (GRAVITY_M_S2 / 2) * time * (returnS - time);
+    return {
+      time,
+      position: [vx * time, vy * time, height],
+      velocity: [vx, vy, vz - GRAVITY_M_S2 * time],
+      step: state.step + 1,
+      maxHeightM: Math.max(state.maxHeightM, height),
+    };
+  };
+}
+
 function flightHeight(state: IntegratorState): number {
   const height = state.position[2];
   if (!Number.isFinite(height)) throw new RangeError("nonfinite flight height");
@@ -213,14 +234,14 @@ function flightHeight(state: IntegratorState): number {
 function launchPlaneReturn(
   current: IntegratorState,
   next: IntegratorState,
-  context: IntegratorContext,
+  advance: FlightStep,
   stepS: number,
 ): IntegratorState | null {
   if (flightHeight(next) > 0) return null;
   let steps = next.step;
   const trial = (durationS: number): IntegratorState => {
     requireStepBudget(++steps);
-    return rk4Step(current, context, durationS);
+    return advance(current, durationS);
   };
 
   // A whole flight may fit in one step. The lower endpoint at launch is
@@ -250,27 +271,33 @@ function launchPlaneReturn(
 /**
  * Track contact independently of sampled coordinates. The rising-launch mode
  * requires positive vertical speed and the launch plane as its only surface.
- * It refines the last RK4 step within the shared evaluation budget.
+ * It refines the last integration step within the shared evaluation budget.
  */
 export function integrateFlightTrajectory(
   launch: Launch,
   options: FlightSimulationOptions,
   contactMode: "interpolate" | "risingLaunch" = "interpolate",
 ) {
-  const resolveContact = contactMode === "risingLaunch" ? launchPlaneReturn : interpolatedContact;
+  const rising = contactMode === "risingLaunch";
   const context = createContext(launch, options);
   let state = initialState(launch);
-  if (contactMode === "risingLaunch" && (options.terminalGapM || !(state.velocity[2] > 0))) {
+  if (rising && (options.terminalGapM || !(state.velocity[2] > 0))) {
     throw new RangeError("risingLaunch requires an upward launch and no custom surface");
   }
+  const advance: FlightStep = rising && !launch.windScenario
+      && launch.ballSpeedMps < AERODYNAMIC_THRESHOLD_MPS
+    ? gravityStep(state.velocity)
+    : (from, durationS) => rk4Step(from, context, durationS);
   const trajectory = [sample(state, context.omega)];
   while (state.step < context.stepLimit) {
     const remainingS = context.maxTimeS - state.time;
     if (remainingS <= 0) break;
     const finalStep = state.step + 1 === context.stepLimit;
     const stepS = finalStep ? remainingS : Math.min(context.stepS, remainingS);
-    const next = rk4Step(state, context, stepS);
-    const contact = resolveContact(state, next, context, stepS);
+    const next = advance(state, stepS);
+    const contact = rising
+      ? launchPlaneReturn(state, next, advance, stepS)
+      : interpolatedContact(state, next, context);
     if (contact) {
       trajectory.push(sample(contact, context.omega));
       return { state: contact, trajectory, terminalContact: true };
