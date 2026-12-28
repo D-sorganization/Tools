@@ -16,6 +16,7 @@ from ._simulation import simulate
 def _triangle_event(
     engine: str, rates: tuple[float, float], angle: float, horizon: float
 ) -> dict[str, Any]:
+    """Launch at the hypotenuse of the 5–12–13 fixture and check the jump."""
     spin, rate = rates
     params = model.AxleYoyoParams(
         initial_length_m=12.0,
