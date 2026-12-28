@@ -103,14 +103,13 @@ function tracePoint(tS: number, position: readonly number[]): TracePoint {
  *
  * @pre 0 < ballSpeedMps <= 150; |launchAngleRad| < pi/2; |azimuthRad| <= pi;
  *   spinRadS >= 0; |spinAxisTiltRad| <= pi/2; 0 < stepS <= 0.05;
- *   stepS <= maxTimeS <= 30. All finite.
+ *   stepS <= maxTimeS <= 30. All finite. Only undefined selects a default.
  * @post points.length >= 2 with strictly increasing tS and finite
  *   coordinates; every zM >= 0. Only a resolved ground crossing
  *   sets landed, and its endpoint has zM === 0.
  */
 export function traceBallisticFlight(input: BallisticLaunchInput): BallisticTrace {
-  const stepS = input.stepS ?? DEFAULT_STEP_S;
-  const maxTimeS = input.maxTimeS ?? DEFAULT_MAX_TIME_S;
+  const { stepS = DEFAULT_STEP_S, maxTimeS = DEFAULT_MAX_TIME_S } = input;
   validateLaunchInput(input, stepS, maxTimeS);
   const options = { maxTimeS, stepS, sampleEvery: SAMPLE_EVERY_STEPS };
   const launch = tiltedLaunch(input);
@@ -163,7 +162,12 @@ interface Sample {
   readonly residual: number;
 }
 
-function validateRequest(request: AutoCenterRequest, maxIterations: number, tol: number): void {
+function checkedOptions(request: AutoCenterRequest) {
+  const {
+    maxIterations = DEFAULT_MAX_ITERATIONS,
+    residualTolM: tol = DEFAULT_RESIDUAL_TOL_M,
+    targetLateralM: target = 0,
+  } = request;
   if (!Array.isArray(request.tiltBracketRad) || request.tiltBracketRad.length !== 2) {
     throw new RangeError("tiltBracketRad must contain exactly two endpoints");
   }
@@ -174,7 +178,8 @@ function validateRequest(request: AutoCenterRequest, maxIterations: number, tol:
   if (!Number.isInteger(maxIterations)) throw new RangeError("maxIterations must be an integer");
   requireInRange(maxIterations, "maxIterations", 1, MAX_ITERATIONS_CEILING);
   requireInRange(tol, "residualTolM", Number.MIN_VALUE, MAX_RESIDUAL_TOL_M);
-  requireInRange(request.targetLateralM ?? 0, "targetLateralM", -Number.MAX_VALUE, Number.MAX_VALUE);
+  requireInRange(target, "targetLateralM", -Number.MAX_VALUE, Number.MAX_VALUE);
+  return { maxIterations, tol, target };
 }
 
 // Math.log2 rounds to 1024 near Number.MAX_VALUE, beyond the finite binary64 range.
@@ -210,7 +215,8 @@ function result(sample: Sample, iterations: number): AutoCenterResult {
  *
  * @pre bracket within [-pi/2, pi/2] with low < high; maxIterations an
  *   integer in [1, 100] (default 50); 0 < residualTolM <= 1e-3 (default
- *   1e-6); targetLateralM finite (default 0); the landing offset minus the
+ *   1e-6); targetLateralM finite (default 0). Only undefined selects a
+ *   default. The landing offset minus the
  *   target changes sign (or vanishes) across the bracket, else throws
  *   AUTO_CENTER_UNBRACKETED. Any trial without ground contact throws
  *   AUTO_CENTER_NO_LANDING before its lateral position can enter the solve.
@@ -219,10 +225,7 @@ function result(sample: Sample, iterations: number): AutoCenterResult {
  *   AUTO_CENTER_NOT_CONVERGED.
  */
 export function solveAutoCenterTilt(request: AutoCenterRequest): AutoCenterResult {
-  const maxIterations = request.maxIterations ?? DEFAULT_MAX_ITERATIONS;
-  const tol = request.residualTolM ?? DEFAULT_RESIDUAL_TOL_M;
-  const target = request.targetLateralM ?? 0;
-  validateRequest(request, maxIterations, tol);
+  const { maxIterations, tol, target } = checkedOptions(request);
   const evaluate = (tilt: number): Sample => {
     const trace = traceBallisticFlight({ ...request.launch, spinAxisTiltRad: tilt });
     if (!trace.landed) {
