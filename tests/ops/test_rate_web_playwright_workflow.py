@@ -580,14 +580,26 @@ def test_variation_visual_lifecycle_has_bounded_worker_timeout() -> None:
     spec = (
         REPO_ROOT / "src/rate_of_closure/web/e2e/variation-visual-state.spec.ts"
     ).read_text(encoding="utf-8")
+    # Commented-out code must neither satisfy nor trip the guard.
+    spec = re.sub(r"/\*[\s\S]*?\*/|(?<!\S)//[^\n]*", "", spec)
 
-    named = dict(re.findall(r"const\s+(\w*TIMEOUT\w*)\s*=\s*([\d_]+);", spec))
-    assert named, "variation visual-state spec declares no timeout constant"
-    budgets = {name: int(value.replace("_", "")) for name, value in named.items()}
+    declared = re.findall(
+        r"\b(?:const|let|var)\s+(\w*TIMEOUT\w*)[^=;\n]*=\s*([^;\n]+)", spec
+    )
+    assert declared, "variation visual-state spec declares no timeout constant"
+    # Playwright reads 0 as "no limit", so no declared constant may be 0.
+    unusable = [item for item in declared if not re.fullmatch(r"[1-9][\d_]*", item[1])]
+    assert not unusable, f"timeout constants must be positive integers: {unusable}"
+    budgets = {name: int(value) for name, value in declared}
     lifecycle_budget = max(budgets.values())
     assert 120_000 <= lifecycle_budget <= 300_000
-    assert spec.count("test.setTimeout(") == 1
-    assert not re.search(r"timeout:\s*0\b|networkidle|waitForTimeout", spec)
+    # Any later call, including testInfo.setTimeout, overrides the file budget.
+    assert len(re.findall(r"\.setTimeout\(", spec)) == 1
+    unbounded = re.findall(
+        r"timeout:(?!\s*(?:[1-9]|\w*TIMEOUT)).*|networkidle|waitForTimeout|test\.slow\b",
+        spec,
+    )
+    assert not unbounded, f"spec contains unbounded or fixed waits: {unbounded}"
     lifecycle_name = next(
         name for name, value in budgets.items() if value == lifecycle_budget
     )
