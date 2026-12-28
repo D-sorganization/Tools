@@ -25,7 +25,7 @@ from dataclasses import dataclass
 import numpy as np
 from scipy.integrate import DOP853, solve_ivp
 
-from ._axle_events import branch_events, neutral_branch, resolve_event
+from . import _axle_events as events
 
 
 def _cross(a: np.ndarray, b: np.ndarray) -> np.ndarray:
@@ -44,7 +44,7 @@ def _positive(name: str, value: float) -> float:
     return value
 
 
-_CLEAR_RADII, _RTOL, _ATOL, _ROOT_TOL_ND = 2.0, 1e-10, 1e-12, 1e-11
+_RTOL, _ATOL, _ROOT_TOL_ND = 1e-10, 1e-12, 1e-11
 _SLACK_SCALE, _CONS_TOL, _JUMP_RATIO = 1e-10, 1e-9, 1e-12
 _SCAN_PTS, _BISECT_ITERS, _MAX_STEP_ND = 257, 80, 0.5
 _NEAR_MAX_ND, _MIN_STEP_SCALE = 1e-9, 1e-12
@@ -93,7 +93,7 @@ class AxleYoyoParams:
         pos = "axle_radius_m axle_inertia_kgm2 mass_hand_kg mass_axle_kg"
         for k in (*pos.split(), "max_length_m", "max_duration_s"):
             _positive(k, getattr(self, k))
-        l_min = _CLEAR_RADII * self.axle_radius_m
+        l_min = events.CLEAR_RADII * self.axle_radius_m
         l0 = _finite("initial_length_m", self.initial_length_m)
         if self.max_length_m <= l_min or not (l_min <= l0 <= self.max_length_m):
             raise YoyoLabError(f"l0 outside [{l_min}, {self.max_length_m}]")
@@ -218,22 +218,21 @@ def _com_kinematics(
 def _turnaround(
     t_turn: float, st_b: np.ndarray, wrap_b: int, p: AxleYoyoParams
 ) -> tuple[np.ndarray, int, TurnaroundEvent]:
-    ph, pa, vh, va, _ = _com_kinematics(st_b[None, :], np.array([wrap_b]), p)
-    rv = ph[0] - pa[0]
-    rh = rv / math.hypot(float(rv[0]), float(rv[1]))
-    vr, vt = float(rh @ (vh[0] - va[0])), float(_cross(rh, vh[0] - va[0]))
-    if vr <= 0.0:
-        raise YoyoLabError(f"turnaround requires outward v_r > 0, got {vr!r}")
+    ph, pa, *_ = _com_kinematics(st_b[None, :], np.array([wrap_b]), p)
     wrap_a, th_b, w_a, lm = -wrap_b, float(st_b[1]), float(st_b[3]), p.max_length_m
+    geometry = (lm, p.axle_radius_m)
+    vr, vt = events.impact_components(geometry, (float(st_b[2]), w_a), wrap_b)
+    _positive("outward v_r", vr)
+    _finite("tangential velocity", vt)
     th_a = th_b + 2.0 * wrap_b * math.atan2(p.axle_radius_m, lm)
-    # The central impulse preserves r × v = L² theta' + a² omega. With spin
-    # unchanged, theta' is invariant even when a Cartesian projection loses it.
+    # A central impulse preserves L² θ' + a² ω and spin, hence also θ'.
     st_a = np.array([lm, th_a, st_b[2], w_a])
-    ph_r, pa_r, vh_r, va_r, _ = _com_kinematics(st_a[None, :], np.array([wrap_a]), p)
-    v_a = vh_r[0] - va_r[0]
+    ph_r, pa_r, *_ = _com_kinematics(st_a[None, :], np.array([wrap_a]), p)
     dh = float(np.linalg.norm(ph_r[0] - ph[0]))
     da = float(np.linalg.norm(pa_r[0] - pa[0]))
-    ev_a = ((wrap_b, wrap_a), (vr, float(rh @ v_a)), (vt, float(_cross(rh, v_a))))
+    after_rates = (float(st_a[2]), float(st_a[3]))
+    radial, tangent = events.impact_components(geometry, after_rates, wrap_a)
+    ev_a = ((wrap_b, wrap_a), (vr, radial), (vt, tangent))
     ev_b = ((th_b, th_a), (w_a, w_a), (dh, da))
     return st_a, wrap_a, TurnaroundEvent(t_turn, *ev_a, *ev_b)
 
@@ -279,7 +278,7 @@ def _build_run(
 def _rewind_method(mu_nd: float, i_nd: float) -> type[DOP853]:
     # DOP853 evaluates the trial step before checking clearance. For l >= 2a,
     # energy bounds |l'|/V by Cauchy-Schwarz applied to a(omega - theta').
-    speed_bound = math.sqrt(1 / (mu_nd + i_nd) + 1 / (_CLEAR_RADII**2 * mu_nd))
+    speed_bound = math.sqrt(1 / (mu_nd + i_nd) + 1 / (events.CLEAR_RADII**2 * mu_nd))
 
     class _RewindDOP853(DOP853):
         def step(self) -> str | None:
@@ -305,8 +304,8 @@ def _integrate_branch(
     lm, a, (mt, mu) = p.max_length_m, p.axle_radius_m, _masses(p)
     if p.initial_angular_rate_radps == 0.0:
         speed = -wrap * a * p.initial_spin_radps
-        boundary = lm if speed > 0 else _CLEAR_RADII * a
-        return neutral_branch(
+        boundary = lm if speed > 0 else events.CLEAR_RADII * a
+        return events.neutral_branch(
             (t0, p.max_duration_s), st0, (speed, boundary), p.samples_per_segment
         )
     a_nd, mu_nd, i_nd = a / lm, mu / mt, p.axle_inertia_kgm2 / (mt * a**2)
@@ -321,10 +320,10 @@ def _integrate_branch(
     u0 = np.array([st0[0] / lm, st0[1], st0[2] * t_sc, st0[3] * a / v_sc])
     span = (t0 / t_sc, p.max_duration_s / t_sc)
     dl0, _, dtd0, dw0 = (float(x) for x in rhs(span[0], u0))
-    l_min, d2l0 = _CLEAR_RADII * a_nd, -wrap * (dw0 - a_nd * dtd0)
-    lower = None if st0[0] == _CLEAR_RADII * a else l_min
+    l_min, d2l0 = events.CLEAR_RADII * a_nd, -wrap * (dw0 - a_nd * dtd0)
+    lower = None if st0[0] == events.CLEAR_RADII * a else l_min
     guard = span[0] if u0[0] >= 1.0 and dl0 < 0.0 else None
-    evs = branch_events(guard, lower, tc, eps_t)
+    evs = events.branch_events(guard, lower, tc, eps_t)
     h_e = min(0.5 * (-dl0 / d2l0), _MAX_STEP_ND) if d2l0 > 0.0 and dl0 < 0.0 else 0.0
     lo, hi = _MIN_STEP_SCALE * max(1.0, abs(span[0])), span[1] - span[0]
     h0 = h_e if 1.0 - float(u0[0]) <= _NEAR_MAX_ND and lo < h_e < hi else None
@@ -337,7 +336,7 @@ def _integrate_branch(
     if not sol.success or sol.sol is None:
         raise YoyoLabError(f"axle integration failed: {sol.message}")
     slt = None
-    reason = resolve_event(sol.t_events)
+    reason = events.resolve_event(sol.t_events)
     if reason == "slack":
         te = float(sol.t[-1]) * t_sc
         t_fn = lambda t: float(tc * sol.sol(t / t_sc)[0] * sol.sol(t / t_sc)[2] ** 2)  # noqa: E731
@@ -366,7 +365,7 @@ def simulate_axle_yoyo(params: AxleYoyoParams) -> AxleYoyoRun:
         _positive("launch energy", e0)
         v_sc = math.sqrt(_positive("launch speed squared", 2.0 * e0 / mt))
         t_sc = _positive("launch time", float(params.max_length_m) / v_sc)
-    inbound = l0 == _CLEAR_RADII * a and s0 * w0 > s0 * td0
+    inbound = l0 == events.CLEAR_RADII * a and s0 * w0 > s0 * td0
     if inbound or stationary:
         end = 0.0 if inbound else params.max_duration_s
         ts = np.linspace(0.0, end, params.samples_per_segment)

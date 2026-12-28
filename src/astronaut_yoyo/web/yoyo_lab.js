@@ -409,6 +409,21 @@
     run.vel_axle[index] = translate(shape.velAxle, drift);
   }
 
+  function impactComponents(cfg, state, side) {
+    // In the tangent frame r = (L, s a), v = (-s a ω, L θ'). Subtract
+    // rates before rotating or scaling them into integrator coordinates.
+    const [length, , rate, spin] = state;
+    const radius = cfg.axleRadius;
+    // Clamp because log2 can round up to 1024 for finite binary64 lengths.
+    const scale = 2 ** Math.min(1023, Math.floor(Math.log2(length)));
+    const along = length / scale, across = radius / scale;
+    const distance = Math.hypot(along, across);
+    const radial = side * radius * (rate - spin) * along / distance;
+    const tangent = finite("tangential velocity",
+      (along * (length * rate) + across * (radius * spin)) / distance);
+    return { radial, tangent };
+  }
+
   // Mechanism A: ideal elastic central attachment at l = L_max. Reflects the
   // relative radial velocity, preserves the tangential one, flips the wrap side
   // and rotates the tangent so both body positions stay continuous.
@@ -418,16 +433,14 @@
     // residual so both body positions are continuous to machine precision.
     state[0] = cfg.maxLength;
     const near = comKinematics(state, side, cfg);
-    var distance = Math.hypot(near.rel[0], near.rel[1]);
-    var dir = [near.rel[0] / distance, near.rel[1] / distance];
-    var radial = near.relVel[0] * dir[0] + near.relVel[1] * dir[1];
-    if (!(radial > 0)) throw new RangeError("turnaround requires outward v_r > 0, got " + radial);
-    var sideAfter = -side, angleAfter = state[1] + 2 * side * Math.atan2(cfg.axleRadius, cfg.maxLength);
+    const before = impactComponents(cfg, state, side);
+    positive("outward v_r", before.radial);
+    const sideAfter = -side, angleAfter = state[1] + 2 * side * Math.atan2(cfg.axleRadius, cfg.maxLength);
     // The central impulse preserves r × v = L² theta' + a² omega and spin.
     // Reprojecting Cartesian velocity can introduce rotation into a neutral rewind.
     const after = [cfg.maxLength, angleAfter, state[2], state[3]];
     const far = comKinematics(after, sideAfter, cfg);
-    const flipped = far.relVel;
+    const outgoing = impactComponents(cfg, after, sideAfter);
     return {
       state: after,
       side: sideAfter,
@@ -435,8 +448,8 @@
         time_s: time,
         length_m: cfg.maxLength,
         wrap_sides: [side, sideAfter],
-        radial_vel_mps: [radial, dir[0] * flipped[0] + dir[1] * flipped[1]],
-        tangential_vel_mps: [cross(dir, near.relVel), cross(dir, flipped)],
+        radial_vel_mps: [before.radial, outgoing.radial],
+        tangential_vel_mps: [before.tangent, outgoing.tangent],
         angles_rad: [state[1], angleAfter],
         spins_radps: [state[3], after[3]],
         jump_disp_m: [
