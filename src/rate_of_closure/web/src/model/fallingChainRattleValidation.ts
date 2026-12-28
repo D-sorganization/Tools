@@ -173,6 +173,12 @@ export const validateState = (topology: ChainTopology, state: ChainState): void 
   const nodeCount = topology.nodeMassesKg.length;
   requireVec2Array("positionsM", state.positionsM, nodeCount);
   requireVec2Array("velocitiesMs", state.velocitiesMs, nodeCount);
+  for (const index of topology.fixedNodeIndices) {
+    const [vx, vy] = state.velocitiesMs[index];
+    if (vx !== 0 || vy !== 0) {
+      throw new RangeError(`fixed node ${index} must be at rest`);
+    }
+  }
 };
 
 /** Validate parameters for Benchmark 1 (unsupported free fall). */

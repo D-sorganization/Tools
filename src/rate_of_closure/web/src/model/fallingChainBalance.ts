@@ -66,6 +66,7 @@ function linkErrors(lengths: readonly number[], state: ChainState, speed: number
 export class ChainBalance {
   private expected: ReturnType<typeof momentum>;
   private readonly launchWork: number;
+  private readonly anchors: readonly (readonly [number, number, number])[];
   private readonly initialHeights: readonly number[];
   private readonly speed: number;
   private readonly linearScale: number;
@@ -83,6 +84,8 @@ export class ChainBalance {
   ) {
     requireNonNegativeFinite("gravityMS2", gravityMS2);
     this.launchWork = totalEnergyJ(topology, initial, 0);
+    // Snapshot coordinates because callers can reuse the input vectors.
+    this.anchors = topology.fixedNodeIndices.map((index) => [index, ...initial.positionsM[index]]);
     this.initialHeights = initial.positionsM.map((point) => point[1]);
     const length = sum(topology.linkLengthsM);
     const mass = sum(topology.nodeMassesKg);
@@ -118,6 +121,12 @@ export class ChainBalance {
     const dt = requirePositiveFinite("dtS", dtS);
     // totalEnergyJ validates every position and velocity before any indexing below.
     const kineticChange = totalEnergyJ(this.topology, step.state, 0) - this.launchWork;
+    for (const [index, x, y] of this.anchors) {
+      const [nextX, nextY] = step.state.positionsM[index];
+      if (nextX !== x || nextY !== y) {
+        throw new RangeError(`fixed node ${index} must remain at its anchor`);
+      }
+    }
     let massHeightChange = 0;
     requireVec2Array("supportImpulseNs", step.supportImpulseNs, this.topology.nodeMassesKg.length);
     const expected = { ...this.expected };

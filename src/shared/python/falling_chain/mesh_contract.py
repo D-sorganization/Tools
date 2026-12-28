@@ -98,7 +98,6 @@ def _validate_pins(
     pinned: object,
     pos: np.ndarray,
     vel: np.ndarray,
-    scales: tuple[float, float],
 ) -> dict[int, np.ndarray]:
     """Validate pinned support mapping and confirm pinned nodes start fixed at rest."""
     if not isinstance(pinned, Mapping):
@@ -106,7 +105,6 @@ def _validate_pins(
         raise FallingChainError(
             f"pinned must be a mapping of node index to (x, y) anchor, got {kind}"
         )
-    min_link, v_c = scales
     pins: dict[int, np.ndarray] = {}
     for index, anchor in pinned.items():
         if isinstance(index, bool) or not isinstance(index, int):
@@ -116,10 +114,11 @@ def _validate_pins(
                 f"pinned index {index} outside 0..{pos.shape[0] - 1}"
             )
         fixed = _pair_series(f"pinned[{index}]", (anchor,), 1)[0]
-        pos_tol = POSITION_DEFECT_TOL * max(min_link, float(np.linalg.norm(fixed)))
-        if float(np.linalg.norm(pos[index] - fixed)) > pos_tol:
+        # Pins are prescribed, not iteratively projected. Scaling by the world
+        # coordinate can permit a whole link of unrecorded motion at step one.
+        if not np.array_equal(pos[index], fixed):
             raise FallingChainError(f"pinned node {index} must start at its anchor")
-        if float(np.linalg.norm(vel[index])) > POSITION_DEFECT_TOL * v_c:
+        if np.any(vel[index] != 0.0):
             raise FallingChainError(f"pinned node {index} must start at rest")
         pins[index] = fixed
     return pins
@@ -164,5 +163,5 @@ def mesh_arrays(
         raise FallingChainError(f"gravity_mps2 out of physical range: {gravity}")
     v_c = characteristic_speed(d, mass, vel, gravity)
     _validate_initial_constraints(d, pos, vel, v_c)
-    pins = _validate_pins(mesh.pinned, pos, vel, (float(d.min()), v_c))
+    pins = _validate_pins(mesh.pinned, pos, vel)
     return d, mass, pos, vel, gravity, pins

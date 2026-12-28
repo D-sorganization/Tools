@@ -115,3 +115,33 @@ describe("RATTLE balance diagnostics", () => {
     expect(() => new ChainBalance(rod, rest, Number.MAX_VALUE)).toThrow(RangeError);
   });
 });
+
+describe("fixed support constraints", () => {
+  it.each([1, -(2 ** -42), Number.MIN_VALUE])(
+    "rejects a fixed end moving at %s m/s before the first kick", (speed) => {
+      const topology = { ...rod, fixedNodeIndices: [1] };
+      const state = { ...rest, velocitiesMs: [[0, 0], [0, speed]] } as const;
+      expect(() => rattleStep(topology, state, 1 / 64, 2)).toThrow(/at rest/);
+      expect(() => new ChainBalance(topology, state, 2)).toThrow(/at rest/);
+    },
+  );
+
+  it("rejects a moving support without applying its impulse", () => {
+    const state = { ...rest, velocitiesMs: [[1, 0], [1, 0]] } as const;
+    expectAtomicRejection({ ...accepted, state }, /at rest/);
+  });
+
+  it.each([1, Number.EPSILON])("rejects a rigid shift of %s m at a fixed support", (dx) => {
+    const state = { ...rest, positionsM: [[1 + dx, 0], [3 + dx, 0]] } as const;
+    expectAtomicRejection({ ...accepted, state }, /anchor/);
+  });
+
+  it("compares the pin with its original coordinates even if the input is reused", () => {
+    const positionsM: [number, number][] = [[1, 0], [3, 0]];
+    const state = { ...rest, positionsM };
+    const balance = new ChainBalance(rod, state, 2);
+    positionsM[0][1] = 1;
+    positionsM[1][1] = 1;
+    expect(() => balance.record({ ...accepted, state }, 0.5)).toThrow(/anchor/);
+  });
+});
