@@ -143,3 +143,50 @@ def test_full_extension_rejects_equal_nonzero_rates(
                 1.0, 1.0, 0.03, 0.0002, 80.0, 0.25, rate, rate, angle, wrap_side=side
             )
         )
+
+
+@pytest.mark.parametrize("side", [-1, 1])
+def test_full_extension_accepts_exact_rest(side: int) -> None:
+    """A stationary axle at the length limit has no reason to switch wraps."""
+    params = replace(
+        _PR6568_CASE,
+        initial_length_m=_PR6568_CASE.max_length_m,
+        initial_spin_radps=0.0,
+        initial_angular_rate_radps=0.0,
+        wrap_side=side,
+    )
+    run = simulate_axle_yoyo(params)
+    assert run.termination_reason == "stationary"
+    assert run.turnaround is None
+    assert np.all(run.length_m == params.max_length_m)
+    assert np.all(run.wrap_side == side)
+
+
+@pytest.mark.parametrize(("spin", "rate"), [(1.0, 0.0), (0.0, 1.0), (1.0, -1.0)])
+def test_full_extension_accepts_unequal_rates(spin: float, rate: float) -> None:
+    """The inward wrap makes the string shorten before the short horizon."""
+    params = replace(
+        _PR6568_CASE,
+        initial_length_m=_PR6568_CASE.max_length_m,
+        initial_spin_radps=spin,
+        initial_angular_rate_radps=rate,
+        wrap_side=1 if spin > rate else -1,
+        max_duration_s=1e-5,
+    )
+    run = simulate_axle_yoyo(params)
+    assert run.termination_reason == "horizon"
+    assert run.turnaround is None
+    assert run.length_m[-1] < params.max_length_m
+
+
+@pytest.mark.parametrize("rate", [-1.0, 1.0])
+def test_interior_accepts_equal_nonzero_rates(rate: float) -> None:
+    """Equal nonzero rates allow payout below the length limit."""
+    params = replace(
+        _PR6568_CASE,
+        initial_length_m=_PR6568_CASE.max_length_m / 2,
+        initial_spin_radps=rate,
+        initial_angular_rate_radps=rate,
+        max_duration_s=1e-5,
+    )
+    assert simulate_axle_yoyo(params).termination_reason == "horizon"
