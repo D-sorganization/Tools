@@ -164,7 +164,7 @@ def test_full_extension_accepts_exact_rest(side: int) -> None:
 
 @pytest.mark.parametrize(("spin", "rate"), [(1.0, 0.0), (0.0, 1.0), (1.0, -1.0)])
 def test_full_extension_accepts_unequal_rates(spin: float, rate: float) -> None:
-    """Choose the inward wrap so each launch rewinds before the short horizon."""
+    """The inward wrap makes the string shorten before the short horizon."""
     params = replace(
         _PR6568_CASE,
         initial_length_m=_PR6568_CASE.max_length_m,
@@ -181,7 +181,7 @@ def test_full_extension_accepts_unequal_rates(spin: float, rate: float) -> None:
 
 @pytest.mark.parametrize("rate", [-1.0, 1.0])
 def test_interior_accepts_equal_nonzero_rates(rate: float) -> None:
-    """A tangent launch still has room to pay out inside the length limit."""
+    """Equal nonzero rates allow payout below the length limit."""
     params = replace(
         _PR6568_CASE,
         initial_length_m=_PR6568_CASE.max_length_m / 2,
