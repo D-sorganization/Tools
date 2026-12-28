@@ -3,10 +3,10 @@
   "entries": [
     {
       "authority_status": "provisional",
-      "bytes_lf": 4255,
+      "bytes_lf": 7871,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "b752de4ea2b8cd0208588cbe8d5a3c49bd650edb2e31b33736f2d1ca6615eeb2",
+      "content_sha256_lf": "e2b23d73ba8add99dd532c9af05a31e844982fe4561f8228d319147bd5f8b28f",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-ASTRONAUT-YOYO-AXLE-EVENTS-PY-A0C84D0CADCA",
       "language": "python",
@@ -45,8 +45,18 @@
         "public_routes": [],
         "public_surfaces": [
           {
+            "kind": "class",
+            "name": "YoyoLabError",
+            "signature": null
+          },
+          {
             "kind": "constant",
             "name": "CLEAR_RADII",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_SCAN_INTERVALS",
             "signature": null
           },
           {
@@ -56,8 +66,18 @@
           },
           {
             "kind": "function",
+            "name": "branch_clock",
+            "signature": "interval: tuple[float, float], time_scale: float, samples: int, slack_s: float | None"
+          },
+          {
+            "kind": "function",
             "name": "branch_events",
             "signature": "guard: float | None, lower: float | None, tension_scale: float, slack_threshold: float"
+          },
+          {
+            "kind": "function",
+            "name": "dense_tension",
+            "signature": "state_at: Callable[[float], np.ndarray], time_scale: float, tension_scale: float"
           },
           {
             "kind": "function",
@@ -73,6 +93,11 @@
             "kind": "function",
             "name": "resolve_event",
             "signature": "times: list[np.ndarray]"
+          },
+          {
+            "kind": "function",
+            "name": "slack_boundary",
+            "signature": "interval: tuple[float, float], tension: Callable[[float], float], eps: float, tolerance: float"
           }
         ],
         "test_paths": [
@@ -220,10 +245,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 17449,
+      "bytes_lf": 17208,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "7b58bc25867f1df23272d0a15eed763c3501a57e46007096057f9452634e9297",
+      "content_sha256_lf": "90daa10fc46a50ac8369f74a0c0cde6c6d4d48da91badec3e856d43bf7792daf",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-ASTRONAUT-YOYO-YOYO-LAB-MODEL-PY-E0F5BBE07180",
       "language": "python",
@@ -279,11 +304,6 @@
           {
             "kind": "class",
             "name": "TurnaroundEvent",
-            "signature": null
-          },
-          {
-            "kind": "class",
-            "name": "YoyoLabError",
             "signature": null
           },
           {
