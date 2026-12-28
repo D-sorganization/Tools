@@ -72,6 +72,7 @@ export class ChainBalance {
   private readonly angularScale: number;
   private readonly energyScale: number;
   private previous: ChainState;
+  private readonly fixedNodes: ReadonlySet<number>;
   private supportX = 0;
   private supportY = 0;
   private maxima: BalancePeaks;
@@ -90,6 +91,7 @@ export class ChainBalance {
     this.linearScale = requirePositiveFinite("momentum scale", mass * this.speed);
     this.angularScale = requirePositiveFinite("angular scale", this.linearScale * length);
     this.energyScale = requirePositiveFinite("energy scale", this.linearScale * this.speed);
+    this.fixedNodes = new Set(topology.fixedNodeIndices);
     this.previous = initial;
     this.expected = momentum(topology, initial);
     this.maxima = this.measure(initial, 0, this.expected);
@@ -125,6 +127,11 @@ export class ChainBalance {
     let supportY = this.supportY;
     this.topology.nodeMassesKg.forEach((mass, index) => {
       const impulse = step.supportImpulseNs[index];
+      // A free node has no support constraint. Even a perfectly balanced
+      // impulse there would count an external force that does not exist.
+      if (!this.fixedNodes.has(index) && (impulse[0] !== 0 || impulse[1] !== 0)) {
+        throw new RangeError(`supportImpulseNs[${index}] must be zero at a free node`);
+      }
       const before = this.previous.positionsM[index];
       const after = step.state.positionsM[index];
       // Subtract heights before summing so a common offset cannot hide drift.
