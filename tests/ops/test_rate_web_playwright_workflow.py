@@ -594,9 +594,15 @@ def test_variation_visual_lifecycle_has_bounded_worker_timeout() -> None:
     lifecycle_budget = max(budgets.values())
     assert 120_000 <= lifecycle_budget <= 300_000
     # Any later call, including testInfo.setTimeout, overrides the file budget.
-    assert len(re.findall(r"\.setTimeout\(", spec)) == 1
+    # Spacing and bracket notation reach the same method, so count them too.
+    set_timeout_calls = re.findall(
+        r"\.setTimeout\s*\(|\[\s*['\"]setTimeout['\"]\s*\]\s*\(", spec
+    )
+    assert len(set_timeout_calls) == 1
     unbounded = re.findall(
-        r"timeout:(?!\s*(?:[1-9]|\w*TIMEOUT)).*|networkidle|waitForTimeout|test\.slow\b",
+        r"timeout\s*:(?!\s*(?:[1-9]|\w*TIMEOUT)).*"
+        r"|\[\s*['\"]timeout['\"]\s*\]\s*:(?!\s*(?:[1-9]|\w*TIMEOUT)).*"
+        r"|networkidle|waitForTimeout|test\.slow\b",
         spec,
     )
     assert not unbounded, f"spec contains unbounded or fixed waits: {unbounded}"
@@ -606,7 +612,7 @@ def test_variation_visual_lifecycle_has_bounded_worker_timeout() -> None:
     assert f"test.setTimeout({lifecycle_name})" in spec
 
     done_assertions = re.findall(
-        r"toContainText\(/Done:/,\s*\{\s*timeout:\s*([\d_]+|\w+)\s*\}\)", spec
+        r"toContainText\(/Done:/,\s*\{\s*timeout\s*:\s*([\d_]+|\w+)\s*\}\)", spec
     )
     assert len(done_assertions) == 2
     resolved = [
