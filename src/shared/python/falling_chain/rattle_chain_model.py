@@ -25,7 +25,7 @@ verified that code omits inertial coupling and constraint reactions.
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, fields, replace
 
 import numpy as np
 from scipy.linalg import solve_banded
@@ -38,6 +38,8 @@ from .mesh_contract import (
     ChainMesh,
     FallingChainError,
     characteristic_speed,
+    checked_arithmetic,
+    conservation_scales,
     mesh_arrays,
     validate_scalar,
 )
@@ -79,6 +81,12 @@ class ChainRun:
     linear_residual: float
     angular_residual: float
 
+    def __post_init__(self) -> None:
+        # Some reductions (including einsum) can overflow without a NumPy trap.
+        for field in fields(self):
+            if not np.all(np.isfinite(getattr(self, field.name))):
+                raise FallingChainError(f"nonfinite chain result: {field.name}")
+
 
 @dataclass(frozen=True)
 class _Tridiagonal:
@@ -101,10 +109,10 @@ class _SolverParams:
     accel: np.ndarray
     gravity: float
     total_mass: float
-    length: float
     v_c: float
     dt: float
     dead: np.ndarray
+    scales: tuple[float, float, float]
 
 
 @dataclass(frozen=True)
@@ -268,6 +276,9 @@ def _build_params(
     inv_m[list(pins)] = 0.0
     pin_idx = np.fromiter(pins, dtype=int, count=len(pins))
     pin_anchor = np.stack([pins[i] for i in pins]) if pins else np.zeros((0, 2))
+    total_mass = float(mass.sum())
+    length = float(d.sum())
+    speed = characteristic_speed(d, mass, v, gravity)
     params = _SolverParams(
         d=d,
         mass=mass,
@@ -276,9 +287,9 @@ def _build_params(
         pin_anchor=pin_anchor,
         accel=np.array([0.0, -gravity]),
         gravity=gravity,
-        total_mass=float(mass.sum()),
-        length=float(d.sum()),
-        v_c=characteristic_speed(d, mass, v, gravity),
+        total_mass=total_mass,
+        v_c=speed,
+        scales=conservation_scales(total_mass, length, speed),
         dt=dt,
         dead=(inv_m[:-1] + inv_m[1:]) == 0.0,
     )
@@ -292,7 +303,15 @@ def simulate(mesh: ChainMesh, dt_s: float, duration_s: float) -> ChainRun:
         mesh: Initial bilateral chain satisfying length and velocity constraints.
         dt_s: Positive nominal RATTLE step in seconds.
         duration_s: Positive horizon within the step budget.
+
+    Raises:
+        FallingChainError: A constraint fails or a measurement cannot be represented.
     """
+    with checked_arithmetic():
+        return _integrate(mesh, dt_s, duration_s)
+
+
+def _integrate(mesh: ChainMesh, dt_s: float, duration_s: float) -> ChainRun:
     params, q, v, steps = _build_params(mesh, dt_s, duration_s)
     nodes = params.mass.size
     time_s = params.dt * np.arange(steps + 1, dtype=float)
@@ -352,9 +371,7 @@ def _measure(params: _SolverParams, trace: _RunTrace) -> ChainRun:
     )
     angular = np.einsum("tn,n->t", _cross_z(pos_hist, vel_hist), params.mass)
     angular_gap = np.abs(angular - angular[0] - trace.ang_ledger)
-    scale_e = params.total_mass * params.v_c * params.v_c
-    scale_lin = params.total_mass * params.v_c
-    scale_ang = params.total_mass * params.length * params.v_c
+    scale_e, scale_lin, scale_ang = params.scales
     return ChainRun(
         time_s=time_s,
         positions=pos_hist,
