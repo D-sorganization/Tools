@@ -256,12 +256,8 @@ function requireFiniteMotion(motion: ScrewMotionTs): void {
 
 /** Validate runtime inputs and every output of the shared screw decomposition. */
 export function analyzeTwistChecked(twist: Twist6, referencePointM: Vec3): ScrewMotionTs {
-  const twistOk =
-    Array.isArray(twist) &&
-    twist.length === 6 &&
-    [0, 1, 2, 3, 4, 5].every((i) => isFiniteNumber(twist[i]));
-  if (!twistOk || !isFiniteVec3(referencePointM)) {
-    throw new RangeError("twist and reference point must be finite number vectors");
+  if (!isFiniteVec3(referencePointM)) {
+    throw new RangeError("reference point must be a finite number vector");
   }
   const motion = analyzeTwist(twist, referencePointM);
   requireFiniteMotion(motion);
