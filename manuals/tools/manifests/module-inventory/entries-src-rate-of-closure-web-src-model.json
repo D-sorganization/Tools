@@ -21713,10 +21713,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 4509,
+      "bytes_lf": 5796,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "ca2cef957a909d0495b4787ca67709fbeb0a4001a296d15af723de1ab9e742be",
+      "content_sha256_lf": "b2a2fc4eba53a687be3ec366720d10ad319ca10a6045c9928deca593bbdf2caf",
       "family": "rate-of-closure-non-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-SCREWANALYSIS-GOLDEN-TEST-TS-6A11FD501F45",
       "language": "typescript",
@@ -21797,10 +21797,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 11052,
+      "bytes_lf": 11654,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "3ceb8cdda6c19a4e3bcc3770fe29c3a7b4f03e48d39a69e76645e24e93a946f9",
+      "content_sha256_lf": "7ac8ce96cbd36dd79f70c5603abb98f80faf0cdd3c19b086c67865d89b4c970e",
       "family": "rate-of-closure-non-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-SCREWANALYSIS-TS-65CB23318F7A",
       "language": "typescript",
@@ -21848,6 +21848,11 @@
           {
             "kind": "export",
             "name": "MotionProjectionTs",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "RECONSTRUCTION_TOLERANCE_MPS",
             "signature": null
           },
           {
@@ -22116,10 +22121,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 18534,
+      "bytes_lf": 18327,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "525c074dc8c2e3a5d3775ed0aa2d87c05355497a506ac5c7c57028939dcc3845",
+      "content_sha256_lf": "1fe0c6b4cbf26c445ef90051c5ad0a5cec30a8d0aca0ba01aa3bd6bd0e5a4eb7",
       "family": "rate-of-closure-non-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-SCREWAXISKERNEL-TS-BD1209F1C17D",
       "language": "typescript",
@@ -22177,11 +22182,6 @@
           {
             "kind": "export",
             "name": "JointMotionSeriesTs",
-            "signature": null
-          },
-          {
-            "kind": "export",
-            "name": "RECONSTRUCTION_TOLERANCE_MPS",
             "signature": null
           },
           {

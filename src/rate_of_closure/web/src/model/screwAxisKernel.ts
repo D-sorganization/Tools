@@ -32,7 +32,7 @@ import {
   type Vec3,
 } from "./screwAnalysis";
 
-export const RECONSTRUCTION_TOLERANCE_MPS = 1e-9;
+export { RECONSTRUCTION_TOLERANCE_MPS } from "./screwAnalysis";
 const EPSILON = 1e-10;
 const MIN_NORMAL = 2 ** -1022; // Smallest normal IEEE 754 binary64 value.
 
@@ -254,7 +254,7 @@ function requireFiniteMotion(motion: ScrewMotionTs): void {
   }
 }
 
-/** `analyzeTwist` plus the Python reconstruction postcondition, failing closed on NaN. */
+/** Validate runtime inputs and every output of the shared screw decomposition. */
 export function analyzeTwistChecked(twist: Twist6, referencePointM: Vec3): ScrewMotionTs {
   const twistOk =
     Array.isArray(twist) &&
@@ -265,11 +265,6 @@ export function analyzeTwistChecked(twist: Twist6, referencePointM: Vec3): Screw
   }
   const motion = analyzeTwist(twist, referencePointM);
   requireFiniteMotion(motion);
-  if (!(motion.reconstructionResidualMps <= RECONSTRUCTION_TOLERANCE_MPS)) {
-    throw new RangeError(
-      `screw components must reconstruct velocity (residual ${motion.reconstructionResidualMps})`,
-    );
-  }
   return motion;
 }
 

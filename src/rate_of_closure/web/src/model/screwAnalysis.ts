@@ -44,6 +44,7 @@ export interface JointMotionAtTs {
 }
 
 const EPSILON = 1e-10;
+export const RECONSTRUCTION_TOLERANCE_MPS = 1e-9;
 const GLYPH_POINTS = 96;
 
 const add = (first: Vec3, second: Vec3): Vec3 => [
@@ -79,9 +80,20 @@ function finiteMotion(
   const rateSquared = dot(omega, omega);
   const rate = Math.sqrt(rateSquared);
   const pitch = dot(omega, velocity) / rateSquared;
-  const axisPoint = add(reference, scale(cross(omega, velocity), 1 / rateSquared));
+  // Divide directly, as in Python. A rounded reciprocal can move an exact axis.
+  const [x, y, z] = cross(omega, velocity);
+  const axisPoint = add(reference, [x / rateSquared, y / rateSquared, z / rateSquared]);
   const axial = scale(omega, pitch);
-  const orbital = subtract(velocity, axial);
+  // Recover the lever arm from the reported point so rounding it away is detectable.
+  const arm = subtract(reference, axisPoint);
+  const orbital = cross(omega, arm);
+  const residual = Math.hypot(...subtract(add(orbital, axial), velocity));
+  if (!Number.isFinite(rate) || !Number.isFinite(residual)) {
+    throw new RangeError("screw decomposition must be finite");
+  }
+  if (residual > RECONSTRUCTION_TOLERANCE_MPS) {
+    throw new RangeError(`screw components must reconstruct velocity (residual ${residual})`);
+  }
   return {
     kind: "finite",
     referencePointM: [...reference],
@@ -92,10 +104,10 @@ function finiteMotion(
     pitchMPerRad: pitch,
     angularRateRadS: rate,
     axialSpeedMps: pitch * rate,
-    radiusM: norm(subtract(reference, axisPoint)),
+    radiusM: Math.hypot(...arm),
     orbitalVelocityMps: orbital,
     axialVelocityMps: axial,
-    reconstructionResidualMps: norm(subtract(add(orbital, axial), velocity)),
+    reconstructionResidualMps: residual,
   };
 }
 
