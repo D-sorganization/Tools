@@ -11,8 +11,10 @@ import {
   type ChainTopology,
   type StepResult,
   type Vec2,
+  requireFiniteNumber,
   requireNonNegativeFinite,
   requirePositiveFinite,
+  requireVec2Array,
   validateState,
   validateTopology,
 } from "./fallingChainRattleValidation";
@@ -45,6 +47,16 @@ const isFixed = (topology: ChainTopology): boolean[] => {
   return topology.nodeMassesKg.map((_mass, index) => fixed.has(index));
 };
 
+function validatePivot(pivot: number): void {
+  // An infinite pivot can silently turn a nonzero correction into zero.
+  if (!Number.isFinite(pivot)) {
+    throw new ConstraintSolverError("constraint pivot must be finite");
+  }
+  if (pivot === 0) {
+    throw new ConstraintSolverError("constraint system is singular");
+  }
+}
+
 const solveTridiagonal = (
   lower: readonly number[],
   diagonal: readonly number[],
@@ -55,16 +67,12 @@ const solveTridiagonal = (
   const modifiedUpper = new Array<number>(size).fill(0);
   const modifiedRhs = new Array<number>(size).fill(0);
   let pivot = diagonal[0];
-  if (pivot === 0) {
-    throw new ConstraintSolverError("constraint system is singular");
-  }
+  validatePivot(pivot);
   modifiedUpper[0] = size > 1 ? upper[0] / pivot : 0;
   modifiedRhs[0] = rhs[0] / pivot;
   for (let index = 1; index < size; index += 1) {
     pivot = diagonal[index] - lower[index - 1] * modifiedUpper[index - 1];
-    if (pivot === 0) {
-      throw new ConstraintSolverError("constraint system is singular");
-    }
+    validatePivot(pivot);
     modifiedUpper[index] = index < size - 1 ? upper[index] / pivot : 0;
     modifiedRhs[index] = (rhs[index] - lower[index - 1] * modifiedRhs[index - 1]) / pivot;
   }
@@ -127,12 +135,14 @@ const projectPositions = (
 ): { positions: Vec2[]; multipliers: number[] } => {
   let projected = predictedPositions.map((point) => [point[0], point[1]] as Vec2);
   const multipliers = new Array<number>(lengths.length).fill(0);
-  const squared = lengths.map((length) => length * length);
+  const tolerances = lengths.map((length) =>
+    requirePositiveFinite("squared-length tolerance", LINK_DEFECT_TOLERANCE * (length * length)),
+  );
   for (let iteration = 0; iteration < MAX_NEWTON_ITERATIONS; iteration += 1) {
     const defect = constraintDefect(projected, lengths);
     // Newton uses C, but the panel and Python bound the squared-length error 2C.
     const converged = defect.every(
-      (value, index) => 2 * Math.abs(value) <= LINK_DEFECT_TOLERANCE * squared[index],
+      (value, index) => 2 * Math.abs(value) <= tolerances[index],
     );
     if (converged) {
       return { positions: projected, multipliers };
@@ -266,11 +276,12 @@ export const rattleStep = (
     return (signedImpulse * norm(gap)) / dt;
   });
 
-  return {
-    state: { positionsM: positionStage.positions, velocitiesMs: finalVelocity },
-    linkTensionsN,
-    supportImpulseNs,
-  };
+  // Direct step consumers need the same finite-output guarantee as a trajectory.
+  const next = { positionsM: positionStage.positions, velocitiesMs: finalVelocity };
+  validateState(topology, next);
+  requireVec2Array("supportImpulseNs", supportImpulseNs, topology.nodeMassesKg.length);
+  for (const tension of linkTensionsN) requireFiniteNumber("linkTensionsN", tension);
+  return { state: next, linkTensionsN, supportImpulseNs };
 };
 
 /** Compute total kinetic + gravitational potential energy for `state`. */
