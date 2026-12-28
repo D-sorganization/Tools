@@ -40,9 +40,10 @@ class YoyoLabError(ValueError):
 
 
 def _positive(name: str, value: float) -> float:
-    if _finite(name, value) <= 0.0:
+    value = _finite(name, value)
+    if value <= 0.0:
         raise YoyoLabError(f"{name} must be positive, got {value!r}")
-    return float(value)
+    return value
 
 
 _CLEAR_RADII, _RTOL, _ATOL, _ROOT_TOL_ND = 2.0, 1e-10, 1e-12, 1e-11
@@ -351,19 +352,19 @@ def simulate_axle_yoyo(params: AxleYoyoParams) -> AxleYoyoRun:
     if not isinstance(params, AxleYoyoParams):
         raise YoyoLabError(f"expected AxleYoyoParams, got {type(params).__name__}")
     s0 = _wrap(params.wrap_side, params.initial_spin_radps)
-    l0, th0 = params.initial_length_m, params.initial_angle_rad
-    td0, w0 = params.initial_angular_rate_radps, params.initial_spin_radps
+    l0, th0 = float(params.initial_length_m), params.initial_angle_rad
+    td0, w0 = float(params.initial_angular_rate_radps), float(params.initial_spin_radps)
     st = np.array([l0, th0, td0, w0], dtype=float)
-    a, (mt, mu), iner = params.axle_radius_m, _masses(params), params.axle_inertia_kgm2
+    a, iner = float(params.axle_radius_m), float(params.axle_inertia_kgm2)
+    mt, mu = map(float, _masses(params))
     try:
         e0 = 0.5 * (mu * ((a * w0) ** 2 + (l0 * td0) ** 2) + iner * w0**2)
-    except (OverflowError, FloatingPointError) as exc:
+    except OverflowError as exc:
         raise YoyoLabError("launch energy outside the representable range") from exc
-    stationary = w0 == td0 == 0.0
-    if not stationary:
+    if not (stationary := w0 == td0 == 0.0):
         _positive("launch energy", e0)
         v_sc = math.sqrt(_positive("launch speed squared", 2.0 * e0 / mt))
-        t_sc = _positive("launch time", params.max_length_m / v_sc)
+        t_sc = _positive("launch time", float(params.max_length_m) / v_sc)
     inbound = l0 == _CLEAR_RADII * a and s0 * w0 > s0 * td0
     if inbound or stationary:
         end = 0.0 if inbound else params.max_duration_s

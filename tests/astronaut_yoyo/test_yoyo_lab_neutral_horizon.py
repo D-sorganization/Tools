@@ -224,14 +224,30 @@ def test_resolved_slow_payout_reaches_extension(engine: str) -> None:
     assert run["conservation"]["within_tolerances"]
 
 
-@pytest.mark.parametrize("spin", [2.0**-550, -(2.0**540)])
-def test_strict_numpy_launch_preserves_the_domain_error(spin: float) -> None:
+@pytest.mark.parametrize(
+    ("spin", "hand_mass", "length", "scale"),
+    [
+        (2.0**-550, 1.0, 1.0, "energy"),
+        (-(2.0**540), 1.0, 1.0, "energy"),
+        (2.0**-530, 256.0, 1.0, "speed"),
+        (2.0**-490, 1.0, 2.0**600, "time"),
+    ],
+)
+def test_strict_numpy_launch_preserves_the_domain_error(
+    spin: float, hand_mass: float, length: float, scale: str
+) -> None:
     """Accepted binary64 scalars must report the same launch failure as floats."""
     params = model.AxleYoyoParams(
-        0.5, 1.0, _RADIUS, 1.5 * _RADIUS**2, 1.0, 1.0, np.float64(spin)
+        0.5,
+        np.float64(length),
+        _RADIUS,
+        1.5 * _RADIUS**2,
+        np.float64(hand_mass),
+        1.0,
+        np.float64(spin),
     )
     with (
         np.errstate(all="raise"),
-        pytest.raises(model.YoyoLabError, match="launch energy"),
+        pytest.raises(model.YoyoLabError, match=f"launch {scale}"),
     ):
         model.simulate_axle_yoyo(params)
