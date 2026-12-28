@@ -286,14 +286,16 @@ def test_build_pins_the_manylinux_floor_through_zig() -> None:
 
 def test_build_cache_is_not_shared_with_native_linker_builds() -> None:
     """Cargo does not fingerprint a linker change, so the cache key must name zig."""
+    # Wave 1 (#6632): restore/save split; both keys must name zig.
     steps = [
         step
         for step in _steps("build-wheels")
-        if "Cache Cargo registry" in step.get("name", "")
+        if "Cargo registry" in step.get("name", "")
     ]
-    assert len(steps) == 1
-    assert "-zig-" in steps[0]["with"]["key"]
-    restore_keys = str(steps[0]["with"]["restore-keys"]).splitlines()
+    assert len(steps) == 2
+    assert all("-zig-" in step["with"]["key"] for step in steps)
+    restore = next(s for s in steps if "restore" in str(s.get("uses", "")))
+    restore_keys = str(restore["with"]["restore-keys"]).splitlines()
     assert restore_keys and all("-zig-" in key for key in restore_keys)
 
 

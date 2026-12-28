@@ -144,6 +144,7 @@
           "tests/calc_backend/test_mcp_calculator_bounds_6019.py",
           "tests/calc_backend/test_mcp_calculator_server_6021.py",
           "tests/camera/test_camera_sources.py",
+          "tests/ci/test_wave1_cache_policy_6632.py",
           "tests/data_processing/data_processor/test_background_thread_errors.py",
           "tests/data_processing/data_processor/test_ui_thread_workers.py",
           "tests/document_processing/test_pdf_renamer_config_security.py",
