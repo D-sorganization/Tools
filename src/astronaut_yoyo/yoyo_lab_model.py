@@ -14,7 +14,8 @@ and the axle spin, and flips the wrap side, so both body positions stay
 continuous while the tangent point swaps sides of the axle. Inbound motion
 stops at the hand clearance ``l = 2 a``.
 
-Nondimensionalised (length ``/L``, time ``/(L/v_s)``, spin ``a/v_s``) and
+Zero tension gives constant-speed motion. Loaded branches are
+nondimensionalised (length ``/L``, time ``/(L/v_s)``, spin ``a/v_s``) and
 integrated with SciPy's DOP853 to ``rtol=1e-10``, ``atol=1e-12``, with event
 roots located inside ``1e-11 L/V``. Slack is confirmed only on strict entry
 into ``T < -eps_T``. The browser core in ``web/yoyo_lab.js`` mirrors this model
@@ -31,7 +32,7 @@ from dataclasses import dataclass
 import numpy as np
 from scipy.integrate import DOP853, solve_ivp
 
-from ._axle_events import branch_events, neutral_stop, resolve_event
+from ._axle_events import branch_events, neutral_branch, resolve_event
 
 
 def _cross(a: np.ndarray, b: np.ndarray) -> np.ndarray:
@@ -307,6 +308,12 @@ def _integrate_branch(
     t0, st0, wrap = start
     v_sc, t_sc, eps_t = sc
     lm, a, (mt, mu) = p.max_length_m, p.axle_radius_m, _masses(p)
+    if p.initial_angular_rate_radps == 0.0:
+        speed = -wrap * a * p.initial_spin_radps
+        boundary = lm if speed > 0 else _CLEAR_RADII * a
+        return neutral_branch(
+            (t0, p.max_duration_s), st0, (speed, boundary), p.samples_per_segment
+        )
     a_nd, mu_nd, i_nd = a / lm, mu / mt, p.axle_inertia_kgm2 / (mt * a**2)
     s_den, tc = i_nd / mu_nd + 1.0, (mt * v_sc**2 / lm) / (1.0 / mu_nd + 1.0 / i_nd)
 
@@ -317,18 +324,12 @@ def _integrate_branch(
         return np.array(vals)
 
     u0 = np.array([st0[0] / lm, st0[1], st0[2] * t_sc, st0[3] * a / v_sc])
-    end, reason = p.max_duration_s, "horizon"
-    neutral = p.initial_angular_rate_radps == 0.0
-    if neutral:
-        speed = -wrap * a * p.initial_spin_radps
-        boundary = lm if speed > 0 else _CLEAR_RADII * a
-        end, reason = neutral_stop((t0, end), float(st0[0]), boundary, speed)
-    span = (t0 / t_sc, end / t_sc)
+    span = (t0 / t_sc, p.max_duration_s / t_sc)
     dl0, _, dtd0, dw0 = (float(x) for x in rhs(span[0], u0))
     l_min, d2l0 = _CLEAR_RADII * a_nd, -wrap * (dw0 - a_nd * dtd0)
     lower = None if st0[0] == _CLEAR_RADII * a else l_min
     guard = span[0] if u0[0] >= 1.0 and dl0 < 0.0 else None
-    evs = None if neutral else branch_events(guard, lower, tc, eps_t)
+    evs = branch_events(guard, lower, tc, eps_t)
     h_e = min(0.5 * (-dl0 / d2l0), _MAX_STEP_ND) if d2l0 > 0.0 and dl0 < 0.0 else 0.0
     lo, hi = _MIN_STEP_SCALE * max(1.0, abs(span[0])), span[1] - span[0]
     h0 = h_e if 1.0 - float(u0[0]) <= _NEAR_MAX_ND and lo < h_e < hi else None
@@ -341,8 +342,7 @@ def _integrate_branch(
     if not sol.success or sol.sol is None:
         raise YoyoLabError(f"axle integration failed: {sol.message}")
     slt = None
-    if not neutral:
-        reason = resolve_event(sol.t_events)
+    reason = resolve_event(sol.t_events)
     if reason == "slack":
         te = float(sol.t[-1]) * t_sc
         t_fn = lambda t: float(tc * sol.sol(t / t_sc)[0] * sol.sol(t / t_sc)[2] ** 2)  # noqa: E731
@@ -350,8 +350,7 @@ def _integrate_branch(
     t_nd = np.linspace(span[0], float(sol.t[-1]), p.samples_per_segment)
     ue = sol.sol(t_nd).T
     cols = [ue[:, 0] * lm, ue[:, 1], ue[:, 2] / t_sc, ue[:, 3] * v_sc / a]
-    times = np.linspace(t0, end, p.samples_per_segment) if neutral else t_nd * t_sc
-    return times, np.column_stack(cols), reason, slt
+    return t_nd * t_sc, np.column_stack(cols), reason, slt
 
 
 def simulate_axle_yoyo(params: AxleYoyoParams) -> AxleYoyoRun:

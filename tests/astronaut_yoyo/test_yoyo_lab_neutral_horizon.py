@@ -110,3 +110,62 @@ def test_spin_direction_with_tiny_nonzero_launch(
     assert spins[0] == spin
     assert (float(spins[-1]) * sign < 0) is opposing_torque
     assert run["spin_crossed_zero"] is opposing_torque
+
+
+@pytest.mark.parametrize("engine", ["python", "javascript"])
+@pytest.mark.parametrize("sign", [-1, 1])
+@pytest.mark.parametrize("horizon", [4.0, 8.0, 13.0, 26.0])
+def test_neutral_samples_obey_no_slip_exactly(
+    engine: str, sign: int, horizon: float
+) -> None:
+    """All times and lengths on this grid are exactly representable in binary64."""
+    launch, limit, turn_time = 3 / 8, 5 / 8, 8.0
+    params = model.AxleYoyoParams(
+        launch,
+        limit,
+        _RADIUS,
+        0.001,
+        80.0,
+        0.25,
+        float(sign),
+        initial_angle_rad=sign * 0.75,
+        max_duration_s=horizon,
+        samples_per_segment=9,
+    )
+    run = _simulate(params, engine)
+    assert run["time_s"][-1] == horizon
+    assert list(run["length_m"]) == [
+        limit - _RADIUS * abs(time - turn_time) for time in run["time_s"]
+    ]
+    assert set(run["spin_radps"]) == {sign}
+    assert set(run["angular_rate_radps"]) == set(run["tension_n"]) == {0}
+    if horizon >= turn_time:
+        assert tuple(run["turnaround"]["spins_radps"]) == (sign, sign)
+        assert run["length_m"][8] == run["length_m"][9] == limit
+    if horizon == 26:
+        assert run["hand_clearance_time_s"] == horizon
+        assert run["length_m"][-1] == 2 * _RADIUS
+
+
+@pytest.mark.parametrize("engine", ["python", "javascript"])
+@pytest.mark.parametrize("sign", [-1, 1])
+def test_clearance_length_survives_rounded_arrival(engine: str, sign: int) -> None:
+    """At unit line speed, 1.5 − 2a rounds to 1.5 s but clearance is still 2a."""
+    radius = 2.0**-60
+    params = model.AxleYoyoParams(
+        0.5,
+        1.0,
+        radius,
+        1.5 * radius**2,
+        1.0,
+        1.0,
+        sign / radius,
+        samples_per_segment=9,
+        max_duration_s=2.0,
+    )
+    run = _simulate(params, engine)
+    assert run["hand_clearance_time_s"] == 1.5
+    assert run["length_m"][-1] == 2 * radius
+    assert min(run["length_m"]) == 2 * radius
+    assert max(run["length_m"]) == 1.0
+    assert run["conservation"]["within_tolerances"]
