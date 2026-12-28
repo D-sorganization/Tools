@@ -66,23 +66,27 @@ function linkErrors(lengths: readonly number[], state: ChainState, speed: number
 export class ChainBalance {
   private expected: ReturnType<typeof momentum>;
   private readonly launchWork: number;
+  private readonly topology: ChainTopology;
   private readonly initialHeights: readonly number[];
   private readonly speed: number;
   private readonly linearScale: number;
   private readonly angularScale: number;
   private readonly energyScale: number;
-  private previous: ChainState;
+  private readonly previous: [number, number][];
   private supportX = 0;
   private supportY = 0;
   private maxima: BalancePeaks;
 
   constructor(
-    private readonly topology: ChainTopology,
+    topology: ChainTopology,
     initial: ChainState,
     private readonly gravityMS2: number,
   ) {
     requireNonNegativeFinite("gravityMS2", gravityMS2);
     this.launchWork = totalEnergyJ(topology, initial, 0);
+    // Launch constraints and moment arms must survive reuse of caller buffers.
+    this.topology = { ...topology, fixedNodeIndices: [...topology.fixedNodeIndices] };
+    this.previous = initial.positionsM.map(([x, y]) => [x, y]);
     this.initialHeights = initial.positionsM.map((point) => point[1]);
     const length = sum(topology.linkLengthsM);
     const mass = sum(topology.nodeMassesKg);
@@ -90,7 +94,6 @@ export class ChainBalance {
     this.linearScale = requirePositiveFinite("momentum scale", mass * this.speed);
     this.angularScale = requirePositiveFinite("angular scale", this.linearScale * length);
     this.energyScale = requirePositiveFinite("energy scale", this.linearScale * this.speed);
-    this.previous = initial;
     this.expected = momentum(topology, initial);
     this.maxima = this.measure(initial, 0, this.expected);
   }
@@ -118,6 +121,13 @@ export class ChainBalance {
     const dt = requirePositiveFinite("dtS", dtS);
     // totalEnergyJ validates every position and velocity before any indexing below.
     const kineticChange = totalEnergyJ(this.topology, step.state, 0) - this.launchWork;
+    for (const index of this.topology.fixedNodeIndices) {
+      const [x, y] = this.previous[index];
+      const [nextX, nextY] = step.state.positionsM[index];
+      if (nextX !== x || nextY !== y) {
+        throw new RangeError(`fixed node ${index} must remain at its anchor`);
+      }
+    }
     let massHeightChange = 0;
     requireVec2Array("supportImpulseNs", step.supportImpulseNs, this.topology.nodeMassesKg.length);
     const expected = { ...this.expected };
@@ -125,7 +135,7 @@ export class ChainBalance {
     let supportY = this.supportY;
     this.topology.nodeMassesKg.forEach((mass, index) => {
       const impulse = step.supportImpulseNs[index];
-      const before = this.previous.positionsM[index];
+      const before = this.previous[index];
       const after = step.state.positionsM[index];
       // Subtract heights before summing so a common offset cannot hide drift.
       if (this.gravityMS2 > 0) massHeightChange += mass * (after[1] - this.initialHeights[index]);
@@ -146,7 +156,10 @@ export class ChainBalance {
     this.supportX = supportX;
     this.supportY = supportY;
     this.expected = expected;
-    this.previous = step.state;
+    step.state.positionsM.forEach(([x, y], index) => {
+      this.previous[index][0] = x;
+      this.previous[index][1] = y;
+    });
   }
 
   get peaks(): BalancePeaks {

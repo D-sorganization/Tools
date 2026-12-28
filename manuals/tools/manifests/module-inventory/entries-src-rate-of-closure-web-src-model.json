@@ -5875,10 +5875,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 5507,
+      "bytes_lf": 7759,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "aebae5860e7d435334b72a22f3ffc8a0bba0e8c1b3a6f348de335f0ef66c174b",
+      "content_sha256_lf": "7381d71be6d9a6bf15e51705ee91bbc87508a4752175f2aee608e43147bd6508",
       "family": "rate-of-closure-non-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-FALLINGCHAINBALANCE-TEST-TS-07C919FD3B9E",
       "language": "typescript",
@@ -5913,17 +5913,18 @@
         "test_paths": [],
         "unit_mentions": [
           "N",
-          "g"
+          "g",
+          "m/s"
         ],
         "validation_paths": []
       }
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 6892,
+      "bytes_lf": 7521,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "1a64f87a921f27399e69bd74582458bf0a37463792e60e61632f8434e401c6c5",
+      "content_sha256_lf": "3e3c6c776c632994a927dab90e996c61e9d23559cea98cf49cf19e03d97b7540",
       "family": "rate-of-closure-non-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-FALLINGCHAINBALANCE-TS-0FDBE642829F",
       "language": "typescript",
@@ -6177,10 +6178,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 7990,
+      "bytes_lf": 8213,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "134436331b1d9f7137858890acbf264e4c204115130cda05c78a74684d21affd",
+      "content_sha256_lf": "54c7b219c78ee3df46315ffb31f57e6c10566f20aadbc6d778d44e00bdb002ea",
       "family": "rate-of-closure-non-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-FALLINGCHAINRATTLEVALIDATION-TS-C673B98D44B0",
       "language": "typescript",
