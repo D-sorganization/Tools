@@ -663,7 +663,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-data-processor-io.json"
     },
     {
-      "content_sha256_lf": "e0b60a830b1af2931c58e294f852a7c0dd1b0f7472f73005bb7279ee062e7b10",
+      "content_sha256_lf": "5dfebd2b6164906e8da8ea870a3fa0d1583d8612d409a968675143c2722b7180",
       "entry_count": 6,
       "package": "src/shared/python/falling_chain",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-falling-chain.json"

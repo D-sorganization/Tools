@@ -216,7 +216,7 @@ def run_supported_u_drop_benchmark(
     balance_impulse = momentum_change - gravity_impulse
     velocity_scale = run.v_c if run.v_c else 1.0
     consistency = float(
-        np.linalg.norm(support_impulse - balance_impulse)
+        np.hypot.reduce(support_impulse - balance_impulse)
         / (float(masses.sum()) * velocity_scale)
     )
     return SupportedDropBenchmarkReport(
@@ -228,7 +228,7 @@ def run_supported_u_drop_benchmark(
         total_mass_kg=float(masses.sum()),
         gravity_m_s2=gravity_m_s2,
         support_impulse_ns=np.asarray(support_impulse, dtype=np.float64),
-        support_impulse_norm_ns=float(np.linalg.norm(support_impulse)),
+        support_impulse_norm_ns=float(np.hypot.reduce(support_impulse)),
         support_impulse_consistency_residual=consistency,
         **asdict(_peaks(run)),
     )
