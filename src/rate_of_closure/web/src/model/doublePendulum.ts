@@ -17,7 +17,7 @@ import {
   PASSIVE_DOUBLE_PENDULUM_RUN,
   type DoublePendulumRunConfig,
 } from "./doublePendulumRun";
-import { GRAVITY_M_S2, cross, dot, type Vec3 } from "./impactPhysics";
+import { GRAVITY_M_S2, cross, dot, scale, sub, type Vec3 } from "./impactPhysics";
 
 export type { LocalizedTorqueOffsetTs } from "./localizedTorque";
 export {
@@ -432,15 +432,25 @@ export function effectiveInPlaneGravity(
   validateTilts(tilts);
   validateTiltVec3(hubAcceleration, "hub acceleration");
   requireTiltContract(finiteTilt(gravity) && gravity >= 0, "gravity must be finite and >= 0");
-  const base = inPlaneGravity(
-    tilts.yawRad, tilts.sideTiltRad, tilts.forwardTiltRad, gravity,
-  );
-  if (hubAcceleration.every((value) => value === 0)) return base;
+  if (hubAcceleration.every((value) => value === 0)) {
+    return inPlaneGravity(tilts.yawRad, tilts.sideTiltRad, tilts.forwardTiltRad, gravity);
+  }
+  // Projecting separately can invent a load in free fall or erase a small transverse one.
+  const effective = sub([0, -gravity, 0], hubAcceleration);
   const basis = planeBasis(tilts);
-  const projected: [number, number] = [
-    base[0] - dot(hubAcceleration, basis.horizontal),
-    base[1] - dot(hubAcceleration, basis.up),
-  ];
+  const project = (axis: Vec3): number => {
+    // Project reinforcing vertical terms separately if their difference overflows.
+    const component = finiteTilt(effective[1])
+      ? dot(effective, axis)
+      : -gravity * axis[1] - dot(hubAcceleration, axis);
+    if (finiteTilt(component)) return component;
+    // A partial dot product can overflow before cancellation. Reserve two bits
+    // for the four loads and restore their scale only after the projection.
+    const divisor = 4;
+    const reduced = sub([0, -gravity / divisor, 0], scale(hubAcceleration, 1 / divisor));
+    return dot(reduced, axis) * divisor;
+  };
+  const projected: [number, number] = [project(basis.horizontal), project(basis.up)];
   validateTiltGravity(projected);
   return projected;
 }
