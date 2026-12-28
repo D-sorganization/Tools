@@ -120,10 +120,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 26153,
+      "bytes_lf": 26217,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "6e1b3fd03f20532bb3fc92b56fca66378838ccce33bbbe805be781cdb337afc7",
+      "content_sha256_lf": "41eb5d8b661c8c69cbe95ace7d3f8b85d51e5673cfcf8dee345b0e6bcfd46bd7",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-ASTRONAUT-YOYO-WEB-YOYO-LAB-JS-A8B0BFF50564",
       "language": "javascript",
@@ -298,7 +298,8 @@
           "tests/astronaut_yoyo/test_yoyo_lab_6558.py",
           "tests/astronaut_yoyo/test_yoyo_lab_6558_js_parity.py",
           "tests/astronaut_yoyo/test_yoyo_lab_6558_web.py",
-          "tests/astronaut_yoyo/test_yoyo_lab_6571.py"
+          "tests/astronaut_yoyo/test_yoyo_lab_6571.py",
+          "tests/astronaut_yoyo/test_yoyo_lab_launch_options.py"
         ],
         "unit_mentions": [
           "g",

@@ -59,7 +59,8 @@
   }
 
   function optional(source, key, fallback) {
-    return source[key] === undefined || source[key] === null ? fallback : source[key];
+    // JSON can encode a nonfinite number as null. Let the numeric validator reject it.
+    return source[key] === undefined ? fallback : source[key];
   }
 
   function driftOf(value) {
