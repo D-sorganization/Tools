@@ -41,6 +41,9 @@ RESIDUAL_LIMIT = 1e-6
 TANGENCY_LIMIT = 1e-10
 WORK_MATCH_LIMIT = 1e-6
 REFINEMENT_LIMIT = 0.01
+# The impulse remains normal even when squaring its components loses range.
+MASS_FACTORS = (2.0**-600, 2.0**600)
+DROP_STEP_S = 4e-4
 
 
 def _relative_change(new: float, old: float) -> float:
@@ -84,6 +87,26 @@ def test_supported_u_drop_is_lossless_and_momentum_consistent() -> None:
     assert report.support_impulse_consistency_residual < RESIDUAL_LIMIT
     assert report.support_impulse_norm_ns > 0.0
     assert np.isfinite(report.support_impulse_ns).all()
+
+
+@pytest.mark.parametrize("factor", MASS_FACTORS)
+def test_impulse_and_momentum_residuals_scale_with_mass(factor: float) -> None:
+    """A binary exponent shift preserves the trajectory and all relative errors."""
+    reference = run_supported_u_drop_benchmark(DROP_STEP_S, total_mass_kg=1.0)
+    with np.errstate(over="raise", under="raise", invalid="raise"):
+        scaled = run_supported_u_drop_benchmark(DROP_STEP_S, total_mass_kg=factor)
+
+    np.testing.assert_array_equal(
+        scaled.support_impulse_ns, reference.support_impulse_ns * factor
+    )
+    assert scaled.support_impulse_norm_ns == reference.support_impulse_norm_ns * factor
+    assert scaled.linear_momentum_residual == reference.linear_momentum_residual
+    assert (
+        scaled.support_impulse_consistency_residual
+        == reference.support_impulse_consistency_residual
+    )
+    assert np.isfinite(scaled.support_impulse_norm_ns)
+    assert scaled.support_impulse_norm_ns > 0
 
 
 def test_supported_u_drop_energy_residual_meets_panel_budget() -> None:

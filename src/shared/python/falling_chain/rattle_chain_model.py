@@ -347,7 +347,8 @@ def _measure(params: _SolverParams, trace: _RunTrace) -> ChainRun:
         )
     momentum = np.einsum("tni,n->ti", vel_hist, params.mass)
     gravity_p = np.array([0.0, -params.gravity * params.total_mass]) * time_s[:, None]
-    linear_gap = np.linalg.norm(
+    # Squaring a representable impulse can erase the gap or overflow it.
+    linear_gap = np.hypot.reduce(
         momentum - momentum[0] - gravity_p - trace.impulse, axis=1
     )
     angular = np.einsum("tn,n->t", _cross_z(pos_hist, vel_hist), params.mass)
