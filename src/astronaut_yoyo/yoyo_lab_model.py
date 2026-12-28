@@ -26,15 +26,12 @@ import numpy as np
 from scipy.integrate import DOP853, solve_ivp
 
 from . import _axle_events as events
+from ._axle_events import YoyoLabError as YoyoLabError
 
 
 def _cross(a: np.ndarray, b: np.ndarray) -> np.ndarray:
     """Planar (z-component) cross product of (..., 2) arrays."""
     return np.asarray(a[..., 0] * b[..., 1] - a[..., 1] * b[..., 0])
-
-
-class YoyoLabError(ValueError):
-    """An input violates a physical precondition (fail closed)."""
 
 
 def _positive(name: str, value: float) -> float:
@@ -46,8 +43,7 @@ def _positive(name: str, value: float) -> float:
 
 _RTOL, _ATOL, _ROOT_TOL_ND = 1e-10, 1e-12, 1e-11
 _SLACK_SCALE, _CONS_TOL, _JUMP_RATIO = 1e-10, 1e-9, 1e-12
-_SCAN_PTS, _BISECT_ITERS, _MAX_STEP_ND = 257, 80, 0.5
-_NEAR_MAX_ND, _MIN_STEP_SCALE = 1e-9, 1e-12
+_MAX_STEP_ND, _NEAR_MAX_ND, _MIN_STEP_SCALE = 0.5, 1e-9, 1e-12
 _MAX_ANGLE_STEP = 0.2  # rad, controls dense-output error on rapid rewinds
 
 
@@ -182,23 +178,25 @@ def detect_slack_onset(
     eps, tol = _finite("eps_t", eps_t), _positive("root_tol_s", root_tol_s)
     if t1 < t0 or eps < 0.0:
         raise YoyoLabError("requires t_end >= t_start and eps >= 0")
-    if tension_fn(t0) < -eps:
-        return t0
-    ts = np.linspace(t0, t1, _SCAN_PTS) if t1 > t0 else np.empty(0)
-    vs = [float(tension_fn(float(t))) for t in ts]
-    comp = next((i for i, v in enumerate(vs) if v < -eps), None)
-    if comp is None:
-        return None
-    k = next((i for i in range(comp - 1, -1, -1) if vs[i] >= 0.0), None)
-    lo, hi, thr = (t0, float(ts[comp]), -eps)
-    if k is not None:
-        lo, hi, thr = float(ts[k]), float(ts[k + 1]), 0.0
-    for _ in range(_BISECT_ITERS):
-        if hi - lo <= tol:
-            break
-        mid = 0.5 * (lo + hi)
-        lo, hi = (mid, hi) if float(tension_fn(mid)) >= thr else (lo, mid)
-    return 0.5 * (lo + hi)
+
+    def tension(time_s: float) -> float:
+        return _finite("tension", tension_fn(time_s))
+
+    return events.slack_boundary((t0, t1), tension, eps, tol)
+
+
+def _confirmed_slack(
+    interval: tuple[float, float],
+    state_at: Callable[[float], np.ndarray],
+    scales: tuple[float, float, float],
+) -> float:
+    time_scale, tension_scale, threshold = scales
+
+    tension = events.dense_tension(state_at, time_scale, tension_scale)
+    onset = detect_slack_onset(*interval, tension, threshold, _ROOT_TOL_ND * time_scale)
+    if onset is None:
+        raise YoyoLabError("slack event without confirmed compression")
+    return onset
 
 
 def _com_kinematics(
@@ -336,16 +334,14 @@ def _integrate_branch(
     sol = solve_ivp(rhs, span, u0, method, events=evs, dense_output=True, **opts)
     if not sol.success or sol.sol is None:
         raise YoyoLabError(f"axle integration failed: {sol.message}")
+    reason, end = events.resolve_event(sol.t_events), float(sol.t[-1])
     slt = None
-    reason = events.resolve_event(sol.t_events)
     if reason == "slack":
-        te = float(sol.t[-1]) * t_sc
-        t_fn = lambda t: float(tc * sol.sol(t / t_sc)[0] * sol.sol(t / t_sc)[2] ** 2)  # noqa: E731
-        slt = detect_slack_onset(t0, te, t_fn, eps_t, _ROOT_TOL_ND * t_sc) or te
-    t_nd = np.linspace(span[0], float(sol.t[-1]), p.samples_per_segment)
+        slt = _confirmed_slack((t0, end * t_sc), sol.sol, (t_sc, tc, eps_t))
+    times, t_nd = events.branch_clock((t0, end), t_sc, p.samples_per_segment, slt)
     ue = sol.sol(t_nd).T
     cols = [ue[:, 0] * lm, ue[:, 1], ue[:, 2] / t_sc, ue[:, 3] * v_sc / a]
-    return t_nd * t_sc, np.column_stack(cols), reason, slt
+    return times, np.column_stack(cols), reason, slt
 
 
 def simulate_axle_yoyo(params: AxleYoyoParams) -> AxleYoyoRun:

@@ -8,6 +8,7 @@ from typing import Any
 import numpy as np
 import pytest
 
+from src.astronaut_yoyo import _axle_events
 from src.astronaut_yoyo import yoyo_lab_model as model
 from src.astronaut_yoyo.yoyo_lab_model import AxleYoyoParams, YoyoLabError
 
@@ -150,3 +151,102 @@ def test_near_neutral_rewind_after_finite_payout(sign: int) -> None:
     assert run.termination_reason == "hand_clearance"
     assert run.hand_clearance_time_s == pytest.approx(1.4375, abs=1e-12)
     assert run.conservation.within_tolerances
+
+
+@pytest.mark.parametrize("invalid", [math.nan, math.inf, -math.inf, True])
+@pytest.mark.parametrize("sample", [0.0, 0.25, 257 / 512])
+def test_slack_rejects_invalid_tension_samples(sample: float, invalid: float) -> None:
+    """Check the initial sample, an interior scan point and the first root probe."""
+
+    def tension(time_s: float) -> float:
+        return invalid if time_s == sample else 257 / 512 - time_s
+
+    with pytest.raises(YoyoLabError, match="tension"):
+        model.detect_slack_onset(0.0, 1.0, tension, 1e-8, 1e-11)
+
+
+def test_slack_requires_a_preceding_zero_after_unconfirmed_compression() -> None:
+    """The threshold crossing cannot substitute for missing zero-tension data."""
+    with pytest.raises(YoyoLabError, match="zero"):
+        model.detect_slack_onset(0.0, 1.0, lambda t: -0.5 - t, 1.0, 1e-11)
+
+
+def test_slack_refuses_a_boundary_below_clock_resolution() -> None:
+    """Adjacent timestamps are one second apart at 2**52 seconds."""
+    start = 2.0**52
+    with pytest.raises(YoyoLabError, match="resolution"):
+        model.detect_slack_onset(
+            start, start + 256, lambda t: 0.5 - (t - start), 0, 0.25
+        )
+
+
+def test_slack_stops_sampling_after_confirmed_compression() -> None:
+    """Taut-branch evaluations past confirmation may be physically undefined."""
+
+    def tension(time_s: float) -> float:
+        if time_s > 0.5 + 1 / 256:
+            raise AssertionError("sampled past strict compression")
+        return 0.5 - time_s
+
+    onset = model.detect_slack_onset(0.0, 1.0, tension, 0.0, 1e-11)
+    assert onset == pytest.approx(0.5, abs=1e-11, rel=0)
+
+
+def test_slack_event_cannot_replace_missing_compression(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """An event label alone cannot establish slack on a loaded payout."""
+    monkeypatch.setattr(_axle_events, "resolve_event", lambda _times: "slack")
+    with pytest.raises(YoyoLabError, match="compression"):
+        _run(max_duration_s=0.001)
+
+
+def test_slack_discards_an_unconfirmed_dip_before_a_neutral_interval() -> None:
+    """The later zero plateau ends at 3/4 s, before confirmed compression."""
+
+    def tension(time_s: float) -> float:
+        return min(0.0, max(-1 / 8, time_s - 0.5), 0.75 - time_s)
+
+    onset = model.detect_slack_onset(0.0, 1.0, tension, 1 / 8, 1e-11)
+    assert onset == pytest.approx(0.75, abs=1e-11, rel=0)
+
+
+@pytest.mark.parametrize("boundary", [0.0, 0.00011, 0.00025])
+def test_slack_trajectory_stops_at_confirmed_zero(
+    monkeypatch: pytest.MonkeyPatch, boundary: float
+) -> None:
+    """An earlier confirmed boundary ends the branch, even at time zero."""
+    monkeypatch.setattr(_axle_events, "resolve_event", lambda _times: "slack")
+    monkeypatch.setattr(model, "detect_slack_onset", lambda *_args: boundary)
+    run = _run(max_duration_s=0.001)
+    assert run.tether_slack and run.slack_time_s == boundary
+    assert run.time_s[-1] == boundary
+
+
+def test_slack_scan_visits_resolvable_times_in_order() -> None:
+    """A seven-step clock interval offers only eight distinct timestamps."""
+    start = 0.1
+    step = math.ulp(start)
+    samples: list[float] = []
+
+    def neutral(time_s: float) -> float:
+        samples.append(time_s)
+        return 0.0
+
+    assert model.detect_slack_onset(start, start + 7 * step, neutral, 0, step) is None
+    assert samples == [start + index * step for index in range(8)]
+
+
+@pytest.mark.parametrize("boundary", [0.0, 0.5, 0.75])
+def test_slack_preserves_exact_zero_before_compression(boundary: float) -> None:
+    """A measured zero must not move into compression at the final midpoint."""
+    onset = model.detect_slack_onset(0.0, 1.0, lambda t: boundary - t, 0.0, 1e-11)
+    assert onset == boundary
+
+
+def test_slack_ends_on_taut_side_of_inexact_boundary() -> None:
+    """A non-dyadic root still needs a nonnegative last taut sample."""
+    tolerance = 2.0**-38
+    onset = model.detect_slack_onset(0.0, 1.0, lambda t: 1 - 3 * t, 0.0, tolerance)
+    assert onset is not None
+    assert 0.0 <= 1 - 3 * onset <= 3 * tolerance
