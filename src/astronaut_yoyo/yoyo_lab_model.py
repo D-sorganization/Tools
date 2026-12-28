@@ -220,18 +220,19 @@ def _turnaround(
 ) -> tuple[np.ndarray, int, TurnaroundEvent]:
     ph, pa, *_ = _com_kinematics(st_b[None, :], np.array([wrap_b]), p)
     wrap_a, th_b, w_a, lm = -wrap_b, float(st_b[1]), float(st_b[3]), p.max_length_m
-    geometry = (lm, p.axle_radius_m)
-    vr, vt = events.impact_components(geometry, (float(st_b[2]), w_a), wrap_b)
+    geometry, rates = (lm, p.axle_radius_m), (float(st_b[2]), w_a)
+    try:
+        vr, vt = events.impact_components(geometry, rates, wrap_b)
+        radial, tangent = events.impact_components(geometry, rates, wrap_a)
+    except ValueError as exc:
+        raise YoyoLabError(str(exc)) from exc
     _positive("outward v_r", vr)
-    _finite("tangential velocity", vt)
     th_a = th_b + 2.0 * wrap_b * math.atan2(p.axle_radius_m, lm)
     # A central impulse preserves L² θ' + a² ω and spin, hence also θ'.
-    st_a = np.array([lm, th_a, st_b[2], w_a])
+    st_a = np.array([lm, th_a, *rates])
     ph_r, pa_r, *_ = _com_kinematics(st_a[None, :], np.array([wrap_a]), p)
     dh = float(np.linalg.norm(ph_r[0] - ph[0]))
     da = float(np.linalg.norm(pa_r[0] - pa[0]))
-    after_rates = (float(st_a[2]), float(st_a[3]))
-    radial, tangent = events.impact_components(geometry, after_rates, wrap_a)
     ev_a = ((wrap_b, wrap_a), (vr, radial), (vt, tangent))
     ev_b = ((th_b, th_a), (w_a, w_a), (dh, da))
     return st_a, wrap_a, TurnaroundEvent(t_turn, *ev_a, *ev_b)

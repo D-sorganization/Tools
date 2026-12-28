@@ -99,8 +99,10 @@ def impact_components(
     """
     length, radius = geometry
     rate, spin = rates
-    if not 0 < CLEAR_RADII * radius < length < math.inf or side not in (-1, 1):
-        raise ValueError("impact requires L > 2a > 0 and wrap side ±1")
+    if isinstance(side, bool) or side not in (-1, 1):
+        raise ValueError("impact requires wrap side ±1")
+    if not 0 < CLEAR_RADII * radius < length < math.inf:
+        raise ValueError("impact requires L > 2a > 0")
     if not (math.isfinite(rate) and math.isfinite(spin)):
         raise ValueError("impact rates must be finite")
     scaled_length, exponent = math.frexp(length)
@@ -108,4 +110,7 @@ def impact_components(
     distance = math.hypot(scaled_length, scaled_radius)
     radial = side * radius * (rate - spin) * scaled_length
     tangent = scaled_length * (length * rate) + scaled_radius * (radius * spin)
-    return radial / distance, tangent / distance
+    components = radial / distance, tangent / distance
+    if not all(map(math.isfinite, components)):
+        raise ValueError("impact velocity outside the representable range")
+    return components

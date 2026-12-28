@@ -85,3 +85,18 @@ def test_invalid_impact_rates(rates: tuple[float, float]) -> None:
     """Reject a nonfinite angular rate before constructing an impact."""
     with pytest.raises(ValueError, match="finite"):
         impact_components((12.0, 5.0), rates, 1)
+
+
+@pytest.mark.parametrize("rates", [(0.0, 2.0**1023), (2.0**1023, 0.0)])
+def test_impact_components_reject_unrepresentable_velocity(
+    rates: tuple[float, float],
+) -> None:
+    """Finite rates at a finite radius can still exceed the velocity range."""
+    with pytest.raises(ValueError, match="velocity"):
+        impact_components((12.0, 5.0), rates, 1)
+
+
+def test_impact_rejects_boolean_wrap() -> None:
+    """A flag is not a signed wrap direction even though True equals one."""
+    with pytest.raises(ValueError, match="wrap"):
+        impact_components((12.0, 5.0), (-25.0, 144.0), True)
