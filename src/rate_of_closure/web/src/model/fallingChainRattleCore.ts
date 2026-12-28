@@ -261,9 +261,11 @@ export const rattleStep = (
     gravity,
     dt,
   );
-  const linkTensionsN = gaps(positionStage.positions).map((gap, index) => {
+  // The panel defines tension as d_i times the mean multiplier, even when
+  // the accepted SHAKE positions retain a small squared-length defect.
+  const linkTensionsN = topology.linkLengthsM.map((length, index) => {
     const signedImpulse = 0.5 * dt * positionStage.multipliers[index] + velocityStage.multipliers[index];
-    return (signedImpulse * norm(gap)) / dt;
+    return (signedImpulse * length) / dt;
   });
 
   return {

@@ -6125,10 +6125,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 10168,
+      "bytes_lf": 10307,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "50b0107213f830d9ddd9467109139f95cbfefad44376892b3e424d4d69bcbda2",
+      "content_sha256_lf": "cca0a89bc6384df952776c3ae84f374eb9bbc7d682cc4e07b9ed12a2f9144581",
       "family": "rate-of-closure-non-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-FALLINGCHAINRATTLECORE-TS-D8DF47E6B993",
       "language": "typescript",
@@ -6201,10 +6201,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 15981,
+      "bytes_lf": 17030,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "c60b3f96fcbe1892c6b8553c21f695c4b59da4b2989a9e8aac99cd528a15c9db",
+      "content_sha256_lf": "d83fd786117180ac60559d0fc3ab8f7100f257038252a814caec5d7b373d331c",
       "family": "rate-of-closure-non-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-FALLINGCHAINRATTLEPARITY-TEST-TS-FD985FA454D7",
       "language": "typescript",
@@ -6238,6 +6238,7 @@
         "public_surfaces": [],
         "test_paths": [],
         "unit_mentions": [
+          "g",
           "s"
         ],
         "validation_paths": []
