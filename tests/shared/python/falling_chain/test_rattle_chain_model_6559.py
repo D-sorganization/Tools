@@ -298,3 +298,39 @@ def test_partial_step_support_ledger_uses_only_elapsed_time() -> None:
     np.testing.assert_allclose(run.support_impulse_n[:, 1], 24 * run.time_s, rtol=1e-12)
     assert run.linear_residual < RESIDUAL_TOL
     assert run.angular_residual < RESIDUAL_TOL
+
+
+@pytest.mark.parametrize("origin", [0.0, 2.0**40, -(2.0**40)])
+def test_pin_cannot_move_by_a_link_after_a_change_of_origin(origin: float) -> None:
+    """A support one metre from the supplied node is a different constraint."""
+    with pytest.raises(FallingChainError, match="must start at its anchor"):
+        ChainMesh(
+            lengths_m=(1.0,),
+            masses_kg=(1.0, 1.0),
+            positions=((origin, 0.0), (origin + 1.0, 0.0)),
+            pinned={0: (origin, 1.0)},
+        )
+
+
+@pytest.mark.parametrize("speed", [1.0, -(2.0**-42), math.ulp(0.0)])
+def test_fixed_node_cannot_carry_transverse_momentum(speed: float) -> None:
+    """A fixed support cannot discard velocity at the first kick."""
+    with pytest.raises(FallingChainError, match="must start at rest"):
+        ChainMesh(
+            lengths_m=(1.0,),
+            masses_kg=(1.0, 1.0),
+            positions=((0.0, 0.0), (1.0, 0.0)),
+            velocities=((0.0, 0.0), (0.0, speed)),
+            pinned={1: (1.0, 0.0)},
+        )
+
+
+def test_pin_requires_the_supplied_coordinate_even_at_one_ulp() -> None:
+    """A prescribed coordinate is never solved for by Newton-SHAKE."""
+    with pytest.raises(FallingChainError, match="must start at its anchor"):
+        ChainMesh(
+            lengths_m=(1.0,),
+            masses_kg=(1.0, 1.0),
+            positions=((0.0, 0.0), (1.0, 0.0)),
+            pinned={1: (math.nextafter(1.0, 2.0), 0.0)},
+        )
