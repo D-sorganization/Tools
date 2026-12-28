@@ -130,11 +130,12 @@
   // Nondimensionalisation: length /L, time /(L/v_s), spin a/v_s, as in the
   // Python reference's _integrate_branch scales.
   function scales(cfg, energy) {
-    var a = cfg.axleRadius, speed = Math.sqrt(2 * energy / cfg.total);
+    const a = cfg.axleRadius;
+    const speed = Math.sqrt(positive("launch speed squared", 2 * energy / cfg.total));
     var muNd = cfg.mu / cfg.total, iNd = cfg.inertia / (cfg.total * a * a);
     return {
       speed: speed,
-      time: cfg.maxLength / speed,
+      time: positive("launch time", cfg.maxLength / speed),
       aNd: a / cfg.maxLength,
       sDen: iNd / muNd + 1,
       epsT: TOLERANCES.slack * Math.max(cfg.mu * speed * speed / cfg.maxLength,
@@ -452,8 +453,8 @@
   function simulateAxle(p) {
     var cfg = config(p);
     var start = [cfg.initialLength, cfg.angle, cfg.rate, cfg.spin];
-    var energy = restEnergy(cfg, cfg.initialLength, cfg.rate, cfg.spin);
-    if (energy === 0) return stationaryRun(cfg, start);
+    if (cfg.spin === 0 && cfg.rate === 0) return stationaryRun(cfg, start);
+    const energy = positive("launch energy", restEnergy(cfg, cfg.initialLength, cfg.rate, cfg.spin));
     var g = scales(cfg, energy), segments = [], turn = null;
     var outcome = { reason: "horizon", time: null, slack: null };
     var current = start, side = cfg.side, time = 0, pass;
