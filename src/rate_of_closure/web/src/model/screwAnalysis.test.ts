@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
 
+import translations from "./__fixtures__/screw_translation_v1.json";
+import { screwAxisLabReadout } from "./screwAxisKernel";
 import {
   analyzeTwist,
   buildScrewGlyph,
   jointMotionAt,
   projectMotion,
+  type Twist6,
   type Vec3,
 } from "./screwAnalysis";
 
@@ -39,6 +42,30 @@ describe("screw motion analysis", () => {
     expect(stationary.kind).toBe("stationary");
     expect(stationary.axisPointM).toBeNull();
     expect(buildScrewGlyph(translation, 2)).toBeNull();
+  });
+
+  it.each(translations)("retains translation speed and direction for $id", (sample) => {
+    const twist: Twist6 = [0, 0, 0, ...(sample.velocity_m_s as Vec3)];
+    const { motion, glyph } = screwAxisLabReadout(twist, [0, 0, 0], 1);
+    expect(motion.kind).toBe("translation");
+    expect(motion.axisPointM).toBeNull();
+    expect(glyph).toBeNull();
+    expect(motion.axialSpeedMps).toBe(sample.speed_m_s);
+    expect(motion.axisDirection).toEqual(sample.direction);
+    expect(motion.axialVelocityMps).toEqual(sample.velocity_m_s);
+  });
+
+  it("does not infer pure translation from missing angular velocity", () => {
+    const twist = new Array(6) as Twist6;
+    twist[3] = 3;
+    twist[4] = 4;
+    twist[5] = 0;
+    expect(() => analyzeTwist(twist, [0, 0, 0])).toThrow(/finite/);
+  });
+
+  it("rejects an unrepresentable speed in the underlying decomposition", () => {
+    const max = Number.MAX_VALUE;
+    expect(() => analyzeTwist([0, 0, 0, max, max, 0], [0, 0, 0])).toThrow(/speed/);
   });
 
   it("returns signed target, vertical, and lateral projections", () => {
