@@ -181,3 +181,26 @@ def test_validate_tool_params_supports_refs_cycles_items_and_nested_objects() ->
     assert validate_tool_params("tree", {"node": {}}, schema) is not None
     assert validate_tool_params("tree", {"tags": ["ok", 99]}, schema) is not None
     assert validate_tool_params("tree", {"any_num": True}, schema) is not None
+
+
+def test_validate_tool_params_fails_closed_on_malformed_schema_fragments() -> None:
+    """Malformed declared types/bounds must yield an error, never raise or pass."""
+    malformed_schemas: list[dict[str, Any]] = [
+        {"type": "object", "properties": {"x": {"type": 123}}},
+        {"type": "object", "properties": {"x": {"type": {"name": "integer"}}}},
+        {
+            "type": "object",
+            "properties": {"x": {"type": "number", "minimum": "0"}},
+        },
+        {
+            "type": "object",
+            "properties": {"x": {"type": "number", "maximum": True}},
+        },
+        {
+            "type": "object",
+            "properties": {"x": {"type": "number", "exclusiveMinimum": None}},
+        },
+    ]
+    for schema in malformed_schemas:
+        err = validate_tool_params("demo", {"x": 1}, schema)
+        assert err is not None, schema

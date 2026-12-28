@@ -197,8 +197,17 @@ class Tool:
         """
         if arguments is None:
             raise ValueError("arguments must be provided")
-        if arguments is None:
-            raise ValueError("arguments must be provided")
+        if self.input_schema is not None:
+            # MCP tools carry a full JSON Schema (``anyOf``, type lists,
+            # ``$ref``, bounds, ``items``): validate against it directly so
+            # bridge/runner paths share one type system (#6522). Imported
+            # lazily to keep this module free of a sidekick package cycle.
+            from shared.python.sidekick.agent.turn_schema_validation import (
+                validate_tool_params,
+            )
+
+            schema_error = validate_tool_params(self.name, arguments, self.input_schema)
+            return [schema_error] if schema_error is not None else []
         errors: list[str] = []
 
         # Check required parameters
@@ -206,16 +215,13 @@ class Tool:
             if param.required and param.name not in arguments:
                 errors.append(f"Missing required parameter: {param.name}")
 
-        # Check unknown parameters (JSON Schema allows additional properties
-        # unless ``additionalProperties`` is explicitly False).
-        if (
-            self.input_schema is None
-            or self.input_schema.get("additionalProperties") is False
-        ):
-            known_params = {p.name for p in self.parameters}
-            for arg_name in arguments:
-                if arg_name not in known_params:
-                    errors.append(f"Unknown parameter: {arg_name}")
+        # Check unknown parameters. Tools reaching this point have no raw
+        # ``input_schema`` (those delegated above), so unknown arguments are
+        # rejected against the declared parameter list.
+        known_params = {p.name for p in self.parameters}
+        for arg_name in arguments:
+            if arg_name not in known_params:
+                errors.append(f"Unknown parameter: {arg_name}")
 
         # Check enum constraints (strict type+value equality so bool != int).
         for param in self.parameters:

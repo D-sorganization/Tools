@@ -102,13 +102,27 @@ def _validate_composed(
     return None
 
 
+def _is_valid_bound(value: Any) -> bool:
+    """Return True iff *value* is a finite, non-bool numeric schema bound."""
+    if isinstance(value, bool):
+        return False
+    if isinstance(value, int):
+        return True
+    return isinstance(value, float) and _is_finite_float(value)
+
+
 def _validate_scalar(
     tool_name: str, key: str, value: Any, prop: Mapping[str, Any]
 ) -> str | None:
     """Validate declared JSON type(s), enum membership, and numeric bounds."""
     declared = prop.get("type")
     if declared is not None:
-        allowed = (declared,) if isinstance(declared, str) else tuple(declared)
+        if isinstance(declared, str):
+            allowed: tuple[Any, ...] = (declared,)
+        elif isinstance(declared, (list, tuple)):
+            allowed = tuple(declared)
+        else:
+            return f"tool '{tool_name}' param '{key}' has an invalid declared type"
         if allowed and not any(
             (check := _TYPE_CHECKS.get(str(t))) is not None and check(value)
             for t in allowed
@@ -129,6 +143,9 @@ def _validate_scalar(
         type(value) is type(opt) and value == opt for opt in enum_vals
     ):
         return f"tool '{tool_name}' param '{key}' is not an allowed value"
+    for bound_key in ("minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum"):
+        if bound_key in prop and not _is_valid_bound(prop[bound_key]):
+            return f"tool '{tool_name}' param '{key}' has invalid schema bounds"
     if isinstance(value, (int, float)) and not isinstance(value, bool):
         lo, hi = prop.get("minimum"), prop.get("maximum")
         ex_lo, ex_hi = prop.get("exclusiveMinimum"), prop.get("exclusiveMaximum")
