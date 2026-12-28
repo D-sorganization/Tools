@@ -2,12 +2,10 @@
 
 A hand and an axle drift in zero g, joined by a string wound on radius ``a``.
 For wrap side ``s in {-1, +1}``, no slip gives ``dl/dt = -s a (omega - dtheta/dt)``.
-Taut tension is T = l (dtheta/dt)^2 / (1/mu + a^2/I). The barycentre
-moves uniformly, and the centre-of-mass angular momentum
-``H = mu (r x r') + I omega`` and the kinetic energy are conserved. At full
-extension the elastic central attachment reverses radial velocity and flips
-the wrap side, preserving positions, tangential velocity and spin. Inbound
-motion stops at hand clearance ``l = 2 a``.
+Tension is T = l (dtheta/dt)^2 / (1/mu + a^2/I). Energy and barycentric
+angular momentum H = mu (r x r') + I omega are conserved. At full extension
+the attachment reverses radial velocity and wrap side while preserving spin,
+position and tangential velocity. Rewind stops at clearance l = 2 a.
 
 Zero tension gives constant-speed motion. Loaded branches are
 nondimensionalised (length ``/L``, time ``/(L/v_s)``, spin ``a/v_s``) and
@@ -203,8 +201,8 @@ def detect_slack_onset(
     return 0.5 * (lo + hi)
 
 
-def _kinematics(
-    t_arr: np.ndarray, st: np.ndarray, wraps: np.ndarray, p: AxleYoyoParams
+def _com_kinematics(
+    st: np.ndarray, wraps: np.ndarray, p: AxleYoyoParams
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     l_arr, th, thd, w = st.T
     a, (mt, mu) = p.axle_radius_m, _masses(p)
@@ -212,18 +210,15 @@ def _kinematics(
     jn = np.column_stack([-np.sin(th), np.cos(th)])
     r = l_arr[:, None] * n + (wraps * a)[:, None] * jn
     v = (-wraps * a * w)[:, None] * n + (l_arr * thd)[:, None] * jn
-    d = np.asarray(p.drift_mps, dtype=float)
-    cp, cv = t_arr[:, None] * d[None, :], np.broadcast_to(d, r.shape)
     fh, fa = p.mass_axle_kg / mt, p.mass_hand_kg / mt
     tn = l_arr * thd**2 / (1.0 / mu + a**2 / p.axle_inertia_kgm2)
-    return cp + fh * r, cp - fa * r, cv + fh * v, cv - fa * v, tn
+    return fh * r, -fa * r, fh * v, -fa * v, tn
 
 
 def _turnaround(
     t_turn: float, st_b: np.ndarray, wrap_b: int, p: AxleYoyoParams
 ) -> tuple[np.ndarray, int, TurnaroundEvent]:
-    t1 = np.array([t_turn])
-    ph, pa, vh, va, _ = _kinematics(t1, st_b[None, :], np.array([wrap_b]), p)
+    ph, pa, vh, va, _ = _com_kinematics(st_b[None, :], np.array([wrap_b]), p)
     rv = ph[0] - pa[0]
     rh = rv / math.hypot(float(rv[0]), float(rv[1]))
     vr, vt = float(rh @ (vh[0] - va[0])), float(_cross(rh, vh[0] - va[0]))
@@ -234,7 +229,7 @@ def _turnaround(
     # The central impulse preserves r × v = L² theta' + a² omega. With spin
     # unchanged, theta' is invariant even when a Cartesian projection loses it.
     st_a = np.array([lm, th_a, st_b[2], w_a])
-    ph_r, pa_r, vh_r, va_r, _ = _kinematics(t1, st_a[None, :], np.array([wrap_a]), p)
+    ph_r, pa_r, vh_r, va_r, _ = _com_kinematics(st_a[None, :], np.array([wrap_a]), p)
     v_a = vh_r[0] - va_r[0]
     dh = float(np.linalg.norm(ph_r[0] - ph[0]))
     da = float(np.linalg.norm(pa_r[0] - pa[0]))
@@ -251,7 +246,7 @@ def _build_run(
 ) -> AxleYoyoRun:
     t_arr, st = np.concatenate([s[0] for s in segs]), np.vstack([s[1] for s in segs])
     wraps = np.concatenate([np.full(len(s[0]), s[2], dtype=int) for s in segs])
-    ph, pa, vh, va, tn = _kinematics(t_arr, st, wraps, p)
+    ph, pa, vh, va, tn = _com_kinematics(st, wraps, p)
     mt, mu = _masses(p)
     p_lin = p.mass_hand_kg * vh + p.mass_axle_kg * va
     rr, rv, iner = ph - pa, vh - va, p.axle_inertia_kgm2
@@ -270,9 +265,15 @@ def _build_run(
     crossed = w0 != 0.0 and bool(np.any(np.sign(st[:, 3]) != np.sign(w0)))
     ct, slt, reason = outcome
     rep = ConservationReport(pe, he, ee, jump, ok)
-    c1 = (t_arr, st[:, 0], st[:, 1], st[:, 2], st[:, 3], wraps, tn, ph, pa, vh, va)
-    fields = (*c1, h_com, turn, ct, slt is not None, slt, crossed, reason, rep)
-    return AxleYoyoRun(*fields)
+    # Add drift last so a large common offset cannot erase relative motion.
+    drift = np.asarray(p.drift_mps, dtype=float)
+    with np.errstate(over="ignore", invalid="ignore"):
+        centre = t_arr[:, None] * drift
+        world = (ph + centre, pa + centre, vh + drift, va + drift)
+    if not all(np.isfinite(values).all() for values in world):
+        raise YoyoLabError("nonfinite world position or velocity")
+    c1 = (t_arr, st[:, 0], st[:, 1], st[:, 2], st[:, 3], wraps, tn, *world)
+    return AxleYoyoRun(*c1, h_com, turn, ct, slt is not None, slt, crossed, reason, rep)
 
 
 def _rewind_method(mu_nd: float, i_nd: float) -> type[DOP853]:
@@ -378,7 +379,7 @@ def simulate_axle_yoyo(params: AxleYoyoParams) -> AxleYoyoRun:
     out: tuple[float | None, float | None, str] = (None, None, "horizon")
     sc = (v_sc, t_sc, eps_t)
     for _ in range(2):
-        tn0 = _kinematics(np.array([t_cur]), st[None, :], np.array([wrap]), params)[4]
+        tn0 = _com_kinematics(st[None, :], np.array([wrap]), params)[4]
         if float(tn0[0]) < -eps_t:
             segs.append((np.array([t_cur]), st[None, :], wrap))
             out = (None, t_cur, "slack")
