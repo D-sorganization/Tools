@@ -189,6 +189,27 @@ describe("support impulses belong only to fixed nodes", () => {
     },
   );
 
+  it("rejects relocation of support load even at unchanged total force and moment", () => {
+    // A symmetric V of 3-4-5 links holds three 2 kg masses in g = 2 m/s².
+    // Each link supplies half the middle weight, so T = 2 / (4/5) N.
+    const vShape = { linkLengthsM: [5, 5], nodeMassesKg: [2, 2, 2], fixedNodeIndices: [0, 2] };
+    const state = {
+      positionsM: [[-3, 4], [0, 0], [3, 4]],
+      velocitiesMs: [[0, 0], [0, 0], [0, 0]],
+    } as const;
+    const balance = new ChainBalance(vShape, state, 2);
+    const equilibrium = {
+      state, linkTensionsN: [2.5, 2.5], supportImpulseNs: [[-0.75, 3], [0, 0], [0.75, 3]],
+    } as const;
+    // Moving 1 N·s from each pin to the centre changes neither global balance.
+    expect(() => balance.record({
+      ...equilibrium, supportImpulseNs: [[-0.75, 2], [0, 2], [0.75, 2]],
+    }, 0.5)).toThrow(/supportImpulseNs\[1\]/);
+    balance.record(equilibrium, 0.5);
+    expect(balance.supportImpulseNs).toEqual([0, 6]);
+    expect(Object.values(balance.peaks)).toEqual([0, 0, 0, 0, 0]);
+  });
+
   it("uses the launch support set even when the caller reuses the index array", () => {
     const fixedNodeIndices = [1];
     const balance = new ChainBalance({ ...rod, fixedNodeIndices }, rest, 2);

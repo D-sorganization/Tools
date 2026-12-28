@@ -5940,10 +5940,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 9292,
+      "bytes_lf": 10343,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "0deb51162ec0cb7d7939e4c779280c263476329d1b20e3268f9dca22f7601ad0",
+      "content_sha256_lf": "2b1942fee747b2cc4be059ff95f183ea1436c9335508287a9d3b60f42e265588",
       "family": "rate-of-closure-non-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-FALLINGCHAINBALANCE-TEST-TS-07C919FD3B9E",
       "language": "typescript",
