@@ -22076,10 +22076,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 14032,
+      "bytes_lf": 15342,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "5480c838da2a9419f6a8001d7850d8d2081726d835b94ce65166c787e6e40dab",
+      "content_sha256_lf": "f30045ccce379effbdda44bf397d6e7fae1e4f7252453589288a4572ccc81327",
       "family": "rate-of-closure-non-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-SCREWAXISKERNEL-TEST-TS-CB9BF75D3AB1",
       "language": "typescript",
@@ -22121,10 +22121,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 18171,
+      "bytes_lf": 17675,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "e4112c633b706f69453d24ede321c0fa7f10936cbcff3c5427ff4203f1134cae",
+      "content_sha256_lf": "31ff0503b79406de44709670addb9e228746d6ed43080e9c4663709a5b780ba3",
       "family": "rate-of-closure-non-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-SCREWAXISKERNEL-TS-BD1209F1C17D",
       "language": "typescript",
@@ -22508,6 +22508,92 @@
           {
             "kind": "export",
             "name": "requirePathGeometry",
+            "signature": null
+          }
+        ],
+        "test_paths": [],
+        "unit_mentions": [],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "not-applicable",
+      "bytes_lf": 2225,
+      "classification": "non-calculation",
+      "classification_basis": "no-conservative-calculation-signal",
+      "content_sha256_lf": "00aea6b2d8d4890c2cf1ba97ff601eedd1a8a22ae47976a4f7ca859df53a46f0",
+      "family": "rate-of-closure-non-calculation",
+      "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-SCREWVECTORMATH-TS-E1DFB838B98F",
+      "language": "typescript",
+      "maintainer": "Rate of Closure maintainers",
+      "path": "src/rate_of_closure/web/src/model/screwVectorMath.ts",
+      "purpose": null,
+      "review_status": "inventory-baseline",
+      "risk_tags": [
+        "public-api"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "not-applicable",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "not-applicable",
+        "equation_pathway": "not-applicable",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "not-applicable",
+        "units": "not-applicable",
+        "validation": "not-applicable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md",
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "export",
+            "name": "MIN_NORMAL",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "canon",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "canonVec",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "comGeometry",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "cross",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "dot",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "norm",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "unitAxis",
             "signature": null
           }
         ],

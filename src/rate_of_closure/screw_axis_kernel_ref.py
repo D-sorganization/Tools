@@ -33,13 +33,13 @@ from .screw_axis_kernel_contract import (
     ScrewKernelContractError,
     Vec3,
     _canon,
-    _cross,
+    _com_geometry,
     _cv,
-    _dot,
     _norm,
     _require_f64,
     _require_finite_outputs,
     _require_vec3,
+    _unit_axis,
     validated_twist_state,
 )
 from .screw_axis_kernel_fixed_path import fixed_screw_point_path
@@ -345,9 +345,7 @@ def analyze_com_twist_checked(
     eps_w, eps_v = _motion_thresholds(cfg, w_norm, v_norm)
     zero: Vec3 = (0.0, 0.0, 0.0)
     if w_norm > eps_w:
-        axis_hat = _cv([c / w_norm for c in omega])
-        h = _dot(axis_hat, v_cm) / w_norm
-        r_perp = _cv([c / w_norm for c in _cross(axis_hat, v_cm)])
+        axis_hat, h, r_perp = _com_geometry(omega, v_cm, w_norm, v_norm)
         v_par = _cv([h * c for c in omega])
         v_perp = _cv([v_cm[i] - v_par[i] for i in range(3)])
         v_perp_norm = _norm(v_perp)
@@ -365,7 +363,7 @@ def analyze_com_twist_checked(
             curve,
         )
     if v_norm > eps_v:
-        axis = _cv([c / v_norm for c in v_cm])
+        axis = _unit_axis(v_cm, v_norm)
         return _result(
             "pure-translation", axis, None, zero, 0.0, zero, _cv(v_cm), "straight-line"
         )
