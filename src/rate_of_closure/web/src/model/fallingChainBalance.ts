@@ -67,6 +67,7 @@ export class ChainBalance {
   private expected: ReturnType<typeof momentum>;
   private readonly launchWork: number;
   private readonly topology: ChainTopology;
+  private readonly fixedNodes: ReadonlySet<number>;
   private readonly initialHeights: readonly number[];
   private readonly speed: number;
   private readonly linearScale: number;
@@ -86,6 +87,7 @@ export class ChainBalance {
     this.launchWork = totalEnergyJ(topology, initial, 0);
     // Launch constraints and moment arms must survive reuse of caller buffers.
     this.topology = { ...topology, fixedNodeIndices: [...topology.fixedNodeIndices] };
+    this.fixedNodes = new Set(this.topology.fixedNodeIndices);
     this.previous = initial.positionsM.map(([x, y]) => [x, y]);
     this.initialHeights = initial.positionsM.map((point) => point[1]);
     const length = sum(topology.linkLengthsM);
@@ -121,7 +123,7 @@ export class ChainBalance {
     const dt = requirePositiveFinite("dtS", dtS);
     // totalEnergyJ validates every position and velocity before any indexing below.
     const kineticChange = totalEnergyJ(this.topology, step.state, 0) - this.launchWork;
-    for (const index of this.topology.fixedNodeIndices) {
+    for (const index of this.fixedNodes) {
       const [x, y] = this.previous[index];
       const [nextX, nextY] = step.state.positionsM[index];
       if (nextX !== x || nextY !== y) {
@@ -135,6 +137,10 @@ export class ChainBalance {
     let supportY = this.supportY;
     this.topology.nodeMassesKg.forEach((mass, index) => {
       const impulse = step.supportImpulseNs[index];
+      // An invented reaction can cancel gravity and pass both momentum checks.
+      if (!this.fixedNodes.has(index) && (impulse[0] !== 0 || impulse[1] !== 0)) {
+        throw new RangeError(`supportImpulseNs[${index}] must be zero at a free node`);
+      }
       const before = this.previous[index];
       const after = step.state.positionsM[index];
       // Subtract heights before summing so a common offset cannot hide drift.
