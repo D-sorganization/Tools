@@ -124,9 +124,11 @@ def _finite_motion(
         pitch = float(omega @ velocity / rate_squared)
         axis_point = reference + np.cross(omega, velocity) / rate_squared
         axial = pitch * omega
-        orbital = velocity - axial
-        radius = float(np.linalg.norm(reference - axis_point))
-        residual = float(np.linalg.norm(orbital + axial - velocity))
+        # Check the reported axis even when adding the offset lost precision.
+        arm = reference - axis_point
+        orbital = np.cross(omega, arm)
+        radius = math.hypot(*arm)
+        residual = math.hypot(*(orbital + axial - velocity))
     ensure(
         residual <= RECONSTRUCTION_TOLERANCE_M_S,
         "screw components must reconstruct velocity",
@@ -178,10 +180,10 @@ def analyze_twist(twist: np.ndarray, reference_point_m: np.ndarray) -> ScrewMoti
     omega, velocity = values[:3], values[3:]
     with np.errstate(over="ignore", invalid="ignore"):
         omega_norm = float(np.linalg.norm(omega))
-        velocity_norm = float(np.linalg.norm(velocity))
     if omega_norm > _MOTION_EPS:
         return _finite_motion(omega, velocity, reference)
-    speed = velocity_norm
+    # A representable translation can have an unrepresentable squared speed.
+    speed = math.hypot(*velocity)
     kind = MotionKind.TRANSLATION if speed > _MOTION_EPS else MotionKind.STATIONARY
     ensure(math.isfinite(speed), "motion speed must be finite (overflow)", speed)
     direction = velocity / speed if speed > _MOTION_EPS else np.zeros(3)

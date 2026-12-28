@@ -28,3 +28,34 @@ def test_neutral_launch_and_rest_have_no_spin_warning(spin: int) -> None:
     assert "Spin check failed" not in view["text"]
     assert ("hand clearance" if spin else "stationary") in view["text"]
     assert view["cls"] == "result taut"
+
+
+@pytest.mark.parametrize("rate", [-1, 1])
+def test_full_extension_with_equal_nonzero_rates_has_no_elastic_jump(rate: int) -> None:
+    """An impulse requires outward radial motion, even at the launch instant."""
+    view = _run_page_verdict_probe(
+        {
+            "initial-length": 1,
+            "max-length": 1,
+            "initial-spin": rate,
+            "orbital-rate": rate,
+        }
+    )["realView"]
+    assert "full extension" in view["text"]
+    assert "turnaround" not in view["text"]
+    assert "within tolerance" not in view["text"]
+
+
+@pytest.mark.parametrize("rate", [-1, 0, 1])
+def test_tangent_limit_preserves_rest_and_interior_motion(rate: int) -> None:
+    """Only the full-extension boundary excludes a nonstationary tangent launch."""
+    view = _run_page_verdict_probe(
+        {
+            "initial-length": 0.5 if rate else 1,
+            "max-length": 1,
+            "initial-spin": rate,
+            "orbital-rate": rate,
+        }
+    )["realView"]
+    assert ("turnaround" if rate else "stationary") in view["text"]
+    assert "within tolerance" in view["text"]

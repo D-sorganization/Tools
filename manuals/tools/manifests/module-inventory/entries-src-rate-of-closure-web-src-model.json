@@ -5211,10 +5211,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 22831,
+      "bytes_lf": 23118,
       "classification": "calculation",
       "classification_basis": "path-marker:pendulum",
-      "content_sha256_lf": "bc1808fd8ca39c05a3a9c9d08f3e2bef2d7b7e279f4722082e6e4ef499c60096",
+      "content_sha256_lf": "6fb3f6952c222b5ad4de281e809a68297001666826e240f0cabb58d544e31d70",
       "family": "rate-of-closure-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-DOUBLEPENDULUM-TS-AA055A0DF18C",
       "language": "typescript",
@@ -5981,10 +5981,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 12462,
+      "bytes_lf": 12534,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "05576ce724640ff7d9a50077273928de3c66a8e0dab668307806d588962e6494",
+      "content_sha256_lf": "e8117c837c358a26a5eabc5c2842a1d89e6d276224205233fd47fafa0d215d9b",
       "family": "rate-of-closure-non-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-FALLINGCHAINRATTLE-TS-E15FA7D6EFB6",
       "language": "typescript",
@@ -6133,10 +6133,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 14968,
+      "bytes_lf": 15981,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "05e59fa07253709abe55695bbea0a476814f23d7a6ca4af0b0a60bbd40d728d8",
+      "content_sha256_lf": "c60b3f96fcbe1892c6b8553c21f695c4b59da4b2989a9e8aac99cd528a15c9db",
       "family": "rate-of-closure-non-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-FALLINGCHAINRATTLEPARITY-TEST-TS-FD985FA454D7",
       "language": "typescript",
@@ -21713,10 +21713,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 4509,
+      "bytes_lf": 5796,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "ca2cef957a909d0495b4787ca67709fbeb0a4001a296d15af723de1ab9e742be",
+      "content_sha256_lf": "b2a2fc4eba53a687be3ec366720d10ad319ca10a6045c9928deca593bbdf2caf",
       "family": "rate-of-closure-non-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-SCREWANALYSIS-GOLDEN-TEST-TS-6A11FD501F45",
       "language": "typescript",
@@ -21755,10 +21755,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 2862,
+      "bytes_lf": 3997,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "730c5ebb2b11ebb7d797c917a0bd53935e9b6c3b395efb757b09b54f2c3be5d1",
+      "content_sha256_lf": "ff2543a01da3538b82d99b4c1564f68779b9f3b11e9bb046a6da436e47981178",
       "family": "rate-of-closure-non-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-SCREWANALYSIS-TEST-TS-F7631A981E6D",
       "language": "typescript",
@@ -21797,10 +21797,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 11052,
+      "bytes_lf": 12117,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "3ceb8cdda6c19a4e3bcc3770fe29c3a7b4f03e48d39a69e76645e24e93a946f9",
+      "content_sha256_lf": "166d9bef3d70bfa4aad70a210ec606fab8d41b760751b87e3eded0a90007ed9d",
       "family": "rate-of-closure-non-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-SCREWANALYSIS-TS-65CB23318F7A",
       "language": "typescript",
@@ -21852,6 +21852,11 @@
           },
           {
             "kind": "export",
+            "name": "RECONSTRUCTION_TOLERANCE_MPS",
+            "signature": null
+          },
+          {
+            "kind": "export",
             "name": "ScrewGlyphTs",
             "signature": null
           },
@@ -21898,10 +21903,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 14303,
+      "bytes_lf": 18409,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "49a025a7c886f6d3485d6da66f332d1bf1a2ab1d2bfd89b2c6b30b52e50820f1",
+      "content_sha256_lf": "61fe566d3906d2bdb4db96093c07ee7baed72203da58e5333ca9adf8705fd170",
       "family": "rate-of-closure-non-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-SCREWAXISEXPLAINER-TEST-TS-9524517F4815",
       "language": "typescript",
@@ -21936,6 +21941,7 @@
         "test_paths": [],
         "unit_mentions": [
           "cm",
+          "m/s",
           "rad"
         ],
         "validation_paths": []
@@ -21943,10 +21949,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 9665,
+      "bytes_lf": 13290,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "c82590c49e7f8fc7f1b981f5fee9ddc8f71f725eb97b44b8c50be72cbc13ccf7",
+      "content_sha256_lf": "84fd2586821224a56a9c6f767a4a2c677ea77ece964cc39e4a9f64ec75a1bb1b",
       "family": "rate-of-closure-non-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-SCREWAXISEXPLAINER-TS-33C5CFCFA8ED",
       "language": "typescript",
@@ -22071,10 +22077,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 14032,
+      "bytes_lf": 15342,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "5480c838da2a9419f6a8001d7850d8d2081726d835b94ce65166c787e6e40dab",
+      "content_sha256_lf": "f30045ccce379effbdda44bf397d6e7fae1e4f7252453589288a4572ccc81327",
       "family": "rate-of-closure-non-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-SCREWAXISKERNEL-TEST-TS-CB9BF75D3AB1",
       "language": "typescript",
@@ -22116,10 +22122,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 18534,
+      "bytes_lf": 17675,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "525c074dc8c2e3a5d3775ed0aa2d87c05355497a506ac5c7c57028939dcc3845",
+      "content_sha256_lf": "31ff0503b79406de44709670addb9e228746d6ed43080e9c4663709a5b780ba3",
       "family": "rate-of-closure-non-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-SCREWAXISKERNEL-TS-BD1209F1C17D",
       "language": "typescript",
@@ -22177,11 +22183,6 @@
           {
             "kind": "export",
             "name": "JointMotionSeriesTs",
-            "signature": null
-          },
-          {
-            "kind": "export",
-            "name": "RECONSTRUCTION_TOLERANCE_MPS",
             "signature": null
           },
           {
@@ -22508,6 +22509,92 @@
           {
             "kind": "export",
             "name": "requirePathGeometry",
+            "signature": null
+          }
+        ],
+        "test_paths": [],
+        "unit_mentions": [],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "not-applicable",
+      "bytes_lf": 2225,
+      "classification": "non-calculation",
+      "classification_basis": "no-conservative-calculation-signal",
+      "content_sha256_lf": "00aea6b2d8d4890c2cf1ba97ff601eedd1a8a22ae47976a4f7ca859df53a46f0",
+      "family": "rate-of-closure-non-calculation",
+      "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-SCREWVECTORMATH-TS-E1DFB838B98F",
+      "language": "typescript",
+      "maintainer": "Rate of Closure maintainers",
+      "path": "src/rate_of_closure/web/src/model/screwVectorMath.ts",
+      "purpose": null,
+      "review_status": "inventory-baseline",
+      "risk_tags": [
+        "public-api"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "not-applicable",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "not-applicable",
+        "equation_pathway": "not-applicable",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "not-applicable",
+        "units": "not-applicable",
+        "validation": "not-applicable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md",
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "export",
+            "name": "MIN_NORMAL",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "canon",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "canonVec",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "comGeometry",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "cross",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "dot",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "norm",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "unitAxis",
             "signature": null
           }
         ],
@@ -24016,10 +24103,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 3292,
+      "bytes_lf": 5615,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "1f3305ab6690dc8fa7a2fc3d18674d9056eab08c42cc71f62fa5492302a87bcf",
+      "content_sha256_lf": "d4aa4fb5414f97128aee1475e1c7947369742afa10c009f052a468a2b66b0086",
       "family": "rate-of-closure-non-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-TILTCOUPLEDCONTRACT-TEST-TS-B70AFDA81CC1",
       "language": "typescript",
@@ -24051,6 +24138,61 @@
         "equation_refs": [],
         "public_routes": [],
         "public_surfaces": [],
+        "test_paths": [],
+        "unit_mentions": [],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "provisional",
+      "bytes_lf": 1058,
+      "classification": "calculation",
+      "classification_basis": "path-marker:pendulum",
+      "content_sha256_lf": "fca86fedaf4b57d830c29ee6d898d1fb0a50a7294bc3f5f0b5d8f16305e27cce",
+      "family": "rate-of-closure-calculation",
+      "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-TILTPENDULUMMASSMATRIX-TS-68FA0BC45F8B",
+      "language": "typescript",
+      "maintainer": "Rate of Closure maintainers",
+      "path": "src/rate_of_closure/web/src/model/tiltPendulumMassMatrix.ts",
+      "purpose": null,
+      "review_status": "review-required",
+      "risk_tags": [
+        "public-api",
+        "scientific-review-required",
+        "source-provenance-unmapped",
+        "test-evidence-unmapped",
+        "unit-contract-review"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "unmapped-pending-TOOLS-D7",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "unavailable",
+        "equation_pathway": "unmapped-pending-TOOLS-D4",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "unavailable",
+        "units": "unavailable",
+        "validation": "unavailable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md",
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "export",
+            "name": "requireTiltMassMatrix",
+            "signature": null
+          }
+        ],
         "test_paths": [],
         "unit_mentions": [],
         "validation_paths": []

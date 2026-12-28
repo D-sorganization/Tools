@@ -35,6 +35,39 @@ JOINTS = FIXTURE["joint_cases"]
 PROJECTIONS = json.loads(
     FIXTURE_PATH.with_name("screw_projection_v1.json").read_text(encoding="utf-8")
 )
+RECONSTRUCTION = json.loads(
+    FIXTURE_PATH.with_name("screw_axis_reconstruction_v1.json").read_text(
+        encoding="utf-8"
+    )
+)
+
+
+def _world_screw(case: dict[str, Any]) -> tuple[np.ndarray, np.ndarray]:
+    """Unit z spin makes the signed lever arm equal to the orbital y speed."""
+    twist = np.array([0, 0, 1, 0, case["velocity_y_m_s"], 2], dtype=float)
+    return twist, np.array([case["reference_x_m"], 0, 0], dtype=float)
+
+
+@pytest.mark.parametrize(
+    "case", RECONSTRUCTION["resolved"], ids=lambda case: case["id"]
+)
+def test_velocity_from_reported_axis(case: dict[str, Any]) -> None:
+    """Keep the actual geometric residual, including a lost quarter ulp."""
+    motion = analyze_twist(*_world_screw(case))
+    np.testing.assert_array_equal(motion.axis_point_m, [case["axis_x_m"], 0, 0])
+    np.testing.assert_array_equal(
+        motion.orbital_velocity_m_s, [0, case["orbital_y_m_s"], 0]
+    )
+    assert motion.reconstruction_residual_m_s == case["residual_m_s"]
+
+
+@pytest.mark.parametrize(
+    "case", RECONSTRUCTION["rejected"], ids=lambda case: case["id"]
+)
+def test_inaccurate_world_axis_fails_closed(case: dict[str, Any]) -> None:
+    """Reject an axis that would imply a different velocity at the reference."""
+    with pytest.raises(PostconditionError, match="reconstruct"):
+        analyze_twist(*_world_screw(case))
 
 
 @pytest.mark.parametrize("case", PROJECTIONS["cases"], ids=lambda case: case["id"])
@@ -59,6 +92,30 @@ def test_unrepresentable_signed_velocity_fails_closed() -> None:
     oversized = replace(motion, reference_velocity_m_s=np.full(3, np.finfo(float).max))
     with pytest.raises(PostconditionError, match="projection"):
         project_motion(oversized, {"probe": np.ones(3)})
+
+
+@pytest.mark.parametrize(
+    "case",
+    json.loads(FIXTURE_PATH.with_name("screw_translation_v1.json").read_text("utf-8")),
+    ids=lambda case: case["id"],
+)
+def test_translation_speed_and_direction(case: dict[str, Any]) -> None:
+    """Check speed before projection, even when its square overflows."""
+    twist = np.array([0, 0, 0, *case["velocity_m_s"]])
+    with np.errstate(all="raise"):
+        motion = analyze_twist(twist, np.zeros(3))
+    assert motion.kind.value == "translation"
+    assert motion.axis_point_m is None
+    assert motion.axial_speed_m_s == case["speed_m_s"]
+    np.testing.assert_array_equal(motion.axis_direction, case["direction"])
+    np.testing.assert_array_equal(motion.axial_velocity_m_s, case["velocity_m_s"])
+
+
+def test_unrepresentable_translation_speed_fails_closed() -> None:
+    """Two maximum components have no representable resultant speed."""
+    maximum = np.finfo(float).max
+    with pytest.raises(PostconditionError, match="speed"):
+        analyze_twist(np.array([0, 0, 0, maximum, maximum, 0]), np.zeros(3))
 
 
 def _close(actual: Any, expected: Any) -> None:

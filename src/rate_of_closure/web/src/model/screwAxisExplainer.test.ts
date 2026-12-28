@@ -64,6 +64,91 @@ describe("correction 1: the COM offset is an offset, never the axis location", (
 });
 
 describe("correction 2: the instantaneous axis and the finite helical axis differ", () => {
+  // Adjacent binary64 angle below 2π. The displacement still defines an axis.
+  const almostTurn = 2 * Math.PI - 2 ** -50;
+
+  it.each([2 ** -700, 1, 2 ** 700])("keeps an axial displacement on the COM at rate scale %s", (k) => {
+    const spin: Vec3 = [3 * k, 4 * k, 0];
+    const result = finiteHelicalAxis([...spin, ...spin], almostTurn / (5 * k));
+    expect(norm(result.axisPointM)).toBe(0);
+    expect(result.pitchMPerRad).toBe(1);
+    expect(result.translationAlongAxisM).toBe(almostTurn);
+  });
+
+  it.each([QUARTER_TURN_RAD, almostTurn])("retains a one-ulp transverse change at angle %s", (angle) => {
+    const step = 2 ** -50; // next representable speed above 4 m/s
+    const result = finiteHelicalAxis([3, 4, 0, 3, 4 + step, 0], angle / 5);
+    // omega × v = (0, 0, 3*step) exactly, despite rounding in 3*(4+step).
+    const half = angle / 2;
+    const z = (3 * step / 25) * (half / Math.tan(half));
+    expect(Math.abs(result.axisPointM[2] / z - 1)).toBeLessThan(EXACT);
+  });
+
+  it("retains pitch and offset when the short interval loses displacement precision", () => {
+    const result = finiteHelicalAxis([0, 0, 1, 1, 0, 0.25], Number.MIN_VALUE);
+    expect(result.axisPointM).toEqual([0, 1, 0]);
+    expect(result.pitchMPerRad).toBe(0.25);
+  });
+
+  it("preserves weak axial advance under cancellation in the oblique projection", () => {
+    const step = 2 ** -50;
+    const result = finiteHelicalAxis([3, 4, 0, 4 + step, -3, 0], 1);
+    expect(result.pitchMPerRad).toBe((3 * step) / 25);
+    expect(result.translationAlongAxisM).toBe((3 * step) / 5);
+  });
+
+  it("does not erase a small axial speed when scaling a large perpendicular speed", () => {
+    const result = finiteHelicalAxis([0, 0, 1, 2 ** 1000, 0, 2 ** -100], 1);
+    expect(result.pitchMPerRad).toBe(2 ** -100);
+  });
+
+  it("keeps zero translation well defined for tiny nonzero spin", () => {
+    const result = finiteHelicalAxis([0, 0, Number.MIN_VALUE, 0, 0, 0], 1);
+    expect(result.axisHat).toEqual([0, 0, 1]);
+    expect(result.pitchMPerRad).toBe(0);
+    expect(norm(result.axisPointM)).toBe(0);
+  });
+
+  it("scales the cross-axis displacement before halving the smallest rotation", () => {
+    const result = finiteHelicalAxis([0, 0, 1, 2 ** 500, 0, 0], Number.MIN_VALUE);
+    expect(result.axisPointM[0]).toBe(2 ** -575);
+  });
+
+  it("resolves the angle before rounding an oblique subnormal spin to a scalar", () => {
+    const tiny = Number.MIN_VALUE;
+    const result = finiteHelicalAxis([tiny, tiny, 0, tiny, tiny, 0], 2 ** 1000);
+    expect(result.angleRad).toBe(Math.SQRT2 * 2 ** -74);
+    expect(result.translationAlongAxisM).toBe(result.angleRad);
+  });
+
+  it("preserves the finite rotation when the spin magnitude exceeds binary64", () => {
+    const speed = 1.5 * 2 ** 1023;
+    const result = finiteHelicalAxis([speed, speed, 0, speed, speed, 0], 2 ** -1023);
+    expect(result.angleRad).toBe(Math.hypot(1.5, 1.5));
+    expect(result.translationAlongAxisM).toBe(result.angleRad);
+    expect(result.pitchMPerRad).toBe(1);
+    expect(norm(result.axisPointM)).toBe(0);
+  });
+
+  it("retains a representable slide and transverse shift even when pitch rounds to zero", () => {
+    const tiny = Number.MIN_VALUE;
+    const result = finiteHelicalAxis([0, 0, 4, 2 * tiny, 0, tiny], 1);
+    expect(result.translationAlongAxisM).toBe(tiny);
+    expect(result.axisPointM[0]).toBe(tiny);
+    expect(result.pitchMPerRad).toBe(0);
+  });
+
+  it("reconstructs an oblique COM displacement from the reported rotation and slide", () => {
+    const interval = 0.25;
+    const velocity: Vec3 = [-7, 2, 5];
+    const { axisHat, axisPointM: point, angleRad, translationAlongAxisM: slide } =
+      finiteHelicalAxis([2, -3, 6, ...velocity], interval);
+    const rotated = add(scale(point, Math.cos(angleRad)), scale(cross(axisHat, point), Math.sin(angleRad)));
+    const displacement = add(sub(point, rotated), scale(axisHat, slide));
+    expect(norm(sub(displacement, scale(velocity, interval)))).toBeLessThan(EXACT);
+    expect(Math.abs(point.reduce((sum, value, i) => sum + value * axisHat[i], 0))).toBeLessThan(EXACT);
+  });
+
   it("gives the quarter-turn helical axis its own point, angle and advance", () => {
     const { twist, com } = football();
     const isaPoint = analyzeTwistChecked(twist, [0, 0, 0]).axisPointM as Vec3;

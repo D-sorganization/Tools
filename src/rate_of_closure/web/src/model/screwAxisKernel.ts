@@ -31,11 +31,12 @@ import {
   type Twist6,
   type Vec3,
 } from "./screwAnalysis";
+import {
+  MIN_NORMAL, canon, canonVec, comGeometry, cross, dot, norm, unitAxis,
+} from "./screwVectorMath";
 
-export const RECONSTRUCTION_TOLERANCE_MPS = 1e-9;
+export { RECONSTRUCTION_TOLERANCE_MPS } from "./screwAnalysis";
 const EPSILON = 1e-10;
-const MIN_NORMAL = 2 ** -1022; // Smallest normal IEEE 754 binary64 value.
-
 export interface JointMotionSeriesTs {
   jointIds: string[];
   /** `[sample][joint]` relative angular velocity, rad/s. */
@@ -47,13 +48,6 @@ export interface JointMotionSeriesTs {
 }
 
 const sub = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-const dot = (a: Vec3, b: Vec3): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-const cross = (a: Vec3, b: Vec3): Vec3 => [
-  a[1] * b[2] - a[2] * b[1],
-  a[2] * b[0] - a[0] * b[2],
-  a[0] * b[1] - a[1] * b[0],
-];
-const norm = (a: Vec3): number => Math.hypot(a[0], a[1], a[2]);
 const combine = (terms: ReadonlyArray<readonly [number, Vec3]>): Vec3 => {
   const out: Vec3 = [0, 0, 0];
   for (const [weight, value] of terms) {
@@ -254,22 +248,13 @@ function requireFiniteMotion(motion: ScrewMotionTs): void {
   }
 }
 
-/** `analyzeTwist` plus the Python reconstruction postcondition, failing closed on NaN. */
+/** Validate runtime inputs and every output of the shared screw decomposition. */
 export function analyzeTwistChecked(twist: Twist6, referencePointM: Vec3): ScrewMotionTs {
-  const twistOk =
-    Array.isArray(twist) &&
-    twist.length === 6 &&
-    [0, 1, 2, 3, 4, 5].every((i) => isFiniteNumber(twist[i]));
-  if (!twistOk || !isFiniteVec3(referencePointM)) {
-    throw new RangeError("twist and reference point must be finite number vectors");
+  if (!isFiniteVec3(referencePointM)) {
+    throw new RangeError("reference point must be a finite number vector");
   }
   const motion = analyzeTwist(twist, referencePointM);
   requireFiniteMotion(motion);
-  if (!(motion.reconstructionResidualMps <= RECONSTRUCTION_TOLERANCE_MPS)) {
-    throw new RangeError(
-      `screw components must reconstruct velocity (residual ${motion.reconstructionResidualMps})`,
-    );
-  }
   return motion;
 }
 
@@ -298,9 +283,6 @@ export interface ComTwistResultTs {
   offsetDM: number; vParallelMps: Vec3; axisTranslationVPerpMps: Vec3; fixedAxode: "planar";
   movingAxode: "cylindrical"; movingAxodeRadiusM: number; bodyPointCurve: string;
 }
-
-const canon = (x: number): number => (x === 0 ? 0 : x);
-const canonVec = (v: readonly number[]): Vec3 => [canon(v[0]), canon(v[1]), canon(v[2])];
 
 /** Iterative cycle/depth guard for fixture payloads (cf. Python reference). */
 export function assertAcyclicPayload(payload: unknown, maxDepth = 16): void {
@@ -365,9 +347,7 @@ export function analyzeComTwistChecked(omegaRadS: Vec3, vCmMps: Vec3, thresholds
   const zero: Vec3 = [0, 0, 0];
   const base = { pitchUnit: "m/rad" as const, leadUnit: "m/turn" as const, referenceLabel: "from the COM" as const, fixedAxode: "planar" as const, movingAxode: "cylindrical" as const };
   if (wNorm > epsOmega) {
-    const axisHat = canonVec(omegaRadS.map((c) => c / wNorm));
-    const h = dot(axisHat, vCmMps) / wNorm;
-    const rPerp = canonVec(cross(axisHat, vCmMps).map((c) => c / wNorm));
+    const { axisHat, pitch: h, offset: rPerp } = comGeometry(omegaRadS, vCmMps, wNorm, vNorm);
     const vPar = canonVec([h * omegaRadS[0], h * omegaRadS[1], h * omegaRadS[2]]);
     const vPerp = canonVec(sub(vCmMps, vPar));
     const d = canon(norm(rPerp));
@@ -378,7 +358,7 @@ export function analyzeComTwistChecked(omegaRadS: Vec3, vCmMps: Vec3, thresholds
     return { ...base, kind: "screw", axisHat, pitchMPerRad: canon(h), leadMPerTurn: lead, offsetFromComM: rPerp, offsetDM: d, vParallelMps: vPar, axisTranslationVPerpMps: vPerp, movingAxodeRadiusM: d, bodyPointCurve: d > 0 && vPerpNorm > epsV ? "3d-trochoid" : "helix" };
   }
   if (vNorm > epsV) {
-    return { ...base, kind: "pure-translation", axisHat: canonVec(vCmMps.map((c) => c / vNorm)), pitchMPerRad: null, leadMPerTurn: null, offsetFromComM: zero, offsetDM: 0, vParallelMps: zero, axisTranslationVPerpMps: canonVec(vCmMps), movingAxodeRadiusM: 0, bodyPointCurve: "straight-line" };
+    return { ...base, kind: "pure-translation", axisHat: unitAxis(vCmMps, vNorm), pitchMPerRad: null, leadMPerTurn: null, offsetFromComM: zero, offsetDM: 0, vParallelMps: zero, axisTranslationVPerpMps: canonVec(vCmMps), movingAxodeRadiusM: 0, bodyPointCurve: "straight-line" };
   }
   return { ...base, kind: "at-rest", axisHat: zero, pitchMPerRad: null, leadMPerTurn: null, offsetFromComM: zero, offsetDM: 0, vParallelMps: zero, axisTranslationVPerpMps: zero, movingAxodeRadiusM: 0, bodyPointCurve: "point" };
 }

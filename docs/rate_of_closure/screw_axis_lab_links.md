@@ -1,24 +1,27 @@
-# Screw Axis Lab: Hosted Links for the AffineDrift and UpstreamDrift Docs
+# Screw Axis Lab hosted links
 
-Step 5 of the Screw Axis Lab epic (#6391, issue #6394). The machine-readable
-contract is `docs/rate_of_closure/screw_axis_lab_links.v1.json`; this page explains it.
+Open the [Rate of Closure Impact Explorer](https://d-sorganization.github.io/rate-of-closure-explorer/),
+select **Simulation** and scroll to **Screw axis lab**. The panel has no separate
+route. Use the explorer URL and these instructions in downstream docs.
+Do not copy the lab or publish a separate build.
 
-## Hosted Lab
+## Verified deployment
 
-The lab is a panel of the Rate of Closure Impact Explorer, which is published as the
-Pages mirror <https://d-sorganization.github.io/rate-of-closure-explorer/>. The mirror
-is a manual sync of `src/rate_of_closure/web`, and
-`scripts/check_mirror_freshness.py` reports when it has drifted (see
-`docs/rate_of_closure/mirror_freshness.md`). Downstream docs must link this one URL and
-must not copy the lab or host their own build.
+The [December 23 Pages deployment](https://github.com/D-sorganization/rate-of-closure-explorer/actions/runs/51423680990)
+published mirror commit `2dd81f55d908fbd0bee64d9c214b66aab8e6f4af`.
+On 2026-12-28, we opened the hosted panel at both viewport sizes. Switching
+from the football preset to the frisbee preset changed the displayed lead
+from 1.9817 to 0.1109 m/turn.
 
-## Status: Not Live Yet
+- [Desktop view at 1280 × 844](../development/receipts/6391-hosted/lab-1280.png)
+- [Phone view at 390 × 844](../development/receipts/6391-hosted/lab-390.png)
 
-The lab is not live. The pure kernel and v1 panel (#6393) are on `main`, but the mirror
-only shows them after its next sync. The contract therefore sets `lab_live` to `false`,
-lists the mirror sync as the one blocker, and carries no deep link, because the panel
-has no route of its own. Do not add the downstream links
-before the mirror shows the lab, or readers land on an explorer without it.
+In [the link contract](screw_axis_lab_links.v1.json), `lab_live` records that
+readers can reach the panel. The mirror syncs manually. On the same date,
+`python scripts/check_mirror_freshness.py --deep` found 61 missing or differing
+files relative to the Tools web tree at `5d7d929d8173a6a4414fcaedf4c7e2a629cf1509`, including
+the lab panel and kernel. [Check mirror freshness](mirror_freshness.md)
+before relying on a particular Tools revision.
 
 ## Downstream Docs to Link
 
@@ -27,7 +30,5 @@ before the mirror shows the lab, or readers land on an explorer without it.
 | `D-sorganization/AffineDrift` | `articles/The_Geometry_of_Motion/quarto/vol0_ch05_screw_axes.qmd` | Screw Axis Lab (hosted) | planned |
 | `D-sorganization/UpstreamDrift` | `docs/project_design_guidelines.qmd` | Screw Axis Lab (hosted) | planned |
 
-The AffineDrift chapter is the screw-axes chapter of The Geometry of Motion. The
-UpstreamDrift doc is the one design page that already discusses screw axes; the
-UpstreamDrift docs owner may pick a better page and change this row. Each downstream
-change is its own pull request in that repository and flips its row to `linked` here.
+Submit each link in its own downstream pull request. Mark that row `linked`
+only after the change merges and the link works in the published document.

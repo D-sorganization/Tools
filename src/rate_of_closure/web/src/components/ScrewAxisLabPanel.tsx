@@ -97,12 +97,16 @@ const pathText = ({ curve, radialRatio }: BodyPointPathTs): string =>
 
 const pointsAttr = (points: readonly Flat[]): string => points.map((point) => point.join(",")).join(" ");
 
+// At d = 0 the illustration keeps the football reference radius so the helix remains visible.
+const tracerRadiusM = (factor: number, offsetM: number): number =>
+  factor * (offsetM > 0 ? offsetM : FOOTBALL_OFFSET_D_M);
+
 function explain(twist: Twist6, radiusFactor: number, wantHelicalAxis: boolean): ExplainerView | string {
   try {
     const omega: Vec3 = [twist[0], twist[1], twist[2]];
     const velocity: Vec3 = [twist[3], twist[4], twist[5]];
     const first = analyzeComTwistChecked(omega, velocity);
-    const radiusM = radiusFactor * (first.offsetDM > 0 ? first.offsetDM : FOOTBALL_OFFSET_D_M);
+    const radiusM = tracerRadiusM(radiusFactor, first.offsetDM);
     const lengthScaleM = sceneLengthScaleM(first, radiusM);
     const thresholds = { ...DEFAULT_SCREW_THRESHOLDS, lengthScaleM };
     const com = analyzeComTwistChecked(omega, velocity, thresholds);
@@ -181,7 +185,7 @@ function MotionReadout({ view }: { view: ExplainerView }) {
       <li>Pitch h: {view.com.pitchMPerRad === null ? "undefined (no spin)" : `${fmt(view.com.pitchMPerRad)} m/rad`}</li>
       <li>Lead 2*pi*h: {view.com.leadMPerTurn === null ? "undefined (no spin)" : `${fmt(view.com.leadMPerTurn)} m/turn`} — a different quantity from pitch</li>
       {view.spin ? (
-        <li>Tracer at {fmt(view.spin.radiusM)} m: {pathText(view.spin.path)} — a modelled rolling-cylinder illustration</li>
+        <li>Tracer at {view.com.offsetDM === 0 ? view.spin.radiusM : fmt(view.spin.radiusM)} m: {pathText(view.spin.path)} — a modelled rolling-cylinder illustration</li>
       ) : (
         <li>{view.com.kind === "at-rest" ? "The tracer is stationary." : "The tracer moves in a straight line with the COM."}</li>
       )}
@@ -230,6 +234,34 @@ function ThrowPresets({ applyPreset }: { applyPreset: (name: (typeof PRESET_NAME
   );
 }
 
+function TracerRadius({ factor, offsetM, onChange }: {
+  factor: string;
+  offsetM: number | null;
+  onChange: (factor: string) => void;
+}) {
+  const fixedAxis = offsetM === 0;
+  const radiusHintId = useId();
+  return <>
+    <label className="flex items-center gap-1 text-slate-300">
+      Tracer radius
+      <select aria-label="Tracer radius" disabled={offsetM === null}
+        value={factor} onChange={(event) => onChange(event.target.value)}
+        aria-describedby={fixedAxis ? radiusHintId : undefined}
+        title={fixedAxis ? undefined : "Tracer radius as a multiple of the offset d between the COM and the axis"}
+        className="rounded border border-slate-700 bg-slate-950 px-1 py-0.5 text-slate-100">
+        {TRACER_RADIUS_FACTORS.map((value) => (
+          <option key={value} value={String(value)}>
+            {fixedAxis ? `${tracerRadiusM(value, 0)} m` : `${value}d`}
+          </option>
+        ))}
+      </select>
+    </label>
+    {fixedAxis && (
+      <p id={radiusHintId}>The axis passes through the COM (d = 0). Radii use the football preset’s {FOOTBALL_OFFSET_D_M} m offset.</p>
+    )}
+  </>;
+}
+
 /** Screw Axis Lab explainer: the instantaneous screw, honestly labelled (#6393). */
 export function ScrewAxisLabPanel() {
   const [omega, setOmega] = useState<VectorText>(toText(footballTwist().slice(0, 3)));
@@ -253,15 +285,8 @@ export function ScrewAxisLabPanel() {
       <ThrowPresets applyPreset={applyPreset} />
       <VectorInput label="Angular velocity (rad/s)" value={omega} onChange={setOmega} />
       <VectorInput label="COM velocity (m/s)" value={velocity} onChange={setVelocity} />
-      <label className="flex items-center gap-1 text-slate-300">
-        Tracer radius
-        <select aria-label="Tracer radius" disabled={typeof view === "string" || !view.spin}
-          value={factor} onChange={(event) => setFactor(event.target.value)}
-          title="Tracer radius as a multiple of the offset d between the COM and the axis"
-          className="rounded border border-slate-700 bg-slate-950 px-1 py-0.5 text-slate-100">
-          {TRACER_RADIUS_FACTORS.map((value) => <option key={value} value={String(value)}>{`${value}d`}</option>)}
-        </select>
-      </label>
+      <TracerRadius factor={factor} onChange={setFactor}
+        offsetM={typeof view === "string" || !view.spin ? null : view.com.offsetDM} />
       {typeof view === "string" ? (
         <p role="alert" className="text-rose-300">{view}</p>
       ) : (

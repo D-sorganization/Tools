@@ -111,7 +111,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-matlab.json"
     },
     {
-      "content_sha256_lf": "eb7f9d83be8dbdd2535d2ca23582e3000922682d8decc01e2faa75e0de145a1b",
+      "content_sha256_lf": "4ff3bf99afe36d6bfe44f0fb6177ce624fc92b72aed8c4f9ffa41b4bd8da095f",
       "entry_count": 13,
       "package": "root",
       "path": "manuals/tools/manifests/module-inventory/entries-root.json"
@@ -147,7 +147,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-swing-core.json"
     },
     {
-      "content_sha256_lf": "dbcaef6e9c4bf6b864aa9d47b8d02904eb5cc9c191c83ec58edfcbb8bf2c19b6",
+      "content_sha256_lf": "19f56ea3fec434074feeed2feb986a89cfbba6c2dff59e40f7c02a4f89555930",
       "entry_count": 38,
       "package": "rust_core/tools-core",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-tools-core.json"
@@ -195,7 +195,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-asteroid-jumper.json"
     },
     {
-      "content_sha256_lf": "257a8f4e4db62965471560a3876137e669b2e014a8a39b1090e493d6f759928e",
+      "content_sha256_lf": "0137c7765f1f96787978db21282d4ec5f16d7c50b4632be9b51dd600b507c9af",
       "entry_count": 5,
       "package": "src/astronaut_yoyo",
       "path": "manuals/tools/manifests/module-inventory/entries-src-astronaut-yoyo.json"
@@ -447,7 +447,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-python.json"
     },
     {
-      "content_sha256_lf": "8f167cf3d22c0235a6c050272c0d09b3a13be90453d4b3e3b46757cff468cd12",
+      "content_sha256_lf": "c480d2ead4b42cb4492a2cbb7dd2d6b091becb8b705ea16256a90e6fcc362621",
       "entry_count": 63,
       "package": "src/rate_of_closure",
       "path": "manuals/tools/manifests/module-inventory/entries-src-rate-of-closure.json"
@@ -483,7 +483,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-rate-of-closure-scripts.json"
     },
     {
-      "content_sha256_lf": "b355252999998afd0672750996e78446c18f3db0fea697df096599065c9830ab",
+      "content_sha256_lf": "0c6c4dd896fe41b5835fb58fdc3df91217c297464bbaeffaf8bd5a02bbe47432",
       "entry_count": 40,
       "package": "src/rate_of_closure/simulation",
       "path": "manuals/tools/manifests/module-inventory/entries-src-rate-of-closure-simulation.json"
@@ -507,7 +507,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-rate-of-closure-web.json"
     },
     {
-      "content_sha256_lf": "7125a7d825465e8f45220ebfb668179617e831fd404126c4a39c26d6ab7d8539",
+      "content_sha256_lf": "942c17d1c835b2c2ca3b4b3514fb75f6e1844ad8af8a2506c857155abe3d50d7",
       "entry_count": 17,
       "package": "src/rate_of_closure/web/e2e",
       "path": "manuals/tools/manifests/module-inventory/entries-src-rate-of-closure-web-e2e.json"
@@ -531,7 +531,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-rate-of-closure-web-src.json"
     },
     {
-      "content_sha256_lf": "36216dfd446b34604dec707eddea9f23ac4688893fabb88df8a55346ddf1fd4c",
+      "content_sha256_lf": "3d14ab0ec5b55143c327f23349147f763e80aa327bb1122c86392c63059d7749",
       "entry_count": 191,
       "package": "src/rate_of_closure/web/src/components",
       "path": "manuals/tools/manifests/module-inventory/entries-src-rate-of-closure-web-src-components.json"
@@ -543,8 +543,8 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-rate-of-closure-web-src-hooks.json"
     },
     {
-      "content_sha256_lf": "6c6d61bb162de87f8b85ea15fd88f038a8f1d372fc04f21ba831e1c3d9565a48",
-      "entry_count": 444,
+      "content_sha256_lf": "a29c6f0bf247d646d35b591530af7366de79856c0fd9e6537e826afaec8c359c",
+      "entry_count": 446,
       "package": "src/rate_of_closure/web/src/model",
       "path": "manuals/tools/manifests/module-inventory/entries-src-rate-of-closure-web-src-model.json"
     },
@@ -663,7 +663,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-data-processor-io.json"
     },
     {
-      "content_sha256_lf": "1b05640bde024fec7140afdcddb4ae29c13ca4cf4b59909f6d826e41a7c0cac6",
+      "content_sha256_lf": "e0b60a830b1af2931c58e294f852a7c0dd1b0f7472f73005bb7279ee062e7b10",
       "entry_count": 6,
       "package": "src/shared/python/falling_chain",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-falling-chain.json"
@@ -717,8 +717,8 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-notes.json"
     },
     {
-      "content_sha256_lf": "150191bdb3aa0950d09fbf5bdaefd29e0cb5a54fdd74d74b9357b44fc21eedfe",
-      "entry_count": 10,
+      "content_sha256_lf": "c97863406e88546730c0adabdf2dda0debbffe0c1513cf06bfd0e1f5a34984cc",
+      "entry_count": 11,
       "package": "src/shared/python/plane_tilts",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-plane-tilts.json"
     },

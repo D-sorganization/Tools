@@ -8,7 +8,8 @@ initial velocities, pinned supports, and gravity) against the Panel
 from __future__ import annotations
 
 import math
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterator, Mapping, Sequence
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -71,14 +72,42 @@ def _optional_pair_series(name: str, values: object, count: int) -> np.ndarray:
     return _pair_series(name, values, count)
 
 
+@contextmanager
+def checked_arithmetic() -> Iterator[None]:
+    """Report unrepresentable arithmetic through the mesh and solver contract."""
+    try:
+        with np.errstate(over="raise", invalid="raise", divide="raise"):
+            yield
+    except (FloatingPointError, OverflowError) as exc:
+        raise FallingChainError("unrepresentable chain arithmetic") from exc
+
+
+def conservation_scales(
+    mass: float, length: float, speed: float
+) -> tuple[float, float, float]:
+    """Return energy, momentum and angular momentum scales for a validated mesh."""
+    momentum = mass * speed
+    scales = momentum * speed, momentum, momentum * length
+    if speed and not all(math.isfinite(value) and value > 0 for value in scales):
+        raise FallingChainError("unrepresentable conservation scale")
+    return scales
+
+
 def characteristic_speed(
     d: np.ndarray, mass: np.ndarray, vel: np.ndarray, gravity: float
 ) -> float:
-    """Panel characteristic speed ``V_c = sqrt(max(g*L, 2*K_0/M))``."""
-    kinetic0 = 0.5 * float(np.sum(mass[:, None] * vel**2))
-    grav_scale = gravity * float(d.sum())
-    vel_scale = 2.0 * kinetic0 / float(mass.sum())
-    return math.sqrt(float(max(grav_scale, vel_scale)))
+    """Panel speed sqrt(max(g*L, 2*K_0/M)), zero only at rest without gravity."""
+    with checked_arithmetic():
+        total_mass = float(mass.sum())
+        kinetic0 = 0.5 * float(np.sum(mass[:, None] * vel**2))
+        grav_scale = gravity * float(d.sum())
+        vel_scale = 2.0 * kinetic0 / total_mass
+    if not kinetic0 and np.any(vel):
+        raise FallingChainError("nonzero motion lost in kinetic energy")
+    speed = math.sqrt(max(grav_scale, vel_scale))
+    if not math.isfinite(speed) or (not speed and (gravity or kinetic0)):
+        raise FallingChainError("unrepresentable characteristic speed")
+    return speed
 
 
 def _validate_initial_constraints(
@@ -163,6 +192,7 @@ def mesh_arrays(
     if not 0.0 <= gravity <= _MAX_GRAVITY_MPS2:
         raise FallingChainError(f"gravity_mps2 out of physical range: {gravity}")
     v_c = characteristic_speed(d, mass, vel, gravity)
-    _validate_initial_constraints(d, pos, vel, v_c)
-    pins = _validate_pins(mesh.pinned, pos, vel, (float(d.min()), v_c))
+    with checked_arithmetic():
+        _validate_initial_constraints(d, pos, vel, v_c)
+        pins = _validate_pins(mesh.pinned, pos, vel, (float(d.min()), v_c))
     return d, mass, pos, vel, gravity, pins
