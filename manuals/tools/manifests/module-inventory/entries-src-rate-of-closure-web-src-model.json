@@ -4401,6 +4401,71 @@
       }
     },
     {
+      "authority_status": "provisional",
+      "bytes_lf": 2233,
+      "classification": "calculation",
+      "classification_basis": "path-marker:geometry",
+      "content_sha256_lf": "7930cbf4a7f46f032830d031f47e59c90e024bd2685a3933ebca6c57572fdab5",
+      "family": "rate-of-closure-calculation",
+      "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-COMPENSATEDGEOMETRY-TS-EFAC3C120AF2",
+      "language": "typescript",
+      "maintainer": "Rate of Closure maintainers",
+      "path": "src/rate_of_closure/web/src/model/compensatedGeometry.ts",
+      "purpose": null,
+      "review_status": "review-required",
+      "risk_tags": [
+        "public-api",
+        "scientific-review-required",
+        "source-provenance-unmapped",
+        "test-evidence-unmapped",
+        "unit-contract-review"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "unmapped-pending-TOOLS-D7",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "unavailable",
+        "equation_pathway": "unmapped-pending-TOOLS-D4",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "unavailable",
+        "units": "unavailable",
+        "validation": "unavailable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md",
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "export",
+            "name": "binaryScale",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "compensatedCross",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "compensatedDot",
+            "signature": null
+          }
+        ],
+        "test_paths": [],
+        "unit_mentions": [],
+        "validation_paths": []
+      }
+    },
+    {
       "authority_status": "not-applicable",
       "bytes_lf": 3917,
       "classification": "non-calculation",
@@ -9460,10 +9525,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 6982,
+      "bytes_lf": 8310,
       "classification": "calculation",
       "classification_basis": "path-marker:geometry",
-      "content_sha256_lf": "e018b87b9a2b838e32e8fce98382fc7b6961aaee9d978f19994413383421f41a",
+      "content_sha256_lf": "f13ca83ab4c6cbfe241298de7cbe865ee203921f60ad8f97d08ca348120f1d8a",
       "family": "rate-of-closure-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-IMPACTMAPGEOMETRY-TS-294A5DD03EB5",
       "language": "typescript",
@@ -9561,6 +9626,11 @@
             "kind": "export",
             "name": "constantTwistFlow",
             "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "spinLoftGeometry",
+            "signature": null
           }
         ],
         "test_paths": [],
@@ -9572,10 +9642,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 10492,
+      "bytes_lf": 10652,
       "classification": "calculation",
       "classification_basis": "path-marker:impact",
-      "content_sha256_lf": "805ce7e0f9d78136f1b93525fae6ad6ee616636358a7ae5d41a2c05ea4ecbfcc",
+      "content_sha256_lf": "42154333640874392ee3da2adc9c05e52baeec6914ebb1ce1c6c2df379a1efbc",
       "family": "rate-of-closure-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-IMPACTMAPJACOBIANS-TS-D8291E056151",
       "language": "typescript",
@@ -9667,10 +9737,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 4938,
+      "bytes_lf": 4852,
       "classification": "calculation",
       "classification_basis": "path-marker:impact",
-      "content_sha256_lf": "23a9d5dad57431df4cde28d593157cefee7fc7ae0f426640f04a941ffcf2ed68",
+      "content_sha256_lf": "b76d5d5faee657e8b133a9a7abd75bb2eb61c98a976ed0d18c28307fdd838232",
       "family": "rate-of-closure-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-IMPACTMAPMATH-TS-90FFF13506CC",
       "language": "typescript",
@@ -9727,11 +9797,6 @@
           {
             "kind": "export",
             "name": "add",
-            "signature": null
-          },
-          {
-            "kind": "export",
-            "name": "clipUnit",
             "signature": null
           },
           {
@@ -9830,7 +9895,7 @@
       "bytes_lf": 12032,
       "classification": "calculation",
       "classification_basis": "path-marker:impact",
-      "content_sha256_lf": "18a849f373779ee4e8f9db83335c5283853e9c564805f0822acf555efb8ac269",
+      "content_sha256_lf": "0a974c2b08b5145ca708ebc233d60317c1e25da2c1dd34dc311f838b93f225d9",
       "family": "rate-of-closure-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-IMPACTOUTCOMEMAP-TEST-TS-908A82B77DCB",
       "language": "typescript",
@@ -9874,10 +9939,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 10113,
+      "bytes_lf": 10660,
       "classification": "calculation",
       "classification_basis": "path-marker:impact",
-      "content_sha256_lf": "43ec90f7a7de46e4a6f5f4b1a77d158fa1ecf1c129dde16bad8747b1d8aab7f3",
+      "content_sha256_lf": "4a472bdbeaac89e4a2ac9602c5d0aa1bd1e7f474f832d5a45ea91a93f363c9fb",
       "family": "rate-of-closure-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-IMPACTOUTCOMEMAP-TS-6EE8383698D3",
       "language": "typescript",
@@ -9983,10 +10048,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 3498,
+      "bytes_lf": 6365,
       "classification": "calculation",
       "classification_basis": "path-marker:impact",
-      "content_sha256_lf": "856306a64e142f32ad0d33076100f16da29c60f7d953a3ff6705268071c2884b",
+      "content_sha256_lf": "933599d29219d66947d0581ad82b8d8db06131e5bbf005920b0adb15440d75ba",
       "family": "rate-of-closure-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-IMPACTOUTCOMEROWS-TEST-TS-7FA8E0B66D29",
       "language": "typescript",
@@ -21950,10 +22015,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 13290,
+      "bytes_lf": 11756,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "84fd2586821224a56a9c6f767a4a2c677ea77ece964cc39e4a9f64ec75a1bb1b",
+      "content_sha256_lf": "d32bb6712b42fce468514306a5ae508de940fa1a966f6e192c2acb23176fbd6f",
       "family": "rate-of-closure-non-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-SCREWAXISEXPLAINER-TS-33C5CFCFA8ED",
       "language": "typescript",

@@ -10,6 +10,7 @@
  * to resolve the transverse motion near a full turn.
  */
 
+import { binaryScale, compensatedCross, compensatedDot } from "./compensatedGeometry";
 import type { Twist6, Vec3 } from "./screwAnalysis";
 import type { ComTwistResultTs } from "./screwAxisKernel";
 import { finitePath, requirePathGeometry } from "./screwPathContract";
@@ -168,49 +169,11 @@ export interface FiniteHelicalAxisTs {
   pitchMPerRad: number;
 }
 
-// Dekker's split keeps the low product bits that survive cancellation in ω × v.
-const SPLITTER = 2 ** 27 + 1;
-const MAX_BINARY_EXPONENT = 1023;
 // Leave room for the 27-bit split and the three terms of a projection.
 const SPLIT_LIMIT = 2 ** 990;
 const LARGE_TRAVEL_DIVISOR = 2 ** 40;
 // Lift tiny per-radian displacements until after the angular factors are applied.
 const SMALL_TRAVEL_DIVISOR = 2 ** -128;
-
-function highPart(value: number): number {
-  const shifted = value * SPLITTER;
-  return shifted - (shifted - value);
-}
-
-function productTail(left: number, right: number, product: number): number {
-  const highLeft = highPart(left);
-  const highRight = highPart(right);
-  const lowLeft = left - highLeft;
-  const lowRight = right - highRight;
-  return ((highLeft * highRight - product + lowLeft * highRight)
-    + highLeft * lowRight) + lowLeft * lowRight;
-}
-
-function determinant(topLeft: number, topRight: number, bottomLeft: number, bottomRight: number): number {
-  const positive = topLeft * bottomRight;
-  const negative = topRight * bottomLeft;
-  return (positive - negative)
-    + (productTail(topLeft, bottomRight, positive) - productTail(topRight, bottomLeft, negative));
-}
-
-function compensatedDot(spin: Vec3, travel: Vec3): number {
-  let sum = 0;
-  let tail = 0;
-  for (const [index, component] of spin.entries()) {
-    const product = component * travel[index];
-    const next = sum + product;
-    const roundedProduct = next - sum;
-    tail += (sum - (next - roundedProduct)) + (product - roundedProduct);
-    tail += productTail(component, travel[index], product);
-    sum = next;
-  }
-  return sum + tail;
-}
 
 function travelDivisor(velocity: Vec3, spinScale: number): number {
   const maximum = Math.max(...velocity.map(Math.abs));
@@ -222,22 +185,15 @@ function travelDivisor(velocity: Vec3, spinScale: number): number {
 /** Form the offset and pitch per radian before the interval can erase them. */
 function finiteAxisBasis(omega: Vec3, velocity: Vec3) {
   // Exact binary rescaling protects both the product split and the squared norm.
-  const exponent = Math.floor(Math.log2(Math.max(...omega.map(Math.abs))));
-  if (exponent === -Infinity) throw new RangeError("pure translation has no finite helical axis");
-  const spinScale = 2 ** Math.min(MAX_BINARY_EXPONENT, exponent);
+  const spinScale = binaryScale(omega);
+  if (spinScale === 0) throw new RangeError("pure translation has no finite helical axis");
   // Keep a common scale so a large transverse speed cannot erase a small advance.
   const divisor = travelDivisor(velocity, spinScale);
   const spin = omega.map((value) => value / spinScale) as Vec3;
   const travel = velocity.map((value) => value / (spinScale * divisor)) as Vec3;
-  const [wx, wy, wz] = spin;
-  const [vx, vy, vz] = travel;
   const squared = dot(spin, spin);
   const ratio = (value: number) => value / squared;
-  const offset: Vec3 = [
-    ratio(determinant(wy, wz, vy, vz)),
-    ratio(determinant(wz, wx, vz, vx)),
-    ratio(determinant(wx, wy, vx, vy)),
-  ];
+  const offset = compensatedCross(spin, travel).map(ratio) as Vec3;
   const scaledRate = norm(spin);
   const axisHat = scale(spin, 1 / scaledRate);
   return { offset, pitch: ratio(compensatedDot(spin, travel)), axisHat, scaledRate, spinScale, divisor };
