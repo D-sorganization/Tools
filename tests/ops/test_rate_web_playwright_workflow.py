@@ -596,13 +596,14 @@ def test_variation_visual_lifecycle_has_bounded_worker_timeout() -> None:
     # Any later call, including testInfo.setTimeout, overrides the file budget.
     # Spacing and bracket notation reach the same method, so count them too.
     set_timeout_calls = re.findall(
-        r"\.setTimeout\s*\(|\[\s*['\"]setTimeout['\"]\s*\]\s*\(", spec
+        r"\.\s*setTimeout\s*\(|\[\s*['\"]setTimeout['\"]\s*\]\s*\(", spec
     )
     assert len(set_timeout_calls) == 1
     unbounded = re.findall(
         r"timeout\s*:(?!\s*(?:[1-9]|\w*TIMEOUT)).*"
         r"|\[\s*['\"]timeout['\"]\s*\]\s*:(?!\s*(?:[1-9]|\w*TIMEOUT)).*"
-        r"|networkidle|waitForTimeout|test\.slow\b",
+        r"|networkidle|waitForTimeout"
+        r"|test(?:\s*\.\s*slow\b|\s*\[\s*['\"]slow['\"]\s*\])",
         spec,
     )
     assert not unbounded, f"spec contains unbounded or fixed waits: {unbounded}"
