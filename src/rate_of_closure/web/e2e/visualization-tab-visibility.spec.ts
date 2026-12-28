@@ -545,7 +545,14 @@ for (const width of [1280, 390]) {
     await expect(frozen).toHaveAccessibleDescription(
       "Path this point would follow if the current screw stayed fixed",
     );
-    await lab.getByLabel("Tracer radius").selectOption("0.5");
+    const radius = lab.getByLabel("Tracer radius");
+    await radius.selectOption("0.5");
+    const transverse = lab.getByLabel("COM velocity (m/s) x");
+    await transverse.fill("0");
+    await expect(radius.locator("option:checked")).toHaveText("0.02215 m");
+    await expect(lab.getByLabel("Screw axis readout")).toContainText("Tracer at 0.02215 m: helix");
+    await lab.getByRole("button", { name: "football" }).click();
+    await expect(radius.locator("option:checked")).toHaveText("0.5d");
     await frozen.check();
     await expect(lab.getByLabel("Frozen-screw helix", { exact: true })).toBeVisible();
     const spin = lab.getByLabel("Angular velocity (rad/s) z");

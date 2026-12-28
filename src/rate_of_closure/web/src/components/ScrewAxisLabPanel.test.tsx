@@ -50,6 +50,25 @@ describe("ScrewAxisLabPanel", () => {
     expect(readout()).not.toHaveTextContent("r/d");
   });
 
+  it.each([
+    ["0.5", "0.02215 m", "curtate"],
+    ["1", "0.0443 m", "cycloid"],
+    ["1.5", "0.06645 m", "prolate"],
+  ])("shows the physical radius for factor %s when d is zero and restores the ratio", (factor, radius, curve) => {
+    render(<ScrewAxisLabPanel />);
+    const control = screen.getByLabelText("Tracer radius");
+    fireEvent.change(control, { target: { value: factor } });
+    fireEvent.change(screen.getByLabelText("COM velocity (m/s) x"), { target: { value: "0" } });
+    expect(control).toHaveDisplayValue(radius);
+    expect(control).toHaveAccessibleDescription(/axis passes through the COM/);
+    expect(readout()).toHaveTextContent(`Tracer at ${radius}: helix`);
+    expect(readout()).not.toHaveTextContent("r/d");
+    fireEvent.click(screen.getByRole("button", { name: "frisbee" }));
+    expect(control).toHaveDisplayValue(`${factor}d`);
+    expect(control).toHaveAccessibleDescription(/multiple of the offset/);
+    expect(readout()).toHaveTextContent(curve);
+  });
+
   it("labels the input as a scripted idealisation", () => {
     render(<ScrewAxisLabPanel />);
     expect(screen.getByRole("note")).toHaveTextContent("Scripted constant-twist idealisation");
