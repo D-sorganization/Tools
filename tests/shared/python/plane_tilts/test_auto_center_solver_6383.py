@@ -238,3 +238,15 @@ def test_exact_endpoint_needs_no_interpolation_of_overflowing_residual() -> None
         lambda tilt: tilt * target, (-1.0, 1.0), target_lateral_m=target
     )
     assert result == AutoCenterResult(1.0, target, 0)
+
+
+def test_duration_cannot_be_used_as_a_probe_budget_or_landing() -> None:
+    """NumPy durations are integer subclasses whose tick counts depend on units."""
+    with pytest.raises(AutoCenterError, match="BAD_MAX_ITERATIONS"):
+        solve_auto_center_tilt(
+            lambda tilt: tilt,
+            BRACKET,
+            max_iterations=np.timedelta64(1, "ns"),  # type: ignore[arg-type]
+        )
+    with pytest.raises(AutoCenterError, match="BAD_LANDING_VALUE"):
+        solve_auto_center_tilt(lambda _: np.timedelta64(0, "ns"), BRACKET)  # type: ignore[arg-type,return-value]

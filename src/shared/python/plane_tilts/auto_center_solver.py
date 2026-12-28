@@ -65,7 +65,7 @@ class _Sample:
 
 def _real(code: str, name: str, value: object) -> float:
     """Coerce a real, non-bool scalar to a finite float64; fold ``-0.0`` to ``0.0``."""
-    if isinstance(value, (bool, np.bool_)) or not isinstance(
+    if isinstance(value, (bool, np.bool_, np.timedelta64)) or not isinstance(
         value, (int, float, np.integer, np.floating)
     ):
         raise AutoCenterError(
@@ -100,17 +100,21 @@ def _checked_bracket(bracket: object) -> tuple[float, float]:
     return low, high
 
 
-def _checked_iterations(max_iterations: object) -> int:
-    """Validate an integer iteration budget in ``[1, MAX_ITERATIONS_CEILING]``."""
-    if isinstance(max_iterations, (bool, np.bool_)) or not isinstance(
-        max_iterations, (int, np.integer)
+def _checked_iterations(value: object, *, reported: bool = False) -> int:
+    """A budget requires one probe, but a verified endpoint root needs none."""
+    label, code, minimum = (
+        ("iterations", "BAD_RESULT", 0)
+        if reported
+        else ("max_iterations", "BAD_MAX_ITERATIONS", 1)
+    )
+    if isinstance(value, (bool, np.bool_, np.timedelta64)) or not isinstance(
+        value, (int, np.integer)
     ):
-        raise AutoCenterError("BAD_MAX_ITERATIONS", "max_iterations must be an integer")
-    count = int(max_iterations)
-    if not 1 <= count <= MAX_ITERATIONS_CEILING:
+        raise AutoCenterError(code, f"{label} must be an integer")
+    count = int(value)
+    if not minimum <= count <= MAX_ITERATIONS_CEILING:
         raise AutoCenterError(
-            "BAD_MAX_ITERATIONS",
-            f"max_iterations={count} outside [1, {MAX_ITERATIONS_CEILING}]",
+            code, f"{label}={count} outside [{minimum}, {MAX_ITERATIONS_CEILING}]"
         )
     return count
 
@@ -247,8 +251,9 @@ def verify_auto_center_result(
     """Fail closed unless ``candidate`` is a converged solve for the model.
 
     Re-evaluates ``landing_lateral_m`` at the claimed tilt: the tilt must lie
-    in the bracket, the residual must meet ``residual_tol_m``, and the claimed
-    dispersion must match the recomputed landing offset relatively.
+    in the bracket. Both landings must meet ``residual_tol_m`` and agree within
+    the relative comparison tolerance. Check the probe ceiling and endpoint
+    convention without replaying the solver's full iteration history.
 
     Raises:
         AutoCenterError: ``BAD_RESULT``/``RESULT_MISMATCH``/
@@ -264,15 +269,12 @@ def verify_auto_center_result(
     rel = _real("BAD_REL_TOL", "rel_tol", rel_tol)
     if not 0.0 < rel <= 1.0:
         raise AutoCenterError("BAD_REL_TOL", f"rel_tol={rel} outside (0, 1]")
-    if isinstance(candidate.iterations, (bool, np.bool_)) or not isinstance(
-        candidate.iterations, (int, np.integer)
-    ):
-        raise AutoCenterError("BAD_RESULT", "iterations must be an integer")
-    if int(candidate.iterations) < 0:
-        raise AutoCenterError("BAD_RESULT", "iterations must be non-negative")
+    iterations = _checked_iterations(candidate.iterations, reported=True)
     tilt = _real("BAD_RESULT", "candidate.optimal_tilt_rad", candidate.optimal_tilt_rad)
     if not low_tilt <= tilt <= high_tilt:
         raise AutoCenterError("RESULT_MISMATCH", "tilt lies outside the bracket")
+    if (iterations == 0) != (tilt in (low_tilt, high_tilt)):
+        raise AutoCenterError("RESULT_MISMATCH", "only endpoint roots use zero probes")
     landing = _real(
         "BAD_LANDING_VALUE", "landing_lateral_m(tilt)", landing_lateral_m(tilt)
     )
@@ -283,6 +285,8 @@ def verify_auto_center_result(
     claimed = _real(
         "BAD_RESULT", "candidate.lateral_dispersion_m", candidate.lateral_dispersion_m
     )
+    if abs(claimed - target) > tol:
+        raise AutoCenterError("RESULT_MISMATCH", "reported landing misses the target")
     if abs(claimed - landing) > rel * max(1.0, abs(landing)):
         raise AutoCenterError(
             "RESULT_MISMATCH", "claimed dispersion disagrees with recomputed landing"
