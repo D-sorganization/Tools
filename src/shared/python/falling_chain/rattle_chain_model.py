@@ -210,13 +210,27 @@ def _velocity_stage(
     raise FallingChainError("velocity projection did not enforce J v = 0")
 
 
+def _predict_positions(
+    positions: np.ndarray, velocities: np.ndarray, params: _SolverParams
+) -> np.ndarray:
+    """Keep the low part of ballistic displacement when it cancels the height."""
+    drift = params.dt * velocities
+    fall = 0.5 * params.dt * params.dt * params.accel
+    displacement = drift + fall
+    # TwoSum recovers the part of the gravity or velocity term lost to rounding.
+    rounded_fall = displacement - drift
+    error = (drift - (displacement - rounded_fall)) + (fall - rounded_fall)
+    predicted: np.ndarray = (positions + displacement) + error
+    predicted[params.pin_idx] = params.pin_anchor
+    return predicted
+
+
 def _step_rattle(
     q_old: np.ndarray, v_old: np.ndarray, params: _SolverParams
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, float]:
     """Advance one reversible RATTLE step and compute forces and angular impulse."""
     e_old = q_old[1:] - q_old[:-1]
-    q_pred = q_old + params.dt * v_old + 0.5 * params.dt * params.dt * params.accel
-    q_pred[params.pin_idx] = params.pin_anchor
+    q_pred = _predict_positions(q_old, v_old, params)
     q, lam = _shake_stage(q_pred, e_old, params)
     # A short final drift can be smaller than one position ulp. Apply the
     # constraint kick directly so subtracting nearby positions cannot erase v.

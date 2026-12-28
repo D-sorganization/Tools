@@ -298,3 +298,28 @@ def test_partial_step_support_ledger_uses_only_elapsed_time() -> None:
     np.testing.assert_allclose(run.support_impulse_n[:, 1], 24 * run.time_s, rtol=1e-12)
     assert run.linear_residual < RESIDUAL_TOL
     assert run.angular_residual < RESIDUAL_TOL
+
+
+@pytest.mark.parametrize(
+    ("height", "speed", "dt", "expected_height"),
+    [
+        (1.0 + 2.0**-52, 2.0**-27, 2.0**-26, 1.0 + 2.0**-52),
+        (-(2.0**-53), 1.0, 2.0**-53, -(2.0**-107)),
+        (2.0**-52, -1.0, 2.0**-52, -(2.0**-105)),
+    ],
+)
+def test_free_fall_cancellation(
+    height: float, speed: float, dt: float, expected_height: float
+) -> None:
+    """Resolve both symmetric apex crossings and cancellations of linear drift."""
+    mesh = ChainMesh(
+        lengths_m=(1.0,),
+        masses_kg=(1.0, 2.0),
+        positions=((0.0, height), (1.0, height)),
+        velocities=((0.0, speed),) * 2,
+        gravity_mps2=1.0,
+    )
+    run = simulate(mesh, dt, dt)
+    np.testing.assert_array_equal(run.positions[-1, :, 1], expected_height)
+    np.testing.assert_array_equal(run.velocities[-1, :, 1], speed - dt)
+    np.testing.assert_array_equal(run.link_tension_n, 0.0)

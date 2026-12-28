@@ -199,6 +199,40 @@ const recoverSupportImpulse = (
     ];
   });
 
+function predictPositions(
+  state: ChainState, fixed: readonly boolean[], dt: number, fall: number,
+): Vec2[] {
+  return state.positionsM.map((point, index) => {
+    if (fixed[index]) return point;
+    const velocity = state.velocitiesMs[index];
+    const drift = dt * velocity[1];
+    // TwoSum preserves the low part when the displacement cancels the height.
+    const displacement = drift + fall;
+    const roundedFall = displacement - drift;
+    const error = (drift - (displacement - roundedFall)) + (fall - roundedFall);
+    return [point[0] + dt * velocity[0], (point[1] + displacement) + error];
+  });
+}
+
+function predictVelocities(
+  velocities: readonly Vec2[],
+  positionForces: readonly Vec2[],
+  inverses: readonly number[],
+  { dt, verticalAcceleration }: { dt: number; verticalAcceleration: number },
+): Vec2[] {
+  // Both gravity kicks have the same acceleration. Apply their sum once
+  // with the first constraint kick, before the velocity projection.
+  return velocities.map((velocity, index) => {
+    if (inverses[index] === 0) return [0, 0];
+    const halfInverse = 0.5 * inverses[index];
+    const force = positionForces[index];
+    return [
+      velocity[0] - dt * (halfInverse * force[0]),
+      velocity[1] + dt * (verticalAcceleration - halfInverse * force[1]),
+    ];
+  });
+}
+
 /** Advance a planar bilateral-link chain by one RATTLE step. */
 export const rattleStep = (
   topology: ChainTopology,
@@ -215,37 +249,14 @@ export const rattleStep = (
   const fixed = isFixed(topology);
   const gravity: Vec2 = [0, -gravityMag];
 
-  const velocityHalf: Vec2[] = state.velocitiesMs.map((velocity, index) =>
-    fixed[index]
-      ? [0, 0]
-      : [velocity[0] + 0.5 * dt * gravity[0], velocity[1] + 0.5 * dt * gravity[1]],
-  );
-  const predicted: Vec2[] = state.positionsM.map((point, index) => [
-    point[0] + dt * velocityHalf[index][0],
-    point[1] + dt * velocityHalf[index][1],
-  ]);
-
+  const halfDtSquared = 0.5 * dt * dt;
+  const predicted = predictPositions(state, fixed, dt, -halfDtSquared * gravityMag);
   const positionStage = projectPositions(
-    state.positionsM,
-    predicted,
-    topology.linkLengthsM,
-    inverses,
-    0.5 * dt * dt,
+    state.positionsM, predicted, topology.linkLengthsM, inverses, halfDtSquared,
   );
   const positionForces = nodalConstraintForces(state.positionsM, positionStage.multipliers);
-  const kickedHalf: Vec2[] = velocityHalf.map((velocity, index) =>
-    fixed[index]
-      ? [0, 0]
-      : [
-          velocity[0] - 0.5 * dt * inverses[index] * positionForces[index][0],
-          velocity[1] - 0.5 * dt * inverses[index] * positionForces[index][1],
-        ],
-  );
-
-  const fullVelocity: Vec2[] = kickedHalf.map((velocity, index) =>
-    fixed[index]
-      ? [0, 0]
-      : [velocity[0] + 0.5 * dt * gravity[0], velocity[1] + 0.5 * dt * gravity[1]],
+  const fullVelocity = predictVelocities(
+    state.velocitiesMs, positionForces, inverses, { dt, verticalAcceleration: gravity[1] },
   );
   const velocityStage = projectVelocities(positionStage.positions, fullVelocity, inverses);
   const finalVelocity = velocityStage.velocities.map((velocity, index) =>
@@ -254,12 +265,7 @@ export const rattleStep = (
 
   const velocityForces = nodalConstraintForces(positionStage.positions, velocityStage.multipliers);
   const supportImpulseNs = recoverSupportImpulse(
-    topology,
-    fixed,
-    positionForces,
-    velocityForces,
-    gravity,
-    dt,
+    topology, fixed, positionForces, velocityForces, gravity, dt,
   );
   const linkTensionsN = gaps(positionStage.positions).map((gap, index) => {
     const signedImpulse = 0.5 * dt * positionStage.multipliers[index] + velocityStage.multipliers[index];
