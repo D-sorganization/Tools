@@ -6,10 +6,11 @@ import json
 import math
 import shutil
 import subprocess
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 import pytest
 
 from src.astronaut_yoyo import yoyo_lab_model as model
@@ -33,7 +34,9 @@ def _simulate(params: model.AxleYoyoParams, engine: str) -> dict[str, Any]:
         "console.log(JSON.stringify(run));"
     )
     output = subprocess.check_output(
-        [node, "-e", script, str(_WEB), json.dumps(asdict(params))], timeout=30
+        [node, "-e", script, str(_WEB), json.dumps(asdict(params))],
+        stderr=subprocess.PIPE,
+        timeout=30,
     )
     run: dict[str, Any] = json.loads(output)
     return run
@@ -169,3 +172,82 @@ def test_clearance_length_survives_rounded_arrival(engine: str, sign: int) -> No
     assert min(run["length_m"]) == 2 * radius
     assert max(run["length_m"]) == 1.0
     assert run["conservation"]["within_tolerances"]
+
+
+@pytest.mark.parametrize("engine", ["python", "javascript"])
+@pytest.mark.parametrize(
+    ("spin", "options", "scale"),
+    [
+        (2.0**-550, {}, "launch energy"),
+        (0.0, {"initial_angular_rate_radps": -(2.0**-550)}, "launch energy"),
+        (-(2.0**540), {}, "launch energy"),
+        (2.0**-530, {"mass_hand_kg": 256.0}, "launch speed"),
+        (
+            2.0**-530,
+            {"mass_hand_kg": 256.0, "initial_length_m": 2 * _RADIUS, "wrap_side": 1},
+            "launch speed",
+        ),
+        (2.0**-490, {"max_length_m": 2.0**600}, "launch time"),
+    ],
+)
+def test_nonzero_motion_needs_representable_scales(
+    engine: str, spin: float, options: dict[str, Any], scale: str
+) -> None:
+    """A rounded zero cannot certify rest or normalize a moving trajectory."""
+    base = model.AxleYoyoParams(0.5, 1.0, _RADIUS, 1.5 * _RADIUS**2, 1.0, 1.0, spin)
+    params = replace(base, **options)
+    if engine == "python":
+        with pytest.raises(model.YoyoLabError, match=scale):
+            _simulate(params, engine)
+    else:
+        with pytest.raises(subprocess.CalledProcessError) as caught:
+            _simulate(params, engine)
+        assert f"RangeError: {scale}" in caught.value.stderr.decode()
+
+
+@pytest.mark.parametrize("engine", ["python", "javascript"])
+def test_resolved_slow_payout_reaches_extension(engine: str) -> None:
+    """At spin 2^-490, energy is 2^-990 J and half a metre takes 2^494 s."""
+    arrival = 2.0**494
+    params = model.AxleYoyoParams(
+        0.5,
+        1.0,
+        _RADIUS,
+        1.5 * _RADIUS**2,
+        1.0,
+        1.0,
+        2.0**-490,
+        max_duration_s=arrival,
+    )
+    run = _simulate(params, engine)
+    assert run["turnaround"]["time_s"] == arrival
+    assert run["conservation"]["within_tolerances"]
+
+
+@pytest.mark.parametrize(
+    ("spin", "hand_mass", "length", "scale"),
+    [
+        (2.0**-550, 1.0, 1.0, "energy"),
+        (-(2.0**540), 1.0, 1.0, "energy"),
+        (2.0**-530, 256.0, 1.0, "speed"),
+        (2.0**-490, 1.0, 2.0**600, "time"),
+    ],
+)
+def test_strict_numpy_launch_preserves_the_domain_error(
+    spin: float, hand_mass: float, length: float, scale: str
+) -> None:
+    """Accepted binary64 scalars must report the same launch failure as floats."""
+    params = model.AxleYoyoParams(
+        0.5,
+        np.float64(length),
+        _RADIUS,
+        1.5 * _RADIUS**2,
+        np.float64(hand_mass),
+        1.0,
+        np.float64(spin),
+    )
+    with (
+        np.errstate(all="raise"),
+        pytest.raises(model.YoyoLabError, match=f"launch {scale}"),
+    ):
+        model.simulate_axle_yoyo(params)

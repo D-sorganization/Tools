@@ -195,7 +195,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-asteroid-jumper.json"
     },
     {
-      "content_sha256_lf": "8c2ec9a97f02b6222dd8d6fc7b7cc91f276d4f6dee6f019a445a7456129abfde",
+      "content_sha256_lf": "0021c01ad4e0a53e02aaa6de9e57c9c11a54d04b9af77c1674ad301287091382",
       "entry_count": 5,
       "package": "src/astronaut_yoyo",
       "path": "manuals/tools/manifests/module-inventory/entries-src-astronaut-yoyo.json"
@@ -543,7 +543,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-rate-of-closure-web-src-hooks.json"
     },
     {
-      "content_sha256_lf": "fba83568fba8740f50ed35a34f3a8273f2f64e06ea8339f2e5606d7c17fde402",
+      "content_sha256_lf": "9ceedc0f49380a90273f5fd5adda74765f881d68fb0bb228db8b5952ccca7411",
       "entry_count": 447,
       "package": "src/rate_of_closure/web/src/model",
       "path": "manuals/tools/manifests/module-inventory/entries-src-rate-of-closure-web-src-model.json"
