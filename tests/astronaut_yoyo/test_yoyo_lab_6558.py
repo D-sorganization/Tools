@@ -235,3 +235,18 @@ def test_slack_scan_visits_resolvable_times_in_order() -> None:
 
     assert model.detect_slack_onset(start, start + 7 * step, neutral, 0, step) is None
     assert samples == [start + index * step for index in range(8)]
+
+
+@pytest.mark.parametrize("boundary", [0.0, 0.5, 0.75])
+def test_slack_preserves_exact_zero_before_compression(boundary: float) -> None:
+    """A measured zero must not move into compression at the final midpoint."""
+    onset = model.detect_slack_onset(0.0, 1.0, lambda t: boundary - t, 0.0, 1e-11)
+    assert onset == boundary
+
+
+def test_slack_ends_on_taut_side_of_inexact_boundary() -> None:
+    """A non-dyadic root still needs a nonnegative last taut sample."""
+    tolerance = 2.0**-38
+    onset = model.detect_slack_onset(0.0, 1.0, lambda t: 1 - 3 * t, 0.0, tolerance)
+    assert onset is not None
+    assert 0.0 <= 1 - 3 * onset <= 3 * tolerance

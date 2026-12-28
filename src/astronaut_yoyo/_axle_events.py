@@ -108,12 +108,16 @@ def slack_boundary(
     lo, hi = bracket
     if lo is None:
         raise YoyoLabError("compression has no preceding zero-tension bracket")
-    while hi - lo > tolerance:
+    # A midpoint can already be in compression. Take another bisection
+    # for the same error bound, then retain the last verified taut sample.
+    while hi - lo > 0.5 * tolerance:
         mid = 0.5 * lo + 0.5 * hi
         if not lo < mid < hi:
+            if hi - lo <= tolerance:
+                break
             raise YoyoLabError("time resolution cannot resolve slack onset")
         lo, hi = (mid, hi) if tension(mid) >= 0 else (lo, mid)
-    return lo + 0.5 * (hi - lo)
+    return lo
 
 
 def neutral_branch(
