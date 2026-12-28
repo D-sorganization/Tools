@@ -6,7 +6,7 @@ import json
 import math
 import shutil
 import subprocess
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from pathlib import Path
 from typing import Any
 
@@ -33,7 +33,9 @@ def _simulate(params: model.AxleYoyoParams, engine: str) -> dict[str, Any]:
         "console.log(JSON.stringify(run));"
     )
     output = subprocess.check_output(
-        [node, "-e", script, str(_WEB), json.dumps(asdict(params))], timeout=30
+        [node, "-e", script, str(_WEB), json.dumps(asdict(params))],
+        stderr=subprocess.PIPE,
+        timeout=30,
     )
     run: dict[str, Any] = json.loads(output)
     return run
@@ -110,3 +112,53 @@ def test_spin_direction_with_tiny_nonzero_launch(
     assert spins[0] == spin
     assert (float(spins[-1]) * sign < 0) is opposing_torque
     assert run["spin_crossed_zero"] is opposing_torque
+
+
+@pytest.mark.parametrize("engine", ["python", "javascript"])
+@pytest.mark.parametrize(
+    ("spin", "options", "scale"),
+    [
+        (2.0**-550, {}, "launch energy"),
+        (0.0, {"initial_angular_rate_radps": -(2.0**-550)}, "launch energy"),
+        (-(2.0**540), {}, "launch energy"),
+        (2.0**-530, {"mass_hand_kg": 256.0}, "launch speed"),
+        (
+            2.0**-530,
+            {"mass_hand_kg": 256.0, "initial_length_m": 2 * _RADIUS, "wrap_side": 1},
+            "launch speed",
+        ),
+        (2.0**-490, {"max_length_m": 2.0**600}, "launch time"),
+    ],
+)
+def test_nonzero_motion_needs_representable_scales(
+    engine: str, spin: float, options: dict[str, Any], scale: str
+) -> None:
+    """A rounded zero cannot certify rest or normalize a moving trajectory."""
+    base = model.AxleYoyoParams(0.5, 1.0, _RADIUS, 1.5 * _RADIUS**2, 1.0, 1.0, spin)
+    params = replace(base, **options)
+    if engine == "python":
+        with pytest.raises(model.YoyoLabError, match=scale):
+            _simulate(params, engine)
+    else:
+        with pytest.raises(subprocess.CalledProcessError) as caught:
+            _simulate(params, engine)
+        assert f"RangeError: {scale}" in caught.value.stderr.decode()
+
+
+@pytest.mark.parametrize("engine", ["python", "javascript"])
+def test_resolved_slow_payout_reaches_extension(engine: str) -> None:
+    """At spin 2^-490, energy is 2^-990 J and half a metre takes 2^494 s."""
+    arrival = 2.0**494
+    params = model.AxleYoyoParams(
+        0.5,
+        1.0,
+        _RADIUS,
+        1.5 * _RADIUS**2,
+        1.0,
+        1.0,
+        2.0**-490,
+        max_duration_s=arrival,
+    )
+    run = _simulate(params, engine)
+    assert run["turnaround"]["time_s"] == arrival
+    assert run["conservation"]["within_tolerances"]

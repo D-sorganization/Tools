@@ -2,17 +2,12 @@
 
 A hand and an axle drift in zero g, joined by a string wound on radius ``a``.
 For wrap side ``s in {-1, +1}``, no slip gives ``dl/dt = -s a (omega - dtheta/dt)``.
-The taut-branch tension is
-
-    T = l (dtheta/dt)^2 / (1/mu + a^2/I),
-
-the barycentre moves uniformly, and the centre-of-mass angular momentum
+Taut tension is T = l (dtheta/dt)^2 / (1/mu + a^2/I). The barycentre
+moves uniformly, and the centre-of-mass angular momentum
 ``H = mu (r x r') + I omega`` and the kinetic energy are conserved. At full
-extension ``l = L_max`` an ideal elastic central attachment (Mechanism A)
-reverses the outward radial relative velocity, keeps the tangential velocity
-and the axle spin, and flips the wrap side, so both body positions stay
-continuous while the tangent point swaps sides of the axle. Inbound motion
-stops at the hand clearance ``l = 2 a``.
+extension the elastic central attachment reverses radial velocity and flips
+the wrap side, preserving positions, tangential velocity and spin. Inbound
+motion stops at hand clearance ``l = 2 a``.
 
 Nondimensionalised (length ``/L``, time ``/(L/v_s)``, spin ``a/v_s``) and
 integrated with SciPy's DOP853 to ``rtol=1e-10``, ``atol=1e-12``, with event
@@ -43,11 +38,9 @@ class YoyoLabError(ValueError):
     """An input violates a physical precondition (fail closed)."""
 
 
-def _positive(name: str, value: float, *, high: float = math.inf) -> float:
-    if isinstance(value, bool) or not isinstance(value, int | float):
-        raise YoyoLabError(f"{name} must be a real number, got {value!r}")
-    if not (math.isfinite(value) and 0.0 < value <= high):
-        raise YoyoLabError(f"{name} must be in (0, {high}], got {value!r}")
+def _positive(name: str, value: float) -> float:
+    if _finite(name, value) <= 0.0:
+        raise YoyoLabError(f"{name} must be positive, got {value!r}")
     return float(value)
 
 
@@ -363,16 +356,23 @@ def simulate_axle_yoyo(params: AxleYoyoParams) -> AxleYoyoRun:
     td0, w0 = params.initial_angular_rate_radps, params.initial_spin_radps
     st = np.array([l0, th0, td0, w0], dtype=float)
     a, (mt, mu), iner = params.axle_radius_m, _masses(params), params.axle_inertia_kgm2
-    e0 = 0.5 * (mu * ((a * w0) ** 2 + (l0 * td0) ** 2) + iner * w0**2)
+    try:
+        e0 = 0.5 * (mu * ((a * w0) ** 2 + (l0 * td0) ** 2) + iner * w0**2)
+    except OverflowError as exc:
+        raise YoyoLabError("launch energy overflow") from exc
+    stationary = w0 == td0 == 0.0
+    if not stationary:
+        _positive("launch energy", e0)
+        v_sc = math.sqrt(_positive("launch speed squared", 2.0 * e0 / mt))
+        t_sc = _positive("launch time", params.max_length_m / v_sc)
     inbound = l0 == _CLEAR_RADII * a and s0 * w0 > s0 * td0
-    if inbound or e0 == 0.0:
+    if inbound or stationary:
         end = 0.0 if inbound else params.max_duration_s
         ts = np.linspace(0.0, end, params.samples_per_segment)
         seg0 = (ts, np.tile(st, (len(ts), 1)), s0)
         stop = (0.0, None, "hand_clearance") if inbound else (None, None, "stationary")
         return _build_run(params, [seg0], None, stop)
-    v_sc = math.sqrt(2.0 * e0 / mt)
-    t_sc, eps_t = params.max_length_m / v_sc, slack_threshold_n(params, v_sc)
+    eps_t = slack_threshold_n(params, v_sc)
     segs: list[tuple[np.ndarray, np.ndarray, int]] = []
     t_cur, wrap, turn = 0.0, s0, None
     out: tuple[float | None, float | None, str] = (None, None, "horizon")
@@ -394,7 +394,6 @@ def simulate_axle_yoyo(params: AxleYoyoParams) -> AxleYoyoRun:
         if reason == "turnaround" and turn is None:
             st, wrap, turn = _turnaround(t_cur, st, wrap, params)
             continue
-        clearance = t_cur if reason == "hand_clearance" else None
-        out = (clearance, slt, reason)
+        out = (t_cur if reason == "hand_clearance" else None, slt, reason)
         break
     return _build_run(params, segs, turn, out)
