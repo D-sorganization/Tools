@@ -9307,10 +9307,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 6981,
+      "bytes_lf": 7099,
       "classification": "calculation",
       "classification_basis": "path-marker:impact",
-      "content_sha256_lf": "12a9c4ef5d48ad0ec8f7bb4674b2f80352d860b2a0de747ded7bf5edf551ac92",
+      "content_sha256_lf": "f7d61dae444fc5bf7bf4fd1ded61dd4ab7109ffcd46df99a8695bfe07089f53d",
       "family": "rate-of-closure-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-IMPACTEVENTSECTION-TEST-TS-80EC95F9AFB5",
       "language": "typescript",

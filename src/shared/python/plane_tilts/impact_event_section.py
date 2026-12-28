@@ -203,11 +203,13 @@ def event_projection(grad_g: Any, flow: Any) -> NDArray[np.float64]:
 def transversality(grad_g: Any, flow: Any) -> float:
     """Return ``|grad_g . f| / (|grad_g| |f|)``; 1 is a head-on crossing."""
     gradient, direction = _vector_pair(grad_g, flow)
-    g_hat, _ = _unit_and_scale(gradient)
-    f_hat, _ = _unit_and_scale(direction)
-    ratio = abs(float(g_hat @ f_hat)) / (
-        float(np.linalg.norm(g_hat)) * float(np.linalg.norm(f_hat))
-    )
+    # A negligible coordinate may underflow even when the crossing is resolved.
+    with np.errstate(under="ignore"):
+        g_hat, _ = _unit_and_scale(gradient)
+        f_hat, _ = _unit_and_scale(direction)
+        ratio = abs(float(g_hat @ f_hat)) / (
+            float(np.linalg.norm(g_hat)) * float(np.linalg.norm(f_hat))
+        )
     return min(ratio, 1.0)
 
 

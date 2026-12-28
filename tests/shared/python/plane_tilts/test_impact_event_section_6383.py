@@ -389,6 +389,10 @@ def test_projection_retains_weak_rows_and_columns() -> None:
     gradient = [2.0**1023, 2.0**-60, 0.0]
     flow = [2.0**-32, 0.0, 4.0]
     with np.errstate(all="raise"):
+        # The weak coordinate is orthogonal to the flow. Both norms round to
+        # their largest coordinate, giving the exact binary64 ratio 2^-34.
+        assert transversality(gradient, flow) == 2.0**-34
+        assert transversality(flow, gradient) == 2.0**-34
         forward = event_projection(gradient, flow)
         reverse = event_projection(flow, gradient)
     assert forward[2, 1] == reverse[1, 2] == -(2.0**-1049)

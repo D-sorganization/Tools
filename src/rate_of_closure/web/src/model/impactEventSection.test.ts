@@ -59,6 +59,8 @@ describe("impact event section at float64 scale limits (#6383)", () => {
   it("retains a weak projection column and the transposed row when g and f swap", () => {
     const gradient = [2 ** 1023, 2 ** -60, 0];
     const flow = [2 ** -32, 0, 4];
+    expect(transversality(gradient, flow)).toBe(2 ** -34);
+    expect(transversality(flow, gradient)).toBe(2 ** -34);
     // -4 * 2^-60 / 2^991 is representable even though 2^-60 / 2^1023 vanishes.
     expect(eventProjection(gradient, flow)[2][1]).toBe(-(2 ** -1049));
     expect(eventProjection(flow, gradient)[1][2]).toBe(-(2 ** -1049));

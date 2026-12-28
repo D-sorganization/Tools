@@ -543,7 +543,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-rate-of-closure-web-src-hooks.json"
     },
     {
-      "content_sha256_lf": "e59fd90b1fdf09a38c644ab0b6af24354b125b9c1cefe685d65ba3f92234444f",
+      "content_sha256_lf": "38c83b1bbe1a783fed939f140bc505d2270c172e2f2cbd65aa2a351db769e9ab",
       "entry_count": 447,
       "package": "src/rate_of_closure/web/src/model",
       "path": "manuals/tools/manifests/module-inventory/entries-src-rate-of-closure-web-src-model.json"
@@ -717,7 +717,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-notes.json"
     },
     {
-      "content_sha256_lf": "f924112c03b0c526f355bf658035bfad707385c5965b0f018012a400bc32a05a",
+      "content_sha256_lf": "a17e5286e3c2205091ee7db637bab7c7b4bb0efb76a1a4d39b3a7d3eab665ab5",
       "entry_count": 11,
       "package": "src/shared/python/plane_tilts",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-plane-tilts.json"
