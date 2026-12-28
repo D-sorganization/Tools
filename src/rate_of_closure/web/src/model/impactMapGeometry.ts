@@ -18,7 +18,6 @@ import {
   norm,
   requireRotation,
   scale,
-  sub,
   unitVec3,
   type Matrix,
   type Vec3,
@@ -165,6 +164,41 @@ export class RigidClubState {
   }
 }
 
+const FRACTION_BITS = 52;
+const IMPLICIT_BIT = 1n << BigInt(FRACTION_BITS);
+const UNIT_EXPONENT = -1074; // Number.MIN_VALUE = 2^-1074 metres for positions.
+
+/** Exact signed count of the smallest binary64 unit, including subnormals. */
+function binaryUnits(value: number): bigint {
+  if (!Number.isFinite(value)) throw new RangeError("plane distance needs finite geometry");
+  const view = new DataView(new ArrayBuffer(8));
+  view.setFloat64(0, Math.abs(value));
+  const bits = view.getBigUint64(0);
+  const exponent = bits >> BigInt(FRACTION_BITS);
+  const fraction = bits & (IMPLICIT_BIT - 1n);
+  const units = exponent === 0n ? fraction : (IMPLICIT_BIT + fraction) << (exponent - 1n);
+  return value < 0 ? -units : units;
+}
+
+/** Round the exact dot product once, using ties to even for normal and subnormal gaps. */
+function roundedDistance(product: bigint): number {
+  if (product === 0n) return 0;
+  const magnitude = product < 0n ? -product : product;
+  // Products use units of 2^-2148. The last retained bit must
+  // represent at least Number.MIN_VALUE, even for a near-zero plane gap.
+  const shift = Math.max(-UNIT_EXPONENT, magnitude.toString(2).length - (FRACTION_BITS + 1));
+  const discarded = BigInt(shift);
+  let significand = magnitude >> discarded;
+  const remainder = magnitude - (significand << discarded);
+  const halfway = 1n << (discarded - 1n);
+  if (remainder > halfway || (remainder === halfway && significand % 2n !== 0n)) {
+    significand += 1n;
+  }
+  const distance = Number(significand) * 2 ** (shift + 2 * UNIT_EXPONENT);
+  if (!Number.isFinite(distance)) throw new RangeError("plane distance must be finite");
+  return product < 0n ? -distance : distance;
+}
+
 /** Event `g = normal . (face centre - point) = 0`: face centre at the ball plane. */
 export class BallPlaneEvent {
   readonly pointM: Vec3;
@@ -175,10 +209,17 @@ export class BallPlaneEvent {
     this.normal = unitVec3(normal, "normal");
   }
 
-  /** Signed face-centre distance from the plane (metres). */
+  /** Signed face-centre distance (metres). Reject nonfinite geometry or overflow. */
   value(state: RigidClubState): number {
-    const face = add(state.originM, state.faceOffsetM());
-    return dot(this.normal, sub(face, this.pointM));
+    // Forming the absolute face position can round a contact across the
+    // tolerance. Keep all three components exact until after projection.
+    const offset = state.faceOffsetM();
+    const product = this.normal.reduce((sum, component, index) => {
+      const displacement = binaryUnits(state.originM[index]) - binaryUnits(this.pointM[index])
+        + binaryUnits(offset[index]);
+      return sum + binaryUnits(component) * displacement;
+    }, 0n);
+    return roundedDistance(product);
   }
 
   /** `g_x` in state coordinates: `(n, r x n, 0, 0)`. */
