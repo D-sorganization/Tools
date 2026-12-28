@@ -5211,10 +5211,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 22831,
+      "bytes_lf": 23118,
       "classification": "calculation",
       "classification_basis": "path-marker:pendulum",
-      "content_sha256_lf": "bc1808fd8ca39c05a3a9c9d08f3e2bef2d7b7e279f4722082e6e4ef499c60096",
+      "content_sha256_lf": "6fb3f6952c222b5ad4de281e809a68297001666826e240f0cabb58d544e31d70",
       "family": "rate-of-closure-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-DOUBLEPENDULUM-TS-AA055A0DF18C",
       "language": "typescript",
@@ -24103,10 +24103,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 3292,
+      "bytes_lf": 5615,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "1f3305ab6690dc8fa7a2fc3d18674d9056eab08c42cc71f62fa5492302a87bcf",
+      "content_sha256_lf": "d4aa4fb5414f97128aee1475e1c7947369742afa10c009f052a468a2b66b0086",
       "family": "rate-of-closure-non-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-TILTCOUPLEDCONTRACT-TEST-TS-B70AFDA81CC1",
       "language": "typescript",
@@ -24138,6 +24138,61 @@
         "equation_refs": [],
         "public_routes": [],
         "public_surfaces": [],
+        "test_paths": [],
+        "unit_mentions": [],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "provisional",
+      "bytes_lf": 1058,
+      "classification": "calculation",
+      "classification_basis": "path-marker:pendulum",
+      "content_sha256_lf": "fca86fedaf4b57d830c29ee6d898d1fb0a50a7294bc3f5f0b5d8f16305e27cce",
+      "family": "rate-of-closure-calculation",
+      "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-TILTPENDULUMMASSMATRIX-TS-68FA0BC45F8B",
+      "language": "typescript",
+      "maintainer": "Rate of Closure maintainers",
+      "path": "src/rate_of_closure/web/src/model/tiltPendulumMassMatrix.ts",
+      "purpose": null,
+      "review_status": "review-required",
+      "risk_tags": [
+        "public-api",
+        "scientific-review-required",
+        "source-provenance-unmapped",
+        "test-evidence-unmapped",
+        "unit-contract-review"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "unmapped-pending-TOOLS-D7",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "unavailable",
+        "equation_pathway": "unmapped-pending-TOOLS-D4",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "unavailable",
+        "units": "unavailable",
+        "validation": "unavailable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md",
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "export",
+            "name": "requireTiltMassMatrix",
+            "signature": null
+          }
+        ],
         "test_paths": [],
         "unit_mentions": [],
         "validation_paths": []

@@ -1,6 +1,7 @@
 /** Passive and prescribed-torque double-pendulum integration. */
 
 import { PrescribedTorqueProfile } from "./torqueProfiles";
+import { requireTiltMassMatrix } from "./tiltPendulumMassMatrix";
 import {
   DOUBLE_PENDULUM_JOINT_IDS,
   DOUBLE_PENDULUM_MODEL_ID,
@@ -456,6 +457,12 @@ export function tiltCoupledDerivatives(
   validateTiltGravity(gravityInPlane);
   validateTiltTorques(torques);
   const [theta1, theta2, , omega1, omega2, rollRate] = state;
+  // i1 and i2 already include the parallel-axis terms about each pivot.
+  requireTiltMassMatrix(
+    params.i1 + params.m2 * params.l1 ** 2,
+    params.m2 * params.l1 * params.lc2 * Math.cos(theta2),
+    params.i2,
+  );
   const planarState: PendulumState = [theta1, theta2, omega1, omega2];
   const [alpha1, alpha2] = pendulumAccelerations(
     params, planarState, [gravityInPlane[0], gravityInPlane[1]],
