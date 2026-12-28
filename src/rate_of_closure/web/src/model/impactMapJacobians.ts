@@ -8,7 +8,7 @@
 
 import {
   add,
-  clipUnit,
+  cross,
   dot,
   finiteVector,
   identity,
@@ -23,6 +23,7 @@ import {
 import {
   STATE_DIM,
   TargetFrame,
+  spinLoftGeometry,
   type RigidClubState,
 } from "./impactMapGeometry";
 
@@ -229,13 +230,14 @@ function elevationGrad(frame: TargetFrame, vector: readonly number[]): number[] 
 function spinLoftGrads(
   v: readonly number[], n: readonly number[],
 ): [number[], number[]] {
-  const nv = norm(v);
-  const nn = norm(n);
-  const cosine = clipUnit(dot(v, n) / (nv * nn));
-  const factor = -DEG / Math.sqrt(Math.max(1 - cosine * cosine, 1e-300));
+  // An unobserved face uses a zero normal and has no spin-loft row.
+  if (norm(n) === 0) return [v.map(() => Number.NaN), n.map(() => Number.NaN)];
+  const { travel, face, axis } = spinLoftGeometry(v, n);
+  // Tangents of the great circle joining the two directions. Differentiating
+  // acos instead divides a nearly cancelled vector by a nearly zero sine.
   return [
-    scale(sub(scale(n, 1 / nn), scale(v, cosine / nv)), factor / nv),
-    scale(sub(scale(v, 1 / nv), scale(n, cosine / nn)), factor / nn),
+    scale(cross(travel, axis), DEG / norm(v)),
+    scale(cross(axis, face), DEG / norm(n)),
   ];
 }
 
