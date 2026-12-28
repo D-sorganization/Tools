@@ -9,22 +9,32 @@ import numpy as np
 _START_GUARD = 1e-15
 
 
-def neutral_stop(
-    interval: tuple[float, float], length: float, boundary: float, speed: float
-) -> tuple[float, str]:
-    """Locate the constant-speed event in a closed SI time interval.
+def neutral_branch(
+    interval: tuple[float, float],
+    state: np.ndarray,
+    motion: tuple[float, float],
+    samples: int,
+) -> tuple[np.ndarray, np.ndarray, str, None]:
+    """Sample the zero-tension solution through a closed observation horizon.
 
-    With zero tangent rate, tension and both angular accelerations vanish.
-    The initial spin survives the central impulse, so no unit conversion
-    or numerical root search is necessary to decide which event comes first.
+    The supplied signed speed must approach the boundary. With no torque,
+    both angular rates and the tangent direction are constant. Interpolate
+    between physical endpoints so a rounded arrival cannot move the boundary.
     """
     start, horizon = interval
+    speed, boundary = motion
+    length = float(state[0])
     if speed == 0 or (boundary - length) * speed < 0:
         raise ValueError("neutral motion must approach its boundary")
     arrival = start + (boundary - length) / speed
+    end = min(arrival, horizon)
+    reason = "turnaround" if speed > 0 else "hand_clearance"
     if arrival > horizon:
-        return horizon, "horizon"
-    return arrival, "turnaround" if speed > 0 else "hand_clearance"
+        boundary = length + speed * (end - start)
+        reason = "horizon"
+    states = np.tile(state, (samples, 1))
+    states[:, 0] = np.linspace(length, boundary, samples)
+    return np.linspace(start, end, samples), states, reason, None
 
 
 def _ev(
