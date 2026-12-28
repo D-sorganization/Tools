@@ -147,6 +147,20 @@ def _validate_scalar(
         if bound_key in prop and not _is_valid_bound(prop[bound_key]):
             return f"tool '{tool_name}' param '{key}' has invalid schema bounds"
     if isinstance(value, (int, float)) and not isinstance(value, bool):
+        if (
+            isinstance(value, float)
+            and not _is_finite_float(value)
+            and any(
+                bound_key in prop
+                for bound_key in (
+                    "minimum",
+                    "maximum",
+                    "exclusiveMinimum",
+                    "exclusiveMaximum",
+                )
+            )
+        ):
+            return f"tool '{tool_name}' param '{key}' must be finite"
         lo, hi = prop.get("minimum"), prop.get("maximum")
         ex_lo, ex_hi = prop.get("exclusiveMinimum"), prop.get("exclusiveMaximum")
         if (

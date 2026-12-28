@@ -81,6 +81,30 @@ def test_validate_tool_params_rejects_non_mapping_params() -> None:
         (
             {
                 "type": "object",
+                "properties": {"x": {"minimum": 0.0, "maximum": 5.0}},
+            },
+            {"x": float("nan")},
+            "must be finite",
+        ),
+        (
+            {
+                "type": "object",
+                "properties": {"x": {"minimum": 0.0, "maximum": 5.0}},
+            },
+            {"x": float("inf")},
+            "must be finite",
+        ),
+        (
+            {
+                "type": "object",
+                "properties": {"x": {"exclusiveMinimum": 0.0}},
+            },
+            {"x": float("-inf")},
+            "must be finite",
+        ),
+        (
+            {
+                "type": "object",
                 "properties": {"flag": {"type": "integer", "enum": [1]}},
             },
             {"flag": True},
