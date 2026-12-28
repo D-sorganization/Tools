@@ -2780,6 +2780,7 @@
           "tests/shared/python/plane_tilts/test_impact_basin_parity_gate_audit_6449.py",
           "tests/shared/python/plane_tilts/test_impact_event_section_6383.py",
           "tests/shared/python/plane_tilts/test_pendulum_invariant_gate_6383.py",
+          "tests/shared/python/plane_tilts/test_pendulum_potential_6383.py",
           "tests/shared/python/plane_tilts/test_plane_axis_guide_6383.py",
           "tests/shared/python/plane_tilts/test_record_verifiers_6383.py",
           "tests/shared/python/plane_tilts/test_share_codec_6383.py",

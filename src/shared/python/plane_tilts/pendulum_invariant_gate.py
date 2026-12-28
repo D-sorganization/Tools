@@ -22,6 +22,8 @@ from dataclasses import dataclass, fields
 
 import numpy as np
 
+from ._pendulum_potential import potential_energy_j
+
 __all__ = [
     "InvariantGateReport",
     "MassMatrixDiagnostics",
@@ -247,7 +249,7 @@ def _energy(
         return canonicalize_scalar(kinetic)
     arm1 = params.m1_kg * params.lc1_m + params.m2_kg * params.l1_m
     arm2 = params.m2_kg * params.lc2_m
-    potential = g_eff * (arm1 * (1.0 - math.cos(th1)) + arm2 * (1.0 - math.cos(th2)))
+    potential = potential_energy_j(g_eff, (arm1, arm2), (th1, th2))
     return canonicalize_scalar(kinetic + potential)
 
 
