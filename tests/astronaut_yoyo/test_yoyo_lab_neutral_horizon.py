@@ -322,3 +322,31 @@ def test_unrepresentable_world_position_is_rejected(engine: str, spin: float) ->
         with pytest.raises(subprocess.CalledProcessError) as error:
             _simulate(launch, engine)
         assert b"RangeError: world" in error.value.stderr
+
+
+@pytest.mark.parametrize("engine", ["python", "javascript"])
+def test_stationary_drift_has_finite_uniform_world_samples(engine: str) -> None:
+    """A one-metre translation stays finite even if horizon times index overflows."""
+    duration = 2.0**1023
+    launch = model.AxleYoyoParams(
+        0.5,
+        1.0,
+        _RADIUS,
+        0.001,
+        1.0,
+        1.0,
+        0.0,
+        drift_mps=(1 / duration, 0.0),
+        max_duration_s=duration,
+        samples_per_segment=5,
+    )
+    run = _simulate(launch, engine)
+    assert run["termination_reason"] == "stationary"
+    assert run["conservation"]["within_tolerances"]
+    fractions = np.array([0.0, 0.25, 0.5, 0.75, 1.0])
+    np.testing.assert_array_equal(run["time_s"], duration * fractions)
+    for body, sign in (("hand", 1), ("axle", -1)):
+        position = np.asarray(run[f"pos_{body}"])
+        np.testing.assert_array_equal(position[:, 0], fractions + sign / 4)
+        np.testing.assert_array_equal(position[:, 1], -sign * _RADIUS / 2)
+        np.testing.assert_array_equal(run[f"vel_{body}"], [launch.drift_mps] * 5)

@@ -596,8 +596,7 @@
   }
 
   function stationaryRun(cfg, start) {
-    const times = Array.from({ length: cfg.samples },
-      (_, index) => cfg.duration * (index / (cfg.samples - 1)));
+    const times = uniformGrid(cfg, 0, cfg.duration);
     const segment = { times, states: times.map(() => start), sides: cfg.side };
     return buildRun(cfg, [segment], null, { reason: "stationary", slack: null });
   }
