@@ -596,14 +596,15 @@ def test_variation_visual_lifecycle_has_bounded_worker_timeout() -> None:
     # Any later call, including testInfo.setTimeout, overrides the file budget.
     # Spacing and bracket notation reach the same method, so count them too.
     set_timeout_calls = re.findall(
-        r"\.\s*setTimeout\s*\(|\[\s*['\"]setTimeout['\"]\s*\]\s*\(", spec
+        r"\.\s*setTimeout\s*\(|\[\s*['\"`]setTimeout['\"`]\s*\]\s*\(", spec
     )
     assert len(set_timeout_calls) == 1
     unbounded = re.findall(
         r"timeout\s*:(?!\s*(?:[1-9]|\w*TIMEOUT)).*"
-        r"|\[\s*['\"]timeout['\"]\s*\]\s*:(?!\s*(?:[1-9]|\w*TIMEOUT)).*"
+        r"|\[\s*['\"`]timeout['\"`]\s*\]\s*:(?!\s*(?:[1-9]|\w*TIMEOUT)).*"
+        r"|['\"`]timeout['\"`]\s*:(?!\s*(?:[1-9]|\w*TIMEOUT)).*"
         r"|networkidle|waitForTimeout"
-        r"|test(?:\s*\.\s*slow\b|\s*\[\s*['\"]slow['\"]\s*\])",
+        r"|test(?:\s*\.\s*slow\b|\s*\[\s*['\"`]slow['\"`]\s*\]|\s*\[)",
         spec,
     )
     assert not unbounded, f"spec contains unbounded or fixed waits: {unbounded}"
@@ -611,6 +612,16 @@ def test_variation_visual_lifecycle_has_bounded_worker_timeout() -> None:
         name for name, value in budgets.items() if value == lifecycle_budget
     )
     assert f"test.setTimeout({lifecycle_name})" in spec
+    # Indirect access (destructuring, .bind, Reflect.apply, bracket or
+    # template-literal keys) never matches the call count above, yet still
+    # reaches test.setTimeout. After removing the one bounded call and the
+    # bare global setTimeout(...) Worker-error injections, no other mention
+    # of setTimeout may remain in the spec.
+    residual = spec.replace(f"test.setTimeout({lifecycle_name})", "")
+    residual = re.sub(r"(?<![\w.])setTimeout\s*\(", "", residual)
+    assert not re.search(r"\bsetTimeout\b", residual), (
+        "spec reaches setTimeout indirectly, bypassing the bounded call"
+    )
 
     done_assertions = re.findall(
         r"toContainText\(/Done:/,\s*\{\s*timeout\s*:\s*([\d_]+|\w+)\s*\}\)", spec
