@@ -77,20 +77,21 @@ function offsetClub(originM: Vec3, faceCenterBodyM: Vec3) {
 }
 
 describe("ball-plane contact under changes of origin (#6383)", () => {
-  it("includes the exact tolerance after translating the entire setup", () => {
+  it.each([-1, 1])("includes the translated boundary on side %i", (sign) => {
     const location: Vec3 = [2, 0, 0];
     const plane = new BallPlaneEvent(location, [1, 0, 0]);
-    const state = offsetClub(location, [EVENT_TOLERANCE_M, 0, 0]);
+    const gap = sign * EVENT_TOLERANCE_M;
+    const state = offsetClub(location, [gap, 0, 0]);
     expect(() => impactOutcomeMap(state, plane, new TargetFrame(), {
       flow: constantTwistFlow,
     })).not.toThrow();
-    expect(plane.value(state)).toBe(EVENT_TOLERANCE_M);
+    expect(plane.value(state)).toBe(gap);
   });
 
-  it("rejects a gap one binary64 step above the tolerance", () => {
+  it.each([-1, 1])("rejects one binary64 step outside the boundary on side %i", (sign) => {
     const location: Vec3 = [1, 0, 0];
     const plane = new BallPlaneEvent(location, [1, 0, 0]);
-    const gap = EVENT_TOLERANCE_M + 2 ** -72;
+    const gap = sign * (EVENT_TOLERANCE_M + 2 ** -72);
     const state = offsetClub(location, [gap, 0, 0]);
     expect(() => impactOutcomeMap(state, plane, new TargetFrame(), {
       flow: constantTwistFlow,
