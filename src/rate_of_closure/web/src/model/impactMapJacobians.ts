@@ -28,6 +28,10 @@ import {
 } from "./impactMapGeometry";
 
 const EPSILON = 1e-12;
+const MIN_NORMAL = 2 ** -1022; // Smallest normal IEEE 754 binary64 magnitude.
+const RATE_DIVISOR = 2 ** 512; // Half the binary64 exponent range.
+// Cover 52 subnormal bits and up to 40 bits recovered near the crossing limit.
+const PROJECTION_BOOST = 2 ** 128;
 const DEG = 180 / Math.PI;
 
 function vectorPair(
@@ -71,7 +75,7 @@ function sectionFactors(gradG: readonly number[], flow: readonly number[], gT: n
     );
   }
   const shift = normal.map((entry) => -entry / denominator);
-  return { velocity, shift, flowScale };
+  return { gradient, direction, normal, velocity, shift, gradientScale, flowScale, denominator };
 }
 
 /** `|g_x f| / (|g_x||f|)` in [0, 1]; 1 is a head-on crossing. */
@@ -89,17 +93,47 @@ export function transversality(gradG: readonly number[], flow: readonly number[]
 export function eventTimeShiftRow(
   gradG: readonly number[], flow: readonly number[], gT = 0,
 ): number[] {
-  const { shift, flowScale } = sectionFactors(gradG, flow, gT);
+  const { gradient, normal, shift, gradientScale, flowScale, denominator } =
+    sectionFactors(gradG, flow, gT);
+  // A subnormal intermediate can lose significant bits before the final
+  // division by a small flow scale restores a representable time shift.
+  if (gradient.some((entry, i) => entry !== 0 &&
+    (Math.abs(normal[i]) < MIN_NORMAL || Math.abs(shift[i]) < MIN_NORMAL))) {
+    let rate = gradientScale * flowScale * denominator;
+    let divisor = 1;
+    if (!Number.isFinite(rate)) {
+      // Reduce both operands by the same power of two before rounding the quotient.
+      divisor = RATE_DIVISOR;
+      rate = (gradientScale / divisor) * flowScale * denominator;
+    }
+    if (Number.isFinite(rate)) {
+      return finiteVector(gradient.map((entry) => -entry / divisor / rate), "event time shift");
+    }
+  }
   return finiteVector(shift.map((entry) => entry / flowScale), "event time shift");
+}
+
+function projectionAxis(original: number[], unit: number[], scale: number) {
+  if (unit.some((entry, i) => original[i] !== 0 && Math.abs(entry) < MIN_NORMAL)) {
+    // The nonzero entry guarantees scale > 2^-52, so this divisor stays normal.
+    const divisor = scale / PROJECTION_BOOST;
+    return { values: original.map((entry) => entry / divisor), boost: PROJECTION_BOOST };
+  }
+  return { values: unit, boost: 1 };
 }
 
 /** Projection `Pi = I + f r` of a state perturbation onto the event section. */
 export function eventProjection(
   gradG: readonly number[], flow: readonly number[], gT = 0,
 ): Matrix {
-  const { velocity, shift } = sectionFactors(gradG, flow, gT);
-  return identity(velocity.length).map((row, i) =>
-    finiteVector(row.map((entry, j) => entry + velocity[i] * shift[j]), "event projection"),
+  const section = sectionFactors(gradG, flow, gT);
+  const normal = projectionAxis(section.gradient, section.normal, section.gradientScale);
+  const velocity = projectionAxis(section.direction, section.velocity, section.flowScale);
+  const boost = normal.boost * velocity.boost;
+  const shift = normal.values.map((entry) => -entry / section.denominator);
+  return identity(velocity.values.length).map((row, i) =>
+    finiteVector(row.map((entry, j) => entry + velocity.values[i] * shift[j] / boost),
+      "event projection"),
   );
 }
 

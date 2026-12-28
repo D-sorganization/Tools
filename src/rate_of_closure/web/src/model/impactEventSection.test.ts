@@ -41,6 +41,42 @@ describe("impact event section at float64 scale limits (#6383)", () => {
     expect(() => eventTimeShiftRow([scale], [1], -scale)).toThrow(/transversal/);
   });
 
+  it.each([
+    [2 ** -500, 2 ** -600], [-3 * 2 ** -475, -(2 ** -599)],
+  ])("preserves a weak gradient %s at speed %s", (weak, speed) => {
+    // Only the first coordinate contributes to g·f, exactly 1 or -2.
+    const large = 2 ** 600;
+    const shift = eventTimeShiftRow([large, weak], [speed, 0]);
+    expect(shift).toEqual([-1 / speed, -weak / (large * speed)]);
+  });
+
+  it("recovers a subnormal shift when the scale product overflows", () => {
+    // The scale product is 2^1025, while g·f is exactly 2^991.
+    const shift = eventTimeShiftRow([2 ** 1023, 2 ** -60, 0], [2 ** -32, 0, 4]);
+    expect(shift.slice(0, 2)).toEqual([-(2 ** 32), -(2 ** -1051)]);
+  });
+
+  it("retains a weak projection column and the transposed row when g and f swap", () => {
+    const gradient = [2 ** 1023, 2 ** -60, 0];
+    const flow = [2 ** -32, 0, 4];
+    // -4 * 2^-60 / 2^991 is representable even though 2^-60 / 2^1023 vanishes.
+    expect(eventProjection(gradient, flow)[2][1]).toBe(-(2 ** -1049));
+    expect(eventProjection(flow, gradient)[1][2]).toBe(-(2 ** -1049));
+  });
+
+  it("retains an explicit event rate when recovering a weak component", () => {
+    const large = 2 ** 600;
+    const weak = 2 ** -500;
+    expect(eventTimeShiftRow([large, weak], [1 / large, 0], -3))
+      .toEqual([large / 2, weak / 2]);
+  });
+
+  it("rounds once when the actual crossing rate overflows", () => {
+    // The weak shift is -5/8 of a subnormal unit, which rounds away from zero.
+    const shift = eventTimeShiftRow([2 ** 1023, 5 * 2 ** -52], [4, 0]);
+    expect(shift).toEqual([-0.25, -Number.MIN_VALUE]);
+  });
+
   it("keeps the absolute rejection floor and rejects tangencies", () => {
     expect(() => eventProjection([1e-170], [1e-170])).toThrow(/transversal/);
     expect(() => eventProjection([1e200, 0], [0, 1e200])).toThrow(/transversal/);

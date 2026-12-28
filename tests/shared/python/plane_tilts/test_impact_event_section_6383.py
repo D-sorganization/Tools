@@ -352,3 +352,43 @@ def test_subnormal_flow_can_have_a_finite_time_shift() -> None:
     np.testing.assert_array_equal(
         event_time_shift_row(gradient, flow), [-(2.0**1023)] * 2
     )
+
+
+@pytest.mark.parametrize(
+    ("weak", "speed"),
+    [(2.0**-500, 2.0**-600), (-3 * 2.0**-475, -(2.0**-599))],
+)
+def test_time_shift_retains_weak_gradient_components(weak: float, speed: float) -> None:
+    """Only the first coordinate contributes to g·f, exactly 1 or -2."""
+    large = 2.0**600
+    expected = [-1 / speed, -weak / (large * speed)]
+    with np.errstate(all="raise"):
+        actual = event_time_shift_row([large, weak], [speed, 0.0])
+    np.testing.assert_array_equal(actual, expected)
+
+
+def test_time_shift_recovers_subnormal_when_scale_product_overflows() -> None:
+    """The scale product is 2^1025 but the actual dot product is 2^991."""
+    gradient = [2.0**1023, 2.0**-60, 0.0]
+    flow = [2.0**-32, 0.0, 4.0]
+    np.testing.assert_array_equal(
+        event_time_shift_row(gradient, flow), [-(2.0**32), -(2.0**-1051), 0.0]
+    )
+
+
+def test_time_shift_rounds_once_when_the_crossing_rate_overflows() -> None:
+    """The weak shift is -5/8 of a subnormal unit, which rounds away from zero."""
+    gradient = [2.0**1023, 5 * 2.0**-52]
+    np.testing.assert_array_equal(
+        event_time_shift_row(gradient, [4, 0]), [-0.25, -(2.0**-1074)]
+    )
+
+
+def test_projection_retains_weak_rows_and_columns() -> None:
+    """Pi[2, 1] = -4 * 2^-60 / 2^991, with its transpose on exchanging g and f."""
+    gradient = [2.0**1023, 2.0**-60, 0.0]
+    flow = [2.0**-32, 0.0, 4.0]
+    with np.errstate(all="raise"):
+        forward = event_projection(gradient, flow)
+        reverse = event_projection(flow, gradient)
+    assert forward[2, 1] == reverse[1, 2] == -(2.0**-1049)
