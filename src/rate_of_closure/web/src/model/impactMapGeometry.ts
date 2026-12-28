@@ -6,6 +6,7 @@
  * `adapters.club_face` / `loop_nullspace.impact_outcome_map` state objects.
  */
 
+import { binaryScale, compensatedCross } from "./compensatedGeometry";
 import {
   add,
   cross,
@@ -14,6 +15,7 @@ import {
   finiteVector,
   matMul,
   matVec,
+  norm,
   requireRotation,
   scale,
   sub,
@@ -205,4 +207,29 @@ export function advanceConstantTwist(state: RigidClubState, dt: number): RigidCl
     faceSpec: state.faceSpec,
     faceUnobservableReason: state.faceUnobservableReason,
   });
+}
+
+function binaryScaled(vector: readonly number[]): Vec3 {
+  // A power of two keeps the original significands and bounds the splitter.
+  const divisor = binaryScale(vector);
+  return vector.map((entry) => entry / divisor) as Vec3;
+}
+
+/** Spin-loft angle and oriented plane for a differentiable impact map. */
+export function spinLoftGeometry(velocity: readonly number[], normal: readonly number[]) {
+  const travel = unitVec3(velocity, "face velocity");
+  const face = unitVec3(normal, "face normal");
+  // The sine remains resolved even when the cosine rounds to ±1.
+  // Form both arguments before rounding either vector to unit length.
+  const scaledVelocity = binaryScaled(velocity);
+  const scaledNormal = binaryScaled(normal);
+  const plane = compensatedCross(scaledVelocity, scaledNormal);
+  const peak = Math.max(...plane.map(Math.abs));
+  if (peak === 0) {
+    throw new RangeError("spin loft has no unique derivative for collinear velocity and normal");
+  }
+  // Scale first so a subnormal sine never needs a representable reciprocal.
+  const axis = unitVec3(plane.map((entry) => entry / peak), "spin loft axis");
+  const angleRad = Math.atan2(norm(plane), dot(scaledVelocity, scaledNormal));
+  return { travel, face, axis, angleRad };
 }

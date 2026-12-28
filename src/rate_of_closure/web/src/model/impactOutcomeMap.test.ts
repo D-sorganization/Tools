@@ -37,7 +37,7 @@ const FIXTURE_SHA256 =
 // digits per number, sorted keys). Values are additionally checked against
 // the Python golden below, so this pin only detects silent TS drift.
 const PORT_DIGEST =
-  "ca34054757ad03edf13b8629938f25910b5d5b96334d10aa7e6fe530c2ed7a8c"; // pragma: allowlist secret
+  "631eece2142b96e9316ccbf2daaf774ead46a2dd059a3c262c5fab2b96812e4b"; // pragma: allowlist secret
 
 interface MapExpectation {
   names: string[];
