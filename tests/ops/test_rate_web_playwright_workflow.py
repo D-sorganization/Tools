@@ -585,7 +585,9 @@ def test_variation_visual_lifecycle_has_bounded_worker_timeout() -> None:
     assert named, "variation visual-state spec declares no timeout constant"
     budgets = {name: int(value.replace("_", "")) for name, value in named.items()}
     lifecycle_budget = max(budgets.values())
-    assert lifecycle_budget >= 120_000
+    assert 120_000 <= lifecycle_budget <= 300_000
+    assert spec.count("test.setTimeout(") == 1
+    assert not re.search(r"timeout:\s*0\b|networkidle|waitForTimeout", spec)
     lifecycle_name = next(
         name for name, value in budgets.items() if value == lifecycle_budget
     )
