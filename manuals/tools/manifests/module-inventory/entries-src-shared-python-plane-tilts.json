@@ -511,10 +511,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 10517,
+      "bytes_lf": 12941,
       "classification": "calculation",
       "classification_basis": "path-marker:impact",
-      "content_sha256_lf": "f99d000b716cfd4f76838dd6b10041cfe17495b573ea4890538cf946349a054d",
+      "content_sha256_lf": "73217f2226d37452a5cea07a21b6a227c14cfb3ea7ace32ca8eab2e573d49358",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-PLANE-TILTS-IMPACT-EVENT-SECTION-PY-C7D64298B327",
       "language": "python",
