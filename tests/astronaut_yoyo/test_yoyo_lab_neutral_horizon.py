@@ -2,12 +2,9 @@
 
 from __future__ import annotations
 
-import json
 import math
-import shutil
 import subprocess
-from dataclasses import asdict, replace
-from pathlib import Path
+from dataclasses import replace
 from typing import Any
 
 import numpy as np
@@ -15,31 +12,12 @@ import pytest
 
 from src.astronaut_yoyo import yoyo_lab_model as model
 
+from ._simulation import simulate
+
 _RADIUS = 1 / 32
 _EVENT = 20.0
 _BEFORE = math.nextafter(_EVENT, 0.0)
 _AFTER = math.nextafter(_EVENT, math.inf)
-_WEB = Path(model.__file__).parent / "web" / "yoyo_lab.js"
-
-
-def _simulate(params: model.AxleYoyoParams, engine: str) -> dict[str, Any]:
-    if engine == "python":
-        return asdict(model.simulate_axle_yoyo(params))
-    node = shutil.which("node")
-    if node is None:
-        pytest.skip("Node is required for browser parity")
-    script = (
-        "const core = require(process.argv[1]);"
-        "const run = core.simulateAxle(JSON.parse(process.argv[2]));"
-        "console.log(JSON.stringify(run));"
-    )
-    output = subprocess.check_output(
-        [node, "-e", script, str(_WEB), json.dumps(asdict(params))],
-        stderr=subprocess.PIPE,
-        timeout=30,
-    )
-    run: dict[str, Any] = json.loads(output)
-    return run
 
 
 @pytest.mark.parametrize("engine", ["python", "javascript"])
@@ -66,7 +44,7 @@ def test_neutral_event_at_closed_horizon(
         wrap_side=sign if path == "inbound" else -sign,
         max_duration_s=horizon,
     )
-    run = _simulate(params, engine)
+    run = simulate(params, engine)
     turned = run["turnaround"]
     expected_turn = 6.0 if path == "round_trip" else None
     if path == "payout" and horizon >= _EVENT:
@@ -104,7 +82,7 @@ def test_spin_direction_with_tiny_nonzero_launch(
         wrap_side=sign if opposing_torque else -sign,
         max_duration_s=2.0**-6,
     )
-    run = _simulate(params, engine)
+    run = simulate(params, engine)
     assert run["termination_reason"] == "horizon"
     assert run["turnaround"] is None
     assert run["conservation"]["within_tolerances"]
@@ -135,7 +113,7 @@ def test_neutral_samples_obey_no_slip_exactly(
         max_duration_s=horizon,
         samples_per_segment=9,
     )
-    run = _simulate(params, engine)
+    run = simulate(params, engine)
     assert run["time_s"][-1] == horizon
     assert list(run["length_m"]) == [
         limit - _RADIUS * abs(time - turn_time) for time in run["time_s"]
@@ -166,7 +144,7 @@ def test_clearance_length_survives_rounded_arrival(engine: str, sign: int) -> No
         samples_per_segment=9,
         max_duration_s=2.0,
     )
-    run = _simulate(params, engine)
+    run = simulate(params, engine)
     assert run["hand_clearance_time_s"] == 1.5
     assert run["length_m"][-1] == 2 * radius
     assert min(run["length_m"]) == 2 * radius
@@ -198,10 +176,10 @@ def test_nonzero_motion_needs_representable_scales(
     params = replace(base, **options)
     if engine == "python":
         with pytest.raises(model.YoyoLabError, match=scale):
-            _simulate(params, engine)
+            simulate(params, engine)
     else:
         with pytest.raises(subprocess.CalledProcessError) as caught:
-            _simulate(params, engine)
+            simulate(params, engine)
         assert f"RangeError: {scale}" in caught.value.stderr.decode()
 
 
@@ -219,7 +197,7 @@ def test_resolved_slow_payout_reaches_extension(engine: str) -> None:
         2.0**-490,
         max_duration_s=arrival,
     )
-    run = _simulate(params, engine)
+    run = simulate(params, engine)
     assert run["turnaround"]["time_s"] == arrival
     assert run["conservation"]["within_tolerances"]
 
@@ -273,8 +251,8 @@ def test_uniform_drift_changes_only_world_coordinates(
         max_duration_s=512.0,
     )
     drift = (8192.0, -4096.0)
-    rest = _simulate(launch, engine)
-    boosted = _simulate(replace(launch, drift_mps=drift), engine)
+    rest = simulate(launch, engine)
+    boosted = simulate(replace(launch, drift_mps=drift), engine)
     assert rest["termination_reason"] == "hand_clearance"
     assert rest["conservation"]["within_tolerances"]
     assert boosted["conservation"] == rest["conservation"]
@@ -317,10 +295,10 @@ def test_unrepresentable_world_position_is_rejected(engine: str, spin: float) ->
     )
     if engine == "python":
         with pytest.raises(model.YoyoLabError, match="world"):
-            _simulate(launch, engine)
+            simulate(launch, engine)
     else:
         with pytest.raises(subprocess.CalledProcessError) as error:
-            _simulate(launch, engine)
+            simulate(launch, engine)
         assert b"RangeError: world" in error.value.stderr
 
 
@@ -340,7 +318,7 @@ def test_stationary_drift_has_finite_uniform_world_samples(engine: str) -> None:
         max_duration_s=duration,
         samples_per_segment=5,
     )
-    run = _simulate(launch, engine)
+    run = simulate(launch, engine)
     assert run["termination_reason"] == "stationary"
     assert run["conservation"]["within_tolerances"]
     fractions = np.array([0.0, 0.25, 0.5, 0.75, 1.0])
