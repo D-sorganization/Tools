@@ -379,23 +379,34 @@
     return a[0] * b[1] - a[1] * b[0];
   }
 
-  function kinematics(time, state, side, cfg) {
-    var length = state[0], angle = state[1], rate = state[2], spin = state[3], a = cfg.axleRadius;
-    var n = [Math.cos(angle), Math.sin(angle)], tangent = [-n[1], n[0]];
-    var rel = [length * n[0] + side * a * tangent[0], length * n[1] + side * a * tangent[1]];
-    var relVel = [-side * a * spin * n[0] + length * rate * tangent[0],
+  function comKinematics(state, side, cfg) {
+    const length = state[0], angle = state[1], rate = state[2], spin = state[3], a = cfg.axleRadius;
+    const n = [Math.cos(angle), Math.sin(angle)], tangent = [-n[1], n[0]];
+    const rel = [length * n[0] + side * a * tangent[0], length * n[1] + side * a * tangent[1]];
+    const relVel = [-side * a * spin * n[0] + length * rate * tangent[0],
       -side * a * spin * n[1] + length * rate * tangent[1]];
-    var handShare = cfg.massAxle / cfg.total, axleShare = cfg.massHand / cfg.total;
-    var centre = [time * cfg.drift[0], time * cfg.drift[1]];
+    const handShare = cfg.massAxle / cfg.total, axleShare = cfg.massHand / cfg.total;
     return {
       rel: rel,
       relVel: relVel,
-      posHand: [centre[0] + handShare * rel[0], centre[1] + handShare * rel[1]],
-      posAxle: [centre[0] - axleShare * rel[0], centre[1] - axleShare * rel[1]],
-      velHand: [cfg.drift[0] + handShare * relVel[0], cfg.drift[1] + handShare * relVel[1]],
-      velAxle: [cfg.drift[0] - axleShare * relVel[0], cfg.drift[1] - axleShare * relVel[1]],
+      posHand: [handShare * rel[0], handShare * rel[1]],
+      posAxle: [-axleShare * rel[0], -axleShare * rel[1]],
+      velHand: [handShare * relVel[0], handShare * relVel[1]],
+      velAxle: [-axleShare * relVel[0], -axleShare * relVel[1]],
       tension: tensionOf(length, rate, cfg)
     };
+  }
+
+  // Keep the same barycentric samples for impulse and momentum diagnostics.
+  // A large common offset would erase small differences after rounding.
+  function recordWorldMotion(run, index, shape, drift) {
+    const centre = drift.map(speed => speed * run.time_s[index]);
+    const translate = (values, delta) =>
+      values.map((value, axis) => finite("world coordinate", value + delta[axis]));
+    run.pos_hand[index] = translate(shape.posHand, centre);
+    run.pos_axle[index] = translate(shape.posAxle, centre);
+    run.vel_hand[index] = translate(shape.velHand, drift);
+    run.vel_axle[index] = translate(shape.velAxle, drift);
   }
 
   // Mechanism A: ideal elastic central attachment at l = L_max. Reflects the
@@ -406,7 +417,7 @@
     // The attachment is defined at full extension: snap the root-finder's
     // residual so both body positions are continuous to machine precision.
     state[0] = cfg.maxLength;
-    const near = kinematics(time, state, side, cfg);
+    const near = comKinematics(state, side, cfg);
     var distance = Math.hypot(near.rel[0], near.rel[1]);
     var dir = [near.rel[0] / distance, near.rel[1] / distance];
     var radial = near.relVel[0] * dir[0] + near.relVel[1] * dir[1];
@@ -415,7 +426,7 @@
     // The central impulse preserves r × v = L² theta' + a² omega and spin.
     // Reprojecting Cartesian velocity can introduce rotation into a neutral rewind.
     const after = [cfg.maxLength, angleAfter, state[2], state[3]];
-    var far = kinematics(time, after, sideAfter, cfg);
+    const far = comKinematics(after, sideAfter, cfg);
     const flipped = far.relVel;
     return {
       state: after,
@@ -503,7 +514,7 @@
     var rows = flatten(segments), run = emptyRun(rows.length);
     var near = [], e0 = null, first = null;
     rows.forEach(function (row, index) {
-      const state = row.state, shape = kinematics(row.time, state, row.side, cfg);
+      const state = row.state, shape = comKinematics(state, row.side, cfg);
       near.push(shape);
       run.time_s[index] = row.time;
       run.length_m[index] = state[0];
@@ -512,10 +523,7 @@
       run.spin_radps[index] = state[3];
       run.wrap_side[index] = row.side;
       run.tension_n[index] = shape.tension;
-      run.pos_hand[index] = shape.posHand;
-      run.pos_axle[index] = shape.posAxle;
-      run.vel_hand[index] = shape.velHand;
-      run.vel_axle[index] = shape.velAxle;
+      recordWorldMotion(run, index, shape, cfg.drift);
       run.angular_momentum_com_nms[index] = angularOf(cfg, shape, state[3]);
       if (index === 0) {
         e0 = kineticOf(cfg, shape, state[3]);
@@ -587,42 +595,11 @@
     };
   }
 
-  // Exact rest: E0 == 0, so nothing moves and every residual is zero.
   function stationaryRun(cfg, start) {
-    var run;
-    var rows = [];
-    for (var index = 0; index < cfg.samples; index++) {
-      rows.push({
-        time: cfg.duration * index / (cfg.samples - 1), side: cfg.side, state: start
-      });
-    }
-    run = emptyRun(rows.length);
-    rows.forEach(function (row, cursor) {
-      var shape = kinematics(row.time, row.state, row.side, cfg);
-      run.time_s[cursor] = row.time;
-      run.length_m[cursor] = row.state[0];
-      run.angle_rad[cursor] = row.state[1];
-      run.angular_rate_radps[cursor] = row.state[2];
-      run.spin_radps[cursor] = row.state[3];
-      run.wrap_side[cursor] = row.side;
-      run.tension_n[cursor] = shape.tension;
-      run.pos_hand[cursor] = shape.posHand;
-      run.pos_axle[cursor] = shape.posAxle;
-      run.vel_hand[cursor] = shape.velHand;
-      run.vel_axle[cursor] = shape.velAxle;
-      run.angular_momentum_com_nms[cursor] = angularOf(cfg, shape, row.state[3]);
-    });
-    run.turnaround = null;
-    run.hand_clearance_time_s = null;
-    run.tether_slack = false;
-    run.slack_time_s = null;
-    run.spin_crossed_zero = false;
-    run.termination_reason = "stationary";
-    run.conservation = {
-      linear_momentum_error: 0, angular_momentum_error: 0, energy_error: 0,
-      max_jump_displacement_m: 0, within_tolerances: true, energy_j: 0
-    };
-    return run;
+    const times = Array.from({ length: cfg.samples },
+      (_, index) => cfg.duration * (index / (cfg.samples - 1)));
+    const segment = { times, states: times.map(() => start), sides: cfg.side };
+    return buildRun(cfg, [segment], null, { reason: "stationary", slack: null });
   }
 
   // Axle centre, tangency point on the axle radius, and the hand, for one sample.
