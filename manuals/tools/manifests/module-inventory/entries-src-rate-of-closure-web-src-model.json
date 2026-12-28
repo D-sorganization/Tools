@@ -7290,10 +7290,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 8793,
+      "bytes_lf": 10926,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "b36585472a7dd7a0af820b193ec11dc9d333e1e5704ad604cb3c544f23c0c6a8",
+      "content_sha256_lf": "2f1ef31e940950bf477083ad079f2f18cab59c41b14552d2e5a242e1991183ac",
       "family": "rate-of-closure-non-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-FLIGHTINTEGRATOR-TS-73256949AF99",
       "language": "typescript",
@@ -15931,10 +15931,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 10069,
+      "bytes_lf": 12820,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "42b070ddd4a71351420bddcee9d52a95aa81fe6ce81369d53432194340d663a0",
+      "content_sha256_lf": "2ef0dccbf51bbbaf6fa2768bbe0ecd54ed9421804a3581ba155b2b8c373dd256",
       "family": "rate-of-closure-non-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-PLANETILTSAUTOCENTER-TEST-TS-DA607ABCD6C5",
       "language": "typescript",
@@ -15968,6 +15968,7 @@
         "public_surfaces": [],
         "test_paths": [],
         "unit_mentions": [
+          "g",
           "m/s",
           "mm",
           "s"
@@ -15977,10 +15978,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 10728,
+      "bytes_lf": 10645,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "2580e29cd44037e8f68f777ae2232ffc3a052359c6c4739e2c0bc93f0f126b13",
+      "content_sha256_lf": "fe29d191538fa7273a2c77349e8237e9cb5f629c99df18605eded952a7f9064d",
       "family": "rate-of-closure-non-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-PLANETILTSAUTOCENTER-TS-2A808A834247",
       "language": "typescript",

@@ -20,14 +20,9 @@ const MAX_TIME_CEILING_S = 30;
 const DEFAULT_STEP_S = 0.001;
 const DEFAULT_MAX_TIME_S = 10;
 const SAMPLE_EVERY_STEPS = 10;
-/** Offset the launch gap only. The integrator determines contact. */
+// The legacy gap interpolator requires positive separation at launch for
+// flat and descending shots. Upward shots return to the actual z = 0 plane.
 const GROUND_SNAP_M = 1e-9;
-/**
- * The integrator only reports contact when the gap goes from positive to
- * non-positive, and a launch from the ground plane starts at gap 0, so a
- * ball that never rises would tunnel below ground until maxTimeS. Offsetting
- * the gap by the snap tolerance makes the launch gap strictly positive.
- */
 const groundGapM = (position: readonly number[]): number => position[2] + GROUND_SNAP_M;
 const MAX_ITERATIONS_CEILING = 100;
 const DEFAULT_MAX_ITERATIONS = 50;
@@ -110,16 +105,18 @@ function tracePoint(tS: number, position: readonly number[]): TracePoint {
  *   spinRadS >= 0; |spinAxisTiltRad| <= pi/2; 0 < stepS <= 0.05;
  *   stepS <= maxTimeS <= 30. All finite.
  * @post points.length >= 2 with strictly increasing tS and finite
- *   coordinates; every zM >= 0. Only an interpolated ground crossing
+ *   coordinates; every zM >= 0. Only a resolved ground crossing
  *   sets landed, and its endpoint has zM === 0.
  */
 export function traceBallisticFlight(input: BallisticLaunchInput): BallisticTrace {
   const stepS = input.stepS ?? DEFAULT_STEP_S;
   const maxTimeS = input.maxTimeS ?? DEFAULT_MAX_TIME_S;
   validateLaunchInput(input, stepS, maxTimeS);
-  const flight = integrateFlightTrajectory(tiltedLaunch(input), {
-    maxTimeS, stepS, sampleEvery: SAMPLE_EVERY_STEPS, terminalGapM: groundGapM,
-  });
+  const options = { maxTimeS, stepS, sampleEvery: SAMPLE_EVERY_STEPS };
+  const launch = tiltedLaunch(input);
+  const flight = input.launchAngleRad > 0
+    ? integrateFlightTrajectory(launch, options, "risingLaunch")
+    : integrateFlightTrajectory(launch, { ...options, terminalGapM: groundGapM });
   const lastIndex = flight.trajectory.length - 1;
   const landed = flight.terminalContact;
   const points = Object.freeze(
