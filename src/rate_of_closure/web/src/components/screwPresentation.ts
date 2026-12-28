@@ -47,14 +47,39 @@ export function screwEntityOptions(run: SimulationRunTs | null): ScrewEntityOpti
   return options;
 }
 
-function swingIndex(run: SimulationRunTs, time: number): number {
-  const end = run.swing[run.swing.length - 1].t;
-  const bounded = Number.isFinite(time) ? Math.max(0, Math.min(time, end)) : 0;
-  const progress = end > 0 ? bounded / end : 0;
-  return Math.max(0, Math.min(
-    run.swing.length - 1,
-    Math.round(progress * (run.swing.length - 1)),
-  ));
+/** Recover the rounding error of a finite end - start using TwoDiff. */
+function gapResidual(end: number, start: number, gap: number): number {
+  const recoveredStart = end - gap;
+  const recoveredEnd = gap + recoveredStart;
+  return (end - recoveredEnd) + (recoveredStart - start);
+}
+
+/** Select a recorded pose on a finite, strictly increasing swing timeline.
+ * Clamp outside the run and preserve half-up playback at exact midpoints.
+ */
+export function nearestSwingIndex(run: SimulationRunTs, time: number): number {
+  const { swing } = run;
+  if (!swing.length) throw new RangeError("swing timeline is empty");
+  if (!Number.isFinite(time)) throw new RangeError("playback time must be finite");
+  let previous = -Infinity;
+  let lower = 0;
+  for (let index = 0; index < swing.length; index += 1) {
+    const stamp = swing[index]?.t;
+    if (!Number.isFinite(stamp) || stamp <= previous) {
+      throw new RangeError("swing times must be finite and strictly increasing");
+    }
+    if (stamp <= time) lower = index;
+    previous = stamp;
+  }
+  const next = swing[lower + 1];
+  const start = swing[lower].t;
+  if (!next || time <= start) return lower;
+  const elapsed = time - start;
+  const remaining = next.t - time;
+  if (elapsed !== remaining) return elapsed < remaining ? lower : lower + 1;
+  // A rounded tie can hide a one-bit difference between the recorded gaps.
+  return gapResidual(time, start, elapsed) < gapResidual(next.t, time, remaining)
+    ? lower : lower + 1;
 }
 
 export function screwPresentation(
@@ -62,7 +87,7 @@ export function screwPresentation(
   time: number,
   entityId: string,
 ): ScrewPresentation {
-  const index = swingIndex(run, time);
+  const index = nearestSwingIndex(run, time);
   const sample = run.swing[index];
   if (entityId === "club") {
     const twist: Twist6 = [...sample.angularVelocity, ...sample.velocity];
