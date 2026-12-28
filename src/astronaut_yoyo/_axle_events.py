@@ -7,6 +7,39 @@ from collections.abc import Callable
 import numpy as np
 
 _START_GUARD = 1e-15
+_SCAN_INTERVALS = 256
+
+
+def compression_bracket(
+    interval: tuple[float, float], tension: Callable[[float], float], eps: float
+) -> tuple[float | None, float] | None:
+    """Find the last nonnegative sample and first negative one before confirmation.
+
+    Args:
+        interval: Closed, ordered time interval in seconds.
+        tension: Validated signed tension in newtons.
+        eps: Nonnegative compression threshold in newtons.
+
+    Returns:
+        None without observed strict compression, equal times for immediate
+        slack, or a bracket with a missing left endpoint if no zero is known.
+    """
+    start, end = interval
+    left = None
+    right = start
+    for index in range(_SCAN_INTERVALS + 1):
+        fraction = index / _SCAN_INTERVALS
+        time_s = (1 - fraction) * start + fraction * end
+        force = tension(time_s)
+        if force >= 0:
+            left = right = time_s
+        elif right == left:
+            right = time_s
+        if force < -eps:
+            return (start, start) if index == 0 else (left, right)
+        if time_s == end:
+            break
+    return None
 
 
 def neutral_stop(

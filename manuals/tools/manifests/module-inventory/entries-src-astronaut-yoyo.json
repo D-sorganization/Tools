@@ -3,10 +3,10 @@
   "entries": [
     {
       "authority_status": "provisional",
-      "bytes_lf": 2482,
+      "bytes_lf": 3597,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "c2564d9b837f9f50e9fce2a47126aee7f81d24a4e496a47c93e0ee393c829faa",
+      "content_sha256_lf": "652c4486a72d9e8ddf1f0662c04d8b637bfa18d92b4e7cee14370548d984daf7",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-ASTRONAUT-YOYO-AXLE-EVENTS-PY-A0C84D0CADCA",
       "language": "python",
@@ -47,6 +47,11 @@
         "public_surfaces": [
           {
             "kind": "constant",
+            "name": "_SCAN_INTERVALS",
+            "signature": null
+          },
+          {
+            "kind": "constant",
             "name": "_START_GUARD",
             "signature": null
           },
@@ -54,6 +59,11 @@
             "kind": "function",
             "name": "branch_events",
             "signature": "guard: float | None, lower: float | None, tension_scale: float, slack_threshold: float"
+          },
+          {
+            "kind": "function",
+            "name": "compression_bracket",
+            "signature": "interval: tuple[float, float], tension: Callable[[float], float], eps: float"
           },
           {
             "kind": "function",
@@ -207,10 +217,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 17539,
+      "bytes_lf": 17490,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "ed73066c8e422a55a75005165a057d86fe906bd3e3d36c78c7f9977cdf919acc",
+      "content_sha256_lf": "1265aa81b9275975aabc283766118378673bb73ffaf4f19bf33e9b518d8e94b1",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-ASTRONAUT-YOYO-YOYO-LAB-MODEL-PY-E0F5BBE07180",
       "language": "python",
