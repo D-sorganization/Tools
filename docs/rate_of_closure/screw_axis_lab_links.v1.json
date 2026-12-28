@@ -3,8 +3,13 @@
   "issue": 6394,
   "epic": 6391,
   "hosted_url": "https://d-sorganization.github.io/rate-of-closure-explorer/",
-  "lab_live": false,
-  "blocked_by": ["mirror sync"],
+  "lab_live": true,
+  "blocked_by": [],
+  "verified_deployment": {
+    "mirror_commit": "2dd81f55d908fbd0bee64d9c214b66aab8e6f4af",
+    "run_url": "https://github.com/D-sorganization/rate-of-closure-explorer/actions/runs/51423680990",
+    "checked_on": "2026-12-28"
+  },
   "inbound_docs": [
     {
       "repo": "D-sorganization/AffineDrift",
