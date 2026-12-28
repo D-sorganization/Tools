@@ -295,10 +295,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 7019,
+      "bytes_lf": 8241,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "2b55c7231d630817f12c9c72fc324f12a084970597bd1016ba4f0743710f44bb",
+      "content_sha256_lf": "4e2f09cda2325027bb1a7b455c305ab5f066b066e7a4c17c5423cfb50a945bec",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-FALLING-CHAIN-MESH-CONTRACT-PY-CBA6A6B6CCDD",
       "language": "python",
@@ -384,6 +384,16 @@
           },
           {
             "kind": "function",
+            "name": "checked_arithmetic",
+            "signature": ""
+          },
+          {
+            "kind": "function",
+            "name": "conservation_scales",
+            "signature": "mass: float, length: float, speed: float"
+          },
+          {
+            "kind": "function",
             "name": "mesh_arrays",
             "signature": "mesh: ChainMesh"
           },
@@ -405,10 +415,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 14106,
+      "bytes_lf": 14732,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "d48e1d5ddc6bf2145c2475573cd04a2e7599cc9295f778d6354e9df499c0e320",
+      "content_sha256_lf": "f3444428d9f006c2a681eb3bb07ab2282514fd0e808cffcedbfb25f0de5e7e47",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-FALLING-CHAIN-RATTLE-CHAIN-MODEL-PY-6FA8D1EBBEDE",
       "language": "python",
