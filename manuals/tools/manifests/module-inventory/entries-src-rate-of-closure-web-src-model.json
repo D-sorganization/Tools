@@ -21903,10 +21903,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 14303,
+      "bytes_lf": 18409,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "49a025a7c886f6d3485d6da66f332d1bf1a2ab1d2bfd89b2c6b30b52e50820f1",
+      "content_sha256_lf": "61fe566d3906d2bdb4db96093c07ee7baed72203da58e5333ca9adf8705fd170",
       "family": "rate-of-closure-non-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-SCREWAXISEXPLAINER-TEST-TS-9524517F4815",
       "language": "typescript",
@@ -21941,6 +21941,7 @@
         "test_paths": [],
         "unit_mentions": [
           "cm",
+          "m/s",
           "rad"
         ],
         "validation_paths": []
@@ -21948,10 +21949,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 9665,
+      "bytes_lf": 13290,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "c82590c49e7f8fc7f1b981f5fee9ddc8f71f725eb97b44b8c50be72cbc13ccf7",
+      "content_sha256_lf": "84fd2586821224a56a9c6f767a4a2c677ea77ece964cc39e4a9f64ec75a1bb1b",
       "family": "rate-of-closure-non-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-SCREWAXISEXPLAINER-TS-33C5CFCFA8ED",
       "language": "typescript",
