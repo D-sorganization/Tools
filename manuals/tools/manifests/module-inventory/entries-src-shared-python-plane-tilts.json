@@ -47,6 +47,71 @@
     },
     {
       "authority_status": "provisional",
+      "bytes_lf": 1952,
+      "classification": "calculation",
+      "classification_basis": "path-marker:pendulum",
+      "content_sha256_lf": "fc34967dc889edd21bc40b350f5afd602989419632f9e9da1449c8beabb827c4",
+      "family": "pendulum-calculation",
+      "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-PLANE-TILTS-PENDULUM-POTENTIAL-PY-5FA29C25ACBB",
+      "language": "python",
+      "maintainer": "Pendulum maintainers",
+      "path": "src/shared/python/plane_tilts/_pendulum_potential.py",
+      "purpose": "Gravitational energy shared by the absolute-angle Plane Tilts kernels.",
+      "review_status": "review-required",
+      "risk_tags": [
+        "downstream-consumer-risk",
+        "public-api",
+        "scientific-review-required",
+        "source-provenance-unmapped",
+        "unit-contract-review"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "unmapped-pending-TOOLS-D7",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "unavailable",
+        "equation_pathway": "unmapped-pending-TOOLS-D4",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "mapped",
+        "units": "mapped",
+        "validation": "unavailable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md",
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "constant",
+            "name": "_MAX_COSINE_TERMS",
+            "signature": null
+          },
+          {
+            "kind": "function",
+            "name": "potential_energy_j",
+            "signature": "gravity: float, arms: tuple[float, float], angles: tuple[float, float]"
+          }
+        ],
+        "test_paths": [
+          "tests/shared/python/plane_tilts/test_pendulum_potential_6383.py"
+        ],
+        "unit_mentions": [
+          "kg",
+          "m/s"
+        ],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "provisional",
       "bytes_lf": 11297,
       "classification": "calculation",
       "classification_basis": "path-marker:solver",
@@ -548,10 +613,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 14002,
+      "bytes_lf": 14037,
       "classification": "calculation",
       "classification_basis": "path-marker:pendulum",
-      "content_sha256_lf": "2c1bfa2377a98b0f53633112d0ee3d6ba77498466ef492e28baec899a382c139",
+      "content_sha256_lf": "8332f4af4b828f06ca8014cabe3728efc463f6305f705169718f2a9824c35ac1",
       "family": "pendulum-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-PLANE-TILTS-PENDULUM-INVARIANT-GATE-PY-FE0AEA89B016",
       "language": "python",
@@ -642,7 +707,8 @@
           }
         ],
         "test_paths": [
-          "tests/shared/python/plane_tilts/test_pendulum_invariant_gate_6383.py"
+          "tests/shared/python/plane_tilts/test_pendulum_invariant_gate_6383.py",
+          "tests/shared/python/plane_tilts/test_pendulum_potential_6383.py"
         ],
         "unit_mentions": [
           "J",
@@ -835,10 +901,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 16716,
+      "bytes_lf": 16755,
       "classification": "calculation",
       "classification_basis": "path-marker:impact",
-      "content_sha256_lf": "6706d2291a2a6e1241dffacc212084b3147b51d2fd22b3f35aa6d64c615c61b1",
+      "content_sha256_lf": "750a34c0a837f35d707cd17c808786a60a19af390c5eb39123cc212ffbad4b24",
       "family": "pendulum-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-PLANE-TILTS-TILT-DOUBLE-PENDULUM-IMPACT-KERNEL-PY-4D2A9106752B",
       "language": "python",
@@ -964,6 +1030,7 @@
           }
         ],
         "test_paths": [
+          "tests/shared/python/plane_tilts/test_pendulum_potential_6383.py",
           "tests/shared/python/plane_tilts/test_tilt_double_pendulum_impact_kernel_6383.py"
         ],
         "unit_mentions": [
