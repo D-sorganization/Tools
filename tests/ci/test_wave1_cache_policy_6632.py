@@ -9,7 +9,10 @@ from __future__ import annotations
 import copy
 import math
 import re
+import shutil
+import subprocess
 import sys
+from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -563,16 +566,80 @@ def test_load_routes_through_load_workflow_document(
     assert excinfo.value.code == expected_code
 
 
-def test_maturin_cargo_restore_and_save_keys_have_cargo_lock_parity() -> None:
-    doc = _load("maturin-ai-backend.yml")
+def _hash_files_patterns(key: str) -> list[str]:
+    """Return quoted file patterns passed to ``hashFiles(...)`` in ``key``."""
+    match = re.search(r"hashFiles\(([^)]*)\)", key)
+    if match is None:
+        return []
+    return [
+        part.strip().strip("'\"") for part in match.group(1).split(",") if part.strip()
+    ]
+
+
+def _tracked_files(pattern: str) -> list[str]:
+    git = shutil.which("git")
+    if git is None:
+        pytest.skip("git is not available")
+    listing = subprocess.run(
+        [git, "ls-files", "--", f":(glob){pattern}"],
+        cwd=REPO_ROOT,
+        capture_output=True,
+        text=True,
+        timeout=60,
+        check=True,
+    )
+    return [line for line in listing.stdout.splitlines() if line]
+
+
+def _maturin_cargo_key_violations(
+    doc: dict[str, Any],
+    *,
+    is_tracked: Callable[[str], Sequence[str]] | None = None,
+) -> list[str]:
+    """Recompute restore/save Cargo key parity and tracked-input violations."""
     steps = doc["jobs"]["build-wheels"]["steps"]
     restore = next(
         s for s in steps if "actions/cache/restore" in str(s.get("uses", ""))
     )
     save = next(s for s in steps if "actions/cache/save" in str(s.get("uses", "")))
-    assert restore["with"]["key"] == save["with"]["key"]
-    assert "'Cargo.lock'" in restore["with"]["key"]
-    assert "'Cargo.lock'" in save["with"]["key"]
+    restore_key = str((restore.get("with") or {}).get("key", ""))
+    save_key = str((save.get("with") or {}).get("key", ""))
+    violations: list[str] = []
+    if not restore_key or restore_key != save_key:
+        violations.append("maturin Cargo restore/save keys must be identical")
+    tracker = _tracked_files if is_tracked is None else is_tracked
+    for label, key in (("restore", restore_key), ("save", save_key)):
+        patterns = _hash_files_patterns(key)
+        if not patterns:
+            violations.append(f"maturin Cargo {label} key must use hashFiles(...)")
+        for pattern in patterns:
+            if pattern == "Cargo.lock" or not tracker(pattern):
+                violations.append(
+                    f"maturin Cargo {label} key must not hash untracked input: "
+                    f"{pattern}"
+                )
+    return violations
+
+
+def test_maturin_cargo_restore_and_save_keys_match_and_hash_tracked_files() -> None:
+    doc = _load("maturin-ai-backend.yml")
+    assert _maturin_cargo_key_violations(doc) == []
+
+    forged_untracked = copy.deepcopy(doc)
+    for step in forged_untracked["jobs"]["build-wheels"]["steps"]:
+        if "actions/cache/" in str(step.get("uses", "")):
+            step["with"]["key"] = (
+                "maturin-k-${{ hashFiles('Cargo.toml', 'Cargo.lock') }}"
+            )
+    assert any(
+        "Cargo.lock" in v for v in _maturin_cargo_key_violations(forged_untracked)
+    )
+
+    forged_mismatch = copy.deepcopy(doc)
+    for step in forged_mismatch["jobs"]["build-wheels"]["steps"]:
+        if "actions/cache/save" in str(step.get("uses", "")):
+            step["with"]["key"] = "maturin-different-${{ hashFiles('Cargo.toml') }}"
+    assert any("identical" in v for v in _maturin_cargo_key_violations(forged_mismatch))
 
 
 @pytest.mark.parametrize(
