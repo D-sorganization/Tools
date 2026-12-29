@@ -111,7 +111,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-matlab.json"
     },
     {
-      "content_sha256_lf": "0bc3e4d0483260973fb4ac32d43d90ec486f434f758e98d7480d3d15f37b1e27",
+      "content_sha256_lf": "ef69901a1cad3210cde3eaaf221387b76b5ddeceb9e864c6144ac33013ec0300",
       "entry_count": 13,
       "package": "root",
       "path": "manuals/tools/manifests/module-inventory/entries-root.json"
@@ -147,7 +147,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-swing-core.json"
     },
     {
-      "content_sha256_lf": "4fa1a7993bbfa215f01a9cda6792071fe9debf3034375e75427267af68b4a810",
+      "content_sha256_lf": "d0e3adc875e38d734b51aa5ac342b197d6dcabb93eda5a8b523fe3a2f70ce4a2",
       "entry_count": 38,
       "package": "rust_core/tools-core",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-tools-core.json"
@@ -543,7 +543,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-rate-of-closure-web-src-hooks.json"
     },
     {
-      "content_sha256_lf": "7bef6a6546b0fc17080bc3f3e4e718fb8caec28087b82885a4fe63e9fb7e3382",
+      "content_sha256_lf": "8210463473af5622e68e767636e7668852b84b334e277eb3b18650c46aab142d",
       "entry_count": 449,
       "package": "src/rate_of_closure/web/src/model",
       "path": "manuals/tools/manifests/module-inventory/entries-src-rate-of-closure-web-src-model.json"

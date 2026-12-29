@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import anchorLimits from "./__fixtures__/falling_chain_anchor_limits.json";
 import { rattleStep, totalEnergyJ } from "./fallingChainRattleCore";
 
 const hanging = {
@@ -159,5 +160,48 @@ describe("mass-weighted launch energy at the binary64 limits", () => {
   it("preserves a finite energy when twice the total overflows", () => {
     const topology = { ...free, nodeMassesKg: [2 ** 1021, 2 ** 1021] };
     expect(totalEnergyJ(topology, translating(2), 0)).toBe(2 ** 1023);
+    const step = rattleStep(topology, translating(2), dt, 0);
+    expect(step.state.positionsM).toEqual([[1 / 64, 0], [1 / 64, -1]]);
+    expect(step.state.velocitiesMs).toEqual(translating(2).velocitiesMs);
+    expect(step.linkTensionsN).toEqual([0]);
+  });
+});
+
+describe("initial link scales and pinned ChainMesh parity", () => {
+  it.each([0, 1])("rejects overflowing total length at gravity %s", (gravity) => {
+    const topology = {
+      ...free, nodeMassesKg: [1, 1, 1], linkLengthsM: [Number.MAX_VALUE, Number.MAX_VALUE],
+    };
+    const state = {
+      positionsM: [[0, 0], [1, 0], [2, 0]],
+      velocitiesMs: [[0, 0], [0, 0], [0, 0]],
+    } as const;
+    expect(() => rattleStep(topology, state, dt, gravity)).toThrow(/total length/);
+  });
+
+  it("rejects nonfinite chord length between finite coordinates", () => {
+    const radius = 2 ** 1023;
+    const state = { ...hanging, positionsM: [[-radius, 0], [radius, 0]] } as const;
+    expect(() => rattleStep(free, state, dt, 0)).toThrow(/link chord length/);
+  });
+
+  it("reads masses from a topology with a prototype accessor", () => {
+    class Rod {
+      readonly linkLengthsM = [1];
+      readonly fixedNodeIndices = [0];
+      get nodeMassesKg() { return [3, 1]; }
+    }
+    expect(rattleStep(new Rod(), hanging, dt, 0).state).toEqual(hanging);
+  });
+
+  it.each(anchorLimits)("includes the $anchorKg kg fixed mass in Vc", (row) => {
+    const topology = { ...pinned, nodeMassesKg: [row.anchorKg, 1] };
+    const start = (axial: number) => ({
+      ...hanging, velocitiesMs: [[0, 0], [4, axial]],
+    } as const);
+    for (const sign of [-1, 1]) {
+      expect(() => rattleStep(topology, start(sign * row.limitMs), dt, 0)).not.toThrow();
+      expect(() => rattleStep(topology, start(sign * row.outsideMs), dt, 0)).toThrow(/tangency/);
+    }
   });
 });
