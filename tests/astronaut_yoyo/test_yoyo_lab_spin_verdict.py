@@ -4,14 +4,46 @@ from __future__ import annotations
 
 import pytest
 
+from src.astronaut_yoyo.yoyo_lab_model import AxleYoyoParams
+
+from ._simulation import simulate
 from .test_yoyo_lab_6558_web import _run_page_verdict_probe
 
 
-@pytest.mark.parametrize("sign", [-1, 1])
-def test_conserved_flight_can_fail_the_spin_check(sign: int) -> None:
-    """The angular momentum counterexample in #6580 fails for both spin signs."""
+@pytest.mark.parametrize("engine", ["python", "javascript"])
+@pytest.mark.parametrize("side", [-1, 1])
+@pytest.mark.parametrize("duration", [4.0, 6.0])
+def test_loaded_spin_from_zero(engine: str, side: int, duration: float) -> None:
+    """Spin-up is allowed, but returning past zero after the wrap flip is not."""
+    params = AxleYoyoParams(
+        initial_length_m=0.5,
+        max_length_m=1.0,
+        axle_radius_m=1 / 16,
+        axle_inertia_kgm2=1 / 512,
+        mass_hand_kg=1.0,
+        mass_axle_kg=1.0,
+        initial_spin_radps=0.0,
+        initial_angular_rate_radps=float(side),
+        wrap_side=side,
+        max_duration_s=duration,
+        samples_per_segment=2,
+    )
+    run = simulate(params, engine)
+    assert run["conservation"]["within_tolerances"]
+    assert run["termination_reason"] == "horizon"
+    assert min(run["tension_n"]) > 0
+    launch, before, after, final = run["spin_radps"]
+    assert launch == 0 and side * before < 0 and before == after
+    reversed_spin = duration == 6.0
+    assert (float(final) * side > 0) is reversed_spin
+    assert run["spin_crossed_zero"] is reversed_spin
+
+
+@pytest.mark.parametrize(("spin", "rate"), [(-1, -0.5), (1, 0.5), (0, -0.5)])
+def test_conserved_flight_can_fail_the_spin_check(spin: int, rate: float) -> None:
+    """Conservation does not rule out reversal, even from zero initial spin."""
     view = _run_page_verdict_probe(
-        {"initial-length": 0.5, "initial-spin": sign, "orbital-rate": sign * 0.5}
+        {"initial-length": 0.5, "initial-spin": spin, "orbital-rate": rate}
     )["realView"]
     assert "(within tolerance)" in view["text"]
     assert "Spin check failed" in view["text"]
