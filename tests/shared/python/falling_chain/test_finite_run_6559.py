@@ -1,12 +1,20 @@
 """Representability of the panel's RATTLE conservation measurements (#6559)."""
 
+import json
+import math
 from dataclasses import replace
+from pathlib import Path
 from typing import Literal
 
 import numpy as np
 import pytest
 
-from shared.python.falling_chain import ChainMesh, FallingChainError, simulate
+from shared.python.falling_chain import (
+    FIXTURE_RELATIVE_PATH,
+    ChainMesh,
+    FallingChainError,
+    simulate,
+)
 
 _ErrorMode = Literal["ignore", "raise"]
 _STEP = 1 / 128
@@ -179,3 +187,33 @@ def test_adjacent_resolved_lengths_retain_rest(mode: _ErrorMode, exponent: int) 
     np.testing.assert_array_equal(run.velocities[-1], mesh.velocities)
     np.testing.assert_array_equal(run.link_tension_n, 0.0)
     np.testing.assert_array_equal(run.support_impulse_n, 0.0)
+
+
+_ANCHOR_CASES = (Path(__file__).resolve().parents[4] / FIXTURE_RELATIVE_PATH).with_name(
+    "falling_chain_anchor_limits.json"
+)
+
+
+@pytest.mark.parametrize("row", json.loads(_ANCHOR_CASES.read_text(encoding="utf-8")))
+@pytest.mark.parametrize("sign", [-1, 1])
+def test_fixed_mass_sets_launch_tangency_limit(
+    row: dict[str, float], sign: int
+) -> None:
+    """Check the browser boundary and its adjacent float against the Python solver."""
+
+    def launch(axial: float) -> ChainMesh:
+        return ChainMesh(
+            lengths_m=(1.0,),
+            masses_kg=(row["anchorKg"], 1.0),
+            positions=((0.0, 0.0), (0.0, -1.0)),
+            velocities=((0.0, 0.0), (4.0, sign * axial)),
+            gravity_mps2=0.0,
+            pinned={0: (0.0, 0.0)},
+        )
+
+    run = simulate(launch(row["limitMs"]), _STEP, _STEP)
+    assert run.v_c == row["speedMs"]
+    assert row["limitMs"] == 1e-10 * run.v_c
+    assert row["outsideMs"] == math.nextafter(row["limitMs"], math.inf)
+    with pytest.raises(FallingChainError, match="tangency"):
+        launch(row["outsideMs"])

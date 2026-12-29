@@ -2756,6 +2756,7 @@
           "tests/shared/python/calculators/thermo/test_thermo_properties.py",
           "tests/shared/python/config/test_environment.py",
           "tests/shared/python/data_processing/test_data_processor_core.py",
+          "tests/shared/python/falling_chain/test_finite_run_6559.py",
           "tests/shared/python/falling_chain/test_rattle_chain_model_6559.py",
           "tests/shared/python/golf_club/test_coupled_impact_audit.py",
           "tests/shared/python/golf_club/test_friction_entry_reference.py",
