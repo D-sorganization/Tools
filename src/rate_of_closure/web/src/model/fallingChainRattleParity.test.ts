@@ -237,6 +237,27 @@ describe("falling-chain RATTLE browser mirror boundary validation", () => {
     ],
   };
 
+  it.each([
+    // Unit tip mass, dt = 1/128. Scale heights, gravity and force by d.
+    // With g/d = 2^-28 the normalized free drift h = 2^-43
+    // passes SHAKE, so d times the velocity multiplier gives -(g/d) / (sign - h).
+    [0.5, -1, 2 ** -28, 32768 / (2 ** 43 + 1)],
+    [2, 1, 2 ** -28, -32768 / (2 ** 43 - 1)],
+    // With g/d = 2^-7 one Newton correction is needed. Both kicks contribute.
+    // For p = sign - h and q = (p + 1/p)/2, the exact combined tension
+    // ((p-q)/sign + (q-sign-h)/q) / dt² rounds to the values below.
+    [1, -1, 2 ** -7, 2 ** -7 - 2 ** -53],
+    [1, 1, 2 ** -7, -(2 ** -7 - 2 ** -53)],
+  ])("uses prescribed length for signed tension at d=%s, sign=%s, g/d=%s", (length, sign, gravity, expected) => {
+    const step = rattleStep(
+      { linkLengthsM: [length], nodeMassesKg: [1, 1], fixedNodeIndices: [0] },
+      { positionsM: [[0, 0], [0, sign * length]], velocitiesMs: [[0, 0], [0, 0]] },
+      1 / 128,
+      gravity * length,
+    );
+    expect(step.linkTensionsN).toEqual([expected * length]);
+  });
+
   it("bounds the full squared-length defect after a transverse kick", () => {
     // A unit link with a pinned base has predicted defect (5/4 * 2^-20)^2.
     // The full defect exceeds 1e-12 even though the constraint C does not.
