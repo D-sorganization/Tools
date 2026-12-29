@@ -111,8 +111,11 @@
     if (cfg.initialLength === cfg.maxLength && cfg.spin === cfg.rate && cfg.spin !== 0) {
       throw new RangeError("At full extension, use unequal rates or start at rest.");
     }
-    cfg.total = cfg.massHand + cfg.massAxle;
-    cfg.mu = cfg.massHand * cfg.massAxle / cfg.total;
+    cfg.total = positive("total mass", cfg.massHand + cfg.massAxle);
+    // The heavier body's fraction stays in [1/2, 1] even at extreme mass ratios.
+    const lighter = Math.min(cfg.massHand, cfg.massAxle);
+    const heavier = Math.max(cfg.massHand, cfg.massAxle);
+    cfg.mu = positive("reduced mass", lighter * (heavier / cfg.total));
     return cfg;
   }
 
