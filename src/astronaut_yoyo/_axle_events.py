@@ -1,4 +1,4 @@
-"""Directional event functions for the two smooth axle-winding branches."""
+"""Events and diagnostics for the two smooth axle-winding branches."""
 
 from __future__ import annotations
 
@@ -194,6 +194,27 @@ def resolve_event(times: list[np.ndarray]) -> str:
     if clearance and clearance[0].size:
         return "hand_clearance"
     return "horizon"
+
+
+def angular_momentum(
+    states: np.ndarray, radius: float, reduced_mass: float, inertia: float
+) -> np.ndarray:
+    """Return finite COM angular momentum for the sampled axle states.
+
+    Use the validated SI parameters and rows (length, angle, rate, spin).
+    In the tangent frame r=(l, s*a), v=(-s*a*omega, l*rate). Rotating first
+    can destroy exact spin/orbit cancellation.
+
+    Raises:
+        YoyoLabError: A sample cannot be represented as a finite momentum.
+    """
+    length, _, rate, spin = states.T
+    with np.errstate(over="ignore", invalid="ignore"):
+        orbital = length * (length * rate) + radius * (radius * spin)
+        momentum: np.ndarray = reduced_mass * orbital + inertia * spin
+    if not np.isfinite(momentum).all():
+        raise YoyoLabError("angular momentum outside the representable range")
+    return momentum
 
 
 def impact_components(

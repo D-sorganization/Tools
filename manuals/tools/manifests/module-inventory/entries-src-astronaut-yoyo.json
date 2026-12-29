@@ -3,16 +3,16 @@
   "entries": [
     {
       "authority_status": "provisional",
-      "bytes_lf": 8064,
+      "bytes_lf": 8912,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "de4514795f3520b7cb74422a8e1444324b7400ceb15f4edd21a497c21b1af778",
+      "content_sha256_lf": "a87f019c1a5a87665a787aae87f30f0c602c98131723602b8d0d9619261aff5e",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-ASTRONAUT-YOYO-AXLE-EVENTS-PY-A0C84D0CADCA",
       "language": "python",
       "maintainer": "Tools module maintainers",
       "path": "src/astronaut_yoyo/_axle_events.py",
-      "purpose": "Directional event functions for the two smooth axle-winding branches.",
+      "purpose": "Events and diagnostics for the two smooth axle-winding branches.",
       "review_status": "review-required",
       "risk_tags": [
         "public-api",
@@ -66,6 +66,11 @@
           },
           {
             "kind": "function",
+            "name": "angular_momentum",
+            "signature": "states: np.ndarray, radius: float, reduced_mass: float, inertia: float"
+          },
+          {
+            "kind": "function",
             "name": "branch_clock",
             "signature": "interval: tuple[float, float], time_scale: float, samples: int, slack_s: float | None"
           },
@@ -104,7 +109,8 @@
           "tests/astronaut_yoyo/test_yoyo_lab_tangent_impact.py"
         ],
         "unit_mentions": [
-          "m/s"
+          "m/s",
+          "s"
         ],
         "validation_paths": []
       }
@@ -158,10 +164,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 26611,
+      "bytes_lf": 26723,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "1792322cc22d746377f872b5fb67f263f38cc553b2757c56b777090a6ab8e0e5",
+      "content_sha256_lf": "d0d3247c3deb0a2dead4bcd0525977b6ee86ae4cec9a1f3ac58089e7532232a3",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-ASTRONAUT-YOYO-WEB-YOYO-LAB-JS-A8B0BFF50564",
       "language": "javascript",
@@ -245,10 +251,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 17569,
+      "bytes_lf": 17393,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "bfff77305900396d3203b292136c106abf53148910aa03a60fb1d9df90cce184",
+      "content_sha256_lf": "1c0ef89b808b2497221370c49f4a3439d592d19b82c24f6176d4fd2efeec2271",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-ASTRONAUT-YOYO-YOYO-LAB-MODEL-PY-E0F5BBE07180",
       "language": "python",

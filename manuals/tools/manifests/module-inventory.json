@@ -111,7 +111,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-matlab.json"
     },
     {
-      "content_sha256_lf": "da20cea7d0ddd2d1ec8e89d4c929c198a4e42de6b1e410cd2dff9eca0c6938be",
+      "content_sha256_lf": "724692facbb7d09a31911b2cd7616d8e4b8ebecda176955ae4332c0068b81d08",
       "entry_count": 13,
       "package": "root",
       "path": "manuals/tools/manifests/module-inventory/entries-root.json"
@@ -195,7 +195,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-asteroid-jumper.json"
     },
     {
-      "content_sha256_lf": "7ff0a380e0e59214e62148e8dc9581be7a8a04e98cd42a6f7d6a02d5903a770f",
+      "content_sha256_lf": "96cdeabc5a7d0c2c382ce945b1b2168427ebabef7734090d145659f3ff0f9f72",
       "entry_count": 5,
       "package": "src/astronaut_yoyo",
       "path": "manuals/tools/manifests/module-inventory/entries-src-astronaut-yoyo.json"

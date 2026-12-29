@@ -245,19 +245,15 @@ def _build_run(
     mt, mu = _masses(p)
     p_lin = p.mass_hand_kg * vh + p.mass_axle_kg * va
     rv, iner = vh - va, p.axle_inertia_kgm2
-    # In the tangent frame r=(l, s*a), v=(-s*a*omega, l*rate).
-    # Rotating both vectors first can destroy exact spin/orbit cancellation.
-    length, _, rate, spin = st.T
-    radius = p.axle_radius_m
-    orbital = length * (length * rate) + radius * (radius * spin)
-    h_com = mu * orbital + iner * spin
+    h_com = events.angular_momentum(st, p.axle_radius_m, mu, iner)
     ke = 0.5 * (mu * np.sum(rv**2, axis=1) + iner * st[:, 3] ** 2)
     jump, e0 = max(turn.jump_disp_m) if turn else 0.0, float(ke[0])
     pe = he = ee = 0.0
     if e0 > 0.0:
         mv = mt * math.sqrt(2.0 * e0 / mt)
         pe = float(np.max(np.linalg.norm(p_lin - p_lin[0], axis=1))) / mv
-        he = float(np.max(np.abs(h_com - h_com[0]))) / (mv * p.max_length_m)
+        angular_scale = _positive("angular scale", mv * p.max_length_m)
+        he = float(np.max(np.abs(h_com - h_com[0]))) / angular_scale
         ee = float(np.max(np.abs(ke - e0))) / e0
     ok = max(pe, he, ee) <= _CONS_TOL and jump <= _JUMP_RATIO * p.max_length_m
     w0 = p.initial_spin_radps

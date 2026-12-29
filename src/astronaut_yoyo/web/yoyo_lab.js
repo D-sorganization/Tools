@@ -387,7 +387,7 @@
     // Evaluate r × v in the tangent frame before rotation can perturb cancellation.
     const orbital = length * (length * rate) + a * (a * spin);
     return {
-      angularMomentum: cfg.mu * orbital + cfg.inertia * spin,
+      angularMomentum: finite("angular momentum", cfg.mu * orbital + cfg.inertia * spin),
       relVel: relVel,
       posHand: [handShare * rel[0], handShare * rel[1]],
       posAxle: [-axleShare * rel[0], -axleShare * rel[1]],
@@ -575,20 +575,21 @@
   }
 
   function conservation(cfg, spins, near, turn, e0, first) {
-    var residual = { linear: 0, angular: 0, energy: 0 }, distance = 0, speed = 0, index;
+    const residual = { linear: 0, angular: 0, energy: 0 };
+    let distance = 0;
     if (e0 > 0) {
-      speed = cfg.total * Math.sqrt(2 * e0 / cfg.total);
-      for (index = 1; index < near.length; index++) {
-        var momentum = momentumOf(cfg, near[index]);
+      const momentumScale = cfg.total * Math.sqrt(2 * e0 / cfg.total);
+      const angularScale = positive("angular scale", momentumScale * cfg.maxLength);
+      for (let index = 1; index < near.length; index++) {
+        const momentum = momentumOf(cfg, near[index]);
         distance = Math.max(distance, Math.hypot(momentum[0] - first.momentum[0],
           momentum[1] - first.momentum[1]));
         residual.angular = Math.max(residual.angular,
-          Math.abs(near[index].angularMomentum - first.angular) /
-          (speed * cfg.maxLength));
+          Math.abs(near[index].angularMomentum - first.angular) / angularScale);
         residual.energy = Math.max(residual.energy,
           Math.abs(kineticOf(cfg, near[index], spins[index]) - e0) / e0);
       }
-      residual.linear = distance / speed;
+      residual.linear = distance / momentumScale;
     }
     var jump = turn ? Math.max(turn.jump_disp_m[0], turn.jump_disp_m[1]) : 0;
     return {
