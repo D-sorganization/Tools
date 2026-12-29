@@ -107,8 +107,8 @@ function halfLinkMasses(linkLengthsM: readonly number[], totalMassKg: number): n
 
 /** Benchmark 1 mirror: unsupported straight chain released from rest in gravity. */
 export const runFreeFall = (parameters: FreeFallParameters): FreeFallResult => {
-  validateFreeFallParameters(parameters);
-  const { timestepS, links, lengthM, totalMassKg, gravityMS2 } = parameters;
+  const timestepS = validateFreeFallParameters(parameters);
+  const { links, lengthM, totalMassKg, gravityMS2 } = parameters;
   const linkLength = lengthM / links;
   const nodeCount = links + 1;
   const linkLengthsM = new Array<number>(links).fill(linkLength);
@@ -200,12 +200,12 @@ const foldedUTopology = (
 
 /** Benchmark 2 mirror: supported folded U-drop support impulse. */
 export const runSupportedUDrop = (parameters: SupportedDropParameters): SupportedDropResult => {
-  validateSupportedDropParameters(parameters);
+  const timestepS = validateSupportedDropParameters(parameters);
   const { topology, state } = foldedUTopology(parameters);
   const durationS = 0.5 * Math.sqrt(parameters.lengthM / parameters.gravityMS2);
   const balance = new ChainBalance(topology, state, parameters.gravityMS2);
   let current = state;
-  for (const dt of benchmarkSteps(durationS, parameters.timestepS)) {
+  for (const dt of benchmarkSteps(durationS, timestepS)) {
     const result = rattleStep(topology, current, dt, parameters.gravityMS2);
     balance.record(result, dt);
     current = result.state;
@@ -281,13 +281,13 @@ const initialTangencyError = (topology: ChainTopology, state: ChainState): numbe
 const measureWhip = (
   topology: ChainTopology,
   state: ChainState,
-  parameters: WhipParameters,
+  timestepS: number,
   windowS: number,
 ) => {
   const balance = new ChainBalance(topology, state, 0);
   let current = state;
   let peak = norm(state.velocitiesMs[state.velocitiesMs.length - 1]);
-  for (const dt of benchmarkSteps(windowS, parameters.timestepS)) {
+  for (const dt of benchmarkSteps(windowS, timestepS)) {
     const step = rattleStep(topology, current, dt, 0);
     balance.record(step, dt);
     current = step.state;
@@ -298,15 +298,15 @@ const measureWhip = (
 
 /** Benchmark 3 mirror: matched-work uniform vs tapered whip amplification. */
 export const runTaperedWhip = (parameters: WhipParameters): WhipResult => {
-  validateWhipParameters(parameters);
+  const timestepS = validateWhipParameters(parameters);
   const uniformTopology = whipTopology(parameters, 1);
   const taperedTopology = whipTopology(parameters, parameters.taperRatio);
   const uniformLaunch = launchState(uniformTopology, parameters);
   const taperedLaunch = launchState(taperedTopology, parameters);
   const velocityScale = Math.sqrt((2 * parameters.launchWorkJ) / parameters.totalMassKg);
   const windowS = (0.5 * parameters.lengthM) / velocityScale;
-  const uniform = measureWhip(uniformTopology, uniformLaunch.state, parameters, windowS);
-  const tapered = measureWhip(taperedTopology, taperedLaunch.state, parameters, windowS);
+  const uniform = measureWhip(uniformTopology, uniformLaunch.state, timestepS, windowS);
+  const tapered = measureWhip(taperedTopology, taperedLaunch.state, timestepS, windowS);
   return {
     launchWorkJ: parameters.launchWorkJ,
     uniformLaunchWorkJ: uniformLaunch.kinetic,

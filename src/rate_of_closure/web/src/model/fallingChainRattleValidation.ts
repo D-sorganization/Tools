@@ -185,7 +185,7 @@ export const validateState = (topology: ChainTopology, state: ChainState): void 
 // the final step. The nominal step is part of the benchmark specification.
 const MAX_BENCHMARK_STEP_S = 0.02;
 
-function validateBenchmarkStep(parameters: { readonly timestepS: number }): void {
+function validateBenchmarkStep(parameters: { readonly timestepS: number }): number {
   if (parameters === null || typeof parameters !== "object") {
     throw new TypeError("parameters must be an object");
   }
@@ -193,11 +193,12 @@ function validateBenchmarkStep(parameters: { readonly timestepS: number }): void
   if (step > MAX_BENCHMARK_STEP_S) {
     throw new RangeError(`timestepS must be at most ${MAX_BENCHMARK_STEP_S} seconds`);
   }
+  return step;
 }
 
-/** Validate parameters for Benchmark 1 (unsupported free fall). */
-export const validateFreeFallParameters = (parameters: FreeFallParameters): void => {
-  validateBenchmarkStep(parameters);
+/** Validate and return the nominal timestep for Benchmark 1 (unsupported free fall). */
+export const validateFreeFallParameters = (parameters: FreeFallParameters): number => {
+  const step = validateBenchmarkStep(parameters);
   requireMinInteger("links", parameters.links, 1);
   requirePositiveFinite("lengthM", parameters.lengthM);
   requirePositiveFinite("totalMassKg", parameters.totalMassKg);
@@ -205,23 +206,25 @@ export const validateFreeFallParameters = (parameters: FreeFallParameters): void
   if (parameters.durationS !== undefined) {
     requirePositiveFinite("durationS", parameters.durationS);
   }
+  return step;
 };
 
-/** Validate parameters for Benchmark 2 (supported folded U-drop). */
+/** Validate and return the nominal timestep for Benchmark 2 (supported folded U-drop). */
 export const validateSupportedDropParameters = (
   parameters: SupportedDropParameters,
-): void => {
-  validateBenchmarkStep(parameters);
+): number => {
+  const step = validateBenchmarkStep(parameters);
   requireMinInteger("chords", parameters.chords, MINIMUM_U_DROP_CHORDS);
   requireMinInteger("legSegments", parameters.legSegments, 1);
   requirePositiveFinite("lengthM", parameters.lengthM);
   requirePositiveFinite("totalMassKg", parameters.totalMassKg);
   requirePositiveFinite("gravityMS2", parameters.gravityMS2);
+  return step;
 };
 
-/** Validate parameters for Benchmark 3 (matched-work tapered whip). */
-export const validateWhipParameters = (parameters: WhipParameters): void => {
-  validateBenchmarkStep(parameters);
+/** Validate and return the nominal timestep for Benchmark 3 (matched-work tapered whip). */
+export const validateWhipParameters = (parameters: WhipParameters): number => {
+  const step = validateBenchmarkStep(parameters);
   requireMinInteger("links", parameters.links, 2);
   requirePositiveFinite("lengthM", parameters.lengthM);
   requirePositiveFinite("totalMassKg", parameters.totalMassKg);
@@ -230,4 +233,5 @@ export const validateWhipParameters = (parameters: WhipParameters): void => {
     throw new RangeError("taperRatio must be at least 1");
   }
   requirePositiveFinite("launchWorkJ", parameters.launchWorkJ);
+  return step;
 };
