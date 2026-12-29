@@ -54,4 +54,11 @@ def test_self_hosted_jobs_do_not_upload_setup_python_caches() -> None:
         for step in quality_gate["steps"]
         if str(step.get("uses", "")).startswith("actions/setup-python@")
     )
-    assert hosted_setup["with"]["cache"] == "pip"
+    # Wave 1 (#6632): hosted quality-gate pip cache is main-gated.
+    cache_expr = str(hosted_setup["with"]["cache"])
+    assert (
+        "refs/heads/main" in cache_expr
+        and "pull_request" in cache_expr
+        and "merge_group" in cache_expr
+        and "'pip'" in cache_expr
+    )

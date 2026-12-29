@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import numberCases from "./__fixtures__/plane_tilts_share_numbers_v1.json";
 import {
   DEFAULT_PLANE_TILTS_STATE,
   decodePlaneTiltsUrlV1,
@@ -27,6 +28,15 @@ function expectFallback(query: string, errorCode: string): void {
 }
 
 describe("encodePlaneTiltsUrlV1 / decodePlaneTiltsUrlV1", () => {
+  it.each(numberCases)("checks binary64 spin at $spin", ({ spin, error, canonical }) => {
+    const base = encodePlaneTiltsUrlV1(DEFAULT_PLANE_TILTS_STATE);
+    const query = base.replace("spin=260", `spin=${spin}`);
+    if (error) return expectFallback(query, error);
+    const decoded = decodePlaneTiltsUrlV1(query);
+    expect(decoded.fallbackApplied).toBe(false);
+    expect(encodePlaneTiltsUrlV1(decoded.state)).toBe(base.replace("spin=260", `spin=${canonical}`));
+  });
+
   it("round-trips a valid v=1 state within 1e-9", () => {
     const query = encodePlaneTiltsUrlV1(STATE);
     expect(query.startsWith("v=1&")).toBe(true);

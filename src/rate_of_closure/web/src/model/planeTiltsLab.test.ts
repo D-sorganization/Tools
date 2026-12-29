@@ -66,6 +66,50 @@ describe("buildPlaneAxisGuide", () => {
   });
 });
 
+describe("plane_axis_guide parity", () => {
+  const level = { yawDeg: 0, sideTiltDeg: 0, forwardTiltDeg: 0 };
+  const origin: Vec3 = [0, 0, 0];
+  const limit = Number.MAX_VALUE;
+
+  it.each([0, 1, 2])("rejects an overflow along coordinate %i despite finite inputs", (index) => {
+    const start: Vec3 = [0, 0, 0];
+    start[index] = limit;
+    expect(() => buildPlaneAxisGuide(level, start, limit)).toThrow(/tip.*finite/);
+  });
+
+  it("admits the largest finite tips and keeps a snapshot of the origin", () => {
+    const start: Vec3 = [0, 0, 0];
+    const guide = buildPlaneAxisGuide(level, start, limit);
+    start[0] = 1;
+    expect(guide.origin).toEqual(origin);
+    expect(guide.axes.map(({ tip }) => tip)).toEqual([[limit, 0, 0], [0, limit, 0], [0, 0, limit]]);
+    expect(guide.axes.every(({ tip }) => Object.isFrozen(tip))).toBe(true);
+  });
+
+  it("preserves a small signed yaw at a large finite scale", () => {
+    // The Python reference evaluates -length * sin(yaw) even below 1e-12 rad.
+    const guide = buildPlaneAxisGuide({ ...level, yawDeg: 1e-11 }, origin, 1e13);
+    expect(guide.axes[0].tip[2]).toBe(-1.7453292519943293);
+  });
+
+  it("matches the signed quarter turns in the Python oracle in composition order", () => {
+    const guide = buildPlaneAxisGuide({ ...level, yawDeg: 90, sideTiltDeg: 90 }, [1, 2, 3], 2);
+    const tips = [[1, 2, 1], [3, 2, 3], [1, 0, 3]];
+    expect(guide.axes.map(({ name }) => name)).toEqual(["target", "up", "right"]);
+    guide.axes.forEach(({ tip }, axis) => {
+      tip.forEach((value, component) => expect(value).toBeCloseTo(tips[axis][component], 12));
+    });
+  });
+
+  it("rejects a missing coordinate in origins and both trace inputs", () => {
+    const sparse = Array<number>(3) as Vec3;
+    sparse[0] = sparse[2] = 0;
+    expect(() => buildPlaneAxisGuide(level, sparse)).toThrow(/origin/);
+    expect(() => buildPathTraces([sample(0, sparse, [])])).toThrow(/clubhead/);
+    expect(() => buildPathTraces([sample(0, origin, [sparse, origin])])).toThrow(/hand/);
+  });
+});
+
 describe("approved visual-only club meshes", () => {
   it("approves only Driver 10.5 gs3dx and 7-iron, labelled visual-only", () => {
     expect(APPROVED_VISUAL_CLUB_MESHES.map((m) => m.id)).toEqual(["driver-10.5", "iron-7"]);

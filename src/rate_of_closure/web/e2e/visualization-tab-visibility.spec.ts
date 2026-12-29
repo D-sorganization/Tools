@@ -516,6 +516,25 @@ test("a shared Plane Tilts flight opens with its profile and actions in view", a
 });
 
 for (const width of [1280, 390]) {
+  test(`Swing playback counts both traces through the selected pose at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto("/");
+    await page.getByRole("tab", { name: "Simulation", exact: true }).click();
+    await page.getByLabel("Swing Source").selectOption("double_pendulum");
+    await page.getByRole("button", { name: "Run Simulation" }).click();
+
+    const timeline = page.getByRole("slider", { name: "Playback timeline" });
+    const counts = page.locator("p").filter({ hasText: "Clubhead path" });
+    // The slider reports 0.009, slightly below the stored timestamp 9 * 0.001.
+    // The pose at 9 ms includes sample zero and all nine subsequent samples.
+    await timeline.press("Home");
+    for (let step = 0; step < 9; step += 1) await timeline.press("ArrowRight");
+    await expect(timeline).toHaveValue("0.009");
+    await expect(counts).toHaveText("Hand path (10 samples) · Clubhead path (10 samples)");
+    await timeline.press("ArrowLeft");
+    await expect(counts).toHaveText("Hand path (9 samples) · Clubhead path (9 samples)");
+  });
+
   test(`Screw Axis Lab describes the optional helix and hides axes without spin at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
     await page.goto("/");
@@ -526,7 +545,14 @@ for (const width of [1280, 390]) {
     await expect(frozen).toHaveAccessibleDescription(
       "Path this point would follow if the current screw stayed fixed",
     );
-    await lab.getByLabel("Tracer radius").selectOption("0.5");
+    const radius = lab.getByLabel("Tracer radius");
+    await radius.selectOption("0.5");
+    const transverse = lab.getByLabel("COM velocity (m/s) x");
+    await transverse.fill("0");
+    await expect(radius.locator("option:checked")).toHaveText("0.02215 m");
+    await expect(lab.getByLabel("Screw axis readout")).toContainText("Tracer at 0.02215 m: helix");
+    await lab.getByRole("button", { name: "football" }).click();
+    await expect(radius.locator("option:checked")).toHaveText("0.5d");
     await frozen.check();
     await expect(lab.getByLabel("Frozen-screw helix", { exact: true })).toBeVisible();
     const spin = lab.getByLabel("Angular velocity (rad/s) z");
@@ -540,5 +566,39 @@ for (const width of [1280, 390]) {
     await expect(lab.getByLabel("Tracer radius")).toBeDisabled();
     await spin.fill("1");
     await expect(lab.getByLabel("Instantaneous axis")).toBeVisible();
+  });
+}
+
+for (const width of [1280, 390]) {
+  test(`Plane Tilts guide uses the swing forward sign at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto("/?v=1&yaw=0&side=0&fwd=30&spd=65&la=0.22&az=0&spin=260&axt=0&club=iron-7#plane-tilts");
+    const axes = page.getByLabel("Plane axis directions");
+    await axes.scrollIntoViewIfNeeded();
+    await expect(axes).toBeInViewport();
+    await expect(axes).toContainText("target: [0.87, -0.50, 0.00]");
+    await expect(axes).toContainText("up: [0.50, 0.87, 0.00]");
+    await expect(axes).toContainText("right: [0.00, 0.00, 1.00]");
+    await expect(page.getByRole("link", { name: "Open setup" })).toHaveAttribute("href", /&fwd=30&/);
+  });
+}
+
+for (const width of [1280, 390]) {
+  test(`Swing playback keeps the shoulder readout and traces together at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto("/?v=1&yaw=0&side=-45&fwd=0&spd=65&la=0.22&az=0&spin=260&axt=0&club=iron-7#plane-tilts");
+    await page.getByLabel("Screw Motion Entity").selectOption("joint.shoulder");
+    await page.getByLabel("Path Trail", { exact: true }).check();
+    const readout = page.getByLabel("Screw Motion Explanation");
+    await expect(readout).toContainText("Shoulder Joint");
+    const start = await readout.innerText();
+    const timeline = page.getByLabel("Playback timeline");
+    await timeline.fill("0.2");
+    await expect(readout).not.toHaveText(start);
+    const counts = page.getByText(/Hand path .*Clubhead path/i);
+    await expect(counts).toHaveText("Hand path (201 samples) · Clubhead path (201 samples)");
+    await timeline.press("Home");
+    await expect(readout).toHaveText(start);
+    await expect(counts).toHaveText("Hand path (1 samples) · Clubhead path (1 samples)");
   });
 }

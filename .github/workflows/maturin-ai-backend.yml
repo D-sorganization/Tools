@@ -132,8 +132,8 @@ jobs:
         with:
           components: rustfmt, clippy
 
-      - name: Cache Cargo registry
-        uses: actions/cache@v6
+      - name: Restore Cargo registry
+        uses: actions/cache/restore@v6
         with:
           path: |
             .cargo-home/registry
@@ -175,6 +175,18 @@ jobs:
         # the same commit produced manylinux_2_38 and was then refused by pip
         # on the glibc 2.35/2.36 fleet runners.
         run: python -m maturin build --release --features python,extension-module --zig --compatibility manylinux_2_28 --out ../../dist/${{ runner.os }}/${{ runner.arch }}/py${{ matrix.python-version }}
+
+      # Wave 1 (#6632): cargo cache save split from restore, main only.
+      - name: Save Cargo registry (main only)
+        if: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && github.event_name != 'merge_group' }}
+        continue-on-error: true
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            .cargo-home/registry
+            .cargo-home/git
+            rust_core/ai_backend/target
+          key: maturin-${{ runner.os }}-${{ runner.arch }}-py${{ matrix.python-version }}-zig-${{ hashFiles('rust_core/ai_backend/Cargo.toml', 'Cargo.toml', 'rust-toolchain.toml') }}
 
       - name: Assert wheel manylinux policy (oracle 3)
         shell: bash

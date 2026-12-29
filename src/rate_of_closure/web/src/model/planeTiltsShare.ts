@@ -13,7 +13,7 @@ const HALF_PI = Math.PI / 2;
 const MAX_BALL_SPEED_MPS = 150; // the Phase 2b flight tracer ceiling
 const MAX_SPIN_RAD_S = 1500; // ~14 300 rpm, above any measured golf launch
 /** Plain decimal or exponent notation only: no hex, Infinity, NaN or padding. */
-const DECIMAL_PATTERN = /^-?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/;
+const DECIMAL_PATTERN = /^-?(\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/;
 
 export interface PlaneTiltsShareState {
   readonly yawDeg: number;
@@ -147,7 +147,12 @@ function decodeState(input: string): PlaneTiltsShareState {
   for (const key of URL_KEYS) if (!params.has(key)) fail("SHARE_MISSING_FIELD");
   return buildState((field) => {
     const raw = params.get(field.urlKey) ?? "";
-    return DECIMAL_PATTERN.test(raw) ? Number(raw) : undefined;
+    const match = DECIMAL_PATTERN.exec(raw);
+    if (!match) return undefined;
+    const number = Number(raw);
+    // A nonzero significand lost to underflow must not create a spinless launch.
+    if (number === 0 && /[1-9]/.test(match[1])) return undefined;
+    return number;
   }, params.get(CLUB_URL_KEY));
 }
 

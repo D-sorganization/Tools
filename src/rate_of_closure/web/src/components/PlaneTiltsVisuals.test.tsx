@@ -6,6 +6,7 @@ import { DEFAULT_PRIMARY_VIEW_STATE, PRIMARY_VIEW_STORAGE_KEY } from "../model/v
 import { traceBallisticFlight } from "../model/planeTiltsAutoCenter";
 import { decodePlaneTiltsUrlV1, encodePlaneTiltsUrlV1, DEFAULT_PLANE_TILTS_STATE } from "../model/planeTiltsShare";
 import { installSimulationPanelTestEnvironment, renderSimulationPanel } from "./simulationPanelTestSupport";
+import * as scene from "./swingSceneDraw";
 import { PlaneTiltsVisuals } from "./PlaneTiltsVisuals";
 
 describe("PlaneTiltsVisuals", () => {
@@ -46,6 +47,36 @@ describe("Plane Tilts flight links", () => {
     localStorage.clear();
     Reflect.deleteProperty(navigator, "clipboard");
   });
+
+  it.each([
+    [0, 0, 30], [0, 0, -30], [35, -45, 18], [-70, 22, -12],
+  ])("aligns the canvas and readout with swing yaw %i, side %i, forward %i",
+    (yawDeg, sideTiltDeg, forwardTiltDeg) => {
+      const draw = vi.spyOn(scene, "drawSwingScene");
+      try {
+        const setup = encodePlaneTiltsUrlV1({ ...example, yawDeg, sideTiltDeg, forwardTiltDeg });
+        const panel = open(setup);
+        const [, run, options] = draw.mock.calls[draw.mock.calls.length - 1];
+        const [pivot, hand] = run!.swing[0].joints;
+        // The initial shoulder is at -pi/2. The arm points along negative target.
+        const arm = pivot.map((value, index) => value - hand[index]);
+        const length = Math.hypot(...arm);
+        const target = arm.map((value) => value / length);
+        const guide = options.planeAxisGuide!;
+        expect(guide.axes[0].name).toBe("target");
+        target.forEach((value, index) => {
+          expect(guide.axes[0].direction[index]).toBeCloseTo(value, 12);
+        });
+        const readout = screen.getByLabelText("Plane axis directions");
+        for (const { name, direction } of guide.axes) {
+          expect(readout).toHaveTextContent(`${name}: [${direction.map(v => v.toFixed(2)).join(", ")}]`);
+        }
+        const link = panel.getByRole<HTMLAnchorElement>("link", { name: "Open setup" });
+        expect(new URL(link.href).search).toBe(`?${setup}`);
+      } finally {
+        draw.mockRestore();
+      }
+    });
 
   it("opens Simulation for a shared setup and leaves unrelated queries alone", () => {
     history.replaceState(null, "", "/?v=1");

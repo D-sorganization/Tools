@@ -642,6 +642,62 @@
     },
     {
       "authority_status": "provisional",
+      "bytes_lf": 1804,
+      "classification": "calculation",
+      "classification_basis": "path-marker:simulation",
+      "content_sha256_lf": "fdfd3e9d54fe3563c7bc08940cee2895308866a3f173243bbd9986c6f2ddad63",
+      "family": "rate-of-closure-calculation",
+      "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-SIMULATION-SCREW-STENCIL-PY-A0DA474577B5",
+      "language": "python",
+      "maintainer": "Rate of Closure maintainers",
+      "path": "src/rate_of_closure/simulation/_screw_stencil.py",
+      "purpose": "Second-order time derivatives shared by link and endpoint kinematics.",
+      "review_status": "review-required",
+      "risk_tags": [
+        "public-api",
+        "scientific-review-required",
+        "source-provenance-unmapped",
+        "unit-contract-review"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "unmapped-pending-TOOLS-D7",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "unavailable",
+        "equation_pathway": "unmapped-pending-TOOLS-D4",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "mapped",
+        "units": "unavailable",
+        "validation": "unavailable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md",
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "class",
+            "name": "JointStencil",
+            "signature": null
+          }
+        ],
+        "test_paths": [
+          "tests/rate_of_closure/test_screw_joint_stencil.py"
+        ],
+        "unit_mentions": [],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "provisional",
       "bytes_lf": 8282,
       "classification": "calculation",
       "classification_basis": "path-marker:simulation",
@@ -2683,10 +2739,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 14314,
+      "bytes_lf": 14518,
       "classification": "calculation",
       "classification_basis": "path-marker:simulation",
-      "content_sha256_lf": "e48393e69ad9fd5d2b41052c4acdb3267550b8cdb6772c890df5c95c2a4d5196",
+      "content_sha256_lf": "438ef052f9a802ca19516f8a9129fa0528f2128bc1864c48df35984bcfde22b5",
       "family": "rate-of-closure-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-SIMULATION-SCREW-ANALYSIS-PY-2816CA7972B5",
       "language": "python",
@@ -2776,7 +2832,8 @@
           "tests/rate_of_closure/test_screw_analysis_verifier_6391.py",
           "tests/rate_of_closure/test_screw_axis_golden.py",
           "tests/rate_of_closure/test_screw_axis_kernel_fixture.py",
-          "tests/rate_of_closure/test_screw_inputs_split_6391.py"
+          "tests/rate_of_closure/test_screw_inputs_split_6391.py",
+          "tests/rate_of_closure/test_screw_joint_stencil.py"
         ],
         "unit_mentions": [
           "N",

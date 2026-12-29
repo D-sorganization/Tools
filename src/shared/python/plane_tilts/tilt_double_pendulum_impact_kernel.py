@@ -17,7 +17,10 @@ from __future__ import annotations
 import math
 from collections.abc import Mapping
 from dataclasses import dataclass, fields
+from fractions import Fraction
 from typing import Any, Literal
+
+from ._pendulum_potential import potential_energy_j
 
 StateVec4 = tuple[float, float, float, float]
 StepperKind = Literal["rk4", "symplectic_midpoint"]
@@ -236,9 +239,32 @@ def _det_mass(p: TiltPendulumParams, d: float) -> float:
     return det
 
 
-def _pivot(p: TiltPendulumParams, s: StateVec4) -> float:
-    m11, m12, m22 = _mass(p, s[0] - s[1])
-    return _canon((m11 + m12) * s[2] + (m12 + m22) * s[3], "pivot momentum")
+def _pivot_weights(p: TiltPendulumParams, delta: float) -> tuple[Fraction, Fraction]:
+    """Return the coefficients of both rates in pivot momentum."""
+    # Rounding the mass matrix first can create spin in a balanced pair.
+    # Use the input ratios and the computed cosine through the final division.
+    mass1, mass2 = Fraction(p.m1_kg), Fraction(p.m2_kg)
+    length1, length2 = Fraction(p.l1_m), Fraction(p.l2_m)
+    projection = Fraction(math.cos(delta))
+    coupling = mass2 * length1 * length2 * projection
+    first = (mass1 + mass2) * length1**2 + coupling
+    second = mass2 * length2**2 + coupling
+    return first, second
+
+
+def _pivot(weights: tuple[Fraction, Fraction], state: StateVec4) -> Fraction:
+    """Retain momentum below the binary64 range until division by inertia."""
+    return weights[0] * Fraction(state[2]) + weights[1] * Fraction(state[3])
+
+
+def _momentum_value(momentum: Fraction) -> float:
+    """Report an out-of-range diagnostic through the kernel error contract."""
+    try:
+        return _canon(float(momentum), "pivot momentum")
+    except OverflowError as exc:
+        raise KernelDomainError(
+            "NON_FINITE_OR_OVERFLOW", "pivot momentum overflows"
+        ) from exc
 
 
 def evaluate_rhs(params: TiltPendulumParams, state: StateVec4) -> StateVec4:
@@ -263,16 +289,17 @@ def evaluate_energy(params: TiltPendulumParams, state: StateVec4) -> EnergyDiagn
     kin = 0.5 * (m11 * s[2] ** 2 + 2 * m12 * s[2] * s[3] + m22 * s[3] ** 2)
     arm1 = (p.m1_kg + p.m2_kg) * p.l1_m
     arm2 = p.m2_kg * p.l2_m
-    pot = _g_eff(p) * (arm1 * (1 - math.cos(s[0])) + arm2 * (1 - math.cos(s[1])))
+    pot = potential_energy_j(_g_eff(p), (arm1, arm2), (s[0], s[1]))
     g_lat = _canon(p.g_m_s2 * math.sin(p.gamma_rad), "g_lat")
     tau = _canon(g_lat * (arm1 * math.cos(s[0]) + arm2 * math.cos(s[1])), "tau_oop")
-    piv, ge = _pivot(p, s), _g_eff(p)
+    weights = _pivot_weights(p, s[0] - s[1])
+    piv = _momentum_value(_pivot(weights, s))
     return EnergyDiagnostic(
         _canon(kin, "kinetic_j"),
         _canon(pot, "potential_j"),
         _canon(kin + pot, "total_j"),
         piv,
-        ge,
+        _g_eff(p),
         g_lat,
         tau,
     )
@@ -388,6 +415,28 @@ def _impact_geometry(
     return jac, x, denom
 
 
+def _contact_parameters(
+    restitution: float, mode: ImpactMode, gamma_rad: float
+) -> tuple[float, float]:
+    """Validate the contact law and its projection into the swing plane."""
+    e = _scalar("restitution", restitution)
+    if not 0 <= e <= 1:
+        raise KernelDomainError(
+            "INVALID_IMPACT_DOMAIN", f"restitution={e} not in [0,1]"
+        )
+    if isinstance(mode, bool) or not isinstance(mode, str):
+        raise KernelTypeError("TYPE_NOT_REAL", "mode must be a string")
+    if mode not in _IMPACT_MODES:
+        raise KernelDomainError("INVALID_IMPACT_DOMAIN", f"unknown mode {mode!r}")
+    cos_g = _cos_tilt(gamma_rad)
+    if mode == _DISTAL_STOP and cos_g <= 0.0:
+        raise KernelDomainError(
+            "INVALID_IMPACT_DOMAIN",
+            "distal_stop needs |gamma| < pi/2: the stop normal leaves the swing plane",
+        )
+    return e, cos_g
+
+
 def apply_impact_map(
     params: TiltPendulumParams,
     state: StateVec4,
@@ -398,33 +447,23 @@ def apply_impact_map(
     """Apply one restitution map and report its impulse and parity diagnostics."""
     p = _checked_params(params)
     pre = _checked_state(state)
-    e = _scalar("restitution", restitution)
-    if not 0 <= e <= 1:
-        raise KernelDomainError(
-            "INVALID_IMPACT_DOMAIN", f"restitution={e} not in [0,1]"
-        )
-    if isinstance(mode, bool) or not isinstance(mode, str):
-        raise KernelTypeError("TYPE_NOT_REAL", "mode must be a string")
-    if mode not in _IMPACT_MODES:
-        raise KernelDomainError("INVALID_IMPACT_DOMAIN", f"unknown mode {mode!r}")
+    e, cos_g = _contact_parameters(restitution, mode, p.gamma_rad)
     delta = pre[0] - pre[1]
-    cos_g = _cos_tilt(p.gamma_rad)
-    if mode == _DISTAL_STOP and cos_g <= 0.0:
-        raise KernelDomainError(
-            "INVALID_IMPACT_DOMAIN",
-            "distal_stop needs |gamma| < pi/2: the stop normal leaves the swing plane",
-        )
     jac, x, denom = _impact_geometry(p, delta, mode)
     vn = jac[0] * pre[2] + jac[1] * pre[3]
     if not vn > 0:
         raise KernelDomainError("INVALID_IMPACT_DOMAIN", f"not approaching: {vn} <= 0")
     imp = _canon((1 + e) * vn / denom, "in_plane_impulse")
-    post = (
-        pre[0],
-        pre[1],
-        _canon(pre[2] - x[0] * imp, "post omega1"),
-        _canon(pre[3] - x[1] * imp, "post omega2"),
-    )
+    weights = _pivot_weights(p, delta)
+    momentum = _pivot(weights, pre)
+    if mode == _INTERNAL_LATCH and e == 0.0:
+        # Independent updates can round apart and trigger a second collision.
+        inertia = weights[0] + weights[1]
+        omega1 = omega2 = _canon(float(momentum / inertia), "locked rate")
+    else:
+        omega1 = _canon(pre[2] - x[0] * imp, "post omega1")
+        omega2 = _canon(pre[3] - x[1] * imp, "post omega2")
+    post = (pre[0], pre[1], omega1, omega2)
     # The map applies 100% of imp inside the swing plane, so the in-plane
     # impulse is imp for both modes; only the world reaction differs: an
     # internal latch has none, a distal stop reacts imp*tan(gamma) out of plane.
@@ -435,5 +474,12 @@ def apply_impact_map(
         normal, perp = imp, 0.0
     de = _canon(-(1 - e**2) / 2 * vn**2 / denom, "delta_energy_j")
     return ImpactParityResult(
-        pre, post, normal, imp, perp, _pivot(p, pre), _pivot(p, post), de
+        pre,
+        post,
+        normal,
+        imp,
+        perp,
+        _momentum_value(momentum),
+        _momentum_value(_pivot(weights, post)),
+        de,
     )

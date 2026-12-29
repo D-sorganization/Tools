@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 
@@ -56,15 +56,16 @@ class AutoCenterResult:
 
 @dataclass(frozen=True, slots=True)
 class _Sample:
-    """One evaluation: the tilt and its residual against the target."""
+    """Keep the measured landing separate from the Illinois interpolation weight."""
 
     tilt: float
+    landing: float
     residual: float
 
 
 def _real(code: str, name: str, value: object) -> float:
     """Coerce a real, non-bool scalar to a finite float64; fold ``-0.0`` to ``0.0``."""
-    if isinstance(value, (bool, np.bool_)) or not isinstance(
+    if isinstance(value, (bool, np.bool_, np.timedelta64)) or not isinstance(
         value, (int, float, np.integer, np.floating)
     ):
         raise AutoCenterError(
@@ -99,17 +100,21 @@ def _checked_bracket(bracket: object) -> tuple[float, float]:
     return low, high
 
 
-def _checked_iterations(max_iterations: object) -> int:
-    """Validate an integer iteration budget in ``[1, MAX_ITERATIONS_CEILING]``."""
-    if isinstance(max_iterations, (bool, np.bool_)) or not isinstance(
-        max_iterations, (int, np.integer)
+def _checked_iterations(value: object, *, reported: bool = False) -> int:
+    """A budget requires one probe, but a verified endpoint root needs none."""
+    label, code, minimum = (
+        ("iterations", "BAD_RESULT", 0)
+        if reported
+        else ("max_iterations", "BAD_MAX_ITERATIONS", 1)
+    )
+    if isinstance(value, (bool, np.bool_, np.timedelta64)) or not isinstance(
+        value, (int, np.integer)
     ):
-        raise AutoCenterError("BAD_MAX_ITERATIONS", "max_iterations must be an integer")
-    count = int(max_iterations)
-    if not 1 <= count <= MAX_ITERATIONS_CEILING:
+        raise AutoCenterError(code, f"{label} must be an integer")
+    count = int(value)
+    if not minimum <= count <= MAX_ITERATIONS_CEILING:
         raise AutoCenterError(
-            "BAD_MAX_ITERATIONS",
-            f"max_iterations={count} outside [1, {MAX_ITERATIONS_CEILING}]",
+            code, f"{label}={count} outside [{minimum}, {MAX_ITERATIONS_CEILING}]"
         )
     return count
 
@@ -130,11 +135,25 @@ def _sign(value: float) -> int:
     return (value > 0.0) - (value < 0.0)
 
 
-def _result(sample: _Sample, target: float, iterations: int) -> AutoCenterResult:
+def _secant_tilt(low: _Sample, high: _Sample) -> float:
+    """Scale both weights by the same power of two before taking their secant."""
+    if not (math.isfinite(low.residual) and math.isfinite(high.residual)):
+        raise AutoCenterError("BAD_LANDING_VALUE", "non-finite landing residual")
+    # Products of finite values can overflow even when the root is zero.
+    _, exponent = math.frexp(max(abs(low.residual), abs(high.residual)))
+    left = math.ldexp(low.residual, -exponent)
+    right = math.ldexp(high.residual, -exponent)
+    tilt = (low.tilt * right - high.tilt * left) / (right - left)
+    if not low.tilt <= tilt <= high.tilt:
+        raise AutoCenterError("AUTO_CENTER_NOT_CONVERGED", "secant left the bracket")
+    return tilt
+
+
+def _result(sample: _Sample, iterations: int) -> AutoCenterResult:
     """Build the result; the dispersion is the raw landing offset, not the residual."""
     return AutoCenterResult(
         optimal_tilt_rad=sample.tilt + 0.0,
-        lateral_dispersion_m=sample.residual + target + 0.0,
+        lateral_dispersion_m=sample.landing,
         iterations=iterations,
     )
 
@@ -144,7 +163,7 @@ def solve_auto_center_tilt(
     tilt_bracket_rad: tuple[float, float],
     *,
     target_lateral_m: float = 0.0,
-    max_iterations: int = DEFAULT_MAX_ITERATIONS,
+    max_iterations: int | np.integer = DEFAULT_MAX_ITERATIONS,
     residual_tol_m: float = DEFAULT_RESIDUAL_TOL_M,
 ) -> AutoCenterResult:
     """Find the spin-axis tilt whose landing lateral offset equals the target.
@@ -179,12 +198,22 @@ def solve_auto_center_tilt(
         landing = _real(
             "BAD_LANDING_VALUE", "landing_lateral_m(tilt)", landing_lateral_m(tilt)
         )
-        return _Sample(tilt, landing - target)
+        return _Sample(tilt, landing, landing - target)
 
-    low, high = evaluate(low_tilt), evaluate(high_tilt)
+    return _solve_bracket(evaluate, (low_tilt, high_tilt), budget, tol)
+
+
+def _solve_bracket(
+    evaluate: Callable[[float], _Sample],
+    bracket: tuple[float, float],
+    budget: int,
+    tol: float,
+) -> AutoCenterResult:
+    """Accept only measured samples, never a reweighted Illinois residual."""
+    low, high = evaluate(bracket[0]), evaluate(bracket[1])
     for endpoint in (low, high):
         if abs(endpoint.residual) <= tol:
-            return _result(endpoint, target, 0)
+            return _result(endpoint, 0)
     if _sign(low.residual) == _sign(high.residual):
         raise AutoCenterError(
             "AUTO_CENTER_UNBRACKETED",
@@ -192,21 +221,18 @@ def solve_auto_center_tilt(
         )
     side = 0
     for iteration in range(1, budget + 1):
-        tilt = (low.tilt * high.residual - high.tilt * low.residual) / (
-            high.residual - low.residual
-        )
-        probe = evaluate(tilt)
+        probe = evaluate(_secant_tilt(low, high))
         if abs(probe.residual) <= tol:
-            return _result(probe, target, iteration)
+            return _result(probe, iteration)
         if _sign(probe.residual) == _sign(low.residual):
             low = probe
             if side == -1:
-                high = _Sample(high.tilt, high.residual / 2.0)
+                high = replace(high, residual=high.residual / 2.0)
             side = -1
         else:
             high = probe
             if side == 1:
-                low = _Sample(low.tilt, low.residual / 2.0)
+                low = replace(low, residual=low.residual / 2.0)
             side = 1
     raise AutoCenterError(
         "AUTO_CENTER_NOT_CONVERGED", f"residual above {tol} m after {budget} iterations"
@@ -225,8 +251,9 @@ def verify_auto_center_result(
     """Fail closed unless ``candidate`` is a converged solve for the model.
 
     Re-evaluates ``landing_lateral_m`` at the claimed tilt: the tilt must lie
-    in the bracket, the residual must meet ``residual_tol_m``, and the claimed
-    dispersion must match the recomputed landing offset relatively.
+    in the bracket. Both landings must meet ``residual_tol_m`` and agree within
+    the relative comparison tolerance. Check the probe ceiling and endpoint
+    convention without replaying the solver's full iteration history.
 
     Raises:
         AutoCenterError: ``BAD_RESULT``/``RESULT_MISMATCH``/
@@ -242,15 +269,12 @@ def verify_auto_center_result(
     rel = _real("BAD_REL_TOL", "rel_tol", rel_tol)
     if not 0.0 < rel <= 1.0:
         raise AutoCenterError("BAD_REL_TOL", f"rel_tol={rel} outside (0, 1]")
-    if isinstance(candidate.iterations, (bool, np.bool_)) or not isinstance(
-        candidate.iterations, (int, np.integer)
-    ):
-        raise AutoCenterError("BAD_RESULT", "iterations must be an integer")
-    if int(candidate.iterations) < 0:
-        raise AutoCenterError("BAD_RESULT", "iterations must be non-negative")
+    iterations = _checked_iterations(candidate.iterations, reported=True)
     tilt = _real("BAD_RESULT", "candidate.optimal_tilt_rad", candidate.optimal_tilt_rad)
     if not low_tilt <= tilt <= high_tilt:
         raise AutoCenterError("RESULT_MISMATCH", "tilt lies outside the bracket")
+    if (iterations == 0) != (tilt in (low_tilt, high_tilt)):
+        raise AutoCenterError("RESULT_MISMATCH", "only endpoint roots use zero probes")
     landing = _real(
         "BAD_LANDING_VALUE", "landing_lateral_m(tilt)", landing_lateral_m(tilt)
     )
@@ -261,6 +285,8 @@ def verify_auto_center_result(
     claimed = _real(
         "BAD_RESULT", "candidate.lateral_dispersion_m", candidate.lateral_dispersion_m
     )
+    if abs(claimed - target) > tol:
+        raise AutoCenterError("RESULT_MISMATCH", "reported landing misses the target")
     if abs(claimed - landing) > rel * max(1.0, abs(landing)):
         raise AutoCenterError(
             "RESULT_MISMATCH", "claimed dispersion disagrees with recomputed landing"

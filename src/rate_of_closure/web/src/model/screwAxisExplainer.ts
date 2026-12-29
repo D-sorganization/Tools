@@ -6,13 +6,15 @@
  * that draws the prescribed trochoid family the Python reference's
  * `analyze_body_point_path` classifies (the kernel defers the Lab UI step), the
  * frozen-screw path offered as a contrast, the finite helical axis over a
- * chosen interval, and the fixed scripted presets. Nothing here re-derives a
- * twist decomposition.
+ * chosen interval, and the fixed scripted presets. The finite displacement uses compensated projections
+ * to resolve the transverse motion near a full turn.
  */
 
+import { binaryScale, compensatedCross, compensatedDot } from "./compensatedGeometry";
 import type { Twist6, Vec3 } from "./screwAnalysis";
 import type { ComTwistResultTs } from "./screwAxisKernel";
 import { finitePath, requirePathGeometry } from "./screwPathContract";
+import { cross, dot, MIN_NORMAL, norm } from "./screwVectorMath";
 
 /** Approved scripted throws (#6393 owner decision, 2026-12-20). */
 export const FOOTBALL_LEAD_MPER_TURN = 1.9817;
@@ -31,12 +33,7 @@ export const SCRIPTED_IDEALISATION_LABEL =
 
 const add = (a: Vec3, b: Vec3): Vec3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 const sub = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-const dot = (a: Vec3, b: Vec3): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-const cross = (a: Vec3, b: Vec3): Vec3 => [
-  a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0],
-];
 const scale = (a: Vec3, k: number): Vec3 => [a[0] * k, a[1] * k, a[2] * k];
-const norm = (a: Vec3): number => Math.hypot(a[0], a[1], a[2]);
 
 /**
  * One scripted throw: unit spin about +z, COM offset `d` perpendicular to it,
@@ -172,6 +169,42 @@ export interface FiniteHelicalAxisTs {
   pitchMPerRad: number;
 }
 
+// Leave room for the 27-bit split and the three terms of a projection.
+const SPLIT_LIMIT = 2 ** 990;
+const LARGE_TRAVEL_DIVISOR = 2 ** 40;
+// Lift tiny per-radian displacements until after the angular factors are applied.
+const SMALL_TRAVEL_DIVISOR = 2 ** -128;
+
+function travelDivisor(velocity: Vec3, spinScale: number): number {
+  const maximum = Math.max(...velocity.map(Math.abs));
+  if (maximum / spinScale > SPLIT_LIMIT) return LARGE_TRAVEL_DIVISOR;
+  if (maximum > 0 && maximum / spinScale < MIN_NORMAL) return SMALL_TRAVEL_DIVISOR;
+  return 1;
+}
+
+/** Form the offset and pitch per radian before the interval can erase them. */
+function finiteAxisBasis(omega: Vec3, velocity: Vec3) {
+  // Exact binary rescaling protects both the product split and the squared norm.
+  const spinScale = binaryScale(omega);
+  if (spinScale === 0) throw new RangeError("pure translation has no finite helical axis");
+  // Keep a common scale so a large transverse speed cannot erase a small advance.
+  const divisor = travelDivisor(velocity, spinScale);
+  const spin = omega.map((value) => value / spinScale) as Vec3;
+  const travel = velocity.map((value) => value / (spinScale * divisor)) as Vec3;
+  const squared = dot(spin, spin);
+  const ratio = (value: number) => value / squared;
+  const offset = compensatedCross(spin, travel).map(ratio) as Vec3;
+  const scaledRate = norm(spin);
+  const axisHat = scale(spin, 1 / scaledRate);
+  return { offset, pitch: ratio(compensatedDot(spin, travel)), axisHat, scaledRate, spinScale, divisor };
+}
+
+function halfAngleCotangent(angle: number): number {
+  // The equivalent full-angle identity avoids halving a subnormal angle.
+  if (angle < Math.PI / 2) return (angle / Math.sin(angle)) * ((1 + Math.cos(angle)) / 2);
+  return (angle / 2) / Math.tan(angle / 2);
+}
+
 /**
  * Finite helical axis (Chasles) of the displacement the twist produces over
  * `deltaTimeS`, for the point at the COM.
@@ -182,20 +215,24 @@ export interface FiniteHelicalAxisTs {
  */
 export function finiteHelicalAxis(twist: Twist6, deltaTimeS: number): FiniteHelicalAxisTs {
   if (!Number.isFinite(deltaTimeS) || deltaTimeS <= 0) throw new RangeError("deltaTimeS must be finite and > 0");
-  if (twist.length !== 6 || twist.some((value) => !Number.isFinite(value))) {
+  if (!Array.isArray(twist) || twist.length !== 6 || ![...twist].every(Number.isFinite)) {
     throw new RangeError("twist must be a finite six-vector");
   }
   const omega: Vec3 = [twist[0], twist[1], twist[2]];
-  const rate = norm(omega);
-  if (!(rate > 0)) throw new RangeError("pure translation has no finite helical axis");
-  const angle = rate * deltaTimeS;
+  const { offset, pitch, axisHat, scaledRate, spinScale, divisor } =
+    finiteAxisBasis(omega, [twist[3], twist[4], twist[5]]);
+  const rate = scaledRate * spinScale;
+  const angle = !Number.isFinite(rate) || (rate < MIN_NORMAL && deltaTimeS > 1)
+    ? scaledRate * (spinScale * deltaTimeS) : rate * deltaTimeS;
   if (!(angle < 2 * Math.PI)) throw new RangeError("interval must be shorter than one full turn");
-  const axisHat = scale(omega, 1 / rate);
-  const along = dot([twist[3], twist[4], twist[5]], axisHat) * deltaTimeS;
-  const shift = sub(scale([twist[3], twist[4], twist[5]], deltaTimeS), scale(axisHat, along));
-  const half = 0.5 / Math.tan(angle / 2);
-  const axisPointM = add(scale(shift, 0.5), scale(cross(axisHat, shift), half));
-  const pitchMPerRad = along / angle;
+  if (!(angle > 0)) throw new RangeError("rotation angle must be positive");
+  const pitchMPerRad = pitch * divisor;
+  const along = (pitch * angle) * divisor;
+  // With r = ω × v / |ω|², the transverse displacement is θ (r × axisHat).
+  // Subtracting the axial advance from the total first amplifies noise near 2π.
+  const drift = cross(offset, axisHat);
+  const halfShift = angle < MIN_NORMAL ? scale(scale(drift, angle), 0.5) : scale(drift, angle / 2);
+  const axisPointM = scale(add(halfShift, scale(offset, halfAngleCotangent(angle))), divisor);
   if (![angle, along, pitchMPerRad, ...axisPointM, ...axisHat].every(Number.isFinite)) {
     throw new RangeError("finite helical axis must be finite");
   }

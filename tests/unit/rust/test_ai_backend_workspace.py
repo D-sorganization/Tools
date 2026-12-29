@@ -108,7 +108,13 @@ def test_primary_build_keeps_clippy_features_fork_guard_and_failure_propagation(
     assert "head.repo.full_name == github.repository" in build["if"]
     assert clippy["run"] == "cargo clippy --features python -- -D warnings"
     assert "--release --features python,extension-module" in wheel["run"]
-    assert all(step.get("continue-on-error") is not True for step in steps)
+    # Cache-save steps may continue-on-error (Wave 1 split, #6632); build
+    # and verification steps must propagate failures.
+    assert all(
+        step.get("continue-on-error") is not True
+        for step in steps
+        if "cache/save" not in str(step.get("uses", ""))
+    )
 
 
 @pytest.mark.unit
@@ -243,7 +249,7 @@ def test_wheel_cache_output_and_artifact_key_use_actual_runner_identity() -> Non
     """Cache, file and upload identities must use runner OS/architecture."""
     build = _workflow()["jobs"]["build-wheels"]
     steps = build["steps"]
-    cache = _step(build, "Cache Cargo registry")["with"]
+    cache = _step(build, "Restore Cargo registry")["with"]
     build_step = _step(build, "Build wheel")
     upload = _step(build, "Upload wheel artifact")["with"]
 

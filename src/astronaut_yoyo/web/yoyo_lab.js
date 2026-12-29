@@ -33,7 +33,7 @@
   };
   var CLEAR_RADII = 2.0, MAX_STEP_ND = 0.05, MAX_STEPS = 400000;
   var BISECT_ITERS = 80, MIN_FACTOR = 0.2, MAX_FACTOR = 5.0, SAFETY = 0.9;
-  var ERROR_ORDER = 0.2, MAX_BRANCHES = 2, AT_MAX_REL = 1e-12;
+  const ERROR_ORDER = 0.2, MAX_BRANCHES = 2;
   var EVENT_KINDS = ["turnaround", "hand_clearance", "slack"];
   var DIRECTION = { turnaround: 1, hand_clearance: -1, slack: -1 };
 
@@ -59,7 +59,8 @@
   }
 
   function optional(source, key, fallback) {
-    return source[key] === undefined || source[key] === null ? fallback : source[key];
+    // JSON can encode a nonfinite number as null. Let the numeric validator reject it.
+    return source[key] === undefined ? fallback : source[key];
   }
 
   function driftOf(value) {
@@ -106,6 +107,10 @@
     if (cfg.initialLength < cfg.handClearance || cfg.initialLength > cfg.maxLength) {
       throw new RangeError("initial_length_m must lie in [2 * axle_radius_m, max_length_m]");
     }
+    // At equal rates l' = 0, but l'' = a²(T/I + rate²/l) is positive unless at rest.
+    if (cfg.initialLength === cfg.maxLength && cfg.spin === cfg.rate && cfg.spin !== 0) {
+      throw new RangeError("At full extension, use unequal rates or start at rest.");
+    }
     cfg.total = cfg.massHand + cfg.massAxle;
     cfg.mu = cfg.massHand * cfg.massAxle / cfg.total;
     return cfg;
@@ -125,11 +130,12 @@
   // Nondimensionalisation: length /L, time /(L/v_s), spin a/v_s, as in the
   // Python reference's _integrate_branch scales.
   function scales(cfg, energy) {
-    var a = cfg.axleRadius, speed = Math.sqrt(2 * energy / cfg.total);
+    const a = cfg.axleRadius;
+    const speed = Math.sqrt(positive("launch speed squared", 2 * energy / cfg.total));
     var muNd = cfg.mu / cfg.total, iNd = cfg.inertia / (cfg.total * a * a);
     return {
       speed: speed,
-      time: cfg.maxLength / speed,
+      time: positive("launch time", cfg.maxLength / speed),
       aNd: a / cfg.maxLength,
       sDen: iNd / muNd + 1,
       epsT: TOLERANCES.slack * Math.max(cfg.mu * speed * speed / cfg.maxLength,
@@ -221,9 +227,11 @@
     return 0.5 * (lo + hi);
   }
 
-  function firstEvent(step, g) {
+  function firstEvent(step, g, departingClearance) {
     var best = null;
     EVENT_KINDS.forEach(function (kind) {
+      // Every zero of the nonstationary payout speed is a strict minimum.
+      if (departingClearance && kind === "hand_clearance") return;
       if (!crossed(kind, eventValue(kind, step.start, g), eventValue(kind, step.next, g))) {
         return;
       }
@@ -237,10 +245,12 @@
   // the event state carries the 5th-order accuracy of the step rather than the
   // cubic dense output's.
   function landOnEvent(nd, h, side, g, kind) {
-    var lo = 0, hi = h, mid;
-    for (var iteration = 0; iteration < BISECT_ITERS &&
-      hi - lo > TOLERANCES.root; iteration++) {
-      mid = 0.5 * (lo + hi);
+    // The allowed root error can exceed the entire trip from a near-boundary
+    // launch. Refine the final time bracket to machine precision in L/V units.
+    let lo = 0, hi = h;
+    for (let iteration = 0; iteration < BISECT_ITERS &&
+      hi - lo > Number.EPSILON; iteration++) {
+      const mid = 0.5 * (lo + hi);
       if (reached(kind, eventValue(kind, rkStep(nd, mid, side, g).next, g))) hi = mid;
       else lo = mid;
     }
@@ -253,13 +263,40 @@
     MAX_STEP_ND);
   }
 
+  // With zero tangent rate the tension vanishes. The initial spin is
+  // constant, even across the wrap change. Compare times in SI units.
+  function neutralBranch(cfg, tStart, start, side) {
+    const [length, angle] = start;
+    const speed = -side * cfg.axleRadius * cfg.spin;
+    const boundary = speed > 0 ? cfg.maxLength : cfg.handClearance;
+    if (speed === 0 || (boundary - length) * speed < 0) {
+      throw new RangeError("neutral motion must approach its boundary");
+    }
+    const arrival = tStart + (boundary - length) / speed;
+    const end = Math.min(arrival, cfg.duration);
+    const reachedLimit = arrival <= cfg.duration;
+    const reason = reachedLimit ? (speed > 0 ? "turnaround" : "hand_clearance") : "horizon";
+    // A rounded arrival time must not shift the physical endpoint.
+    const last = reachedLimit ? boundary : length + speed * (end - tStart);
+    const times = uniformGrid(cfg, tStart, end);
+    const states = uniformGrid(cfg, length, last).map(value => [value, angle, 0, cfg.spin]);
+    return { times, states, end, reason, slackTime: null };
+  }
+
   // Integrate one smooth taut branch to its first terminal event, then resample
   // it on a uniform grid through cubic Hermite dense output.
   function integrateBranch(cfg, g, tStart, start, side) {
-    var span = (cfg.duration - tStart) / g.time, steps = [], nd = toNd(cfg, g, start);
+    if (cfg.rate === 0) return neutralBranch(cfg, tStart, start, side);
+    const span = (cfg.duration - tStart) / g.time;
+    const steps = [];
+    let nd = toNd(cfg, g, start);
     var local = 0, h = Math.min(0.01, span / 100, MAX_STEP_ND), reason = "horizon";
     var slack = null, guard = 0, attempt, hit, landed;
-    while (local < span) {
+    const atClearance = start[0] === cfg.handClearance;
+    if (atClearance && side * start[3] > side * start[2]) {
+      reason = "hand_clearance";
+    }
+    while (local < span && reason === "horizon") {
       if (guard++ >= MAX_STEPS) throw new RangeError("integration did not converge");
       h = Math.min(h, span - local);
       attempt = rkStep(nd, h, side, g);
@@ -269,7 +306,7 @@
         continue;
       }
       attempt.t0 = local;
-      hit = firstEvent(attempt, g);
+      hit = firstEvent(attempt, g, atClearance);
       if (!hit) {
         steps.push(attempt);
         nd = attempt.next;
@@ -286,91 +323,133 @@
       if (hit.kind === "slack") slack = tStart + local * g.time;
       break;
     }
+    const end = tStart + local * g.time;
     return {
-      times: resampleTimes(cfg, g, local, tStart),
-      states: resampleStates(cfg, g, steps, local, nd, tStart),
-      end: tStart + local * g.time, final: nd, reason: reason, slackTime: slack
+      times: uniformGrid(cfg, tStart, end),
+      states: resampleStates(cfg.samples, steps, { end: local, final: nd }, { side, g })
+        .map(sample => toDimensional(cfg, g, sample)),
+      end, reason, slackTime: slack
     };
   }
 
-  function resampleTimes(cfg, g, end, tStart) {
-    var times = [];
-    for (var index = 0; index < cfg.samples; index++) {
-      times.push(tStart + end * index / (cfg.samples - 1) * g.time);
+  function uniformGrid(cfg, start, end) {
+    const values = [];
+    for (let index = 0; index < cfg.samples; index++) {
+      const fraction = index / (cfg.samples - 1);
+      values.push(fraction === 1 ? end : start + (end - start) * fraction);
     }
-    return times;
+    return values;
   }
 
-  function resampleStates(cfg, g, steps, end, final, tStart) {
-    var states = [];
-    for (var index = 0; index < cfg.samples; index++) {
-      states.push(denseAt(steps, end * index / (cfg.samples - 1), final, end));
+  // Interpolation error is fourth order in interval width. Split a sampled
+  // step at a DP5 midpoint, retaining the accepted endpoint and its derivative
+  // so refinement cannot move an event or feed back into the next step.
+  function sampleStep(step, tau, branch) {
+    if (tau <= 0) return step.start.slice();
+    if (tau >= 1) return step.next.slice();
+    if (!step.halves) {
+      const left = rkStep(step.start, step.h / 2, branch.side, branch.g);
+      const right = {
+        h: left.h, start: left.next, k0: left.k1, next: step.next, k1: step.k1
+      };
+      step.halves = [left, right];
+    }
+    const half = tau < 0.5 ? 0 : 1;
+    return hermite(step.halves[half], 2 * tau - half);
+  }
+
+  function resampleStates(count, steps, { end, final }, branch) {
+    const states = [];
+    let cursor = 0;
+    for (let index = 0; index < count; index++) {
+      const moment = end * (index / (count - 1));
+      if (!steps.length || moment >= end) {
+        states.push(final.slice());
+        continue;
+      }
+      // Ordered samples let the step cursor advance without rescanning.
+      while (cursor + 1 < steps.length && moment > steps[cursor + 1].t0) cursor++;
+      const step = steps[cursor];
+      states.push(sampleStep(step, (moment - step.t0) / step.h, branch));
     }
     return states;
-  }
-
-  function denseAt(steps, moment, final, end) {
-    if (!steps.length || moment >= end) return final.slice();
-    var low = 0, high = steps.length - 1, mid;
-    while (low < high) {
-      mid = (low + high) >> 1;
-      if (moment <= steps[mid].t0 + steps[mid].h) high = mid;
-      else low = mid + 1;
-    }
-    return hermite(steps[low], (moment - steps[low].t0) / steps[low].h);
   }
 
   function cross(a, b) {
     return a[0] * b[1] - a[1] * b[0];
   }
 
-  function kinematics(time, state, side, cfg) {
-    var length = state[0], angle = state[1], rate = state[2], spin = state[3], a = cfg.axleRadius;
-    var n = [Math.cos(angle), Math.sin(angle)], tangent = [-n[1], n[0]];
-    var rel = [length * n[0] + side * a * tangent[0], length * n[1] + side * a * tangent[1]];
-    var relVel = [-side * a * spin * n[0] + length * rate * tangent[0],
+  function comKinematics(state, side, cfg) {
+    const length = state[0], angle = state[1], rate = state[2], spin = state[3], a = cfg.axleRadius;
+    const n = [Math.cos(angle), Math.sin(angle)], tangent = [-n[1], n[0]];
+    const rel = [length * n[0] + side * a * tangent[0], length * n[1] + side * a * tangent[1]];
+    const relVel = [-side * a * spin * n[0] + length * rate * tangent[0],
       -side * a * spin * n[1] + length * rate * tangent[1]];
-    var handShare = cfg.massAxle / cfg.total, axleShare = cfg.massHand / cfg.total;
-    var centre = [time * cfg.drift[0], time * cfg.drift[1]];
+    const handShare = cfg.massAxle / cfg.total, axleShare = cfg.massHand / cfg.total;
     return {
       rel: rel,
       relVel: relVel,
-      posHand: [centre[0] + handShare * rel[0], centre[1] + handShare * rel[1]],
-      posAxle: [centre[0] - axleShare * rel[0], centre[1] - axleShare * rel[1]],
-      velHand: [cfg.drift[0] + handShare * relVel[0], cfg.drift[1] + handShare * relVel[1]],
-      velAxle: [cfg.drift[0] - axleShare * relVel[0], cfg.drift[1] - axleShare * relVel[1]],
+      posHand: [handShare * rel[0], handShare * rel[1]],
+      posAxle: [-axleShare * rel[0], -axleShare * rel[1]],
+      velHand: [handShare * relVel[0], handShare * relVel[1]],
+      velAxle: [-axleShare * relVel[0], -axleShare * relVel[1]],
       tension: tensionOf(length, rate, cfg)
     };
+  }
+
+  // Keep the same barycentric samples for impulse and momentum diagnostics.
+  // A large common offset would erase small differences after rounding.
+  function recordWorldMotion(run, index, shape, drift) {
+    const centre = drift.map(speed => speed * run.time_s[index]);
+    const translate = (values, delta) =>
+      values.map((value, axis) => finite("world coordinate", value + delta[axis]));
+    run.pos_hand[index] = translate(shape.posHand, centre);
+    run.pos_axle[index] = translate(shape.posAxle, centre);
+    run.vel_hand[index] = translate(shape.velHand, drift);
+    run.vel_axle[index] = translate(shape.velAxle, drift);
+  }
+
+  function impactComponents(cfg, state, side) {
+    // In the tangent frame r = (L, s a), v = (-s a ω, L θ'). Subtract
+    // rates before rotating or scaling them into integrator coordinates.
+    const [length, , rate, spin] = state;
+    const radius = cfg.axleRadius;
+    // Clamp because log2 can round up to 1024 for finite binary64 lengths.
+    const scale = 2 ** Math.min(1023, Math.floor(Math.log2(length)));
+    const along = length / scale, across = radius / scale;
+    const distance = Math.hypot(along, across);
+    const radial = side * radius * (rate - spin) * along / distance;
+    const tangent = finite("tangential velocity",
+      (along * (length * rate) + across * (radius * spin)) / distance);
+    return { radial, tangent };
   }
 
   // Mechanism A: ideal elastic central attachment at l = L_max. Reflects the
   // relative radial velocity, preserves the tangential one, flips the wrap side
   // and rotates the tangent so both body positions stay continuous.
-  function turnaround(cfg, g, time, nd, side) {
-    var state = toDimensional(cfg, g, nd), near;
+  function turnaround(cfg, time, incoming, side) {
+    const state = incoming.slice();
     // The attachment is defined at full extension: snap the root-finder's
     // residual so both body positions are continuous to machine precision.
     state[0] = cfg.maxLength;
-    near = kinematics(time, state, side, cfg);
-    var distance = Math.hypot(near.rel[0], near.rel[1]);
-    var dir = [near.rel[0] / distance, near.rel[1] / distance];
-    var radial = near.relVel[0] * dir[0] + near.relVel[1] * dir[1];
-    if (!(radial > 0)) throw new RangeError("turnaround requires outward v_r > 0, got " + radial);
-    var flipped = [near.relVel[0] - 2 * radial * dir[0], near.relVel[1] - 2 * radial * dir[1]];
-    var sideAfter = -side, angleAfter = state[1] + 2 * side * Math.atan2(cfg.axleRadius, cfg.maxLength);
-    var tangent = [-Math.sin(angleAfter), Math.cos(angleAfter)];
-    var after = [cfg.maxLength, angleAfter,
-      (tangent[0] * flipped[0] + tangent[1] * flipped[1]) / cfg.maxLength, state[3]];
-    var far = kinematics(time, after, sideAfter, cfg);
+    const near = comKinematics(state, side, cfg);
+    const before = impactComponents(cfg, state, side);
+    positive("outward v_r", before.radial);
+    const sideAfter = -side, angleAfter = state[1] + 2 * side * Math.atan2(cfg.axleRadius, cfg.maxLength);
+    // The central impulse preserves r × v = L² theta' + a² omega and spin.
+    // Reprojecting Cartesian velocity can introduce rotation into a neutral rewind.
+    const after = [cfg.maxLength, angleAfter, state[2], state[3]];
+    const far = comKinematics(after, sideAfter, cfg);
+    const outgoing = impactComponents(cfg, after, sideAfter);
     return {
-      nd: toNd(cfg, g, after),
+      state: after,
       side: sideAfter,
       event: {
         time_s: time,
         length_m: cfg.maxLength,
         wrap_sides: [side, sideAfter],
-        radial_vel_mps: [radial, dir[0] * flipped[0] + dir[1] * flipped[1]],
-        tangential_vel_mps: [cross(dir, near.relVel), cross(dir, flipped)],
+        radial_vel_mps: [before.radial, outgoing.radial],
+        tangential_vel_mps: [before.tangent, outgoing.tangent],
         angles_rad: [state[1], angleAfter],
         spins_radps: [state[3], after[3]],
         jump_disp_m: [
@@ -398,23 +477,23 @@
   function simulateAxle(p) {
     var cfg = config(p);
     var start = [cfg.initialLength, cfg.angle, cfg.rate, cfg.spin];
-    var energy = restEnergy(cfg, cfg.initialLength, cfg.rate, cfg.spin);
-    if (energy === 0) return stationaryRun(cfg, start);
+    if (cfg.spin === 0 && cfg.rate === 0) return stationaryRun(cfg, start);
+    const energy = positive("launch energy", restEnergy(cfg, cfg.initialLength, cfg.rate, cfg.spin));
     var g = scales(cfg, energy), segments = [], turn = null;
     var outcome = { reason: "horizon", time: null, slack: null };
     var current = start, side = cfg.side, time = 0, pass;
     for (pass = 0; pass < MAX_BRANCHES; pass++) {
       var tension = tensionOf(current[0], current[2], cfg);
       if (tension < -g.epsT) {
-        segments.push(point(cfg, g, time, current, side));
+        segments.push(point(time, current, side));
         outcome = { reason: "slack", time: null, slack: time };
         break;
       }
-      var atMax = Math.abs(current[0] - cfg.maxLength) <= AT_MAX_REL * cfg.maxLength;
+      const atMax = current[0] === cfg.maxLength;
       if (turn === null && atMax && -side * cfg.axleRadius * (current[3] - current[2]) > 0) {
-        segments.push(point(cfg, g, time, current, side));
-        var early = turnaround(cfg, g, time, toNd(cfg, g, current), side);
-        current = toDimensional(cfg, g, early.nd);
+        segments.push(point(time, current, side));
+        const early = turnaround(cfg, time, current, side);
+        current = early.state;
         side = early.side;
         turn = early.event;
         continue;
@@ -422,10 +501,10 @@
       var branch = integrateBranch(cfg, g, time, current, side);
       segments.push({ times: branch.times, states: branch.states, sides: side });
       time = branch.end;
-      current = toDimensional(cfg, g, branch.final);
+      current = branch.states[branch.states.length - 1];
       if (branch.reason === "turnaround" && turn === null) {
-        var flip = turnaround(cfg, g, time, toNd(cfg, g, current), side);
-        current = toDimensional(cfg, g, flip.nd);
+        const flip = turnaround(cfg, time, current, side);
+        current = flip.state;
         side = flip.side;
         turn = flip.event;
         continue;
@@ -437,18 +516,18 @@
       };
       break;
     }
-    return buildRun(cfg, g, segments, turn, outcome);
+    return buildRun(cfg, segments, turn, outcome);
   }
 
-  function point(cfg, g, time, state, side) {
-    return { times: [time], states: [toNd(cfg, g, state)], sides: side };
+  function point(time, state, side) {
+    return { times: [time], states: [state], sides: side };
   }
 
-  function buildRun(cfg, g, segments, turn, outcome) {
+  function buildRun(cfg, segments, turn, outcome) {
     var rows = flatten(segments), run = emptyRun(rows.length);
     var near = [], e0 = null, first = null;
     rows.forEach(function (row, index) {
-      var state = toDimensional(cfg, g, row.nd), shape = kinematics(row.time, state, row.side, cfg);
+      const state = row.state, shape = comKinematics(state, row.side, cfg);
       near.push(shape);
       run.time_s[index] = row.time;
       run.length_m[index] = state[0];
@@ -457,10 +536,7 @@
       run.spin_radps[index] = state[3];
       run.wrap_side[index] = row.side;
       run.tension_n[index] = shape.tension;
-      run.pos_hand[index] = shape.posHand;
-      run.pos_axle[index] = shape.posAxle;
-      run.vel_hand[index] = shape.velHand;
-      run.vel_axle[index] = shape.velAxle;
+      recordWorldMotion(run, index, shape, cfg.drift);
       run.angular_momentum_com_nms[index] = angularOf(cfg, shape, state[3]);
       if (index === 0) {
         e0 = kineticOf(cfg, shape, state[3]);
@@ -471,9 +547,9 @@
     run.hand_clearance_time_s = outcome.reason === "hand_clearance" ? outcome.time : null;
     run.tether_slack = outcome.reason === "slack";
     run.slack_time_s = outcome.slack;
-    run.spin_crossed_zero = cfg.spin === 0 ? false : rows.some(function (row) {
-      return toDimensional(cfg, g, row.nd)[3] * cfg.spin <= 0;
-    });
+    // The product of two same-sign spins can underflow to zero.
+    run.spin_crossed_zero = cfg.spin !== 0 &&
+      run.spin_radps.some((spin) => Math.sign(spin) !== Math.sign(cfg.spin));
     run.termination_reason = outcome.reason;
     run.conservation = conservation(cfg, run.spin_radps, near, turn, e0, first);
     return run;
@@ -483,7 +559,7 @@
     var rows = [];
     segments.forEach(function (segment) {
       segment.times.forEach(function (time, index) {
-        rows.push({ time: time, nd: segment.states[index], side: segment.sides });
+        rows.push({ time: time, state: segment.states[index], side: segment.sides });
       });
     });
     return rows;
@@ -532,42 +608,10 @@
     };
   }
 
-  // Exact rest: E0 == 0, so nothing moves and every residual is zero.
   function stationaryRun(cfg, start) {
-    var run;
-    var rows = [];
-    for (var index = 0; index < cfg.samples; index++) {
-      rows.push({
-        time: cfg.duration * index / (cfg.samples - 1), side: cfg.side, state: start
-      });
-    }
-    run = emptyRun(rows.length);
-    rows.forEach(function (row, cursor) {
-      var shape = kinematics(row.time, row.state, row.side, cfg);
-      run.time_s[cursor] = row.time;
-      run.length_m[cursor] = row.state[0];
-      run.angle_rad[cursor] = row.state[1];
-      run.angular_rate_radps[cursor] = row.state[2];
-      run.spin_radps[cursor] = row.state[3];
-      run.wrap_side[cursor] = row.side;
-      run.tension_n[cursor] = shape.tension;
-      run.pos_hand[cursor] = shape.posHand;
-      run.pos_axle[cursor] = shape.posAxle;
-      run.vel_hand[cursor] = shape.velHand;
-      run.vel_axle[cursor] = shape.velAxle;
-      run.angular_momentum_com_nms[cursor] = angularOf(cfg, shape, row.state[3]);
-    });
-    run.turnaround = null;
-    run.hand_clearance_time_s = null;
-    run.tether_slack = false;
-    run.slack_time_s = null;
-    run.spin_crossed_zero = false;
-    run.termination_reason = "stationary";
-    run.conservation = {
-      linear_momentum_error: 0, angular_momentum_error: 0, energy_error: 0,
-      max_jump_displacement_m: 0, within_tolerances: true, energy_j: 0
-    };
-    return run;
+    const times = uniformGrid(cfg, 0, cfg.duration);
+    const segment = { times, states: times.map(() => start), sides: cfg.side };
+    return buildRun(cfg, [segment], null, { reason: "stationary", slack: null });
   }
 
   // Axle centre, tangency point on the axle radius, and the hand, for one sample.

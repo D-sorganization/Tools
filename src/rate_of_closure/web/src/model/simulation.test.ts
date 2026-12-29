@@ -181,6 +181,7 @@ describe("retained rigid-head orientation", () => {
       impactTimeS: 0.03,
     });
 
+    expect(run.swing[30].t).toBe(0.03);
     expect(run.swing[30].rotation).toEqual([
       [1, 0, 0],
       [0, 1, 0],

@@ -104,7 +104,14 @@ def test_ci_standard_uses_persistent_python_toolcache_and_cold_cache_budgets() -
         for step in quality_job["steps"]
         if str(step.get("uses", "")).startswith("actions/setup-python@")
     )
-    assert quality_setup["with"]["cache"] == "pip"
+    # Wave 1 (#6632): pip cache is main-gated, not a plain "pip".
+    cache_expr = str(quality_setup["with"]["cache"])
+    assert (
+        "refs/heads/main" in cache_expr
+        and "pull_request" in cache_expr
+        and "merge_group" in cache_expr
+        and "'pip'" in cache_expr
+    )
 
     tests_job = workflow["jobs"]["tests"]
     cache_step = next(
@@ -275,7 +282,13 @@ def test_quality_gate_dependency_install_uses_only_hosted_download_cache() -> No
         if str(step.get("uses", "")).startswith("actions/setup-python@")
     )
 
-    assert setup_step["with"]["cache"] == "pip"
+    cache_expr = str(setup_step["with"]["cache"])
+    assert (
+        "refs/heads/main" in cache_expr
+        and "pull_request" in cache_expr
+        and "merge_group" in cache_expr
+        and "'pip'" in cache_expr
+    )
     assert "/home/dieterolson/actions-runners" not in str(quality_job)
     assert "PIP_CACHE_DIR" not in install_step.get("env", {})
     assert "PIP_NO_CACHE_DIR" not in install_step.get("env", {})

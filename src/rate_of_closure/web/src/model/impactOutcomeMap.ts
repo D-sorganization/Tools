@@ -13,7 +13,6 @@
 
 import {
   add,
-  clipUnit,
   cross,
   dot,
   finiteVector,
@@ -27,12 +26,14 @@ import {
   RigidClubState,
   STATE_DIM,
   TargetFrame,
+  spinLoftGeometry,
 } from "./impactMapGeometry";
 import {
   analyticOutcomeJacobian,
   centralDifferenceJacobian,
   eventProjection,
   eventTimeShiftRow,
+  requireDifferenceStep,
   transversality,
   type KinematicJacobian,
 } from "./impactMapJacobians";
@@ -81,6 +82,7 @@ function faceVelocity(state: RigidClubState): Vec3 {
 }
 
 interface OutcomeVector {
+  loftAxis?: Vec3;
   values: number[];
   unavailable: Record<string, string>;
 }
@@ -118,8 +120,9 @@ function outcomeVector(state: RigidClubState, frame: TargetFrame): OutcomeVector
   if (faceAngle === null) unavailable.face_angle_deg = "face normal has no horizontal part";
   values[0] = faceAngle ?? Number.NaN;
   values[3] = elevation(frame, normal);
-  values[4] = Math.acos(clipUnit(dot(velocity, normal) / (speed * norm(normal)))) * DEG;
-  return { values, unavailable };
+  const { axis, angleRad } = spinLoftGeometry(velocity, normal);
+  values[4] = angleRad * DEG;
+  return { values, unavailable, loftAxis: axis };
 }
 
 export interface OutcomeRecord {
@@ -185,14 +188,22 @@ function outcomeRecords(
 function jacobianAt(
   state: RigidClubState,
   frame: TargetFrame,
-  values: readonly number[],
+  { values, loftAxis }: OutcomeVector,
   options: ImpactOutcomeMapOptions,
   step: number,
 ): [number[][], ImpactOutcomeMapTs["jacobianMethod"]] {
   if (options.kinematicJacobian === undefined) {
     return [
       centralDifferenceJacobian(
-        (dx) => outcomeVector(state.retract(dx), frame).values,
+        (dx) => {
+          const probe = outcomeVector(state.retract(dx), frame);
+          // Keep probes in the base plane normal's open hemisphere.
+          // A secant across alignment hides a nonzero one-sided slope.
+          if (loftAxis && probe.loftAxis && dot(loftAxis, probe.loftAxis) <= 0) {
+            throw new RangeError("spin loft is unresolved within step. Reduce step or use analytic derivatives.");
+          }
+          return probe.values;
+        },
         STATE_DIM,
         step,
         WRAPPED,
@@ -237,8 +248,9 @@ function sectionOutputs(
  * Postconditions: `jacobian @ flow == 0` on available rows (a pure time shift
  * along the flow changes no event outcome); unavailable outcome rows are NaN.
  *
- * @throws RangeError if the state is off the event, the step is not positive,
- *   the event is not transversal, or an available result is nonfinite.
+ * @throws RangeError if the state is off the event, the step is unusable,
+ *   the event is not transversal, observed spin loft is nondifferentiable
+ *   or unresolved by the stencil, or an available result is nonfinite.
  */
 export function impactOutcomeMap(
   state: RigidClubState,
@@ -251,7 +263,7 @@ export function impactOutcomeMap(
   if (!(frame instanceof TargetFrame)) throw new TypeError("frame must be a TargetFrame");
   if (typeof options?.flow !== "function") throw new TypeError("flow must be a function");
   const step = options.step ?? DEFAULT_STEP;
-  if (!(step > 0)) throw new RangeError(`step must be positive, got ${step}`);
+  requireDifferenceStep(step);
   const eventValue = event.value(state);
   if ((options.checkOnEvent ?? true) && Math.abs(eventValue) > EVENT_TOLERANCE_M) {
     throw new RangeError(
@@ -261,7 +273,7 @@ export function impactOutcomeMap(
   }
   const outcomes = outcomeVector(state, frame);
   const { values, unavailable } = outcomes;
-  const [fixed, jacobianMethod] = jacobianAt(state, frame, values, options, step);
+  const [fixed, jacobianMethod] = jacobianAt(state, frame, outcomes, options, step);
   const flow = options.flow(state);
   const gradient = event.gradient(state);
   const projection = eventProjection(gradient, flow);

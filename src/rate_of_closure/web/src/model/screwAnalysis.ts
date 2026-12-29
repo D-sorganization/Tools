@@ -44,6 +44,7 @@ export interface JointMotionAtTs {
 }
 
 const EPSILON = 1e-10;
+export const RECONSTRUCTION_TOLERANCE_MPS = 1e-9;
 const GLYPH_POINTS = 96;
 
 const add = (first: Vec3, second: Vec3): Vec3 => [
@@ -54,6 +55,10 @@ const subtract = (first: Vec3, second: Vec3): Vec3 => [
 ];
 const scale = (vector: Vec3, factor: number): Vec3 => [
   vector[0] * factor, vector[1] * factor, vector[2] * factor,
+];
+// Dividing directly keeps even a single-axis direction exactly unit length.
+const divide = (vector: Vec3, magnitude: number): Vec3 => [
+  vector[0] / magnitude, vector[1] / magnitude, vector[2] / magnitude,
 ];
 const dot = (first: Vec3, second: Vec3): number =>
   first[0] * second[0] + first[1] * second[1] + first[2] * second[2];
@@ -79,9 +84,20 @@ function finiteMotion(
   const rateSquared = dot(omega, omega);
   const rate = Math.sqrt(rateSquared);
   const pitch = dot(omega, velocity) / rateSquared;
-  const axisPoint = add(reference, scale(cross(omega, velocity), 1 / rateSquared));
+  // Divide directly, as in Python. A rounded reciprocal can move an exact axis.
+  const [x, y, z] = cross(omega, velocity);
+  const axisPoint = add(reference, [x / rateSquared, y / rateSquared, z / rateSquared]);
   const axial = scale(omega, pitch);
-  const orbital = subtract(velocity, axial);
+  // Recover the lever arm from the reported point so rounding it away is detectable.
+  const arm = subtract(reference, axisPoint);
+  const orbital = cross(omega, arm);
+  const residual = Math.hypot(...subtract(add(orbital, axial), velocity));
+  if (!Number.isFinite(rate) || !Number.isFinite(residual)) {
+    throw new RangeError("screw decomposition must be finite");
+  }
+  if (residual > RECONSTRUCTION_TOLERANCE_MPS) {
+    throw new RangeError(`screw components must reconstruct velocity (residual ${residual})`);
+  }
   return {
     kind: "finite",
     referencePointM: [...reference],
@@ -92,30 +108,35 @@ function finiteMotion(
     pitchMPerRad: pitch,
     angularRateRadS: rate,
     axialSpeedMps: pitch * rate,
-    radiusM: norm(subtract(reference, axisPoint)),
+    radiusM: Math.hypot(...arm),
     orbitalVelocityMps: orbital,
     axialVelocityMps: axial,
-    reconstructionResidualMps: norm(subtract(add(orbital, axial), velocity)),
+    reconstructionResidualMps: residual,
   };
 }
 
 /** Decompose [angular velocity, velocity at reference] into screw motion. */
 export function analyzeTwist(twist: Twist6, referencePointM: Vec3): ScrewMotionTs {
-  if (twist.length !== 6 || twist.some((value) => !Number.isFinite(value))) {
-    throw new Error("twist must be a finite six-vector");
+  // Array.some skips holes, so absent spin could otherwise imply translation.
+  const validTwist = Array.isArray(twist) && twist.length === 6 &&
+    [0, 1, 2, 3, 4, 5].every((index) => Number.isFinite(twist[index]));
+  if (!validTwist) {
+    throw new RangeError("twist must be a finite six-vector");
   }
   finiteVector(referencePointM, "referencePointM");
   const omega: Vec3 = [twist[0], twist[1], twist[2]];
   const velocity: Vec3 = [twist[3], twist[4], twist[5]];
   if (norm(omega) > EPSILON) return finiteMotion(omega, velocity, referencePointM);
-  const speed = norm(velocity);
+  // Squaring the components can overflow even for a representable translation.
+  const speed = Math.hypot(...velocity);
+  if (!Number.isFinite(speed)) throw new RangeError("motion speed must be finite");
   const translating = speed > EPSILON;
   return {
     kind: translating ? "translation" : "stationary",
     referencePointM: [...referencePointM],
     referenceVelocityMps: [...velocity],
     angularVelocityRadS: omega,
-    axisDirection: translating ? scale(velocity, 1 / speed) : [0, 0, 0],
+    axisDirection: translating ? divide(velocity, speed) : [0, 0, 0],
     axisPointM: null,
     pitchMPerRad: null,
     angularRateRadS: 0,
@@ -137,10 +158,10 @@ function unitDirection(raw: Vec3, name: string): Vec3 {
   finiteVector(raw, name);
   // The raw norm can exceed float64. Leave small vectors at their original scale for the cutoff.
   const divisor = Math.max(1, Math.abs(raw[0]), Math.abs(raw[1]), Math.abs(raw[2]));
-  const scaled: Vec3 = [raw[0] / divisor, raw[1] / divisor, raw[2] / divisor];
+  const scaled = divide(raw, divisor);
   const magnitude = Math.hypot(...scaled);
   if (magnitude <= EPSILON) throw new Error(`${name} must be nonzero`);
-  return [scaled[0] / magnitude, scaled[1] / magnitude, scaled[2] / magnitude];
+  return divide(scaled, magnitude);
 }
 
 /** Return signed total, orbital, and axial velocity projections. */

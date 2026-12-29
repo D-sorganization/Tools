@@ -567,6 +567,73 @@ def test_container_shell_uses_mounted_workspace_after_checkout() -> None:
         assert "RATE_VISUAL_BASELINE_CANDIDATE_DIR" not in job["env"]
 
 
+def test_variation_visual_lifecycle_has_bounded_worker_timeout() -> None:
+    """#6604: the multi-phase Worker lifecycle must not inherit the 45s default.
+
+    Run 52064106430 timed out twice at the final individual-mode ``Done:``
+    assertion (status stuck at ``0/4``) on the shared self-hosted runner,
+    while the same desktop pass finished in seconds. Give this one long
+    lifecycle test, like the visual-evidence passes, its own bounded budget
+    and give each Worker-completion assertion more than the 10s expect
+    default, without relaxing any visual assertion.
+    """
+    spec = (
+        REPO_ROOT / "src/rate_of_closure/web/e2e/variation-visual-state.spec.ts"
+    ).read_text(encoding="utf-8")
+    # Commented-out code must neither satisfy nor trip the guard.
+    spec = re.sub(r"/\*[\s\S]*?\*/|(?<!\S)//[^\n]*", "", spec)
+
+    declared = re.findall(
+        r"\b(?:const|let|var)\s+(\w*TIMEOUT\w*)[^=;\n]*=\s*([^;\n]+)", spec
+    )
+    assert declared, "variation visual-state spec declares no timeout constant"
+    # Playwright reads 0 as "no limit", so no declared constant may be 0.
+    unusable = [item for item in declared if not re.fullmatch(r"[1-9][\d_]*", item[1])]
+    assert not unusable, f"timeout constants must be positive integers: {unusable}"
+    budgets = {name: int(value) for name, value in declared}
+    lifecycle_budget = max(budgets.values())
+    assert 120_000 <= lifecycle_budget <= 300_000
+    # Any later call, including testInfo.setTimeout, overrides the file budget.
+    # Spacing and bracket notation reach the same method, so count them too.
+    set_timeout_calls = re.findall(
+        r"\.\s*setTimeout\s*\(|\[\s*['\"`]setTimeout['\"`]\s*\]\s*\(", spec
+    )
+    assert len(set_timeout_calls) == 1
+    unbounded = re.findall(
+        r"timeout\s*:(?!\s*(?:[1-9]|\w*TIMEOUT)).*"
+        r"|\[\s*['\"`]timeout['\"`]\s*\]\s*:(?!\s*(?:[1-9]|\w*TIMEOUT)).*"
+        r"|['\"`]timeout['\"`]\s*:(?!\s*(?:[1-9]|\w*TIMEOUT)).*"
+        r"|networkidle|waitForTimeout"
+        r"|test(?:\s*\.\s*slow\b|\s*\[\s*['\"`]slow['\"`]\s*\]|\s*\[)",
+        spec,
+    )
+    assert not unbounded, f"spec contains unbounded or fixed waits: {unbounded}"
+    lifecycle_name = next(
+        name for name, value in budgets.items() if value == lifecycle_budget
+    )
+    assert f"test.setTimeout({lifecycle_name})" in spec
+    # Indirect access (destructuring, .bind, Reflect.apply, bracket or
+    # template-literal keys) never matches the call count above, yet still
+    # reaches test.setTimeout. After removing the one bounded call and the
+    # bare global setTimeout(...) Worker-error injections, no other mention
+    # of setTimeout may remain in the spec.
+    residual = spec.replace(f"test.setTimeout({lifecycle_name})", "")
+    residual = re.sub(r"(?<![\w.])setTimeout\s*\(", "", residual)
+    assert not re.search(r"\bsetTimeout\b", residual), (
+        "spec reaches setTimeout indirectly, bypassing the bounded call"
+    )
+
+    done_assertions = re.findall(
+        r"toContainText\(/Done:/,\s*\{\s*timeout\s*:\s*([\d_]+|\w+)\s*\}\)", spec
+    )
+    assert len(done_assertions) == 2
+    resolved = [
+        int(value.replace("_", "")) if value[0].isdigit() else budgets[value]
+        for value in done_assertions
+    ]
+    assert all(value >= 60_000 for value in resolved)
+
+
 def test_container_browser_install_and_execution_share_an_owned_home() -> None:
     job = _workflow(PR_WORKFLOW_PATH)["jobs"]["production-worker-e2e"]
     prepare = _named_step(job, "Prepare isolated browser home")

@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import type { Launch } from "./flight";
+import { integrateFlightTrajectory } from "./flightIntegrator";
 import {
   AutoCenterError,
   solveAutoCenterTilt,
@@ -17,7 +19,95 @@ const LAUNCH: BallisticLaunchInput = {
   spinAxisTiltRad: 0,
 };
 
+describe("return to the launch plane", () => {
+  // Below 0.1 m/s the Waterloo kernel applies only gravity. With sin(angle) = 1/2,
+  // the nonzero root of z(t) = vz*t - g*t²/2 is exactly speed/g.
+  const returnS = 2 ** -8;
+  const launch = {
+    ...LAUNCH, ballSpeedMps: GRAVITY_M_S2 * returnS, launchAngleRad: Math.asin(0.5),
+    azimuthRad: Math.PI / 4, spinRadS: 0,
+  };
+  const lateralM = launch.ballSpeedMps * Math.sqrt(3 / 8) * returnS;
+
+  it.each([0.006, 0.003, 0.0003, returnS, returnS + 1e-9])(
+    "locates the descending root with a step of %s s", (stepS) => {
+      const maxTimeS = Math.ceil(returnS / stepS) * stepS;
+      const trace = traceBallisticFlight({ ...launch, stepS, maxTimeS });
+      expect(trace.landed).toBe(true);
+      expect(trace.endpoint.tS).toBeCloseTo(returnS, 16);
+      expect(trace.endpoint.xM).toBeCloseTo(lateralM, 18);
+      expect(trace.endpoint.yM).toBeCloseTo(lateralM, 18);
+      expect(trace.endpoint.zM).toBe(0);
+    },
+  );
+
+  it.each([2, 3, 10, 16, 32])("distinguishes the exact return after %i steps", (count) => {
+    const stepS = returnS / count;
+    const justBefore = returnS - 2 ** -61; // preceding binary64 value at 2⁻⁸ s
+    const airborne = traceBallisticFlight({ ...launch, stepS, maxTimeS: justBefore });
+    expect(airborne.landed).toBe(false);
+    expect(airborne.endpoint.tS).toBe(justBefore);
+    expect(airborne.endpoint.zM).toBeGreaterThan(0);
+    const landed = traceBallisticFlight({ ...launch, stepS, maxTimeS: returnS });
+    expect(landed.landed).toBe(true);
+    expect(landed.endpoint.tS).toBe(returnS);
+    expect(landed.endpoint.zM).toBe(0);
+  });
+
+  it("keeps an airborne horizon just before the return", () => {
+    const stepS = returnS - 1e-9;
+    const trace = traceBallisticFlight({ ...launch, stepS, maxTimeS: stepS });
+    expect(trace.landed).toBe(false);
+    expect(trace.endpoint.tS).toBe(stepS);
+    expect(trace.endpoint.zM).toBeGreaterThan(0);
+  });
+
+  it("rejects a whole flight whose height underflows to zero", () => {
+    const stepS = 1e-190;
+    expect(() => traceBallisticFlight({
+      ...launch, launchAngleRad: stepS, stepS, maxTimeS: stepS,
+    })).toThrow(/resolve descending/);
+  });
+
+  it("counts contact refinements against the synchronous integration budget", () => {
+    const stepS = returnS / 49_999.5;
+    expect(() => traceBallisticFlight({
+      ...launch, stepS, maxTimeS: stepS * 50_000,
+    })).toThrow(/step budget/);
+  });
+
+  it("refuses to refine a custom surface or a non-rising launch as a plane return", () => {
+    const shot: Launch = { ...launch, spinRpm: 0, spinAxis: [0, -1, 0] };
+    const options = { stepS: 0.006, maxTimeS: 0.006 };
+    expect(() => integrateFlightTrajectory(
+      shot, { ...options, terminalGapM: () => 1 }, "risingLaunch",
+    )).toThrow(/risingLaunch/);
+    expect(() => integrateFlightTrajectory(
+      { ...shot, launchAngleRad: 0 }, options, "risingLaunch",
+    )).toThrow(/risingLaunch/);
+  });
+
+  it("centres on the landing rather than the launch root", () => {
+    const result = solveAutoCenterTilt({
+      launch: { ...launch, stepS: 0.006 }, tiltBracketRad: [0, 0.4],
+      targetLateralM: lateralM, residualTolM: 1e-16,
+    });
+    expect(result.iterations).toBe(0);
+    expect(result.lateralDispersionM).toBeCloseTo(lateralM, 18);
+  });
+});
+
 describe("traceBallisticFlight", () => {
+  it.each(["stepS", "maxTimeS"])("rejects an explicit null %s from JSON", (field) => {
+    const input = { ...LAUNCH, [field]: null };
+    expect(() => traceBallisticFlight(input)).toThrow(new RegExp(field));
+  });
+
+  it("uses the default flight grid only for omitted or undefined options", () => {
+    const implicit = traceBallisticFlight({ ...LAUNCH, stepS: undefined });
+    expect(implicit).toEqual(traceBallisticFlight({ ...LAUNCH, stepS: 0.001, maxTimeS: 10 }));
+  });
+
   it("returns finite, time-ordered samples bounded by launch energy", () => {
     const trace = traceBallisticFlight({ ...LAUNCH, spinAxisTiltRad: 0.05 });
     const reachM = LAUNCH.ballSpeedMps * 10;
@@ -104,6 +194,56 @@ describe("traceBallisticFlight", () => {
 });
 
 describe("solveAutoCenterTilt", () => {
+  it.each(["targetLateralM", "maxIterations", "residualTolM"])(
+    "rejects an explicit null %s even when the default target is an endpoint root",
+    (field) => {
+      const launch = { ...LAUNCH, azimuthRad: 0 };
+      const request = { launch, tiltBracketRad: [0, 0.4] as const, [field]: null };
+      expect(() => solveAutoCenterTilt(request)).toThrow(new RegExp(field));
+    },
+  );
+
+  it.each([-1, 1])("resolves the exact midpoint of a tiny signed bracket (%i)", (sign) => {
+    const launch = { ...LAUNCH, azimuthRad: 0 };
+    const edge = sign * 2 ** -600;
+    const midpoint = edge / 2;
+    const target = traceBallisticFlight({ ...launch, spinAxisTiltRad: midpoint });
+    const outer = traceBallisticFlight({ ...launch, spinAxisTiltRad: edge });
+    expect(target.landed && outer.landed).toBe(true);
+    expect(Math.sign(target.endpoint.yM)).toBe(sign);
+    expect(outer.endpoint.yM).toBe(2 * target.endpoint.yM);
+    // The unscaled secant loses the entire numerator even though the root is normal.
+    expect(Math.abs(edge * target.endpoint.yM)).toBe(0);
+
+    const result = solveAutoCenterTilt({
+      launch, tiltBracketRad: sign < 0 ? [edge, 0] : [0, edge],
+      targetLateralM: target.endpoint.yM, residualTolM: Number.MIN_VALUE, maxIterations: 1,
+    });
+    expect(result.optimalTiltRad).toBe(midpoint);
+    expect(result.lateralDispersionM).toBe(target.endpoint.yM);
+    expect(result.iterations).toBe(1);
+  });
+
+  it("requires exactly two bracket endpoints even when the first is a root", () => {
+    const tiltBracketRad = [0, 0.4, 0.8] as unknown as readonly [number, number];
+    expect(() => solveAutoCenterTilt({
+      launch: { ...LAUNCH, azimuthRad: 0 }, tiltBracketRad,
+    })).toThrow(/tiltBracketRad/);
+  });
+
+  it("returns the exact lateral sample when subtraction loses the landing offset", () => {
+    const launch = { ...LAUNCH, azimuthRad: 2 ** -100, spinRadS: 0 };
+    const landing = traceBallisticFlight(launch);
+    expect(landing.landed).toBe(true);
+    expect(landing.endpoint.yM).toBeGreaterThan(0);
+    const result = solveAutoCenterTilt({
+      launch, tiltBracketRad: [0, 0.4], targetLateralM: 2 ** -21,
+    });
+    expect(result.iterations).toBe(0);
+    expect(result.optimalTiltRad).toBe(0);
+    expect(result.lateralDispersionM).toBe(landing.endpoint.yM);
+  });
+
   it("rejects a midair endpoint even when its lateral position matches the target exactly", () => {
     const launch = { ...LAUNCH, azimuthRad: 0, maxTimeS: 0.01 };
     const trace = traceBallisticFlight(launch);

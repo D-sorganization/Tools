@@ -37,7 +37,7 @@ const FIXTURE_SHA256 =
 // digits per number, sorted keys). Values are additionally checked against
 // the Python golden below, so this pin only detects silent TS drift.
 const PORT_DIGEST =
-  "730068257c080d22f60e0c2dfd80addd66d97e3f01f35f38e164b39dedd7817e"; // pragma: allowlist secret
+  "631eece2142b96e9316ccbf2daaf774ead46a2dd059a3c262c5fab2b96812e4b"; // pragma: allowlist secret
 
 interface MapExpectation {
   names: string[];
@@ -311,6 +311,17 @@ describe("face availability and DbC", () => {
     expect(map.reliability).toBe("UNRELIABLE_LINEAR_ESTIMATE");
     expect(map.transversality).toBeLessThan(GRAZING_TRANSVERSALITY);
     expect(map.reliabilityNote).toContain("Monte Carlo");
+  });
+
+  it("rejects a nonfinite step even with the analytic Jacobian", () => {
+    const nominal = fixture.cases[0];
+    expect(() =>
+      impactOutcomeMap(stateFrom(nominal), eventFrom(nominal), DEFAULT_TARGET_FRAME, {
+        flow: constantTwistFlow,
+        kinematicJacobian: rigidKinematicJacobian,
+        step: Infinity,
+      }),
+    ).toThrow(/step/);
   });
 
   it("rejects an off-event state, a non-positive step and a bad retraction", () => {

@@ -6,6 +6,7 @@
  * `adapters.club_face` / `loop_nullspace.impact_outcome_map` state objects.
  */
 
+import { binaryScale, compensatedCross } from "./compensatedGeometry";
 import {
   add,
   cross,
@@ -14,9 +15,9 @@ import {
   finiteVector,
   matMul,
   matVec,
+  norm,
   requireRotation,
   scale,
-  sub,
   unitVec3,
   type Matrix,
   type Vec3,
@@ -163,6 +164,41 @@ export class RigidClubState {
   }
 }
 
+const FRACTION_BITS = 52;
+const IMPLICIT_BIT = 1n << BigInt(FRACTION_BITS);
+const UNIT_EXPONENT = -1074; // Number.MIN_VALUE = 2^-1074 metres for positions.
+
+/** Exact signed count of the smallest binary64 unit, including subnormals. */
+function binaryUnits(value: number): bigint {
+  if (!Number.isFinite(value)) throw new RangeError("plane distance needs finite geometry");
+  const view = new DataView(new ArrayBuffer(8));
+  view.setFloat64(0, Math.abs(value));
+  const bits = view.getBigUint64(0);
+  const exponent = bits >> BigInt(FRACTION_BITS);
+  const fraction = bits & (IMPLICIT_BIT - 1n);
+  const units = exponent === 0n ? fraction : (IMPLICIT_BIT + fraction) << (exponent - 1n);
+  return value < 0 ? -units : units;
+}
+
+/** Round the exact dot product once, using ties to even for normal and subnormal gaps. */
+function roundedDistance(product: bigint): number {
+  if (product === 0n) return 0;
+  const magnitude = product < 0n ? -product : product;
+  // Products use units of 2^-2148. The last retained bit must
+  // represent at least Number.MIN_VALUE, even for a near-zero plane gap.
+  const shift = Math.max(-UNIT_EXPONENT, magnitude.toString(2).length - (FRACTION_BITS + 1));
+  const discarded = BigInt(shift);
+  let significand = magnitude >> discarded;
+  const remainder = magnitude - (significand << discarded);
+  const halfway = 1n << (discarded - 1n);
+  if (remainder > halfway || (remainder === halfway && significand % 2n !== 0n)) {
+    significand += 1n;
+  }
+  const distance = Number(significand) * 2 ** (shift + 2 * UNIT_EXPONENT);
+  if (!Number.isFinite(distance)) throw new RangeError("plane distance must be finite");
+  return product < 0n ? -distance : distance;
+}
+
 /** Event `g = normal . (face centre - point) = 0`: face centre at the ball plane. */
 export class BallPlaneEvent {
   readonly pointM: Vec3;
@@ -173,10 +209,17 @@ export class BallPlaneEvent {
     this.normal = unitVec3(normal, "normal");
   }
 
-  /** Signed face-centre distance from the plane (metres). */
+  /** Signed face-centre distance (metres). Reject nonfinite geometry or overflow. */
   value(state: RigidClubState): number {
-    const face = add(state.originM, state.faceOffsetM());
-    return dot(this.normal, sub(face, this.pointM));
+    // Forming the absolute face position can round a contact across the
+    // tolerance. Keep all three components exact until after projection.
+    const offset = state.faceOffsetM();
+    const product = this.normal.reduce((sum, component, index) => {
+      const displacement = binaryUnits(state.originM[index]) - binaryUnits(this.pointM[index])
+        + binaryUnits(offset[index]);
+      return sum + binaryUnits(component) * displacement;
+    }, 0n);
+    return roundedDistance(product);
   }
 
   /** `g_x` in state coordinates: `(n, r x n, 0, 0)`. */
@@ -205,4 +248,29 @@ export function advanceConstantTwist(state: RigidClubState, dt: number): RigidCl
     faceSpec: state.faceSpec,
     faceUnobservableReason: state.faceUnobservableReason,
   });
+}
+
+function binaryScaled(vector: readonly number[]): Vec3 {
+  // A power of two keeps the original significands and bounds the splitter.
+  const divisor = binaryScale(vector);
+  return vector.map((entry) => entry / divisor) as Vec3;
+}
+
+/** Spin-loft angle and oriented plane for a differentiable impact map. */
+export function spinLoftGeometry(velocity: readonly number[], normal: readonly number[]) {
+  const travel = unitVec3(velocity, "face velocity");
+  const face = unitVec3(normal, "face normal");
+  // The sine remains resolved even when the cosine rounds to ±1.
+  // Form both arguments before rounding either vector to unit length.
+  const scaledVelocity = binaryScaled(velocity);
+  const scaledNormal = binaryScaled(normal);
+  const plane = compensatedCross(scaledVelocity, scaledNormal);
+  const peak = Math.max(...plane.map(Math.abs));
+  if (peak === 0) {
+    throw new RangeError("spin loft has no unique derivative for collinear velocity and normal");
+  }
+  // Scale first so a subnormal sine never needs a representable reciprocal.
+  const axis = unitVec3(plane.map((entry) => entry / peak), "spin loft axis");
+  const angleRad = Math.atan2(norm(plane), dot(scaledVelocity, scaledNormal));
+  return { travel, face, axis, angleRad };
 }

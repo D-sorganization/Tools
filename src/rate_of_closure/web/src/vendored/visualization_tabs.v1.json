@@ -70,7 +70,7 @@
     {
       "surface": "react",
       "tab_id": "simulation",
-      "purpose": "Explore simulated motion, path traces, the tilted-plane guide, the Screw Axis Lab with rotation, translation and rest readouts, and the Universal-Joint Pendulum Lab. These are model predictions.",
+      "purpose": "Scrub simulated hand and clubhead traces to the nearest recorded pose. Explore the tilted-plane guide, Screw Axis Lab rotation, translation and rest, and the Universal-Joint Pendulum Lab.",
       "data_prerequisites": [
         "Mechanism geometry and bounded motion parameters."
       ],
@@ -82,7 +82,7 @@
       "states": {
         "empty": "not-run-preview",
         "loading": "synchronous-not-observable",
-        "result": "simulation-scene;plane-axis-guide-path-trace;shared-flight-auto-center;screw-axis-presets-tracer-radius-named-trochoid-curve-offset-ruler-and-finite-helical-readout;universal-joint-lab-readout",
+        "result": "simulation-scene;swing-plane-axis-guide-path-trace;shared-flight-auto-center;screw-axis-presets-tracer-radius-in-d-or-metres-trochoid-offset-ruler-finite-axis;universal-joint-lab-readout",
         "error": "status-and-prior-or-empty-scene"
       }
     },

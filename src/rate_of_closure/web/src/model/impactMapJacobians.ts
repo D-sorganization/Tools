@@ -8,7 +8,7 @@
 
 import {
   add,
-  clipUnit,
+  cross,
   dot,
   finiteVector,
   identity,
@@ -23,10 +23,15 @@ import {
 import {
   STATE_DIM,
   TargetFrame,
+  spinLoftGeometry,
   type RigidClubState,
 } from "./impactMapGeometry";
 
 const EPSILON = 1e-12;
+const MIN_NORMAL = 2 ** -1022; // Smallest normal IEEE 754 binary64 magnitude.
+const RATE_DIVISOR = 2 ** 512; // Half the binary64 exponent range.
+// Cover 52 subnormal bits and up to 40 bits recovered near the crossing limit.
+const PROJECTION_BOOST = 2 ** 128;
 const DEG = 180 / Math.PI;
 
 function vectorPair(
@@ -70,7 +75,7 @@ function sectionFactors(gradG: readonly number[], flow: readonly number[], gT: n
     );
   }
   const shift = normal.map((entry) => -entry / denominator);
-  return { velocity, shift, flowScale };
+  return { gradient, direction, normal, velocity, shift, gradientScale, flowScale, denominator };
 }
 
 /** `|g_x f| / (|g_x||f|)` in [0, 1]; 1 is a head-on crossing. */
@@ -88,18 +93,69 @@ export function transversality(gradG: readonly number[], flow: readonly number[]
 export function eventTimeShiftRow(
   gradG: readonly number[], flow: readonly number[], gT = 0,
 ): number[] {
-  const { shift, flowScale } = sectionFactors(gradG, flow, gT);
+  const { gradient, normal, shift, gradientScale, flowScale, denominator } =
+    sectionFactors(gradG, flow, gT);
+  // A subnormal intermediate can lose significant bits before the final
+  // division by a small flow scale restores a representable time shift.
+  if (gradient.some((entry, i) => entry !== 0 &&
+    (Math.abs(normal[i]) < MIN_NORMAL || Math.abs(shift[i]) < MIN_NORMAL))) {
+    let rate = gradientScale * flowScale * denominator;
+    let divisor = 1;
+    if (!Number.isFinite(rate)) {
+      // Reduce both operands by the same power of two before rounding the quotient.
+      divisor = RATE_DIVISOR;
+      rate = (gradientScale / divisor) * flowScale * denominator;
+    }
+    if (Number.isFinite(rate)) {
+      return finiteVector(gradient.map((entry) => -entry / divisor / rate), "event time shift");
+    }
+  }
   return finiteVector(shift.map((entry) => entry / flowScale), "event time shift");
+}
+
+function projectionAxis(original: number[], unit: number[], scale: number) {
+  if (unit.some((entry, i) => original[i] !== 0 && Math.abs(entry) < MIN_NORMAL)) {
+    // The nonzero entry guarantees scale > 2^-52, so this divisor stays normal.
+    const divisor = scale / PROJECTION_BOOST;
+    return { values: original.map((entry) => entry / divisor), boost: PROJECTION_BOOST };
+  }
+  return { values: unit, boost: 1 };
 }
 
 /** Projection `Pi = I + f r` of a state perturbation onto the event section. */
 export function eventProjection(
   gradG: readonly number[], flow: readonly number[], gT = 0,
 ): Matrix {
-  const { velocity, shift } = sectionFactors(gradG, flow, gT);
-  return identity(velocity.length).map((row, i) =>
-    finiteVector(row.map((entry, j) => entry + velocity[i] * shift[j]), "event projection"),
+  const section = sectionFactors(gradG, flow, gT);
+  const normal = projectionAxis(section.gradient, section.normal, section.gradientScale);
+  const velocity = projectionAxis(section.direction, section.velocity, section.flowScale);
+  const boost = normal.boost * velocity.boost;
+  const shift = normal.values.map((entry) => -entry / section.denominator);
+  return identity(velocity.values.length).map((row, i) =>
+    finiteVector(row.map((entry, j) => entry + velocity.values[i] * shift[j] / boost),
+      "event projection"),
   );
+}
+
+const HALF_TURN_DEG = 180;
+const TURN_DEG = 2 * HALF_TURN_DEG;
+
+function principalAngle(degrees: number): number {
+  // Adding a half-turn before reduction can erase a small signed difference.
+  const angle = degrees % TURN_DEG;
+  if (angle >= HALF_TURN_DEG) return angle - TURN_DEG;
+  if (angle < -HALF_TURN_DEG) return angle + TURN_DEG;
+  return angle === 0 ? 0 : angle;
+}
+
+function angularDifference(plus: number, minus: number): number {
+  const end = principalAngle(plus);
+  const start = principalAngle(minus);
+  const delta = end - start;
+  // Across the cut, subtract offsets from ±180 instead of rounding to a full turn.
+  if (delta >= HALF_TURN_DEG) return (end - HALF_TURN_DEG) - (start + HALF_TURN_DEG);
+  if (delta < -HALF_TURN_DEG) return (end + HALF_TURN_DEG) - (start - HALF_TURN_DEG);
+  return delta;
 }
 
 /** `plus - minus`, wrapping flagged entries to [-180, 180). */
@@ -109,10 +165,16 @@ export function wrappedDifference(
   if (plus.length !== minus.length || plus.length !== wrap.length) {
     throw new RangeError("plus, minus and wrap must have the same length");
   }
-  return plus.map((entry, index) => {
-    const difference = entry - minus[index];
-    return wrap[index] ? (((difference + 180) % 360) + 360) % 360 - 180 : difference;
-  });
+  return plus.map((entry, index) =>
+    wrap[index] ? angularDifference(entry, minus[index]) : entry - minus[index],
+  );
+}
+
+/** Require representable central denominators and the exact 2:1 Richardson step ratio. */
+export function requireDifferenceStep(step: number): void {
+  if (!(step > 0) || !Number.isFinite(2 * step) || 2 * (step / 2) !== step) {
+    throw new RangeError(`step must be positive with a finite double and exact half, got ${step}`);
+  }
 }
 
 /** Richardson-extrapolated central-difference Jacobian of `fn` at zero. */
@@ -125,7 +187,7 @@ export function centralDifferenceJacobian(
   if (!Number.isInteger(dim) || dim <= 0) {
     throw new RangeError("dim must be a positive integer");
   }
-  if (!(step > 0)) throw new RangeError(`step must be positive, got ${step}`);
+  requireDifferenceStep(step);
   const base = fn(new Array(dim).fill(0));
   if (wrap.length !== base.length) throw new RangeError("wrap must match the output length");
   const jacobian: Matrix = base.map(() => new Array(dim).fill(Number.NaN));
@@ -202,13 +264,14 @@ function elevationGrad(frame: TargetFrame, vector: readonly number[]): number[] 
 function spinLoftGrads(
   v: readonly number[], n: readonly number[],
 ): [number[], number[]] {
-  const nv = norm(v);
-  const nn = norm(n);
-  const cosine = clipUnit(dot(v, n) / (nv * nn));
-  const factor = -DEG / Math.sqrt(Math.max(1 - cosine * cosine, 1e-300));
+  // An unobserved face uses a zero normal and has no spin-loft row.
+  if (norm(n) === 0) return [v.map(() => Number.NaN), n.map(() => Number.NaN)];
+  const { travel, face, axis } = spinLoftGeometry(v, n);
+  // Tangents of the great circle joining the two directions. Differentiating
+  // acos instead divides a nearly cancelled vector by a nearly zero sine.
   return [
-    scale(sub(scale(n, 1 / nn), scale(v, cosine / nv)), factor / nv),
-    scale(sub(scale(v, 1 / nv), scale(n, cosine / nn)), factor / nn),
+    scale(cross(travel, axis), DEG / norm(v)),
+    scale(cross(axis, face), DEG / norm(n)),
   ];
 }
 

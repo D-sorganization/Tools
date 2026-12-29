@@ -134,7 +134,9 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-          cache: pip
+          # Wave 1 (#6632): pip cache saves restricted to main push-like
+          # events; PR/merge_group runs restore nothing and save nothing.
+          cache: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && github.event_name != 'merge_group' && 'pip' || '' }}
 
       - name: Verify Python runtime
         env:
@@ -246,6 +248,19 @@ jobs:
           fi
           grep -v -E '^tests/|/tests/' changed_python_files.txt > changed_mypy_files.txt || true
           cat changed_python_files.txt
+
+      - name: Check shared wheel imports (advisory)
+        if: >-
+          vars.DISABLE_WHEEL_IMPORT_ADVISORY != 'true' &&
+          (github.event_name == 'pull_request' || github.event_name == 'merge_group')
+        continue-on-error: true
+        timeout-minutes: 1
+        env:
+          BASE_SHA: ${{ github.event.merge_group.base_sha || github.event.pull_request.base.sha }}
+        run: |
+          set -eo pipefail
+          git diff --name-only --diff-filter=ACMR -z "$BASE_SHA" HEAD -- src/shared/python |
+            python -m scripts.ci.wheel_import_advisory
 
       - name: Lint (Ruff)
         run: |
@@ -704,9 +719,9 @@ jobs:
 
       # Only reached on a wheel-cache miss. Mirrors the block in
       # maturin-ai-backend.yml so the two Rust builds cache the same way.
-      - name: Cache Cargo registry and tools_core target
+      - name: Restore Cargo registry and tools_core target
         if: ${{ matrix.python-version == '3.11' && steps.toolscore_wheel_state.outputs.need_build == 'true' }}
-        uses: actions/cache@v6
+        uses: actions/cache/restore@v6
         with:
           path: |
             .cargo-home/registry
@@ -830,9 +845,21 @@ jobs:
       # able to fail the one required lane in this repo. Two jobs that both miss the
       # cache will both try to reserve the same key, and the loser errors; that is a
       # cache miss next run, not a broken build.
+      # Wave 1 (#6632): cargo cache save split from restore, main only.
+      - name: Save Cargo registry and tools_core target (main only)
+        if: ${{ matrix.python-version == '3.11' && steps.toolscore_wheel_state.outputs.need_build == 'true' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && github.event_name != 'merge_group' }}
+        continue-on-error: true
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            .cargo-home/registry
+            .cargo-home/git
+            rust_core/tools-core/target
+          key: toolscore-cargo-${{ runner.os }}-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock', 'rust_core/tools-core/Cargo.toml') }}
+
       # KEEP THIS KEY BYTE-IDENTICAL TO THE ONE ON "Restore cached tools_core wheel".
       - name: Save tools_core wheel to cache
-        if: ${{ matrix.python-version == '3.11' && steps.toolscore_wheel_state.outputs.need_build == 'true' }}
+        if: ${{ matrix.python-version == '3.11' && steps.toolscore_wheel_state.outputs.need_build == 'true' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && github.event_name != 'merge_group' }}
         continue-on-error: true
         uses: actions/cache/save@v6
         with:
@@ -1112,7 +1139,9 @@ jobs:
           # Job-scope shared-key keeps this cache independent from
           # maturin-ai-backend and cross-repo-rust-integration caches.
           shared-key: ci-standard-rust-quality-gate
-          cache-on-failure: true
+          # Wave 1 (#6632): saves restricted to main push-like events.
+          save-if: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && github.event_name != 'merge_group' }}
+          cache-on-failure: false
 
       - name: Force-clean incomplete Python tool cache for PyO3
         if: steps.rust-changes.outputs.has_changes == 'true'

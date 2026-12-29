@@ -16,6 +16,7 @@ CONSUMER_REPOS = {
 
 REQUIRED_SPARSE_PATHS = {
     "D-sorganization/Gasification_Model": {
+        "scripts/ci",
         "src",
         "tests/shared_contracts",
     },

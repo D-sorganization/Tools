@@ -27,6 +27,7 @@ from rate_of_closure.simulation._screw_inputs import (
     ensure,
     require,
 )
+from rate_of_closure.simulation._screw_stencil import JointStencil
 
 __all__ = [
     "JointMotionSeries",
@@ -123,9 +124,11 @@ def _finite_motion(
         pitch = float(omega @ velocity / rate_squared)
         axis_point = reference + np.cross(omega, velocity) / rate_squared
         axial = pitch * omega
-        orbital = velocity - axial
-        radius = float(np.linalg.norm(reference - axis_point))
-        residual = float(np.linalg.norm(orbital + axial - velocity))
+        # Check the reported axis even when adding the offset lost precision.
+        arm = reference - axis_point
+        orbital = np.cross(omega, arm)
+        radius = math.hypot(*arm)
+        residual = math.hypot(*(orbital + axial - velocity))
     ensure(
         residual <= RECONSTRUCTION_TOLERANCE_M_S,
         "screw components must reconstruct velocity",
@@ -177,10 +180,10 @@ def analyze_twist(twist: np.ndarray, reference_point_m: np.ndarray) -> ScrewMoti
     omega, velocity = values[:3], values[3:]
     with np.errstate(over="ignore", invalid="ignore"):
         omega_norm = float(np.linalg.norm(omega))
-        velocity_norm = float(np.linalg.norm(velocity))
     if omega_norm > _MOTION_EPS:
         return _finite_motion(omega, velocity, reference)
-    speed = velocity_norm
+    # A representable translation can have an unrepresentable squared speed.
+    speed = math.hypot(*velocity)
     kind = MotionKind.TRANSLATION if speed > _MOTION_EPS else MotionKind.STATIONARY
     ensure(math.isfinite(speed), "motion speed must be finite (overflow)", speed)
     direction = velocity / speed if speed > _MOTION_EPS else np.zeros(3)
@@ -333,7 +336,7 @@ def _joint_inputs(
     points = _as_float_array(joint_positions_m, "joint_positions_m")
     require(times.ndim == 1 and len(times) >= 3, "times_s must contain >= 3 samples")
     require(bool(np.all(np.isfinite(times))), "times_s must be finite")
-    require(bool(np.all(np.diff(times) > 0.0)), "times_s must be strictly increasing")
+    require(bool(np.all(times[1:] > times[:-1])), "times_s must be strictly increasing")
     require(
         points.shape == (len(times), len(ids) + 1, 3),
         "joint_positions_m must have shape (N, len(joint_ids)+1, 3)",
@@ -356,9 +359,10 @@ def analyze_joint_motion(
     derivative of that endpoint and must remain visible to consumers.
     """
     times, points, ids = _joint_inputs(times_s, joint_positions_m, joint_ids)
+    stencil = JointStencil(times)
     with np.errstate(over="ignore", invalid="ignore", divide="ignore"):
         segments = points[:, 1:, :] - points[:, :-1, :]
-        segment_rates = np.gradient(segments, times, axis=0, edge_order=2)
+        segment_rates = stencil.rates(segments)
         lengths_squared = np.einsum("nji,nji->nj", segments, segments)
         ensure(
             bool(np.all(np.isfinite(segments)))
@@ -374,8 +378,10 @@ def analyze_joint_motion(
         endpoint = points[:, -1, :]
         arms = endpoint[:, None, :] - points[:, :-1, :]
         contributions = np.cross(relative_omega, arms)
-        endpoint_velocity = np.gradient(endpoint, times, axis=0, edge_order=2)
-        residual = np.linalg.norm(contributions.sum(axis=1) - endpoint_velocity, axis=1)
+        endpoint_velocity = stencil.rates(endpoint[:, None, :])[:, 0, :]
+        residual = np.hypot.reduce(
+            contributions.sum(axis=1) - endpoint_velocity, axis=1
+        )
     ensure(
         bool(np.all(np.isfinite(relative_omega)))
         and bool(np.all(np.isfinite(contributions)))

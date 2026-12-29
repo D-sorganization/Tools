@@ -19,7 +19,7 @@ is pure: no I/O, RNG or clocks.
 from __future__ import annotations
 
 import math
-from typing import Any
+from typing import Any, NamedTuple
 
 import numpy as np
 from numpy.typing import NDArray
@@ -42,6 +42,10 @@ GRAZING_TRANSVERSALITY = 0.1
 DENOMINATOR_EPSILON = 1e-12
 #: scale floor so the relative test stays meaningful for tiny gradients and flows
 DENOMINATOR_SCALE_FLOOR = 1.0
+# Half the binary64 exponent range leaves room for both products and quotients.
+_RATE_DIVISOR = 2.0**512
+# 52 subnormal bits plus at most 40 bits gained at the transversality limit.
+_PROJECTION_BOOST = 2.0**128
 
 _RELIABLE = "LINEAR_OK"
 _UNRELIABLE = "UNRELIABLE_LINEAR_ESTIMATE"
@@ -102,10 +106,20 @@ def _unit_and_scale(vector: NDArray[np.float64]) -> tuple[NDArray[np.float64], f
     return vector / scale, scale
 
 
-def _scaled_section(
-    grad_g: Any, flow: Any
-) -> tuple[NDArray[np.float64], NDArray[np.float64], float, float]:
-    """Return ``(g_hat, f_hat, f_scale, g_hat . f_hat)`` or raise when not transversal.
+class _Section(NamedTuple):
+    """Validated section with the original gradient for dimensional shifts."""
+
+    gradient: NDArray[np.float64]
+    direction: NDArray[np.float64]
+    normal: NDArray[np.float64]
+    velocity: NDArray[np.float64]
+    gradient_scale: float
+    flow_scale: float
+    dot: float
+
+
+def _scaled_section(grad_g: Any, flow: Any) -> _Section:
+    """Return scaled factors or raise when not transversal.
 
     With ``g = sg g_hat`` and ``f = sf f_hat`` the absolute test
     ``|g . f| <= eps max(|g||f|, floor)`` is evaluated as
@@ -117,38 +131,85 @@ def _scaled_section(
     f_hat, f_scale = _unit_and_scale(direction)
     dot = float(g_hat @ f_hat)
     magnitude = float(np.linalg.norm(g_hat) * np.linalg.norm(f_hat))
-    with np.errstate(over="ignore"):
-        floor = float(np.float64(DENOMINATOR_SCALE_FLOOR) / g_scale / f_scale)
+    # Inverting a subnormal gradient first can overflow even for a resolved
+    # crossing. Divide by the larger scale first, as in the web impact map.
+    larger, smaller = max(g_scale, f_scale), min(g_scale, f_scale)
+    floor = DENOMINATOR_SCALE_FLOOR / larger / smaller
     if abs(dot) <= DENOMINATOR_EPSILON * max(magnitude, floor):
         raise EventSectionError(
             "not_transversal",
             "event is not transversal to the flow (g_x f = 0); event time undefined",
         )
-    return g_hat, f_hat, f_scale, dot
+    return _Section(gradient, direction, g_hat, f_hat, g_scale, f_scale, dot)
+
+
+def _dimensional_shift(section: _Section) -> NDArray[np.float64]:
+    """Restore the denominator before division if normalization lost precision."""
+    scaled = -section.normal / section.dot
+    tiny = np.finfo(np.float64).tiny
+    weak = (np.abs(section.normal) < tiny) | (np.abs(scaled) < tiny)
+    if np.any(weak & (section.gradient != 0)):
+        gradient = section.gradient
+        rate = section.gradient_scale * section.flow_scale * section.dot
+        if not math.isfinite(rate):
+            # Reduce both operands exactly before a single subnormal rounding.
+            gradient = gradient / _RATE_DIVISOR
+            rate = (
+                section.gradient_scale
+                / _RATE_DIVISOR
+                * section.flow_scale
+                * section.dot
+            )
+        if math.isfinite(rate):
+            return np.asarray(-gradient / rate, dtype=np.float64)
+        # Beyond that range even the largest weak component rounds to zero.
+    return np.asarray(scaled / section.flow_scale, dtype=np.float64)
 
 
 def event_time_shift_row(grad_g: Any, flow: Any) -> NDArray[np.float64]:
     """Return ``r`` with ``dt* = r . dx``: the event-time shift per state change."""
-    g_hat, _, f_scale, dot = _scaled_section(grad_g, flow)
-    return np.asarray((-g_hat / dot) / f_scale, dtype=np.float64)
+    # A valid projection need not have a representable dimensional time shift.
+    with np.errstate(under="ignore", over="ignore"):
+        shift = _dimensional_shift(_scaled_section(grad_g, flow))
+    if not np.isfinite(shift).all():
+        raise EventSectionError("not_finite", "event time shift overflowed")
+    return shift
+
+
+def _projection_axis(
+    original: NDArray[np.float64], unit: NDArray[np.float64], scale: float
+) -> tuple[NDArray[np.float64], float]:
+    """Reserve exponent range for a weak component before forming the outer product."""
+    if np.any((original != 0) & (np.abs(unit) < np.finfo(np.float64).tiny)):
+        # A nonzero component this small relative to scale implies scale > 2^-52.
+        return original / (scale / _PROJECTION_BOOST), _PROJECTION_BOOST
+    return unit, 1.0
 
 
 def event_projection(grad_g: Any, flow: Any) -> NDArray[np.float64]:
     """Return ``Pi = I + f r^T``, the projection of a perturbation onto the section."""
-    g_hat, f_hat, _, dot = _scaled_section(grad_g, flow)
-    return np.asarray(
-        np.eye(f_hat.size) + np.outer(f_hat, -g_hat / dot), dtype=np.float64
-    )
+    with np.errstate(under="ignore"):
+        section = _scaled_section(grad_g, flow)
+        normal, boost_g = _projection_axis(
+            section.gradient, section.normal, section.gradient_scale
+        )
+        velocity, boost_f = _projection_axis(
+            section.direction, section.velocity, section.flow_scale
+        )
+        correction = np.outer(velocity, -normal / section.dot) / (boost_g * boost_f)
+        return np.asarray(np.eye(velocity.size) + correction, dtype=np.float64)
 
 
 def transversality(grad_g: Any, flow: Any) -> float:
     """Return ``|grad_g . f| / (|grad_g| |f|)``; 1 is a head-on crossing."""
     gradient, direction = _vector_pair(grad_g, flow)
-    g_hat, _ = _unit_and_scale(gradient)
-    f_hat, _ = _unit_and_scale(direction)
-    ratio = abs(float(g_hat @ f_hat)) / (
-        float(np.linalg.norm(g_hat)) * float(np.linalg.norm(f_hat))
-    )
+    # A negligible coordinate may underflow even when the crossing is resolved.
+    with np.errstate(under="ignore"):
+        g_hat, _ = _unit_and_scale(gradient)
+        f_hat, _ = _unit_and_scale(direction)
+        ratio = abs(float(g_hat @ f_hat)) / (
+            float(np.linalg.norm(g_hat)) * float(np.linalg.norm(f_hat))
+        )
     return min(ratio, 1.0)
 
 
@@ -180,7 +241,9 @@ def section_jacobian(fixed_time: Any, grad_g: Any, flow: Any) -> NDArray[np.floa
             "partial_nan", "an outcome row must be all NaN or all finite"
         )
     projection = event_projection(gradient, direction)
-    result = np.asarray(fixed @ projection, dtype=np.float64)
+    # Overflow and invalid intermediate sums both fail the finite-row check.
+    with np.errstate(over="ignore", invalid="ignore"):
+        result = np.asarray(fixed @ projection, dtype=np.float64)
     finite_rows = nan_count == 0
     if np.any(~np.isfinite(result[finite_rows])):
         raise EventSectionError(
@@ -231,5 +294,8 @@ def verify_section_jacobian(
     if np.any(~np.isfinite(want[~want_nan])):
         raise EventSectionError("not_finite", "recomputed J has non-finite entries")
     limit = tol * np.maximum(1.0, np.abs(want))
-    if np.any(np.abs(got - want) > limit):
+    # An overflowing finite-row difference is necessarily a mismatch.
+    with np.errstate(over="ignore"):
+        gap = np.abs(got - want)
+    if np.any(gap > limit):
         raise EventSectionError("mismatch", "candidate disagrees with recomputed J")

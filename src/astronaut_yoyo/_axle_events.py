@@ -1,0 +1,225 @@
+"""Directional event functions for the two smooth axle-winding branches."""
+
+from __future__ import annotations
+
+import math
+from collections.abc import Callable
+
+import numpy as np
+
+CLEAR_RADII = 2.0
+_START_GUARD = 1e-15
+_SCAN_INTERVALS = 256
+
+
+class YoyoLabError(ValueError):
+    """An input or event violates a physical precondition."""
+
+
+def branch_clock(
+    interval: tuple[float, float],
+    time_scale: float,
+    samples: int,
+    slack_s: float | None,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Sample from a start in seconds to the nondimensional solver stop.
+
+    A confirmed slack time in seconds supersedes the solver stop. Preserve
+    that physical endpoint exactly instead of scaling it twice.
+    """
+    start_s, solver_end = interval
+    if slack_s is not None:
+        physical = np.linspace(start_s, slack_s, samples)
+        return physical, physical / time_scale
+    solver = np.linspace(start_s / time_scale, solver_end, samples)
+    return solver * time_scale, solver
+
+
+def dense_tension(
+    state_at: Callable[[float], np.ndarray], time_scale: float, tension_scale: float
+) -> Callable[[float], float]:
+    """Evaluate tension in newtons using one dense state per physical time."""
+
+    def tension(time_s: float) -> float:
+        state = state_at(time_s / time_scale)
+        return float(tension_scale * state[0] * state[2] ** 2)
+
+    return tension
+
+
+def _compression_bracket(
+    interval: tuple[float, float], tension: Callable[[float], float], eps: float
+) -> tuple[float | None, float] | None:
+    """Find the last nonnegative sample and first negative one before confirmation.
+
+    Args:
+        interval: Closed, ordered time interval in seconds.
+        tension: Validated signed tension in newtons.
+        eps: Nonnegative compression threshold in newtons.
+
+    Returns:
+        None without observed strict compression, equal times for immediate
+        slack, or a bracket with a missing left endpoint if no zero is known.
+    """
+    start, end = interval
+    previous = -math.inf
+    left = None
+    right = start
+    for index in range(_SCAN_INTERVALS + 1):
+        fraction = index / _SCAN_INTERVALS
+        # Interpolate from the start for close clocks. Across zero the span
+        # itself can overflow, so scale each endpoint before addition.
+        if index == _SCAN_INTERVALS:
+            time_s = end
+        elif start < 0 < end:
+            time_s = (1 - fraction) * start + fraction * end
+        else:
+            time_s = min(end, start + fraction * (end - start))
+        if time_s <= previous:
+            continue
+        previous = time_s
+        force = tension(time_s)
+        if force >= 0:
+            left = right = time_s
+        elif right == left:
+            right = time_s
+        if force < -eps:
+            return (start, start) if index == 0 else (left, right)
+        if time_s == end:
+            break
+    return None
+
+
+def slack_boundary(
+    interval: tuple[float, float],
+    tension: Callable[[float], float],
+    eps: float,
+    tolerance: float,
+) -> float | None:
+    """Refine the last nonnegative-to-negative crossing before strict compression.
+
+    The callback must return finite samples of a continuous signal. A finite
+    scan cannot exclude unsampled dips. Bisection keeps zero on the left so
+    a neutral plateau ends at its right boundary.
+    """
+    bracket = _compression_bracket(interval, tension, eps)
+    if bracket is None:
+        return None
+    lo, hi = bracket
+    if lo is None:
+        raise YoyoLabError("compression has no preceding zero-tension bracket")
+    # A midpoint can already be in compression. Take another bisection
+    # for the same error bound, then retain the last verified taut sample.
+    while hi - lo > 0.5 * tolerance:
+        mid = 0.5 * lo + 0.5 * hi
+        if not lo < mid < hi:
+            if hi - lo <= tolerance:
+                break
+            raise YoyoLabError("time resolution cannot resolve slack onset")
+        lo, hi = (mid, hi) if tension(mid) >= 0 else (lo, mid)
+    return lo
+
+
+def neutral_branch(
+    interval: tuple[float, float],
+    state: np.ndarray,
+    motion: tuple[float, float],
+    samples: int,
+) -> tuple[np.ndarray, np.ndarray, str, None]:
+    """Sample the zero-tension solution through a closed observation horizon.
+
+    The supplied signed speed must approach the boundary. With no torque,
+    both angular rates and the tangent direction are constant. Interpolate
+    between physical endpoints so a rounded arrival cannot move the boundary.
+    """
+    start, horizon = interval
+    speed, boundary = motion
+    length = float(state[0])
+    if speed == 0 or (boundary - length) * speed < 0:
+        raise ValueError("neutral motion must approach its boundary")
+    arrival = start + (boundary - length) / speed
+    end = min(arrival, horizon)
+    reason = "turnaround" if speed > 0 else "hand_clearance"
+    if arrival > horizon:
+        boundary = length + speed * (end - start)
+        reason = "horizon"
+    states = np.tile(state, (samples, 1))
+    states[:, 0] = np.linspace(length, boundary, samples)
+    return np.linspace(start, end, samples), states, reason, None
+
+
+def _ev(
+    fn: Callable[[float, np.ndarray], float],
+    direction: float,
+    guard: tuple[float, float] | None = None,
+) -> Callable[..., float]:
+    def _wrapped(t: float, u: np.ndarray) -> float:
+        return guard[1] if guard is not None and t == guard[0] else fn(t, u)
+
+    _wrapped.terminal, _wrapped.direction = True, direction  # type: ignore[attr-defined]
+    return _wrapped
+
+
+def branch_events(
+    guard: float | None,
+    lower: float | None,
+    tension_scale: float,
+    slack_threshold: float,
+) -> list[Callable[..., float]]:
+    """Return terminal events in extension, slack, optional clearance order.
+
+    At every nonstationary zero of the payout speed, its derivative is
+    positive. A departing branch cannot return to clearance before the jump.
+    """
+    start = (guard, -_START_GUARD) if guard is not None else None
+    events = [
+        _ev(lambda _t, u: float(u[0] - 1.0), 1.0, start),
+        _ev(
+            lambda _t, u: float(tension_scale * u[0] * u[2] ** 2 + slack_threshold),
+            -1.0,
+        ),
+    ]
+    if lower is not None:
+        events.append(_ev(lambda _t, u: float(u[0] - lower), -1.0))
+    return events
+
+
+def resolve_event(times: list[np.ndarray]) -> str:
+    """Classify the first terminal root in the order returned by branch_events."""
+    extension, slack, *clearance = times
+    if slack.size:
+        return "slack"
+    if extension.size:
+        return "turnaround"
+    if clearance and clearance[0].size:
+        return "hand_clearance"
+    return "horizon"
+
+
+def impact_components(
+    geometry: tuple[float, float], rates: tuple[float, float], side: int
+) -> tuple[float, float]:
+    """Return signed radial and tangential speeds in m/s at full extension.
+
+    For length L > 2a and wrap side ±1, the tangent-frame components
+    of r and v are (L, side·a) and (-side·a·ω, L θ'). Project before rotating
+    so nearly equal rates do not lose their difference. A common binary
+    scale keeps the projection independent of the magnitude of L.
+    """
+    length, radius = geometry
+    rate, spin = rates
+    if isinstance(side, bool) or side not in (-1, 1):
+        raise ValueError("impact requires wrap side ±1")
+    if not 0 < CLEAR_RADII * radius < length < math.inf:
+        raise ValueError("impact requires L > 2a > 0")
+    if not (math.isfinite(rate) and math.isfinite(spin)):
+        raise ValueError("impact rates must be finite")
+    scaled_length, exponent = math.frexp(length)
+    scaled_radius = math.ldexp(radius, -exponent)
+    distance = math.hypot(scaled_length, scaled_radius)
+    radial = side * radius * (rate - spin) * scaled_length
+    tangent = scaled_length * (length * rate) + scaled_radius * (radius * spin)
+    components = radial / distance, tangent / distance
+    if not all(map(math.isfinite, components)):
+        raise ValueError("impact velocity outside the representable range")
+    return components

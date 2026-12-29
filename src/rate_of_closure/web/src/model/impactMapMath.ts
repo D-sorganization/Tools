@@ -119,8 +119,6 @@ export const rowTimesMatrix = (
     row.reduce((sum, entry, index) => sum + entry * matrix[index][column], 0),
   );
 
-export const clipUnit = (value: number): number => Math.max(-1, Math.min(1, value));
-
 /** Rodrigues rotation matrix for a rotation vector. */
 export function expSo3(rotvec: readonly number[]): Matrix {
   const w = finiteVec3(rotvec, "rotvec");

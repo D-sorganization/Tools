@@ -92,7 +92,8 @@
           "tests/rate_of_closure/test_screw_analysis_contracts_6391.py",
           "tests/rate_of_closure/test_screw_analysis_verifier_6391.py",
           "tests/rate_of_closure/test_screw_axis_golden.py",
-          "tests/rate_of_closure/test_screw_inputs_split_6391.py"
+          "tests/rate_of_closure/test_screw_inputs_split_6391.py",
+          "tests/rate_of_closure/test_screw_joint_stencil.py"
         ],
         "unit_mentions": [],
         "validation_paths": [
@@ -3871,10 +3872,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 13857,
+      "bytes_lf": 15330,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "e70a04225b9acf2ff65982cf027f5ff3601c0c9d657ef405153b58d654f5e9af",
+      "content_sha256_lf": "aedcb4974f62c7f7657314a60ad0ca32a1646bea7ca16729b916074c097f1629",
       "family": "rate-of-closure-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-SCREW-AXIS-KERNEL-CONTRACT-PY-4A6A32FDA6F5",
       "language": "python",
@@ -3974,7 +3975,17 @@
           },
           {
             "kind": "constant",
+            "name": "_LIFT_EXPONENT",
+            "signature": null
+          },
+          {
+            "kind": "constant",
             "name": "_PATH_KINDS",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_TARGET_SPIN_EXPONENT",
             "signature": null
           },
           {
@@ -4050,10 +4061,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 16735,
+      "bytes_lf": 16653,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "804ea4036f5bf8e37b7e422a1f076412bb33cbdbd195aa6fa47fb61c674b80be",
+      "content_sha256_lf": "0b5d7833059ed827cfb248455ef7c151cc97438bf1958cf8c22f3025a902be62",
       "family": "rate-of-closure-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-SCREW-AXIS-KERNEL-REF-PY-149FF4FFDAA9",
       "language": "python",

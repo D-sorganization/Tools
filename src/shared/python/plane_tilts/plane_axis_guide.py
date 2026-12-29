@@ -100,6 +100,16 @@ def _point(value: Any, name: str) -> NDArray[np.float64]:
     return out
 
 
+def _compose(
+    left: NDArray[np.float64], right: NDArray[np.float64]
+) -> NDArray[np.float64]:
+    """Multiply 3-D frames with separately rounded products for exact cancellation."""
+    # A fused multiply-add can leave a residual when only one of two equal
+    # products was rounded. Scaling that residual moves an otherwise fixed tip.
+    products = left[:, :, None] * right[None, :, :]
+    return np.asarray(np.sum(products, axis=1), dtype=np.float64)
+
+
 def plane_rotation(
     yaw_deg: float, side_tilt_deg: float, forward_tilt_deg: float
 ) -> NDArray[np.float64]:
@@ -113,7 +123,7 @@ def plane_rotation(
     about_up = np.array([[cy, 0.0, sy], [0.0, 1.0, 0.0], [-sy, 0.0, cy]])
     about_target = np.array([[1.0, 0.0, 0.0], [0.0, cx, -sx], [0.0, sx, cx]])
     about_right = np.array([[cz, -sz, 0.0], [sz, cz, 0.0], [0.0, 0.0, 1.0]])
-    return np.asarray(about_up @ about_target @ about_right, dtype=np.float64)
+    return _compose(about_up, _compose(about_target, about_right))
 
 
 def plane_axis_guide(
@@ -136,7 +146,9 @@ def plane_axis_guide(
     axes = []
     for index, name in enumerate(AXIS_NAMES):
         direction = np.array(rotation[:, index], dtype=np.float64)
-        tip = start + length * direction
+        # Let the finite check below classify overflow under any caller policy.
+        with np.errstate(over="ignore"):
+            tip = start + length * direction
         if not np.all(np.isfinite(tip)):
             raise PlaneAxisError(
                 "not_finite", f"{name}.tip overflowed to a non-finite value"
@@ -161,7 +173,10 @@ def _close(got: Any, want: NDArray[np.float64], name: str, tol: float) -> None:
     if not np.all(np.isfinite(want)):
         raise PlaneAxisError("not_finite", f"{name} reference is not finite")
     limit = tol * np.maximum(1.0, np.abs(want))
-    if np.any(np.abs(vec - want) > limit):
+    # An unrepresentable gap between finite points exceeds every finite limit.
+    with np.errstate(over="ignore"):
+        gap = np.abs(vec - want)
+    if np.any(gap > limit):
         raise PlaneAxisError("mismatch", f"{name} disagrees with the recomputed frame")
 
 

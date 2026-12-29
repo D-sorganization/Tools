@@ -192,3 +192,15 @@ def test_numpy_scalars_are_accepted_like_floats() -> None:
         np.float64(10.0), np.float32(5.0), np.int64(-5), (0, 0, 0), 1
     )
     _require(len(guide.axes) == 3, "len(guide.axes) == 3")
+
+
+@pytest.mark.parametrize("yaw", [-30.0, 30.0])
+@pytest.mark.parametrize("side", [-90.0, 90.0])
+def test_cancelling_rotations_preserve_zero_components(yaw: float, side: float) -> None:
+    """At quarter side tilt, equal opposing products cancel at any guide length."""
+    origin = (1.0, 2.0, 3.0)
+    forward = yaw if side > 0 else -yaw
+    guide = plane_axis_guide(yaw, side, forward, origin, 1e13)
+    target, up, _ = guide.axes
+    _require(target.tip[2] == origin[2], "target must stay in the origin's xy plane")
+    _require(up.tip[0] == origin[0], "up must stay in the origin's yz plane")

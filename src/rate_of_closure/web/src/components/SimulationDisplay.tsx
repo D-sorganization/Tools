@@ -22,6 +22,7 @@ import { SpatialTargetSection } from "./SpatialTargetSection";
 import { WedgeGroundClearancePanel } from "./WedgeGroundClearancePanel";
 import { drawSwingScene } from "./swingSceneDraw";
 import {
+  nearestSwingIndex,
   screwEntityOptions,
   screwExplanation,
   screwPresentation,
@@ -84,7 +85,9 @@ export function SimulationDisplay({
   const planeTilts = {
     yawDeg: input.planeYawDeg,
     sideTiltDeg: input.planeSideTiltDeg,
-    forwardTiltDeg: input.planeForwardTiltDeg,
+    // Swing +y maps to app -z. The guide rotates about app +z (right),
+    // so only its forward angle changes sign when converting frames.
+    forwardTiltDeg: -input.planeForwardTiltDeg,
   };
   const { yawDeg, sideTiltDeg, forwardTiltDeg } = planeTilts;
   const planeAxisGuide = useMemo(() => (showPlaneAxisGuide
@@ -92,7 +95,7 @@ export function SimulationDisplay({
         { yawDeg, sideTiltDeg, forwardTiltDeg }, [0, 0, 0], 0.75)
     : null), [showPlaneAxisGuide, yawDeg, sideTiltDeg, forwardTiltDeg]);
   const pathTraces = useMemo(() => (run && run.swing.length > 0
-    ? buildPathTraces(run.swing, time)
+    ? buildPathTraces(run.swing, run.swing[nearestSwingIndex(run, time)].t)
     : null), [run, time]);
 
   const groundTarget = useMemo(

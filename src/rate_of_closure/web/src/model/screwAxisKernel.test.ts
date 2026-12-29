@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import goldenFixture from "./__fixtures__/screw_axis_golden_v1.json";
 import kernelFixture from "./__fixtures__/screw_axis_kernel_v1.json";
+import stencil from "./__fixtures__/screw_joint_stencil_v1.json";
+import subnormalCases from "./__fixtures__/screw_subnormal_v1.json";
 import thresholdCases from "./__fixtures__/screw_thresholds_v1.json";
 import { jointMotionAt, type Twist6, type Vec3 } from "./screwAnalysis";
 import {
@@ -16,6 +18,7 @@ import {
   resolveScrewThresholds,
   screwAxisLabReadout,
 } from "./screwAxisKernel";
+import { requirePathGeometry } from "./screwPathContract";
 
 const ATOL = kernelFixture.tolerance.absolute;
 const times = kernelFixture.times_s;
@@ -40,6 +43,21 @@ describe("screw axis kernel joint series (fixes 1-2)", () => {
     close(series.contributionVelocityMps, expected.contribution_m_s);
     close(series.endpointVelocityMps, expected.endpoint_velocity_m_s);
     close(series.reconstructionResidualMps, expected.residual_m_s);
+  });
+
+  it.each(stencil.step_exponents)("matches the exact unit link at step 2^%s", (power) => {
+    const step = 2 ** power;
+    const series = jointMotionSeries(
+      stencil.time_in_steps.map((time) => time * step),
+      stencil.joint_positions_m as Vec3[][],
+      ["pin"],
+    );
+    expect(series.angularVelocityRadS.map(([omega]) => omega[2])).toEqual(
+      stencil.omega_z_rad_per_step.map((rate) => rate / step),
+    );
+    expect(series.reconstructionResidualMps).toEqual(
+      stencil.residual_m_per_step.map((speed) => speed / step),
+    );
   });
 
   it("differs from the legacy secant where the audit found divergence", () => {
@@ -284,5 +302,29 @@ describe("COM threshold parity with the Python kernel (#6391)", () => {
   it.each([-1, 1, 2])("rejects epsRel=%s in the displayed thresholds too", (epsRel) => {
     const config = { lengthScaleM: 1, epsOmegaAbs: 1e-9, epsVAbs: 1e-9, epsRel };
     expect(() => resolveScrewThresholds([0, 0, 1], [1, 0, 0], config)).toThrow(RangeError);
+  });
+});
+
+describe("subnormal COM geometry (#6391)", () => {
+  const quantum = Number.MIN_VALUE;
+  const config = { lengthScaleM: 1, epsOmegaAbs: quantum, epsVAbs: quantum, epsRel: 0 };
+  const scaled = (values: number[]): Vec3 => values.map((value) => value * quantum) as Vec3;
+
+  it.each(subnormalCases)("preserves $name at the smallest binary scale", (sample) => {
+    const { omega, velocity } = sample;
+    const result = analyzeComTwistChecked(scaled(omega), scaled(velocity), config);
+    const direction = omega.some(Boolean) ? omega : velocity;
+    expect(result.kind).toBe(sample.kind);
+    expect(result.pitchMPerRad).toBe(sample.pitch);
+    expect(result.offsetFromComM).toEqual(sample.offset);
+    expect(result.axisHat).toEqual(direction.map((value) => value / Math.hypot(...direction)));
+    expect(requirePathGeometry(result, 0)).toBe(0);
+    expect(result.vParallelMps.map((v, i) => v + result.axisTranslationVPerpMps[i]))
+      .toEqual(scaled(velocity));
+  });
+
+  it.each([1, 2 ** 300])("rejects an unrepresentable offset at speed %s", (speed) => {
+    expect(() => analyzeComTwistChecked([2 * quantum, 0, 0], [0, speed, 0], config))
+      .toThrow(/overflow/);
   });
 });

@@ -1,0 +1,137 @@
+"""Representability of the panel's RATTLE conservation measurements (#6559)."""
+
+from dataclasses import replace
+from typing import Literal
+
+import numpy as np
+import pytest
+
+from shared.python.falling_chain import ChainMesh, FallingChainError, simulate
+
+_ErrorMode = Literal["ignore", "raise"]
+_STEP = 1 / 128
+_UNIT_LINK = ((0.0, 0.0), (1.0, 0.0))
+_UNIT_MASSES = (1.0, 1.0)
+
+
+@pytest.mark.parametrize("mode", ["ignore", "raise"])
+@pytest.mark.parametrize(
+    ("mass", "speed"),
+    [
+        (2.0**1023, 0.0),  # Total mass overflows even at exact rest.
+        (1.0, 2.0**512),  # Kinetic energy exceeds binary64.
+        (1.0, 2.0**-600),  # Kinetic energy rounds to zero despite motion.
+    ],
+)
+def test_invalid_initial_scales_fail_closed(
+    mode: _ErrorMode, mass: float, speed: float
+) -> None:
+    """A zero or infinite denominator cannot certify a moving chain."""
+    with np.errstate(all=mode), pytest.raises(FallingChainError):
+        ChainMesh(
+            lengths_m=(1.0,),
+            masses_kg=(mass, mass),
+            positions=_UNIT_LINK,
+            velocities=((0.0, speed),) * 2,
+            gravity_mps2=0.0,
+        )
+
+
+@pytest.mark.parametrize("mode", ["ignore", "raise"])
+def test_finite_speed_does_not_guarantee_finite_angular_scale(mode: _ErrorMode) -> None:
+    """M and L are finite, but M L V_c = 2**1051 is unrepresentable."""
+    length = 2.0**100
+    with np.errstate(all=mode), pytest.raises(FallingChainError):
+        mesh = ChainMesh(
+            lengths_m=(length,),
+            masses_kg=(2.0**950,) * 2,
+            positions=((0.0, 0.0), (length, 0.0)),
+            velocities=((1.0, 0.0),) * 2,
+            gravity_mps2=0.0,
+        )
+        simulate(mesh, _STEP, _STEP)
+
+
+@pytest.mark.parametrize("mode", ["ignore", "raise"])
+@pytest.mark.parametrize("height", [2.0**1021, -(2.0**1021)])
+def test_unrepresentable_potential_is_not_published(
+    mode: _ErrorMode, height: float
+) -> None:
+    """A finite height difference cannot make the absolute energy representable."""
+    mesh = ChainMesh(
+        lengths_m=(1.0,),
+        masses_kg=_UNIT_MASSES,
+        positions=((0.0, height), (1.0, height)),
+        gravity_mps2=4.0,
+    )
+    with np.errstate(all=mode), pytest.raises(FallingChainError):
+        simulate(mesh, _STEP, _STEP)
+
+
+@pytest.mark.parametrize("speed", [0.0, 2.0**-500, 2.0**500])
+def test_representable_uniform_translation_preserves_exact_scales(speed: float) -> None:
+    """Uniform transverse translation has K = speed² and zero net impulse."""
+    mesh = ChainMesh(
+        lengths_m=(1.0,),
+        masses_kg=_UNIT_MASSES,
+        positions=_UNIT_LINK,
+        velocities=((0.0, speed),) * 2,
+        gravity_mps2=0.0,
+    )
+    run = simulate(mesh, _STEP, _STEP)
+    assert run.v_c == speed
+    np.testing.assert_array_equal(run.kinetic_energy_j, [speed**2] * 2)
+    assert run.energy_residual == run.linear_residual == run.angular_residual == 0.0
+
+
+@pytest.mark.parametrize("mode", ["ignore", "raise"])
+def test_weight_below_energy_resolution_fails_closed(mode: _ErrorMode) -> None:
+    """A positive gravity scale cannot use the exact-rest convention."""
+    with np.errstate(all=mode), pytest.raises(FallingChainError):
+        mesh = ChainMesh(
+            lengths_m=(1.0,),
+            masses_kg=(2.0**-500,) * 2,
+            positions=_UNIT_LINK,
+            gravity_mps2=2.0**-600,
+        )
+        simulate(mesh, _STEP, _STEP)
+
+
+@pytest.mark.parametrize("mode", ["ignore", "raise"])
+def test_nonfinite_angular_momentum_is_not_a_conservation_result(
+    mode: _ErrorMode,
+) -> None:
+    """Large moment arms can overflow the sum even with finite cross products."""
+    arm = 2.0**1022
+    mesh = ChainMesh(
+        lengths_m=(1.0,),
+        masses_kg=_UNIT_MASSES,
+        positions=((arm, 0.0), (arm, 1.0)),
+        velocities=((0.0, 2.0),) * 2,
+        gravity_mps2=0.0,
+    )
+    with np.errstate(all=mode), pytest.raises(FallingChainError):
+        simulate(mesh, _STEP, _STEP)
+
+
+def test_nonfinite_reduction_cannot_escape_in_the_run_record() -> None:
+    """Reductions without a floating-point trap must still satisfy the contract."""
+    mesh = ChainMesh(lengths_m=(1.0,), masses_kg=_UNIT_MASSES, positions=_UNIT_LINK)
+    run = simulate(mesh, _STEP, _STEP)
+    with pytest.raises(FallingChainError, match="linear_residual"):
+        replace(run, linear_residual=float("nan"))
+    with pytest.raises(FallingChainError, match="link_tension_n"):
+        replace(run, link_tension_n=np.full_like(run.link_tension_n, np.inf))
+
+
+@pytest.mark.parametrize("mode", ["ignore", "raise"])
+def test_unrepresentable_initial_separation_fails_closed(mode: _ErrorMode) -> None:
+    """A finite pair of coordinates can have an unrepresentable separation."""
+    radius = 2.0**1023
+    with np.errstate(all=mode), pytest.raises(FallingChainError):
+        ChainMesh(
+            lengths_m=(1.0,),
+            masses_kg=_UNIT_MASSES,
+            positions=((-radius, 0.0), (radius, 0.0)),
+            gravity_mps2=0.0,
+        )
