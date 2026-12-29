@@ -223,7 +223,13 @@ def _step_rattle(
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, float]:
     """Advance one reversible RATTLE step and compute forces and angular impulse."""
     e_old = q_old[1:] - q_old[:-1]
-    q_pred = q_old + params.dt * v_old + 0.5 * params.dt * params.dt * params.accel
+    drift = params.dt * v_old
+    fall = 0.5 * params.dt * params.dt * params.accel
+    # TwoSum keeps the small gravity term when drift cancels the initial height.
+    displacement = drift + fall
+    rounded_fall = displacement - drift
+    error = (drift - (displacement - rounded_fall)) + (fall - rounded_fall)
+    q_pred = (q_old + displacement) + error
     q_pred[params.pin_idx] = params.pin_anchor
     q, lam = _shake_stage(q_pred, e_old, params)
     # A short final drift can be smaller than one position ulp. Apply the
