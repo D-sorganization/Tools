@@ -31,7 +31,7 @@
     rtol: 1e-12, atol: 1e-14, root: 1e-11,
     linear: 1e-9, angular: 1e-9, energy: 1e-9, jump: 1e-12, slack: 1e-10
   };
-  var CLEAR_RADII = 2.0, MAX_STEP_ND = 0.05, MAX_STEPS = 400000;
+  var CLEAR_RADII = 2.0, MAX_STEP_ND = 0.05, MAX_STEPS = 400000, MAX_SAMPLES = 1000000;
   var BISECT_ITERS = 80, MIN_FACTOR = 0.2, MAX_FACTOR = 5.0, SAFETY = 0.9;
   const ERROR_ORDER = 0.2, MAX_BRANCHES = 2;
   var EVENT_KINDS = ["turnaround", "hand_clearance", "slack"];
@@ -52,8 +52,8 @@
   }
 
   function integer(name, value) {
-    if (typeof value !== "number" || value % 1 !== 0 || value < 2) {
-      throw new RangeError(name + " must be an integer >= 2, got " + value);
+    if (typeof value !== "number" || !isFinite(value) || value % 1 !== 0 || value < 2 || value > MAX_SAMPLES) {
+      throw new RangeError(name + " must be an integer in [2, " + MAX_SAMPLES + "], got " + value);
     }
     return value;
   }
@@ -294,6 +294,12 @@
   // Python integrates on absolute scaled times. A relative step is usable
   // only if both clocks distinguish its endpoints.
   function solverSpan(start, horizon, scale) {
+    finite("solver span", start);
+    finite("solver span", horizon);
+    positive("solver span", scale);
+    if (start < 0 || start > horizon) {
+      throw new RangeError("solver span requires valid times and a positive scale");
+    }
     const first = start / scale;
     const last = finite("solver span", horizon / scale);
     if ((start > 0 && first === 0) || (start !== horizon && first >= last)) {
@@ -308,7 +314,16 @@
     if (cfg.rate === 0) return neutralBranch(cfg, tStart, start, side);
     const atClearance = start[0] === cfg.handClearance;
     const inbound = atClearance && side * start[3] > side * start[2];
-    const span = inbound ? 0 : solverSpan(tStart, cfg.duration, g.time);
+    let span;
+    if (inbound) {
+      finite("solver span", cfg.duration);
+      span = solverSpan(tStart, tStart, g.time);
+      if (tStart > cfg.duration) {
+        throw new RangeError("solver span requires valid times and a positive scale");
+      }
+    } else {
+      span = solverSpan(tStart, cfg.duration, g.time);
+    }
     const steps = [];
     let nd = toNd(cfg, g, start);
     let local = 0, h = Math.min(0.01, span / 100, MAX_STEP_ND);
@@ -344,7 +359,7 @@
     // remaining rewind interval, even if conversion loses one ULP in SI.
     const stop = reason === "horizon"
       ? cfg.duration : Math.min(cfg.duration, tStart + local * g.time);
-    const end = reason === "turnaround" && stop / g.time >= cfg.duration / g.time
+    const end = !inbound && reason !== "slack" && stop / g.time >= cfg.duration / g.time
       ? cfg.duration : stop;
     // Preserve the SI boundary state, including an immediate clearance stop.
     const states = resampleStates(cfg.samples, steps, { end: local, final: nd }, { side, g })

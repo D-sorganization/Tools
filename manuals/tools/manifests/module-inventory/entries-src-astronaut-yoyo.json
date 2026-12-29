@@ -3,10 +3,10 @@
   "entries": [
     {
       "authority_status": "provisional",
-      "bytes_lf": 11779,
+      "bytes_lf": 12522,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "7ab4df95f21d0974bd955772d38a294455bb2d1d8d1a4db170a0f0942441c8af",
+      "content_sha256_lf": "cad8c3ce341e37e463f531b48f15ecdc20db40427b8e80392f0953e6672aaa58",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-ASTRONAUT-YOYO-AXLE-EVENTS-PY-A0C84D0CADCA",
       "language": "python",
@@ -52,6 +52,11 @@
           {
             "kind": "constant",
             "name": "CLEAR_RADII",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "MAX_SAMPLES",
             "signature": null
           },
           {
@@ -169,10 +174,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 27889,
+      "bytes_lf": 28478,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "38dd6597d8122d8be158a16418c0b301f2b020b37434335ef8086aab7e0ec746",
+      "content_sha256_lf": "70a6a95ddf740cc3a34f1d922402e216e50bb89cac614317b47c277f0245b787",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-ASTRONAUT-YOYO-WEB-YOYO-LAB-JS-A8B0BFF50564",
       "language": "javascript",
@@ -256,10 +261,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 17849,
+      "bytes_lf": 19024,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "32f8f0266e485b32fbad8d93329123dec9f1a1864d25ff77f83ebe4ed718212e",
+      "content_sha256_lf": "9cb285e53bb32b1049b21f3a4dd7e49f77c4e65f70d69376a25eb63dd7db4a04",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-ASTRONAUT-YOYO-YOYO-LAB-MODEL-PY-E0F5BBE07180",
       "language": "python",
@@ -343,6 +348,7 @@
           "tests/astronaut_yoyo/test_yoyo_lab_6558_js_parity.py",
           "tests/astronaut_yoyo/test_yoyo_lab_6558_web.py",
           "tests/astronaut_yoyo/test_yoyo_lab_6571.py",
+          "tests/astronaut_yoyo/test_yoyo_lab_6654_hardening.py",
           "tests/astronaut_yoyo/test_yoyo_lab_launch_options.py"
         ],
         "unit_mentions": [
