@@ -217,3 +217,21 @@ def test_fixed_mass_sets_launch_tangency_limit(
     assert row["outsideMs"] == math.nextafter(row["limitMs"], math.inf)
     with pytest.raises(FallingChainError, match="tangency"):
         launch(row["outsideMs"])
+
+
+def test_nominal_step_limit_precedes_final_step_shortening() -> None:
+    """A short observation window cannot legalize an excessive nominal step."""
+    limit, duration = 0.02, 1 / 128
+    mesh = ChainMesh(
+        lengths_m=(1.0,),
+        masses_kg=_UNIT_MASSES,
+        positions=_UNIT_LINK,
+        velocities=((0.0, 0.0),) * 2,
+        gravity_mps2=1,
+    )
+    for dt in (math.nextafter(limit, 0), limit):
+        run = simulate(mesh, dt, duration)
+        np.testing.assert_array_equal(run.time_s, [0, duration])
+        np.testing.assert_array_equal(run.velocities[-1, :, 1], [-duration] * 2)
+    with pytest.raises(FallingChainError, match="dt_s"):
+        simulate(mesh, math.nextafter(limit, math.inf), duration)
