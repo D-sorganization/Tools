@@ -1754,6 +1754,7 @@
           "src/shared/python/swing_sim/flight/tests/test_parity_rust_flight.py",
           "src/web_applications/urdf_viewer/tests/conftest.py",
           "src/web_applications/urdf_viewer/tests/test_urdf_viewer.py",
+          "tests/ci/test_wave1_cache_policy_6632.py",
           "tests/data_processor_io/test_rust_engine_contract.py",
           "tests/ops/test_ci_retry_transient_network.py",
           "tests/ops/test_full_suite_nightly_workflow.py",
