@@ -295,6 +295,8 @@
     const atClearance = start[0] === cfg.handClearance;
     if (atClearance && side * start[3] > side * start[2]) {
       reason = "hand_clearance";
+    } else if (cfg.duration !== tStart) {
+      positive("solver span", span);
     }
     while (local < span && reason === "horizon") {
       if (guard++ >= MAX_STEPS) throw new RangeError("integration did not converge");
@@ -323,7 +325,8 @@
       if (hit.kind === "slack") slack = tStart + local * g.time;
       break;
     }
-    const end = tStart + local * g.time;
+    // Only an event needs conversion from the solver clock back to seconds.
+    const end = reason === "horizon" ? cfg.duration : tStart + local * g.time;
     return {
       times: uniformGrid(cfg, tStart, end),
       states: resampleStates(cfg.samples, steps, { end: local, final: nd }, { side, g })
