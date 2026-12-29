@@ -85,3 +85,49 @@ def test_solver_span_rejects_invalid_clock(
 def test_solver_span_permits_turnaround_at_horizon() -> None:
     """A rewind can have exactly zero time left at the wrap change."""
     assert _axle_events.solver_span(1.5, 1.5, 2.0) == (0.75, 0.75)
+
+
+@pytest.mark.parametrize("engine", ["python", "javascript"])
+def test_turnaround_rounding_past_the_horizon_still_stops_there(engine: str) -> None:
+    """Scaling the turnaround back to seconds can round one ulp past the horizon."""
+    horizon = 1.5846652025528367
+    launch = model.AxleYoyoParams(
+        0.27694570669321883,
+        1.2,
+        0.010114828967524173,
+        0.0003518257854334017,
+        80.0,
+        0.4163201740247372,
+        57.55331578615677,
+        0.5463831899401614,
+        max_duration_s=horizon,
+        samples_per_segment=9,
+    )
+    run = simulate(launch, engine)
+    assert run["termination_reason"] == "horizon"
+    assert run["time_s"][-1] == horizon
+    assert run["turnaround"]["time_s"] <= horizon
+
+
+@pytest.mark.parametrize("engine", ["python", "javascript"])
+def test_turnaround_within_rounding_of_the_horizon_stops_there(engine: str) -> None:
+    """A turnaround just short of the horizon can equal it in solver units."""
+    horizon = 0.400512849963281
+    launch = model.AxleYoyoParams(
+        0.22845659881102803,
+        1.2,
+        0.04971818433275857,
+        0.0006667985943774838,
+        80.0,
+        0.4548307699272842,
+        48.87188330613555,
+        0.9413115341370653,
+        max_duration_s=horizon,
+        samples_per_segment=9,
+    )
+    run = simulate(launch, engine)
+    assert run["termination_reason"] == "horizon"
+    assert run["time_s"][-1] == horizon
+    # The engines may place the turnaround on either side of the horizon.
+    turn = run["turnaround"]
+    assert turn is None or turn["time_s"] <= horizon

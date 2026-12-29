@@ -329,7 +329,9 @@
       break;
     }
     // Only a detected event needs conversion back to seconds.
-    const end = reason === "horizon" ? cfg.duration : tStart + local * g.time;
+    // Conversion can also round an event just past the horizon.
+    const end = reason === "horizon"
+      ? cfg.duration : Math.min(cfg.duration, tStart + local * g.time);
     // Preserve the SI boundary state, including an immediate clearance stop.
     const states = resampleStates(cfg.samples, steps, { end: local, final: nd }, { side, g })
       .map((sample, index) => index === 0 || !steps.length

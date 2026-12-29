@@ -342,6 +342,10 @@ def _integrate_branch(
         slt = _confirmed_slack((t0, end * t_sc), sol.sol, (t_sc, tc, eps_t))
     stop = p.max_duration_s if reason == "horizon" else slt
     times, t_nd = events.branch_clock((t0, end), t_sc, p.samples_per_segment, stop)
+    # An event within rounding of the horizon in either unit is the horizon.
+    if reason != "slack" and times[-1] / t_sc >= span[1]:
+        times = np.minimum(times, p.max_duration_s)
+        times[-1] = p.max_duration_s
     ue = sol.sol(t_nd).T
     cols = [ue[:, 0] * lm, ue[:, 1], ue[:, 2] / t_sc, ue[:, 3] * v_sc / a]
     states = np.column_stack(cols)
