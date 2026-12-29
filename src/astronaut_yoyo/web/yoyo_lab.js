@@ -340,10 +340,12 @@
       reason = hit.kind;
       break;
     }
-    // Only a detected event needs conversion back to seconds.
-    // Conversion can also round an event just past the horizon.
-    const end = reason === "horizon"
+    // As in Python, an event at the last absolute solver knot has no
+    // remaining rewind interval, even if conversion loses one ULP in SI.
+    const stop = reason === "horizon"
       ? cfg.duration : Math.min(cfg.duration, tStart + local * g.time);
+    const end = reason === "turnaround" && stop / g.time >= cfg.duration / g.time
+      ? cfg.duration : stop;
     // Preserve the SI boundary state, including an immediate clearance stop.
     const states = resampleStates(cfg.samples, steps, { end: local, final: nd }, { side, g })
       .map((sample, index) => index === 0 || !steps.length

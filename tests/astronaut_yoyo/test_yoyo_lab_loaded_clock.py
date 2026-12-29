@@ -205,7 +205,7 @@ def test_unrepresentable_clock_inputs_raise_domain_error(
         _axle_events.solver_span(*span)
 
 
-def test_same_scaled_endpoint_rejects_browser_continuation() -> None:
+def test_turnaround_at_last_solver_knot_has_no_remaining_step() -> None:
     """A one-ULP SI remainder has no distinct absolute solver endpoint."""
     start = 3.937095127820251
     horizon = math.nextafter(start, math.inf)
@@ -216,9 +216,14 @@ def test_same_scaled_endpoint_rejects_browser_continuation() -> None:
     assert start / scale == horizon / scale and (horizon - start) / scale > 0
     with pytest.raises(model.YoyoLabError, match="solver span"):
         _axle_events.solver_span(start, horizon, scale)
-    with pytest.raises(subprocess.CalledProcessError) as error:
-        simulate(launch, "javascript")
-    assert b"RangeError: solver span" in error.value.stderr
+    # Like Python, the browser must classify an event on the last solver
+    # knot before requesting a rewind span. The wrap still changes there.
+    run = simulate(launch, "javascript")
+    assert run["turnaround"]["time_s"] == horizon
+    count = launch.samples_per_segment
+    np.testing.assert_array_equal(run["time_s"][count - 1 :], horizon)
+    assert run["termination_reason"] == "horizon"
+    assert run["conservation"]["within_tolerances"]
 
 
 @pytest.mark.parametrize("samples", [True, np.bool_(True), 0, 1, 2.5])
@@ -296,3 +301,13 @@ def test_subnormal_grids_stay_within_the_interval(
     expected = [round(i * 5 / 8) * math.ulp(0.0) for i in range(9)]
     np.testing.assert_array_equal(physical, expected)
     np.testing.assert_array_equal(solver, expected)
+
+
+@pytest.mark.parametrize("engine", ["python", "javascript"])
+def test_immediate_clearance_precedes_even_a_subnormal_horizon(engine: str) -> None:
+    """A launch event needs no solver span and stays at exactly zero seconds."""
+    launch = replace(_loaded_launch(math.ulp(0.0)), initial_length_m=0.06, wrap_side=1)
+    run = simulate(launch, engine)
+    assert run["termination_reason"] == "hand_clearance"
+    assert run["hand_clearance_time_s"] == 0.0
+    np.testing.assert_array_equal(run["time_s"], 0.0)
