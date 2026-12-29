@@ -11,8 +11,10 @@ import {
   type ChainTopology,
   type StepResult,
   type Vec2,
+  requireFiniteNumber,
   requireNonNegativeFinite,
   requirePositiveFinite,
+  requireVec2Array,
   validateState,
   validateTopology,
 } from "./fallingChainRattleValidation";
@@ -45,6 +47,16 @@ const isFixed = (topology: ChainTopology): boolean[] => {
   return topology.nodeMassesKg.map((_mass, index) => fixed.has(index));
 };
 
+function validatePivot(pivot: number): void {
+  // An infinite pivot can silently turn a nonzero correction into zero.
+  if (!Number.isFinite(pivot)) {
+    throw new ConstraintSolverError("constraint pivot must be finite");
+  }
+  if (pivot === 0) {
+    throw new ConstraintSolverError("constraint system is singular");
+  }
+}
+
 const solveTridiagonal = (
   lower: readonly number[],
   diagonal: readonly number[],
@@ -55,16 +67,12 @@ const solveTridiagonal = (
   const modifiedUpper = new Array<number>(size).fill(0);
   const modifiedRhs = new Array<number>(size).fill(0);
   let pivot = diagonal[0];
-  if (pivot === 0) {
-    throw new ConstraintSolverError("constraint system is singular");
-  }
+  validatePivot(pivot);
   modifiedUpper[0] = size > 1 ? upper[0] / pivot : 0;
   modifiedRhs[0] = rhs[0] / pivot;
   for (let index = 1; index < size; index += 1) {
     pivot = diagonal[index] - lower[index - 1] * modifiedUpper[index - 1];
-    if (pivot === 0) {
-      throw new ConstraintSolverError("constraint system is singular");
-    }
+    validatePivot(pivot);
     modifiedUpper[index] = index < size - 1 ? upper[index] / pivot : 0;
     modifiedRhs[index] = (rhs[index] - lower[index - 1] * modifiedRhs[index - 1]) / pivot;
   }
@@ -127,12 +135,14 @@ const projectPositions = (
 ): { positions: Vec2[]; multipliers: number[] } => {
   let projected = predictedPositions.map((point) => [point[0], point[1]] as Vec2);
   const multipliers = new Array<number>(lengths.length).fill(0);
-  const squared = lengths.map((length) => length * length);
+  const tolerances = lengths.map((length) =>
+    requirePositiveFinite("squared-length tolerance", LINK_DEFECT_TOLERANCE * (length * length)),
+  );
   for (let iteration = 0; iteration < MAX_NEWTON_ITERATIONS; iteration += 1) {
     const defect = constraintDefect(projected, lengths);
     // Newton uses C, but the panel and Python bound the squared-length error 2C.
     const converged = defect.every(
-      (value, index) => 2 * Math.abs(value) <= LINK_DEFECT_TOLERANCE * squared[index],
+      (value, index) => 2 * Math.abs(value) <= tolerances[index],
     );
     if (converged) {
       return { positions: projected, multipliers };
@@ -199,6 +209,40 @@ const recoverSupportImpulse = (
     ];
   });
 
+function predictPositions(
+  state: ChainState, fixed: readonly boolean[], dt: number, fall: number,
+): Vec2[] {
+  return state.positionsM.map((point, index) => {
+    if (fixed[index]) return point;
+    const velocity = state.velocitiesMs[index];
+    const drift = dt * velocity[1];
+    // TwoSum preserves the low part when the displacement cancels the height.
+    const displacement = drift + fall;
+    const roundedFall = displacement - drift;
+    const error = (drift - (displacement - roundedFall)) + (fall - roundedFall);
+    return [point[0] + dt * velocity[0], (point[1] + displacement) + error];
+  });
+}
+
+function predictVelocities(
+  velocities: readonly Vec2[],
+  positionForces: readonly Vec2[],
+  inverses: readonly number[],
+  { dt, verticalAcceleration }: { dt: number; verticalAcceleration: number },
+): Vec2[] {
+  // Both gravity kicks have the same acceleration. Apply their sum once
+  // with the first constraint kick, before the velocity projection.
+  return velocities.map((velocity, index) => {
+    if (inverses[index] === 0) return [0, 0];
+    const halfInverse = 0.5 * inverses[index];
+    const force = positionForces[index];
+    return [
+      velocity[0] - dt * (halfInverse * force[0]),
+      velocity[1] + dt * (verticalAcceleration - halfInverse * force[1]),
+    ];
+  });
+}
+
 /** Advance a planar bilateral-link chain by one RATTLE step. */
 export const rattleStep = (
   topology: ChainTopology,
@@ -215,37 +259,14 @@ export const rattleStep = (
   const fixed = isFixed(topology);
   const gravity: Vec2 = [0, -gravityMag];
 
-  const velocityHalf: Vec2[] = state.velocitiesMs.map((velocity, index) =>
-    fixed[index]
-      ? [0, 0]
-      : [velocity[0] + 0.5 * dt * gravity[0], velocity[1] + 0.5 * dt * gravity[1]],
-  );
-  const predicted: Vec2[] = state.positionsM.map((point, index) => [
-    point[0] + dt * velocityHalf[index][0],
-    point[1] + dt * velocityHalf[index][1],
-  ]);
-
+  const halfDtSquared = 0.5 * dt * dt;
+  const predicted = predictPositions(state, fixed, dt, -halfDtSquared * gravityMag);
   const positionStage = projectPositions(
-    state.positionsM,
-    predicted,
-    topology.linkLengthsM,
-    inverses,
-    0.5 * dt * dt,
+    state.positionsM, predicted, topology.linkLengthsM, inverses, halfDtSquared,
   );
   const positionForces = nodalConstraintForces(state.positionsM, positionStage.multipliers);
-  const kickedHalf: Vec2[] = velocityHalf.map((velocity, index) =>
-    fixed[index]
-      ? [0, 0]
-      : [
-          velocity[0] - 0.5 * dt * inverses[index] * positionForces[index][0],
-          velocity[1] - 0.5 * dt * inverses[index] * positionForces[index][1],
-        ],
-  );
-
-  const fullVelocity: Vec2[] = kickedHalf.map((velocity, index) =>
-    fixed[index]
-      ? [0, 0]
-      : [velocity[0] + 0.5 * dt * gravity[0], velocity[1] + 0.5 * dt * gravity[1]],
+  const fullVelocity = predictVelocities(
+    state.velocitiesMs, positionForces, inverses, { dt, verticalAcceleration: gravity[1] },
   );
   const velocityStage = projectVelocities(positionStage.positions, fullVelocity, inverses);
   const finalVelocity = velocityStage.velocities.map((velocity, index) =>
@@ -254,23 +275,21 @@ export const rattleStep = (
 
   const velocityForces = nodalConstraintForces(positionStage.positions, velocityStage.multipliers);
   const supportImpulseNs = recoverSupportImpulse(
-    topology,
-    fixed,
-    positionForces,
-    velocityForces,
-    gravity,
-    dt,
+    topology, fixed, positionForces, velocityForces, gravity, dt,
   );
-  const linkTensionsN = gaps(positionStage.positions).map((gap, index) => {
+  // The panel defines tension as d_i times the mean multiplier, even when
+  // the accepted SHAKE positions retain a small squared-length defect.
+  const linkTensionsN = topology.linkLengthsM.map((length, index) => {
     const signedImpulse = 0.5 * dt * positionStage.multipliers[index] + velocityStage.multipliers[index];
-    return (signedImpulse * norm(gap)) / dt;
+    return (signedImpulse * length) / dt;
   });
 
-  return {
-    state: { positionsM: positionStage.positions, velocitiesMs: finalVelocity },
-    linkTensionsN,
-    supportImpulseNs,
-  };
+  // Direct step consumers need the same finite-output guarantee as a trajectory.
+  const next = { positionsM: positionStage.positions, velocitiesMs: finalVelocity };
+  validateState(topology, next);
+  requireVec2Array("supportImpulseNs", supportImpulseNs, topology.nodeMassesKg.length);
+  for (const tension of linkTensionsN) requireFiniteNumber("linkTensionsN", tension);
+  return { state: next, linkTensionsN, supportImpulseNs };
 };
 
 /** Compute total kinetic + gravitational potential energy for `state`. */

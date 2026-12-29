@@ -111,8 +111,11 @@
     if (cfg.initialLength === cfg.maxLength && cfg.spin === cfg.rate && cfg.spin !== 0) {
       throw new RangeError("At full extension, use unequal rates or start at rest.");
     }
-    cfg.total = cfg.massHand + cfg.massAxle;
-    cfg.mu = cfg.massHand * cfg.massAxle / cfg.total;
+    cfg.total = positive("total mass", cfg.massHand + cfg.massAxle);
+    // The heavier body's fraction stays in [1/2, 1] even at extreme mass ratios.
+    const lighter = Math.min(cfg.massHand, cfg.massAxle);
+    const heavier = Math.max(cfg.massHand, cfg.massAxle);
+    cfg.mu = positive("reduced mass", lighter * (heavier / cfg.total));
     return cfg;
   }
 
@@ -232,6 +235,9 @@
     EVENT_KINDS.forEach(function (kind) {
       // Every zero of the nonstationary payout speed is a strict minimum.
       if (departingClearance && kind === "hand_clearance") return;
+      // An inward step can round both endpoint lengths to full extension.
+      // A turnaround requires outward motion, even at the length limit.
+      if (kind === "turnaround" && step.k1[0] <= 0) return;
       if (!crossed(kind, eventValue(kind, step.start, g), eventValue(kind, step.next, g))) {
         return;
       }
@@ -295,6 +301,8 @@
     const atClearance = start[0] === cfg.handClearance;
     if (atClearance && side * start[3] > side * start[2]) {
       reason = "hand_clearance";
+    } else if (cfg.duration !== tStart) {
+      positive("solver span", span);
     }
     while (local < span && reason === "horizon") {
       if (guard++ >= MAX_STEPS) throw new RangeError("integration did not converge");
@@ -323,13 +331,15 @@
       if (hit.kind === "slack") slack = tStart + local * g.time;
       break;
     }
-    const end = tStart + local * g.time;
-    return {
-      times: uniformGrid(cfg, tStart, end),
-      states: resampleStates(cfg.samples, steps, { end: local, final: nd }, { side, g })
-        .map(sample => toDimensional(cfg, g, sample)),
-      end, reason, slackTime: slack
-    };
+    // Only a detected event needs conversion back to seconds.
+    // Conversion can also round an event just past the horizon.
+    const end = reason === "horizon"
+      ? cfg.duration : Math.min(cfg.duration, tStart + local * g.time);
+    // Preserve the SI boundary state, including an immediate clearance stop.
+    const states = resampleStates(cfg.samples, steps, { end: local, final: nd }, { side, g })
+      .map((sample, index) => index === 0 || !steps.length
+        ? start.slice() : toDimensional(cfg, g, sample));
+    return { times: uniformGrid(cfg, tStart, end), states, end, reason, slackTime: slack };
   }
 
   function uniformGrid(cfg, start, end) {
@@ -375,10 +385,6 @@
     return states;
   }
 
-  function cross(a, b) {
-    return a[0] * b[1] - a[1] * b[0];
-  }
-
   function comKinematics(state, side, cfg) {
     const length = state[0], angle = state[1], rate = state[2], spin = state[3], a = cfg.axleRadius;
     const n = [Math.cos(angle), Math.sin(angle)], tangent = [-n[1], n[0]];
@@ -386,8 +392,10 @@
     const relVel = [-side * a * spin * n[0] + length * rate * tangent[0],
       -side * a * spin * n[1] + length * rate * tangent[1]];
     const handShare = cfg.massAxle / cfg.total, axleShare = cfg.massHand / cfg.total;
+    // Evaluate r × v in the tangent frame before rotation can perturb cancellation.
+    const orbital = length * (length * rate) + a * (a * spin);
     return {
-      rel: rel,
+      angularMomentum: cfg.mu * orbital + cfg.inertia * spin,
       relVel: relVel,
       posHand: [handShare * rel[0], handShare * rel[1]],
       posAxle: [-axleShare * rel[0], -axleShare * rel[1]],
@@ -465,10 +473,6 @@
       cfg.massHand * near.velHand[1] + cfg.massAxle * near.velAxle[1]];
   }
 
-  function angularOf(cfg, near, spin) {
-    return cfg.mu * cross(near.rel, near.relVel) + cfg.inertia * spin;
-  }
-
   function kineticOf(cfg, near, spin) {
     var speedSquared = near.relVel[0] * near.relVel[0] + near.relVel[1] * near.relVel[1];
     return 0.5 * (cfg.mu * speedSquared + cfg.inertia * spin * spin);
@@ -537,7 +541,7 @@
       run.wrap_side[index] = row.side;
       run.tension_n[index] = shape.tension;
       recordWorldMotion(run, index, shape, cfg.drift);
-      run.angular_momentum_com_nms[index] = angularOf(cfg, shape, state[3]);
+      run.angular_momentum_com_nms[index] = shape.angularMomentum;
       if (index === 0) {
         e0 = kineticOf(cfg, shape, state[3]);
         first = { momentum: momentumOf(cfg, shape), angular: run.angular_momentum_com_nms[0] };
@@ -587,7 +591,7 @@
         distance = Math.max(distance, Math.hypot(momentum[0] - first.momentum[0],
           momentum[1] - first.momentum[1]));
         residual.angular = Math.max(residual.angular,
-          Math.abs(angularOf(cfg, near[index], spins[index]) - first.angular) /
+          Math.abs(near[index].angularMomentum - first.angular) /
           (speed * cfg.maxLength));
         residual.energy = Math.max(residual.energy,
           Math.abs(kineticOf(cfg, near[index], spins[index]) - e0) / e0);

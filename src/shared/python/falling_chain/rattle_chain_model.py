@@ -41,6 +41,7 @@ from .mesh_contract import (
     checked_arithmetic,
     conservation_scales,
     mesh_arrays,
+    squared_length_bounds,
     validate_scalar,
 )
 
@@ -112,6 +113,7 @@ class _SolverParams:
     v_c: float
     dt: float
     dead: np.ndarray
+    position_bounds: tuple[np.ndarray, np.ndarray]
     scales: tuple[float, float, float]
 
 
@@ -181,8 +183,7 @@ def _shake_stage(
     """Tridiagonal Newton-SHAKE; kicks along ``e_old`` for step reversibility."""
     q = q_pred.copy()
     lam = np.zeros(params.d.size)
-    d_sq = params.d * params.d
-    target = POSITION_DEFECT_TOL * d_sq
+    d_sq, target = params.position_bounds
     coeff = 0.5 * params.dt * params.dt
     for _ in range(_MAX_SHAKE_ITERATIONS):
         e = q[1:] - q[:-1]
@@ -223,7 +224,13 @@ def _step_rattle(
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, float]:
     """Advance one reversible RATTLE step and compute forces and angular impulse."""
     e_old = q_old[1:] - q_old[:-1]
-    q_pred = q_old + params.dt * v_old + 0.5 * params.dt * params.dt * params.accel
+    drift = params.dt * v_old
+    fall = 0.5 * params.dt * params.dt * params.accel
+    # TwoSum keeps the small gravity term when drift cancels the initial height.
+    displacement = drift + fall
+    rounded_fall = displacement - drift
+    error = (drift - (displacement - rounded_fall)) + (fall - rounded_fall)
+    q_pred = (q_old + displacement) + error
     q_pred[params.pin_idx] = params.pin_anchor
     q, lam = _shake_stage(q_pred, e_old, params)
     # A short final drift can be smaller than one position ulp. Apply the
@@ -289,6 +296,7 @@ def _build_params(
         gravity=gravity,
         total_mass=total_mass,
         v_c=speed,
+        position_bounds=squared_length_bounds(d),
         scales=conservation_scales(total_mass, length, speed),
         dt=dt,
         dead=(inv_m[:-1] + inv_m[1:]) == 0.0,
