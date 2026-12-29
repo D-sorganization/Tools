@@ -32,6 +32,19 @@ def solver_span(
     return start, end
 
 
+def snap_to_horizon(times: np.ndarray, horizon_s: float, scale_s: float) -> np.ndarray:
+    """Treat a last sample within rounding of the horizon as the horizon.
+
+    Scaling an event back to seconds can round just past the horizon, or
+    leave it short by less than the solver clock can resolve.
+    """
+    if times[-1] / scale_s < horizon_s / scale_s:
+        return times
+    snapped: np.ndarray = np.minimum(times, horizon_s)
+    snapped[-1] = horizon_s
+    return snapped
+
+
 def branch_clock(
     interval: tuple[float, float],
     time_scale: float,

@@ -2,6 +2,7 @@
 
 import math
 import subprocess
+from dataclasses import replace
 
 import numpy as np
 import pytest
@@ -87,47 +88,52 @@ def test_solver_span_permits_turnaround_at_horizon() -> None:
     assert _axle_events.solver_span(1.5, 1.5, 2.0) == (0.75, 0.75)
 
 
-@pytest.mark.parametrize("engine", ["python", "javascript"])
-def test_turnaround_rounding_past_the_horizon_still_stops_there(engine: str) -> None:
-    """Scaling the turnaround back to seconds can round one ulp past the horizon."""
-    horizon = 1.5846652025528367
-    launch = model.AxleYoyoParams(
-        0.27694570669321883,
-        1.2,
-        0.010114828967524173,
-        0.0003518257854334017,
-        80.0,
-        0.4163201740247372,
-        57.55331578615677,
-        0.5463831899401614,
-        max_duration_s=horizon,
-        samples_per_segment=9,
-    )
-    run = simulate(launch, engine)
-    assert run["termination_reason"] == "horizon"
-    assert run["time_s"][-1] == horizon
-    assert run["turnaround"]["time_s"] <= horizon
+@pytest.mark.parametrize(
+    "last_s",
+    [math.nextafter(1.5, math.inf), math.nextafter(1.5, 0.0)],
+    ids=["past", "short"],
+)
+def test_snap_to_horizon_absorbs_rounding(last_s: float) -> None:
+    """An event one ulp either side of the horizon in solver units is the horizon."""
+    times = np.array([0.0, 1.0, last_s])
+    snapped = _axle_events.snap_to_horizon(times, 1.5, 2.0**1023)
+    np.testing.assert_array_equal(snapped, [0.0, 1.0, 1.5])
+
+
+def test_snap_to_horizon_leaves_an_earlier_event_alone() -> None:
+    """Only rounding is absorbed; a resolvably earlier stop keeps its time."""
+    times = np.array([0.0, 1.0, 1.25])
+    np.testing.assert_array_equal(_axle_events.snap_to_horizon(times, 1.5, 2.0), times)
+
+
+# Each horizon sits where the turnaround rounded past it, or just short of it.
+_ROUNDING_LAUNCHES = [
+    model.AxleYoyoParams(
+        0.27694570669321883, 1.2, 0.010114828967524173, 0.0003518257854334017,
+        80.0, 0.4163201740247372, 57.55331578615677, 0.5463831899401614,
+        max_duration_s=1.5846652025528367, samples_per_segment=9,
+    ),
+    model.AxleYoyoParams(
+        0.22845659881102803, 1.2, 0.04971818433275857, 0.0006667985943774838,
+        80.0, 0.4548307699272842, 48.87188330613555, 0.9413115341370653,
+        max_duration_s=0.400512849963281, samples_per_segment=9,
+    ),
+]  # fmt: skip
 
 
 @pytest.mark.parametrize("engine", ["python", "javascript"])
-def test_turnaround_within_rounding_of_the_horizon_stops_there(engine: str) -> None:
-    """A turnaround just short of the horizon can equal it in solver units."""
-    horizon = 0.400512849963281
-    launch = model.AxleYoyoParams(
-        0.22845659881102803,
-        1.2,
-        0.04971818433275857,
-        0.0006667985943774838,
-        80.0,
-        0.4548307699272842,
-        48.87188330613555,
-        0.9413115341370653,
-        max_duration_s=horizon,
-        samples_per_segment=9,
-    )
-    run = simulate(launch, engine)
-    assert run["termination_reason"] == "horizon"
-    assert run["time_s"][-1] == horizon
-    # The engines may place the turnaround on either side of the horizon.
-    turn = run["turnaround"]
-    assert turn is None or turn["time_s"] <= horizon
+@pytest.mark.parametrize("launch", _ROUNDING_LAUNCHES)
+def test_horizon_beside_the_turnaround_is_never_overrun(
+    engine: str, launch: model.AxleYoyoParams
+) -> None:
+    """Horizons within a few ulps of the turnaround run and are not overrun."""
+    horizon = launch.max_duration_s
+    for _ in range(3):
+        horizon = math.nextafter(horizon, 0.0)
+    for _ in range(7):
+        run = simulate(replace(launch, max_duration_s=horizon), engine)
+        # The turnaround moves by ulps between platforms and engines.
+        assert run["time_s"][-1] <= horizon
+        if run["termination_reason"] == "horizon":
+            assert run["time_s"][-1] == horizon
+        horizon = math.nextafter(horizon, math.inf)

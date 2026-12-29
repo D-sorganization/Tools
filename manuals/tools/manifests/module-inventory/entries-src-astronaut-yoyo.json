@@ -3,10 +3,10 @@
   "entries": [
     {
       "authority_status": "provisional",
-      "bytes_lf": 8731,
+      "bytes_lf": 9212,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "5335740a9fca7c9607dbf7c4e1c5addff719f8bdf9e41e9f4d932d923ceb5ef1",
+      "content_sha256_lf": "3e1669f2436616f507fbd3b1fa44f948520e210409cfd3cb26fb0beeefaef1a1",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-ASTRONAUT-YOYO-AXLE-EVENTS-PY-A0C84D0CADCA",
       "language": "python",
@@ -98,6 +98,11 @@
             "kind": "function",
             "name": "slack_boundary",
             "signature": "interval: tuple[float, float], tension: Callable[[float], float], eps: float, tolerance: float"
+          },
+          {
+            "kind": "function",
+            "name": "snap_to_horizon",
+            "signature": "times: np.ndarray, horizon_s: float, scale_s: float"
           },
           {
             "kind": "function",
@@ -250,10 +255,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 17864,
+      "bytes_lf": 17736,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "8ebed95f45388e57e1057b2b2336d015c1e45d81f1445bd21a9bdd56a3bf22dc",
+      "content_sha256_lf": "459e31f418f2f40a4eab8587acdd33f516b06bce918481b426328ef244bc20fa",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-ASTRONAUT-YOYO-YOYO-LAB-MODEL-PY-E0F5BBE07180",
       "language": "python",
