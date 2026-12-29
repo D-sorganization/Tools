@@ -82,6 +82,28 @@ def checked_arithmetic() -> Iterator[None]:
         raise FallingChainError("unrepresentable chain arithmetic") from exc
 
 
+def squared_length_bounds(lengths: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Compute the fixed Newton-SHAKE reference and tolerance for each link.
+
+    Args:
+        lengths: Validated positive link lengths in metres.
+
+    Returns:
+        Squared lengths and finite positive absolute defect limits in m².
+
+    Raises:
+        FallingChainError: A bound cannot be represented in binary64.
+    """
+    # A subnormal limit may still be positive. Check the rounded value directly
+    # so the caller's underflow mode cannot change the accepted mesh range.
+    with checked_arithmetic(), np.errstate(under="ignore"):
+        squared = lengths * lengths
+        limits = POSITION_DEFECT_TOL * squared
+    if not np.all(np.isfinite(limits) & (limits > 0.0)):
+        raise FallingChainError("unrepresentable squared-length tolerance")
+    return squared, limits
+
+
 def conservation_scales(
     mass: float, length: float, speed: float
 ) -> tuple[float, float, float]:

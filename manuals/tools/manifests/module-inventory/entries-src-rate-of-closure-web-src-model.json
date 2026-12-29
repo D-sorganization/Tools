@@ -6387,10 +6387,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 3192,
+      "bytes_lf": 3728,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "032a36fd667ac4635e19ad307020733726df7948d223fae4f6abb6955707ffe0",
+      "content_sha256_lf": "ace937be1a7d9b55ea698b8527e917b327c4a97be8aa6fa0d2c9684a08d2b18e",
       "family": "rate-of-closure-non-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-FALLINGCHAINSTEP-TEST-TS-F0FA9AF6CAAA",
       "language": "typescript",

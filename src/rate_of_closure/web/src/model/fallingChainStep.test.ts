@@ -9,6 +9,13 @@ const pinned = { linkLengthsM: [1], nodeMassesKg: [1, 1], fixedNodeIndices: [0] 
 const free = { ...pinned, fixedNodeIndices: [] };
 const dt = 1 / 128;
 
+function rodAtRest(exponent: number) {
+  const length = 2 ** exponent;
+  const topology = { ...free, linkLengthsM: [length] };
+  const state = { ...hanging, positionsM: [[0, 0], [0, -length]] } as const;
+  return { topology, state };
+}
+
 describe("finite RATTLE step contract", () => {
   it("rejects infinite support impulse even when the tip stays at rest", () => {
     const topology = { ...pinned, nodeMassesKg: [2 ** 1023, 1] };
@@ -62,9 +69,15 @@ describe("finite RATTLE step contract", () => {
     expect(step.supportImpulseNs[0][1]).toBe(2 ** 992);
   });
 
-  it.each([2 ** -450, 1, 2 ** 450])("preserves exact rest at length %s", (length) => {
-    const topology = { ...free, linkLengthsM: [length] };
-    const state = { ...hanging, positionsM: [[0, 0], [0, -length]] } as const;
+  // At 2^-518 the defect bound rounds to zero. At 2^512 the square overflows.
+  // Even an exactly matching chord cannot certify closure with either bound.
+  it.each([-518, 512])("refuses unresolved rest at length 2^%s", (exponent) => {
+    const { topology, state } = rodAtRest(exponent);
+    expect(() => rattleStep(topology, state, dt, 0)).toThrow(/squared.length/);
+  });
+
+  it.each([-517, -450, 0, 450, 511])("preserves exact rest at length 2^%s", (exponent) => {
+    const { topology, state } = rodAtRest(exponent);
     const step = rattleStep(topology, state, dt, 0);
     expect(step.state).toEqual(state);
     expect(step.linkTensionsN).toEqual([0]);
