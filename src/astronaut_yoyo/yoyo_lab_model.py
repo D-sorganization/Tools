@@ -63,8 +63,10 @@ def _wrap(val: int | None, spin: float) -> int:
 
 
 def _masses(p: AxleYoyoParams) -> tuple[float, float]:
-    mt = p.mass_hand_kg + p.mass_axle_kg
-    return mt, p.mass_hand_kg * p.mass_axle_kg / mt
+    """Return total and reduced mass without forming a mass-squared product."""
+    lighter, heavier = sorted((float(p.mass_hand_kg), float(p.mass_axle_kg)))
+    total = _positive("total mass", lighter + heavier)
+    return total, _positive("reduced mass", lighter * (heavier / total))
 
 
 @dataclass(frozen=True)
