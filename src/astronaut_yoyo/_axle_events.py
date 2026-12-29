@@ -1,4 +1,4 @@
-"""Directional event functions for the two smooth axle-winding branches."""
+"""Events and diagnostics for the two smooth axle-winding branches."""
 
 from __future__ import annotations
 
@@ -16,6 +16,16 @@ class YoyoLabError(ValueError):
     """An input or event violates a physical precondition."""
 
 
+def _require_numbers(context: str, *values: float) -> None:
+    if any(
+        isinstance(value, (bool, np.bool_))
+        or not isinstance(value, int | float)
+        or not math.isfinite(value)
+        for value in values
+    ):
+        raise YoyoLabError(f"{context} requires finite real numbers")
+
+
 def solver_span(
     start_s: float, horizon_s: float, scale_s: float
 ) -> tuple[float, float]:
@@ -24,7 +34,8 @@ def solver_span(
     Raises:
         YoyoLabError: The scaled interval is nonfinite, reversed or collapsed.
     """
-    if not (0 <= start_s <= horizon_s < math.inf and 0 < scale_s < math.inf):
+    _require_numbers("solver span", start_s, horizon_s, scale_s)
+    if not (0 <= start_s <= horizon_s and scale_s > 0):
         raise YoyoLabError("solver span requires valid times and a positive scale")
     start, end = start_s / scale_s, horizon_s / scale_s
     if not math.isfinite(end) or (start_s < horizon_s and start == end):
@@ -212,6 +223,27 @@ def resolve_event(times: list[np.ndarray]) -> str:
     return "horizon"
 
 
+def angular_momentum(
+    states: np.ndarray, radius: float, reduced_mass: float, inertia: float
+) -> np.ndarray:
+    """Return finite COM angular momentum for the sampled axle states.
+
+    Use the validated SI parameters and rows (length, angle, rate, spin).
+    In the tangent frame r=(l, s*a), v=(-s*a*omega, l*rate). Rotating first
+    can destroy exact spin/orbit cancellation.
+
+    Raises:
+        YoyoLabError: A sample cannot be represented as a finite momentum.
+    """
+    length, _, rate, spin = states.T
+    with np.errstate(over="ignore", invalid="ignore"):
+        orbital = length * (length * rate) + radius * (radius * spin)
+        momentum: np.ndarray = reduced_mass * orbital + inertia * spin
+    if not np.isfinite(momentum).all():
+        raise YoyoLabError("angular momentum outside the representable range")
+    return momentum
+
+
 def impact_components(
     geometry: tuple[float, float], rates: tuple[float, float], side: int
 ) -> tuple[float, float]:
@@ -224,12 +256,11 @@ def impact_components(
     """
     length, radius = geometry
     rate, spin = rates
-    if isinstance(side, bool) or side not in (-1, 1):
+    _require_numbers("impact", length, radius, rate, spin)
+    if isinstance(side, (bool, np.bool_)) or side not in (-1, 1):
         raise ValueError("impact requires wrap side ±1")
-    if not 0 < CLEAR_RADII * radius < length < math.inf:
+    if not 0 < CLEAR_RADII * radius < length:
         raise ValueError("impact requires L > 2a > 0")
-    if not (math.isfinite(rate) and math.isfinite(spin)):
-        raise ValueError("impact rates must be finite")
     scaled_length, exponent = math.frexp(length)
     scaled_radius = math.ldexp(radius, -exponent)
     distance = math.hypot(scaled_length, scaled_radius)
