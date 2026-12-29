@@ -9,6 +9,7 @@ from __future__ import annotations
 import copy
 import math
 import re
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -22,6 +23,17 @@ MAX_YAML_DEPTH = 32
 DEFAULT_MAX_BYTES = 2_000_000
 MAX_THRESHOLD_GIB = 1e12
 _COMBINED_CACHE_RE = re.compile(r"^actions/cache@[^/]+$")
+_COMPARISON_RE = re.compile(
+    r"^(github\.(?:ref|event_name)|'[^']*')\s*(==|!=)\s*"
+    r"(github\.(?:ref|event_name)|'[^']*')$"
+)
+_REQUIRED_GUARD_CLAUSES = frozenset(
+    {
+        ("github.ref", "==", f"'{MAIN_REF}'"),
+        ("github.event_name", "!=", "'pull_request'"),
+        ("github.event_name", "!=", "'merge_group'"),
+    }
+)
 
 
 class CachePolicyError(ValueError):
@@ -116,12 +128,173 @@ def load_workflow_document(
     return doc
 
 
-def _main_only_guard(text: str) -> bool:
-    return MAIN_REF in text and "merge_group" in text and "pull_request" in text
+def _unwrap_expr(text: str) -> str | None:
+    expr = text.strip()
+    if not expr:
+        return None
+    if expr.startswith("${{"):
+        if not expr.endswith("}}"):
+            return None
+        expr = expr[3:-2].strip()
+    if not expr or "${{" in expr or "}}" in expr:
+        return None
+    return expr
+
+
+def _scan_expr(expr: str, operator: str | None = None) -> tuple[bool, list[int]] | None:
+    """Validate quote/paren balance and collect top-level ``operator`` indices."""
+    depth, in_quote, encloses, positions, idx = 0, False, True, [], 0
+    while idx < len(expr):
+        ch = expr[idx]
+        if ch == "'":
+            if in_quote and idx + 1 < len(expr) and expr[idx + 1] == "'":
+                idx += 2
+                continue
+            in_quote = not in_quote
+        elif not in_quote:
+            if ch == "(":
+                depth += 1
+            elif ch == ")":
+                depth -= 1
+                if depth < 0:
+                    return None
+                if depth == 0 and idx < len(expr) - 1:
+                    encloses = False
+            elif operator and depth == 0 and expr.startswith(operator, idx):
+                positions.append(idx)
+                idx += len(operator)
+                continue
+        idx += 1
+    if in_quote or depth != 0:
+        return None
+    return (encloses, positions)
+
+
+def _strip_outer_parens(expr: str) -> str | None:
+    expr = expr.strip()
+    while expr.startswith("(") and expr.endswith(")"):
+        scanned = _scan_expr(expr)
+        if scanned is None:
+            return None
+        if not scanned[0]:
+            break
+        expr = expr[1:-1].strip()
+    return expr or None
+
+
+def _split_top_level(expr: str, operator: str) -> list[str] | None:
+    scanned = _scan_expr(expr, operator)
+    if scanned is None:
+        return None
+    parts: list[str] = []
+    start = 0
+    for pos in scanned[1]:
+        segment = expr[start:pos].strip()
+        if not segment:
+            return None
+        parts.append(segment)
+        start = pos + len(operator)
+    tail = expr[start:].strip()
+    return [*parts, tail] if tail else None
+
+
+def _flatten_conjuncts(expr: str) -> list[str] | None:
+    inner = _strip_outer_parens(expr)
+    if inner is None:
+        return None
+    or_parts = _split_top_level(inner, "||")
+    if or_parts is None or len(or_parts) > 1:
+        return None
+    and_parts = _split_top_level(inner, "&&")
+    if and_parts is None:
+        return None
+    conjuncts: list[str] = []
+    for part in and_parts:
+        unwrapped = _strip_outer_parens(part)
+        if unwrapped is None:
+            return None
+        sub_or = _split_top_level(unwrapped, "||")
+        if sub_or is None:
+            return None
+        if len(sub_or) == 1:
+            sub_and = _split_top_level(unwrapped, "&&")
+            if sub_and is None:
+                return None
+            if len(sub_and) > 1:
+                nested = _flatten_conjuncts(unwrapped)
+                if nested is None:
+                    return None
+                conjuncts.extend(nested)
+                continue
+        conjuncts.append(unwrapped)
+    return conjuncts
+
+
+def _parse_comparison(clause: str) -> tuple[str, str, str] | None:
+    match = _COMPARISON_RE.match(clause.strip())
+    if not match:
+        return None
+    lhs, op, rhs = match.groups()
+    if lhs.startswith("'") and not rhs.startswith("'"):
+        lhs, rhs = rhs, lhs
+    return (lhs, op, rhs)
+
+
+def _main_only_guard(text: object) -> bool:
+    if not isinstance(text, str):
+        return False
+    expr = _unwrap_expr(text)
+    if expr is None:
+        return False
+    conjuncts = _flatten_conjuncts(expr)
+    if conjuncts is None:
+        return False
+    comparisons = {
+        parsed for clause in conjuncts if (parsed := _parse_comparison(clause))
+    }
+    return _REQUIRED_GUARD_CLAUSES.issubset(comparisons)
+
+
+def _main_gated_pip_cache_expr(value: object) -> bool:
+    if not isinstance(value, str):
+        return False
+    expr = _unwrap_expr(value)
+    if expr is None:
+        return False
+    branches = _split_top_level(expr, "||")
+    if branches is None or len(branches) != 2 or branches[1] != "''":
+        return False
+    conjuncts = _flatten_conjuncts(branches[0])
+    if conjuncts is None or "'pip'" not in conjuncts:
+        return False
+    guard_parts = [part for part in conjuncts if part != "'pip'"]
+    return bool(guard_parts) and _main_only_guard(" && ".join(guard_parts))
+
+
+def _is_shard_job(job_id: str, job: dict[str, Any] | None = None) -> bool:
+    normalized = job_id.strip().lower()
+    if normalized in {"tests", "tests-shard"} or normalized.startswith(
+        ("tests-shard-", "tests-shard_")
+    ):
+        return True
+    if not isinstance(job, dict):
+        return False
+    if "tests-shard" in str(job.get("name", "")).lower():
+        return True
+    strategy = job.get("strategy")
+    matrix = strategy.get("matrix") if isinstance(strategy, dict) else None
+    return isinstance(matrix, dict) and "shard" in matrix
+
+
+def _is_truthy_cache_value(value: object) -> bool:
+    return bool(value.strip()) if isinstance(value, str) else bool(value)
 
 
 def _step_violations(
-    workflow_name: str, job_id: str, step: dict[str, Any]
+    workflow_name: str,
+    job_id: str,
+    step: dict[str, Any],
+    job: dict[str, Any] | None = None,
 ) -> list[str]:
     prefix = f"{workflow_name}:{job_id}:{step.get('name', step.get('uses', ''))}"
     uses = str(step.get("uses", ""))
@@ -142,10 +315,10 @@ def _step_violations(
             violations.append(f"{prefix}: rust-cache cache-on-failure must be false")
     if "setup-python" in uses:
         cache_value = with_block.get("cache")
-        if cache_value:
-            if job_id == "tests":
+        if _is_truthy_cache_value(cache_value):
+            if _is_shard_job(job_id, job):
                 violations.append(f"{prefix}: tests-shard must not cache pip")
-            elif not (isinstance(cache_value, str) and MAIN_REF in cache_value):
+            elif not _main_gated_pip_cache_expr(cache_value):
                 violations.append(
                     f"{prefix}: setup-python pip cache must be main-gated"
                 )
@@ -166,7 +339,9 @@ def find_cache_save_violations(
             continue
         for step in job.get("steps") or []:
             if isinstance(step, dict):
-                violations.extend(_step_violations(workflow_name, str(job_id), step))
+                violations.extend(
+                    _step_violations(workflow_name, str(job_id), step, job=job)
+                )
     return violations
 
 
@@ -176,9 +351,7 @@ TARGETS = ("ci-standard.yml", "maturin-ai-backend.yml")
 
 
 def _load(name: str) -> dict[str, Any]:
-    doc = yaml.safe_load((WORKFLOWS / name).read_text(encoding="utf-8"))
-    assert isinstance(doc, dict)
-    return doc
+    return load_workflow_document(WORKFLOWS / name)
 
 
 @pytest.mark.parametrize("wf_name", TARGETS)
@@ -276,3 +449,158 @@ def test_loader_rejects_oversized_file(tmp_path: Path) -> None:
     path.write_text("x: 1\n" * 10, encoding="utf-8")
     with pytest.raises(CachePolicyError):
         load_workflow_document(path, max_bytes=8)
+
+
+_MAIN_EQ = "github.ref == 'refs/heads/main'"
+_NO_PR = "github.event_name != 'pull_request'"
+_NO_MG = "github.event_name != 'merge_group'"
+_VALID_GUARD = f"{_MAIN_EQ} && {_NO_PR} && {_NO_MG}"
+
+
+@pytest.mark.parametrize(
+    "bad_guard",
+    [
+        f"{_MAIN_EQ} || github.event_name == 'pull_request'",
+        f"${{{{ {_MAIN_EQ} || {_NO_PR} && {_NO_MG} }}}}",
+        f"${{{{ {_VALID_GUARD} || true }}}}",
+        f"${{{{ ({_MAIN_EQ} || github.event_name == 'pull_request')"
+        f" && {_NO_PR} && {_NO_MG} }}}}",
+        f"${{{{ github.ref != 'refs/heads/main' && {_NO_PR} && {_NO_MG} }}}}",
+        f"${{{{ {_MAIN_EQ} && github.event_name == 'pull_request' && {_NO_MG} }}}}",
+        f"${{{{ !({_MAIN_EQ}) && {_NO_PR} && {_NO_MG} }}}}",
+        f"${{{{ ({_VALID_GUARD} }}}}",
+    ],
+)
+def test_main_only_guard_rejects_disjunction_and_negated_bypasses(
+    bad_guard: str,
+) -> None:
+    assert _main_only_guard(bad_guard) is False
+    forged_doc = {
+        "jobs": {
+            "build": {
+                "steps": [
+                    {
+                        "name": "save",
+                        "if": bad_guard,
+                        "uses": "actions/cache/save@v6",
+                        "with": {"path": "x", "key": "k"},
+                    }
+                ]
+            }
+        }
+    }
+    assert any("cache/save" in v for v in find_cache_save_violations(forged_doc, "x"))
+
+
+@pytest.mark.parametrize(
+    "good_guard",
+    [
+        f"${{{{ {_VALID_GUARD} }}}}",
+        "${{ (github.event_name == 'push' || github.event_name == 'workflow_dispatch')"
+        f" && {_VALID_GUARD} }}}}",
+    ],
+)
+def test_main_only_guard_accepts_strict_conjunction_and_safe_parens(
+    good_guard: str,
+) -> None:
+    assert _main_only_guard(good_guard) is True
+
+
+@pytest.mark.parametrize(
+    ("job_id", "job_meta", "cache_val"),
+    [
+        ("tests-shard", {}, "pip"),
+        ("tests-shard-unit", {}, "pip"),
+        ("tests-shard", {}, f"${{{{ {_VALID_GUARD} && 'pip' || '' }}}}"),
+        (
+            "matrix-runner",
+            {"strategy": {"matrix": {"shard": ["unit", "rest"]}}},
+            "pip",
+        ),
+        ("custom", {"name": "tests-shard (${{ matrix.python-version }})"}, "pip"),
+    ],
+)
+def test_step_violations_rejects_pip_cache_in_all_shard_job_shapes(
+    job_id: str, job_meta: dict[str, Any], cache_val: str
+) -> None:
+    forged_doc = {
+        "jobs": {
+            job_id: {
+                **job_meta,
+                "steps": [
+                    {
+                        "name": "setup",
+                        "uses": "actions/setup-python@v6",
+                        "with": {"python-version": "3.12", "cache": cache_val},
+                    }
+                ],
+            }
+        }
+    }
+    violations = find_cache_save_violations(forged_doc, "ci-standard.yml")
+    assert any("tests-shard must not cache pip" in v for v in violations)
+
+
+@pytest.mark.parametrize(
+    ("raw_yaml", "expected_code"),
+    [
+        ("x: &a [*a]\n", "YAML_CYCLE_OR_DEPTH"),
+        ("x: &a\n  self: *a\n", "YAML_CYCLE_OR_DEPTH"),
+        ("jobs: [unclosed\n", "YAML_CYCLE_OR_DEPTH"),
+        ("- not-a-mapping\n", "INVALID_WORKFLOW"),
+    ],
+)
+def test_load_routes_through_load_workflow_document(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    raw_yaml: str,
+    expected_code: str,
+) -> None:
+    (tmp_path / "bad.yml").write_text(raw_yaml, encoding="utf-8")
+    monkeypatch.setattr(sys.modules[__name__], "WORKFLOWS", tmp_path)
+    with pytest.raises(CachePolicyError) as excinfo:
+        _load("bad.yml")
+    assert excinfo.value.code == expected_code
+
+
+def test_maturin_cargo_restore_and_save_keys_have_cargo_lock_parity() -> None:
+    doc = _load("maturin-ai-backend.yml")
+    steps = doc["jobs"]["build-wheels"]["steps"]
+    restore = next(
+        s for s in steps if "actions/cache/restore" in str(s.get("uses", ""))
+    )
+    save = next(s for s in steps if "actions/cache/save" in str(s.get("uses", "")))
+    assert restore["with"]["key"] == save["with"]["key"]
+    assert "'Cargo.lock'" in restore["with"]["key"]
+    assert "'Cargo.lock'" in save["with"]["key"]
+
+
+@pytest.mark.parametrize(
+    "forged_cache",
+    [
+        f"${{{{ {_MAIN_EQ} || github.event_name == 'pull_request' && 'pip' || '' }}}}",
+        f"${{{{ {_VALID_GUARD} && 'pip' || 'pip' }}}}",
+    ],
+)
+def test_quality_gate_setup_python_disables_pip_cache_on_pr_and_merge_group(
+    forged_cache: str,
+) -> None:
+    raw_text = (WORKFLOWS / "ci-standard.yml").read_text(encoding="utf-8")
+    assert "no restore-only mode" in raw_text
+    doc = _load("ci-standard.yml")
+    setup_step = next(
+        s
+        for s in doc["jobs"]["quality-gate"]["steps"]
+        if "setup-python" in str(s.get("uses", ""))
+    )
+    cache_expr = str(setup_step["with"]["cache"])
+    assert cache_expr.rstrip(" }").endswith("|| ''")
+
+    forged = copy.deepcopy(doc)
+    for step in forged["jobs"]["quality-gate"]["steps"]:
+        if "setup-python" in str(step.get("uses", "")):
+            step["with"]["cache"] = forged_cache
+    assert any(
+        "setup-python pip cache" in v
+        for v in find_cache_save_violations(forged, "ci-standard.yml")
+    )

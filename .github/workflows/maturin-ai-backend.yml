@@ -142,7 +142,8 @@ jobs:
           # `zig` names the pinned manylinux toolchain: cargo does not fingerprint
           # a linker change, so a cache filled by native builds must not be
           # restored into a zig build (and vice versa).
-          key: maturin-${{ runner.os }}-${{ runner.arch }}-py${{ matrix.python-version }}-zig-${{ hashFiles('rust_core/ai_backend/Cargo.toml', 'Cargo.toml', 'rust-toolchain.toml') }}
+          # KEEP THIS KEY BYTE-IDENTICAL TO THE ONE ON "Save Cargo registry (main only)".
+          key: maturin-${{ runner.os }}-${{ runner.arch }}-py${{ matrix.python-version }}-zig-${{ hashFiles('rust_core/ai_backend/Cargo.toml', 'Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml') }}
           restore-keys: |
             maturin-${{ runner.os }}-${{ runner.arch }}-py${{ matrix.python-version }}-zig-
 
@@ -176,7 +177,8 @@ jobs:
         # on the glibc 2.35/2.36 fleet runners.
         run: python -m maturin build --release --features python,extension-module --zig --compatibility manylinux_2_28 --out ../../dist/${{ runner.os }}/${{ runner.arch }}/py${{ matrix.python-version }}
 
-      # Wave 1 (#6632): cargo cache save split from restore, main only.
+      # Wave 1 (#6632, #6636): cargo cache save split from restore, main only.
+      # KEEP THIS KEY BYTE-IDENTICAL TO THE ONE ON "Restore Cargo registry".
       - name: Save Cargo registry (main only)
         if: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && github.event_name != 'merge_group' }}
         continue-on-error: true
@@ -186,7 +188,7 @@ jobs:
             .cargo-home/registry
             .cargo-home/git
             rust_core/ai_backend/target
-          key: maturin-${{ runner.os }}-${{ runner.arch }}-py${{ matrix.python-version }}-zig-${{ hashFiles('rust_core/ai_backend/Cargo.toml', 'Cargo.toml', 'rust-toolchain.toml') }}
+          key: maturin-${{ runner.os }}-${{ runner.arch }}-py${{ matrix.python-version }}-zig-${{ hashFiles('rust_core/ai_backend/Cargo.toml', 'Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml') }}
 
       - name: Assert wheel manylinux policy (oracle 3)
         shell: bash
