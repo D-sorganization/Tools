@@ -129,7 +129,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-data-processor-core.json"
     },
     {
-      "content_sha256_lf": "dbdff60ae073c923c8fa8518f7cbe80a0c7e7ceb53654859ba2c05902f1ab32a",
+      "content_sha256_lf": "7f5b87e601263543229ddd6d0d4a0428003f93593b4643fd6a13a3b142448599",
       "entry_count": 5,
       "package": "rust_core/file_watcher",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-file-watcher.json"
@@ -195,7 +195,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-asteroid-jumper.json"
     },
     {
-      "content_sha256_lf": "7ff0a380e0e59214e62148e8dc9581be7a8a04e98cd42a6f7d6a02d5903a770f",
+      "content_sha256_lf": "ea2798cddc3be994035ae22706ccb7269dad00dd2e6e73585f31d41401a72763",
       "entry_count": 5,
       "package": "src/astronaut_yoyo",
       "path": "manuals/tools/manifests/module-inventory/entries-src-astronaut-yoyo.json"
