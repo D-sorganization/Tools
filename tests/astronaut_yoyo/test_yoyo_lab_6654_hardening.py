@@ -126,6 +126,7 @@ def test_js_solver_span_rejects_invalid_inputs(expr: str) -> None:
         "{tStart: 0, duration: 1, time: -1}",
         "{tStart: 0, duration: 1, time: Infinity}",
         "{tStart: null, duration: 1, time: 1}",
+        "{tStart: 0, duration: 1e308, time: 1e-10}",
     ],
 )
 def test_js_inbound_clearance_validates_span_inputs(override: str) -> None:
@@ -308,3 +309,86 @@ def test_integrate_branch_rejects_nonfinite_dense_output(
     )
     with pytest.raises(YoyoLabError, match="nonfinite"):
         model._integrate_branch(_params(), (0.0, _ST0, -1), (1.0, 1.0, 1e-10))
+
+
+@pytest.mark.parametrize(
+    ("horizon", "v_sc", "t_sc", "row"),
+    [
+        (1e-305, 1.0, 1e-310, (0.5, 0.0, 1.0, 1.0)),  # ue[:, 2] / t_sc overflows
+        (0.01, 1e100, 1.0, (0.5, 0.0, 1.0, 1e210)),  # ue[:, 3] * v_sc / a overflows
+        (0.01, 1.0, 1.0, (1.6e308, 0.0, 1.0, 1.0)),  # ue[:, 0] * lm overflows
+    ],
+)
+def test_integrate_branch_rejects_dimensional_scaling_overflow(
+    monkeypatch: pytest.MonkeyPatch,
+    horizon: float,
+    v_sc: float,
+    t_sc: float,
+    row: tuple[float, float, float, float],
+) -> None:
+    """P1-1: finite ue overflowing during SI scaling raises YoyoLabError."""
+    end_nd = horizon / t_sc
+    col = np.array(row, dtype=float)[:, None]
+    monkeypatch.setattr(
+        model,
+        "solve_ivp",
+        _fake_ivp(
+            end_nd,
+            [np.array([]), np.array([]), np.array([])],
+            lambda t: np.repeat(col, np.size(t), axis=1),
+        ),
+    )
+    with np.errstate(over="raise"), pytest.raises(YoyoLabError, match="dimensional"):
+        model._integrate_branch(
+            _params(horizon=horizon), (0.0, _ST0, -1), (v_sc, t_sc, 1e-10)
+        )
+
+
+@pytest.mark.parametrize(
+    "case",
+    [
+        "{maxLength: 1.2, axleRadius: 0.03, time: 1e-310, speed: 1, nd: [0.5,0,1,1]}",
+        "{maxLength: 1.2, axleRadius: 0.03, time: 1, speed: 1e308, nd: [0.5,0,1,1]}",
+        "{maxLength: 1e308, axleRadius: 0.03, time: 1, speed: 1, nd: [10,0,1,1]}",
+    ],
+)
+def test_js_to_dimensional_rejects_scaling_overflow(case: str) -> None:
+    """P1-1: JS toDimensional rejects non-finite coordinates after SI scaling."""
+    script = (
+        "const fs = require('fs');"
+        "const src = fs.readFileSync(process.argv[1], 'utf8').replace("
+        "  'return {\\n    simulateAxle: simulateAxle,',"
+        "  'return {\\n    _toDim: toDimensional,\\n    simulateAxle: simulateAxle,'"
+        ");"
+        "const mod = {exports: {}};"
+        "new Function('module', 'exports', src)(mod, mod.exports);"
+        "const c = new Function('return (' + process.argv[2] + ')')();"
+        "try {"
+        "  mod.exports._toDim({maxLength: c.maxLength, axleRadius: c.axleRadius},"
+        "    {time: c.time, speed: c.speed}, c.nd);"
+        "  process.stdout.write(JSON.stringify({ok: true}));"
+        "} catch (e) {"
+        "  process.stdout.write(JSON.stringify({ok: false, name: e.name}));"
+        "}"
+    )
+    result = _node_eval(script, case)
+    assert result["ok"] is False and result["name"] == "RangeError"
+
+
+def test_branch_stop_unconfirmed_slack_clamps_to_horizon() -> None:
+    """P1-2: reason='slack' with slack_s=None must clamp to horizon, never overshoot."""
+    horizon_s, t_sc = 1.0, 3.0
+    horizon_nd = horizon_s / t_sc
+    end_nd = float(np.nextafter(horizon_nd, math.inf))
+    stop = model._branch_stop(
+        "slack", (0.0, horizon_s), (end_nd, horizon_nd, t_sc), None
+    )
+    assert stop is not None and stop <= horizon_s
+    times, _ = _axle_events.branch_clock((0.0, end_nd), t_sc, 5, stop)
+    assert float(times[-1]) <= horizon_s
+
+
+def test_bounded_dense_state_rejects_inverted_bracket() -> None:
+    """DbC: _bounded_dense_state rejects lower > upper."""
+    with pytest.raises(YoyoLabError):
+        model._bounded_dense_state(lambda t: np.array([t]), 2.0, 1.0)

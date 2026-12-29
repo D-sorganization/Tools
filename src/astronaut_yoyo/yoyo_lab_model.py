@@ -305,9 +305,12 @@ def _bounded_dense_state(
     upper: float,
 ) -> Callable[[float], np.ndarray]:
     """Clamp a validated finite solver time to [lower, upper] before probing."""
+    lo, hi = _finite("lower bound", lower), _finite("upper bound", upper)
+    if lo > hi:
+        raise YoyoLabError("solver time bracket requires lower <= upper")
 
     def state_at(solver_time: float) -> np.ndarray:
-        clamped = min(upper, max(lower, _finite("solver time", solver_time)))
+        clamped = min(hi, max(lo, _finite("solver time", solver_time)))
         return dense(clamped)
 
     return state_at
@@ -318,16 +321,18 @@ def _branch_stop(
     physical: tuple[float, float],
     solver: tuple[float, float, float],
     slack_s: float | None,
-) -> float | None:
+) -> float:
     """Return the exact physical endpoint, snapping near-horizon events."""
-    if reason == "horizon":
-        return physical[1]
-    if reason == "slack":
-        return slack_s
     start_s, horizon_s = physical
+    if reason == "horizon":
+        return horizon_s
     solver_end, horizon_nd, time_scale = solver
     with np.errstate(over="ignore", under="ignore"):
         raw_end = min(horizon_s, max(start_s, float(solver_end * time_scale)))
+        if reason == "slack":
+            if slack_s is None:
+                return raw_end
+            return min(horizon_s, max(start_s, _finite("slack stop", slack_s)))
         at_horizon = np.float64(raw_end) / time_scale >= horizon_nd
     return horizon_s if at_horizon else raw_end
 
@@ -387,8 +392,11 @@ def _integrate_branch(
     ue = sol.sol(t_nd).T
     if not np.all(np.isfinite(ue)):
         raise YoyoLabError("axle integration produced nonfinite dense output")
-    cols = [ue[:, 0] * lm, ue[:, 1], ue[:, 2] / t_sc, ue[:, 3] * v_sc / a]
-    states = np.column_stack(cols)
+    with np.errstate(over="ignore", invalid="ignore"):
+        cols = [ue[:, 0] * lm, ue[:, 1], ue[:, 2] / t_sc, ue[:, 3] * v_sc / a]
+        states = np.column_stack(cols)
+    if not np.all(np.isfinite(states)):
+        raise YoyoLabError("dimensional branch state must be finite")
     # Keep the supplied SI boundary state through solver-scale round trips.
     states[0] = st0
     return times, states, reason, slt

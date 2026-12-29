@@ -195,7 +195,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-asteroid-jumper.json"
     },
     {
-      "content_sha256_lf": "d8c38f07f7130102dc65348eeaa469c9377be05176b733b8ee2b6eb29cb0272c",
+      "content_sha256_lf": "0a090f2d7164501e7fe7c4a152b13cadc3f60f0850d7d4b86af43bdcd0b5d4f0",
       "entry_count": 5,
       "package": "src/astronaut_yoyo",
       "path": "manuals/tools/manifests/module-inventory/entries-src-astronaut-yoyo.json"

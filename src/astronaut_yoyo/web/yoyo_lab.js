@@ -155,8 +155,9 @@
   }
 
   function toDimensional(cfg, g, nd) {
-    return [nd[0] * cfg.maxLength, nd[1], nd[2] / g.time,
+    const state = [nd[0] * cfg.maxLength, nd[1], nd[2] / g.time,
       nd[3] * g.speed / cfg.axleRadius];
+    return state.map(value => finite("dimensional branch state", value));
   }
 
   function rhs(nd, side, g) {
@@ -318,6 +319,7 @@
     if (inbound) {
       finite("solver span", cfg.duration);
       span = solverSpan(tStart, tStart, g.time);
+      finite("solver span", cfg.duration / g.time);
       if (tStart > cfg.duration) {
         throw new RangeError("solver span requires valid times and a positive scale");
       }
