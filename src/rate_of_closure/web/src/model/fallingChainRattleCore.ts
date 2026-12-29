@@ -334,8 +334,12 @@ export const rattleStep = (
 };
 
 function kineticEnergy(masses: readonly number[], velocities: readonly Vec2[]): number {
-  return velocities.reduce((sum, velocity, index) =>
-    sum + 0.5 * masses[index] * dot(velocity, velocity), 0);
+  // Match ChainMesh: halving each node first can erase all of a small launch.
+  // Fall back to the half-mass form when only the doubled sum overflows.
+  const weightedSum = (factor: number) => velocities.reduce((sum, velocity, index) =>
+    sum + factor * masses[index] * dot(velocity, velocity), 0);
+  const twiceKinetic = weightedSum(1);
+  return Number.isFinite(twiceKinetic) ? twiceKinetic / 2 : weightedSum(0.5);
 }
 
 /** Compute total kinetic + gravitational potential energy for `state`. */

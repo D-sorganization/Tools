@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { rattleStep } from "./fallingChainRattleCore";
+import { rattleStep, totalEnergyJ } from "./fallingChainRattleCore";
 
 const hanging = {
   positionsM: [[0, 0], [0, -1]],
@@ -133,5 +133,31 @@ describe("ChainMesh input constraints before the first RATTLE kick", () => {
   it("rejects axial motion from rest even when its kinetic energy rounds to zero", () => {
     const state = { ...hanging, velocitiesMs: [[0, 0], [0, 2 ** -600]] } as const;
     expect(() => rattleStep(free, state, dt, 0)).toThrow(/kinetic energy/);
+  });
+});
+
+describe("mass-weighted launch energy at the binary64 limits", () => {
+  const translating = (speed: number) => ({
+    ...hanging, velocitiesMs: [[speed, 0], [speed, 0]],
+  } as const);
+
+  it("retains the smallest representable combined kinetic energy", () => {
+    // Each 1 kg node contributes half a subnormal spacing.
+    const state = translating(2 ** -537);
+    expect(totalEnergyJ(free, state, 0)).toBe(Number.MIN_VALUE);
+    expect(() => rattleStep(free, translating(2 ** -538), dt, 0)).toThrow(/kinetic energy/);
+  });
+
+  it("accepts exact translation at the first resolvable speed", () => {
+    const state = translating(2 ** -537);
+    const step = rattleStep(free, state, dt, 0);
+    expect(step.state.velocitiesMs).toEqual(state.velocitiesMs);
+    expect(step.state.positionsM).toEqual([[2 ** -544, 0], [2 ** -544, -1]]);
+    expect(step.linkTensionsN).toEqual([0]);
+  });
+
+  it("preserves a finite energy when twice the total overflows", () => {
+    const topology = { ...free, nodeMassesKg: [2 ** 1021, 2 ** 1021] };
+    expect(totalEnergyJ(topology, translating(2), 0)).toBe(2 ** 1023);
   });
 });
