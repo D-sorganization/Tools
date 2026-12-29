@@ -129,16 +129,26 @@ const nodalConstraintForces = (
   return nodal;
 };
 
-function characteristicSpeed(topology: ChainTopology, state: ChainState, gravity: number): number {
+function characteristicSpeed(
+  lengths: readonly number[],
+  masses: readonly number[],
+  velocities: readonly Vec2[],
+  gravity: number,
+): number {
+  // Python zeros the inverse mass of a pin, but includes its mass in Vc.
   const mass = requireFiniteNumber(
-    "total mass", topology.nodeMassesKg.reduce((sum, value) => sum + value, 0),
+    "total mass", masses.reduce((sum, value) => sum + value, 0),
   );
-  const length = topology.linkLengthsM.reduce((sum, value) => sum + value, 0);
-  const kinetic = kineticEnergy(topology.nodeMassesKg, state.velocitiesMs);
-  if (kinetic === 0 && state.velocitiesMs.some(([vx, vy]) => vx !== 0 || vy !== 0)) {
+  const length = requireFiniteNumber(
+    "total length", lengths.reduce((sum, value) => sum + value, 0),
+  );
+  const kinetic = kineticEnergy(masses, velocities);
+  if (kinetic === 0 && velocities.some(([vx, vy]) => vx !== 0 || vy !== 0)) {
     throw new RangeError("nonzero motion lost in kinetic energy");
   }
-  const speed = Math.sqrt(Math.max(gravity * length, 2 * kinetic / mass));
+  // Double first when safe: dividing a subnormal energy first can erase it.
+  const kineticScale = kinetic > Number.MAX_VALUE / 2 ? 2 * (kinetic / mass) : 2 * kinetic / mass;
+  const speed = Math.sqrt(Math.max(gravity === 0 ? 0 : gravity * length, kineticScale));
   if (speed === 0 && (gravity > 0 || kinetic > 0)) {
     throw new RangeError("unrepresentable characteristic speed");
   }
@@ -147,19 +157,23 @@ function characteristicSpeed(topology: ChainTopology, state: ChainState, gravity
 
 // Projection would otherwise silently repair a stretched link or erase a radial launch.
 function checkInitialLinks(topology: ChainTopology, state: ChainState, gravity: number) {
-  const lengths = topology.linkLengthsM;
-  const speed = characteristicSpeed(topology, state, gravity);
+  const lengths = [...topology.linkLengthsM];
+  const speed = characteristicSpeed(lengths, topology.nodeMassesKg, state.velocitiesMs, gravity);
   const chords = gaps(state.positionsM);
   const relative = gaps(state.velocitiesMs);
   const tolerances = lengths.map((length, index) => {
     const tolerance = requirePositiveFinite(
       "squared-length tolerance", LINK_DEFECT_TOLERANCE * (length * length),
     );
-    if (Math.abs(norm(chords[index]) - length) > DRIFT_TOLERANCE * length) {
+    const chordLength = requireFiniteNumber("link chord length", norm(chords[index]));
+    if (Math.abs(chordLength - length) > DRIFT_TOLERANCE * length) {
       throw new RangeError("initial positions violate link lengths");
     }
     const defect = requireFiniteNumber("link tangency", dot(chords[index], relative[index]));
-    if (Math.abs(defect) > TANGENCY_TOLERANCE * length * speed) {
+    const tangencyTolerance = requireFiniteNumber(
+      "tangency tolerance", TANGENCY_TOLERANCE * length * speed,
+    );
+    if (Math.abs(defect) > tangencyTolerance) {
       throw new RangeError("initial velocities violate link tangency (Jv = 0)");
     }
     return tolerance;
@@ -320,7 +334,7 @@ export const rattleStep = (
   );
   // The panel defines tension as d_i times the mean multiplier, even when
   // the accepted SHAKE positions retain a small squared-length defect.
-  const linkTensionsN = topology.linkLengthsM.map((length, index) => {
+  const linkTensionsN = links.lengths.map((length, index) => {
     const signedImpulse = 0.5 * dt * positionStage.multipliers[index] + velocityStage.multipliers[index];
     return (signedImpulse * length) / dt;
   });
