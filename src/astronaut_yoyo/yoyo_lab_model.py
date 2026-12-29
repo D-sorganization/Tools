@@ -29,11 +29,6 @@ from . import _axle_events as events
 from ._axle_events import YoyoLabError as YoyoLabError
 
 
-def _cross(a: np.ndarray, b: np.ndarray) -> np.ndarray:
-    """Planar (z-component) cross product of (..., 2) arrays."""
-    return np.asarray(a[..., 0] * b[..., 1] - a[..., 1] * b[..., 0])
-
-
 def _positive(name: str, value: float) -> float:
     value = _finite(name, value)
     if value <= 0.0:
@@ -63,8 +58,10 @@ def _wrap(val: int | None, spin: float) -> int:
 
 
 def _masses(p: AxleYoyoParams) -> tuple[float, float]:
-    mt = p.mass_hand_kg + p.mass_axle_kg
-    return mt, p.mass_hand_kg * p.mass_axle_kg / mt
+    """Return total and reduced mass without forming a mass-squared product."""
+    lighter, heavier = sorted((float(p.mass_hand_kg), float(p.mass_axle_kg)))
+    total = _positive("total mass", lighter + heavier)
+    return total, _positive("reduced mass", lighter * (heavier / total))
 
 
 @dataclass(frozen=True)
@@ -247,8 +244,13 @@ def _build_run(
     ph, pa, vh, va, tn = _com_kinematics(st, wraps, p)
     mt, mu = _masses(p)
     p_lin = p.mass_hand_kg * vh + p.mass_axle_kg * va
-    rr, rv, iner = ph - pa, vh - va, p.axle_inertia_kgm2
-    h_com = mu * _cross(rr, rv) + iner * st[:, 3]
+    rv, iner = vh - va, p.axle_inertia_kgm2
+    # In the tangent frame r=(l, s*a), v=(-s*a*omega, l*rate).
+    # Rotating both vectors first can destroy exact spin/orbit cancellation.
+    length, _, rate, spin = st.T
+    radius = p.axle_radius_m
+    orbital = length * (length * rate) + radius * (radius * spin)
+    h_com = mu * orbital + iner * spin
     ke = 0.5 * (mu * np.sum(rv**2, axis=1) + iner * st[:, 3] ** 2)
     jump, e0 = max(turn.jump_disp_m) if turn else 0.0, float(ke[0])
     pe = he = ee = 0.0
@@ -341,7 +343,10 @@ def _integrate_branch(
     times, t_nd = events.branch_clock((t0, end), t_sc, p.samples_per_segment, slt)
     ue = sol.sol(t_nd).T
     cols = [ue[:, 0] * lm, ue[:, 1], ue[:, 2] / t_sc, ue[:, 3] * v_sc / a]
-    return times, np.column_stack(cols), reason, slt
+    states = np.column_stack(cols)
+    # Keep the supplied SI boundary state through solver-scale round trips.
+    states[0] = st0
+    return times, states, reason, slt
 
 
 def simulate_axle_yoyo(params: AxleYoyoParams) -> AxleYoyoRun:

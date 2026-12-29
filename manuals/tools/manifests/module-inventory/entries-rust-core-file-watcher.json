@@ -207,6 +207,8 @@
           "tests/architecture/test_spec_version_freshness.py",
           "tests/architecture/test_tools_module_inventory_contract.py",
           "tests/astronaut_yoyo/_simulation.py",
+          "tests/astronaut_yoyo/test_yoyo_lab_angular_momentum.py",
+          "tests/astronaut_yoyo/test_yoyo_lab_mass_scales.py",
           "tests/astronaut_yoyo/test_yoyo_lab_neutral_horizon.py",
           "tests/astronaut_yoyo/test_yoyo_lab_tangent_impact.py",
           "tests/calc_backend/test_calc_backend_public_docstrings_6019.py",
