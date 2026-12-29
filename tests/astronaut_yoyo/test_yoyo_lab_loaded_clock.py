@@ -3,6 +3,7 @@
 import math
 import subprocess
 from dataclasses import replace
+from typing import Literal
 
 import numpy as np
 import pytest
@@ -182,3 +183,116 @@ def test_inward_departure_at_full_extension_reaches_short_horizon(
         assert tuple(run["turnaround"]["wrap_sides"]) == (-sign, sign)
     else:
         assert run["turnaround"] is None
+
+
+@pytest.mark.parametrize(
+    "span",
+    [
+        (0, 10**400, 1),
+        (10**400, 10**400, 1),
+        (0, 1, 10**400),
+        (math.ulp(0.0), 1.0, 2.0),
+        (np.bool_(False), 1, 1),
+        (0, np.bool_(True), 1),
+        (0, 1, np.bool_(True)),
+    ],
+)
+def test_unrepresentable_clock_inputs_raise_domain_error(
+    span: tuple[float, float, float],
+) -> None:
+    """Neither a lost start time nor an integer overflow is an SI interval."""
+    with pytest.raises(model.YoyoLabError, match="solver span"):
+        _axle_events.solver_span(*span)
+
+
+def test_same_scaled_endpoint_rejects_browser_continuation() -> None:
+    """A one-ULP SI remainder has no distinct absolute solver endpoint."""
+    start = 3.937095127820251
+    horizon = math.nextafter(start, math.inf)
+    launch = replace(_loaded_launch(horizon), initial_spin_radps=7.0)
+    scales = _scales(launch)
+    assert scales is not None
+    scale = scales[1]
+    assert start / scale == horizon / scale and (horizon - start) / scale > 0
+    with pytest.raises(model.YoyoLabError, match="solver span"):
+        _axle_events.solver_span(start, horizon, scale)
+    with pytest.raises(subprocess.CalledProcessError) as error:
+        simulate(launch, "javascript")
+    assert b"RangeError: solver span" in error.value.stderr
+
+
+@pytest.mark.parametrize("samples", [True, np.bool_(True), 0, 1, 2.5])
+def test_branch_requires_at_least_two_integer_samples(samples: int) -> None:
+    """A branch must include both ends even if they coincide."""
+    with pytest.raises(model.YoyoLabError):
+        _axle_events.branch_clock((0.0, 1.0), 1.0, samples, None)
+
+
+@pytest.mark.parametrize("scale", [False, 0.0, -1.0, math.inf, math.nan, 10**400])
+@pytest.mark.parametrize("stop", [None, 1.0])
+def test_invalid_sampling_scale_fails_closed(scale: float, stop: float | None) -> None:
+    """Both event and horizon grids require a finite, positive time scale."""
+    with pytest.raises(model.YoyoLabError):
+        _axle_events.branch_clock((0.0, 1.0), scale, 2, stop)
+
+
+@pytest.mark.parametrize("stop", [0.5, math.nan, math.inf, True])
+def test_branch_stop_must_be_finite_and_ordered(stop: float) -> None:
+    """A supplied SI stop cannot reverse the observation clock."""
+    with pytest.raises(model.YoyoLabError):
+        _axle_events.branch_clock((1.0, 2.0), 1.0, 3, stop)
+
+
+def test_roundtrip_cannot_extrapolate_dense_output() -> None:
+    """The SI stop maps one ULP past the final solver knot."""
+    end = scale = 0.1
+    stop = end * scale
+    assert stop / scale == math.nextafter(end, math.inf)
+    times, knots = _axle_events.branch_clock((0.0, end), scale, 9, stop)
+    assert times[-1] == stop
+    assert knots[-1] == end
+    assert np.all((knots >= 0) & (knots <= end))
+
+
+@pytest.mark.parametrize("stop", [-0.0, None])
+def test_clock_outputs_use_positive_zero(stop: float | None) -> None:
+    """Both units have a unique representation of the launch instant."""
+    span = _axle_events.solver_span(-0.0, -0.0, 2.0)
+    assert not np.any(np.signbit(span))
+    times, knots = _axle_events.branch_clock((-0.0, -0.0), 2.0, 2, stop)
+    assert not np.any(np.signbit(times))
+    assert not np.any(np.signbit(knots))
+
+
+def test_scaled_duration_must_resolve_in_relative_units_too() -> None:
+    """Absolute endpoints can straddle a rounding boundary even for a lost span."""
+    first = 5 * 2.0**-52
+    last = math.nextafter(first, math.inf)
+    scale = 2.0**1023
+    assert 0 < first / scale < last / scale
+    assert (last - first) / scale == 0
+    with pytest.raises(model.YoyoLabError, match="solver span"):
+        _axle_events.solver_span(first, last, scale)
+
+
+@pytest.mark.parametrize("mode", ["raise", "ignore"])
+def test_clamping_cannot_hide_infinite_solver_time(
+    mode: Literal["raise", "ignore"],
+) -> None:
+    """A finite physical time can overflow in solver units before clipping."""
+    with np.errstate(over=mode), pytest.raises(model.YoyoLabError):
+        _axle_events.branch_clock((0.0, 1.0), math.ulp(0.0), 2, 1.0)
+
+
+@pytest.mark.parametrize("stop", [None, 5 * math.ulp(0.0)])
+@pytest.mark.parametrize("mode", ["raise", "ignore"])
+def test_subnormal_grids_stay_within_the_interval(
+    stop: float | None, mode: Literal["raise", "ignore"]
+) -> None:
+    """Five representable spacings over eight steps require repeated samples."""
+    end = 5 * math.ulp(0.0)
+    with np.errstate(all=mode):
+        physical, solver = _axle_events.branch_clock((0.0, end), 1.0, 9, stop)
+    expected = [round(i * 5 / 8) * math.ulp(0.0) for i in range(9)]
+    np.testing.assert_array_equal(physical, expected)
+    np.testing.assert_array_equal(solver, expected)

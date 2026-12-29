@@ -291,21 +291,29 @@
     return { times, states, end, reason, slackTime: null };
   }
 
+  // Python integrates on absolute scaled times. A relative step is usable
+  // only if both clocks distinguish its endpoints.
+  function solverSpan(start, horizon, scale) {
+    const first = start / scale;
+    const last = finite("solver span", horizon / scale);
+    if ((start > 0 && first === 0) || (start !== horizon && first >= last)) {
+      throw new RangeError("solver span cannot represent the observation interval");
+    }
+    return start === horizon ? 0 : positive("solver span", (horizon - start) / scale);
+  }
+
   // Integrate one smooth taut branch to its first terminal event, then resample
   // it on a uniform grid through cubic Hermite dense output.
   function integrateBranch(cfg, g, tStart, start, side) {
     if (cfg.rate === 0) return neutralBranch(cfg, tStart, start, side);
-    const span = (cfg.duration - tStart) / g.time;
+    const atClearance = start[0] === cfg.handClearance;
+    const inbound = atClearance && side * start[3] > side * start[2];
+    const span = inbound ? 0 : solverSpan(tStart, cfg.duration, g.time);
     const steps = [];
     let nd = toNd(cfg, g, start);
-    var local = 0, h = Math.min(0.01, span / 100, MAX_STEP_ND), reason = "horizon";
-    var slack = null, guard = 0, attempt, hit, landed;
-    const atClearance = start[0] === cfg.handClearance;
-    if (atClearance && side * start[3] > side * start[2]) {
-      reason = "hand_clearance";
-    } else if (cfg.duration !== tStart) {
-      positive("solver span", span);
-    }
+    let local = 0, h = Math.min(0.01, span / 100, MAX_STEP_ND);
+    let guard = 0, attempt, hit, landed;
+    let reason = inbound ? "hand_clearance" : "horizon";
     while (local < span && reason === "horizon") {
       if (guard++ >= MAX_STEPS) throw new RangeError("integration did not converge");
       h = Math.min(h, span - local);
@@ -330,7 +338,6 @@
       nd = landed.next;
       local += landed.h;
       reason = hit.kind;
-      if (hit.kind === "slack") slack = tStart + local * g.time;
       break;
     }
     // Only a detected event needs conversion back to seconds.
@@ -341,7 +348,8 @@
     const states = resampleStates(cfg.samples, steps, { end: local, final: nd }, { side, g })
       .map((sample, index) => index === 0 || !steps.length
         ? start.slice() : toDimensional(cfg, g, sample));
-    return { times: uniformGrid(cfg, tStart, end), states, end, reason, slackTime: slack };
+    const slackTime = reason === "slack" ? end : null;
+    return { times: uniformGrid(cfg, tStart, end), states, end, reason, slackTime };
   }
 
   function uniformGrid(cfg, start, end) {
