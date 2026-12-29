@@ -158,7 +158,8 @@ class AxleYoyoRun:
 def slack_threshold_n(params: AxleYoyoParams, v_scale_mps: float) -> float:
     """Strict compression threshold eps_T = 1e-10 * max(mu*V^2/L, mu*a*w0^2)."""
     _, mu = _masses(params)
-    t_orb = mu * v_scale_mps**2 / params.max_length_m
+    speed = _positive("v_scale_mps", v_scale_mps)
+    t_orb = mu * speed**2 / params.max_length_m
     t_sp = mu * params.axle_radius_m * params.initial_spin_radps**2
     return _SLACK_SCALE * max(t_orb, t_sp)
 
@@ -206,7 +207,7 @@ def _com_kinematics(
     r = l_arr[:, None] * n + (wraps * a)[:, None] * jn
     v = (-wraps * a * w)[:, None] * n + (l_arr * thd)[:, None] * jn
     fh, fa = p.mass_axle_kg / mt, p.mass_hand_kg / mt
-    tn = l_arr * thd**2 / (1.0 / mu + a**2 / p.axle_inertia_kgm2)
+    tn = (l_arr * thd) * thd / (1.0 / mu + a**2 / p.axle_inertia_kgm2)
     return fh * r, -fa * r, fh * v, -fa * v, tn
 
 
@@ -245,19 +246,15 @@ def _build_run(
     mt, mu = _masses(p)
     p_lin = p.mass_hand_kg * vh + p.mass_axle_kg * va
     rv, iner = vh - va, p.axle_inertia_kgm2
-    # In the tangent frame r=(l, s*a), v=(-s*a*omega, l*rate).
-    # Rotating both vectors first can destroy exact spin/orbit cancellation.
-    length, _, rate, spin = st.T
-    radius = p.axle_radius_m
-    orbital = length * (length * rate) + radius * (radius * spin)
-    h_com = mu * orbital + iner * spin
+    h_com = events.angular_momentum(st, p.axle_radius_m, mu, iner)
     ke = 0.5 * (mu * np.sum(rv**2, axis=1) + iner * st[:, 3] ** 2)
     jump, e0 = max(turn.jump_disp_m) if turn else 0.0, float(ke[0])
     pe = he = ee = 0.0
     if e0 > 0.0:
         mv = mt * math.sqrt(2.0 * e0 / mt)
         pe = float(np.max(np.linalg.norm(p_lin - p_lin[0], axis=1))) / mv
-        he = float(np.max(np.abs(h_com - h_com[0]))) / (mv * p.max_length_m)
+        angular_scale = _positive("angular scale", mv * p.max_length_m)
+        he = float(np.max(np.abs(h_com - h_com[0]))) / angular_scale
         ee = float(np.max(np.abs(ke - e0))) / e0
     ok = max(pe, he, ee) <= _CONS_TOL and jump <= _JUMP_RATIO * p.max_length_m
     w0 = p.initial_spin_radps
