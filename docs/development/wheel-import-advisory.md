@@ -50,3 +50,33 @@ Keep the pilot advisory until the #6555 evaluation covers at least 100 PR and
 100 merge-group runs with zero false blocks and p95 queue latency under two
 minutes. The Tools pilot has retired zero prose lines or tokens. Any promotion
 requires a separate decision with the corresponding prose change.
+
+## Counting observed scans
+
+Use `python -m scripts.ci.wheel_observations < observations.jsonl` to summarize
+a local export. Supply one JSON object per line with three fields.
+
+- `run` is the Actions workflow run from `repos/{owner}/{repo}/actions/runs/{run_id}`.
+- `job` is that attempt's `quality-gate` job from `repos/{owner}/{repo}/actions/jobs/{job_id}`.
+- `summaries` is a list of all raw, timestamped lines containing
+  ` wheel_import_advisory scanned=` from that job's log. Pass an empty list
+  when the summary is absent. Keep raw logs and exports out of Git.
+
+Select one attempt per run before exporting. The report rejects duplicate
+run or job IDs and mismatched heads or attempts. The exporter must pair logs
+with the correct job. Timestamps check the step window but cannot authenticate
+a log. A missing, unsuccessful or ambiguous step, a missing or duplicate
+summary, or any skipped file puts the run in `incomplete`. A complete scan
+with no in-scope files is `empty`. Only nonempty scans without warnings
+appear in `clean`. Review `flagged` runs individually for repeat defects.
+
+The nearest-rank p95 uses job start minus job creation time for every
+observed quality job, including incomplete scans. It measures queue delay
+for this job only. It cannot establish the incremental cost of the pilot
+or count false blocks. There is no automatic promotion decision.
+
+In a two-job replay on 2026-12-29, [PR run 52494020536](https://github.com/D-sorganization/Tools/actions/runs/52494020536/job/162399065138)
+scanned two files without warnings after a two-second wait.
+[Merge-group run 52490436535](https://github.com/D-sorganization/Tools/actions/runs/52490436535/job/162386933825)
+waited three seconds and scanned zero files. Both steps succeeded. Only the
+PR supplied a clean scan. This sample does not qualify the rollout.

@@ -6905,6 +6905,83 @@
     },
     {
       "authority_status": "not-applicable",
+      "bytes_lf": 5035,
+      "classification": "non-calculation",
+      "classification_basis": "no-conservative-calculation-signal",
+      "content_sha256_lf": "ba5430c88ac0590d24bffc6ac641dbe197302db744d919fc8aa4a91d88043370",
+      "family": "repository-tooling-non-calculation",
+      "id": "TOOLS-MODULE-SCRIPTS-CI-WHEEL-OBSERVATIONS-PY-2EF32FDEAC8F",
+      "language": "python",
+      "maintainer": "Repository tooling maintainers",
+      "path": "scripts/ci/wheel_observations.py",
+      "purpose": "Summarize exported CI Standard wheel advisory observations (#6555).",
+      "review_status": "inventory-baseline",
+      "risk_tags": [
+        "public-api"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "not-applicable",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "not-applicable",
+        "equation_pathway": "not-applicable",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "mapped",
+        "units": "not-applicable",
+        "validation": "not-applicable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "constant",
+            "name": "_EVENTS",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_P95",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_PERCENT",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_STEP",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_SUMMARY",
+            "signature": null
+          },
+          {
+            "kind": "function",
+            "name": "summarize",
+            "signature": "rows: Iterable[_Record]"
+          }
+        ],
+        "test_paths": [
+          "tests/scripts/test_wheel_observations_6555.py"
+        ],
+        "unit_mentions": [],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "not-applicable",
       "bytes_lf": 13878,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
