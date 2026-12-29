@@ -111,7 +111,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-matlab.json"
     },
     {
-      "content_sha256_lf": "4ff3bf99afe36d6bfe44f0fb6177ce624fc92b72aed8c4f9ffa41b4bd8da095f",
+      "content_sha256_lf": "da20cea7d0ddd2d1ec8e89d4c929c198a4e42de6b1e410cd2dff9eca0c6938be",
       "entry_count": 13,
       "package": "root",
       "path": "manuals/tools/manifests/module-inventory/entries-root.json"
@@ -129,7 +129,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-data-processor-core.json"
     },
     {
-      "content_sha256_lf": "db4bd37226e9738c2782dba446b500ad0a175cadd3befd101fa068c4de561434",
+      "content_sha256_lf": "dbdff60ae073c923c8fa8518f7cbe80a0c7e7ceb53654859ba2c05902f1ab32a",
       "entry_count": 5,
       "package": "rust_core/file_watcher",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-file-watcher.json"
@@ -147,7 +147,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-swing-core.json"
     },
     {
-      "content_sha256_lf": "8f05891602edb527d1912ac5308a5377439fc0a1db7ae58a07237e04bf4775e6",
+      "content_sha256_lf": "a7f3de40d140b6d4935969a2ac190e23cd850611b01a5967edb1d28e4392f6db",
       "entry_count": 38,
       "package": "rust_core/tools-core",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-tools-core.json"
@@ -195,7 +195,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-asteroid-jumper.json"
     },
     {
-      "content_sha256_lf": "c905d75185e327443b7e7f91556019d47a67cee239a7e18055033445d4e62f98",
+      "content_sha256_lf": "7ff0a380e0e59214e62148e8dc9581be7a8a04e98cd42a6f7d6a02d5903a770f",
       "entry_count": 5,
       "package": "src/astronaut_yoyo",
       "path": "manuals/tools/manifests/module-inventory/entries-src-astronaut-yoyo.json"
