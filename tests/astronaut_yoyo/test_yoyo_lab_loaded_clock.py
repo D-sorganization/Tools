@@ -2,6 +2,7 @@
 
 import math
 import subprocess
+from dataclasses import replace
 
 import numpy as np
 import pytest
@@ -10,6 +11,7 @@ from src.astronaut_yoyo import _axle_events
 from src.astronaut_yoyo import yoyo_lab_model as model
 
 from ._simulation import simulate
+from .test_yoyo_lab_6558_js_parity import _scales
 
 
 def _loaded_launch(horizon: float) -> model.AxleYoyoParams:
@@ -87,6 +89,28 @@ def test_solver_span_permits_turnaround_at_horizon() -> None:
     assert _axle_events.solver_span(1.5, 1.5, 2.0) == (0.75, 0.75)
 
 
+def _check_turnaround_cutoff(launch: model.AxleYoyoParams, engine: str) -> None:
+    # DOP853 and Dormand-Prince can put the root on opposite sides of the
+    # last sample. Bracket it by the specified 1e-11 L/V event accuracy.
+    scales = _scales(launch)
+    assert scales is not None
+    event_accuracy_s = 1e-11 * scales[1]
+    cutoff = launch.max_duration_s
+    before, after = cutoff - event_accuracy_s, cutoff + event_accuracy_s
+    for horizon in (before, cutoff, after):
+        run = simulate(replace(launch, max_duration_s=horizon), engine)
+        assert run["termination_reason"] == "horizon"
+        assert run["time_s"][-1] == horizon
+        assert run["conservation"]["within_tolerances"]
+        turn = run["turnaround"]
+        if turn is None:
+            assert horizon != after
+            assert run["length_m"][-1] <= launch.max_length_m
+        else:
+            assert before < turn["time_s"] <= horizon
+            assert turn["wrap_sides"][0] == -turn["wrap_sides"][1]
+
+
 @pytest.mark.parametrize("engine", ["python", "javascript"])
 def test_turnaround_rounding_past_the_horizon_still_stops_there(engine: str) -> None:
     """Scaling the turnaround back to seconds can round one ulp past the horizon."""
@@ -103,10 +127,7 @@ def test_turnaround_rounding_past_the_horizon_still_stops_there(engine: str) -> 
         max_duration_s=horizon,
         samples_per_segment=9,
     )
-    run = simulate(launch, engine)
-    assert run["termination_reason"] == "horizon"
-    assert run["time_s"][-1] == horizon
-    assert run["turnaround"]["time_s"] <= horizon
+    _check_turnaround_cutoff(launch, engine)
 
 
 @pytest.mark.parametrize("engine", ["python", "javascript"])
@@ -125,9 +146,4 @@ def test_turnaround_within_rounding_of_the_horizon_stops_there(engine: str) -> N
         max_duration_s=horizon,
         samples_per_segment=9,
     )
-    run = simulate(launch, engine)
-    assert run["termination_reason"] == "horizon"
-    assert run["time_s"][-1] == horizon
-    # The engines may place the turnaround on either side of the horizon.
-    turn = run["turnaround"]
-    assert turn is None or turn["time_s"] <= horizon
+    _check_turnaround_cutoff(launch, engine)
