@@ -23,12 +23,17 @@ import yaml
 MAIN_REF = "refs/heads/main"
 DENIED_SAVE_EVENTS = frozenset({"pull_request", "merge_group"})
 MAX_YAML_DEPTH = 32
+MAX_EXPR_DEPTH = 64
 DEFAULT_MAX_BYTES = 2_000_000
 MAX_THRESHOLD_GIB = 1e12
 _COMBINED_CACHE_RE = re.compile(r"^actions/cache@[^/]+$")
+_CONTEXT_KEY = (
+    r"(?:github|matrix|steps|needs|inputs|runner|env|vars)(?:\.[A-Za-z0-9_-]+)+"
+)
+_QUOTED_LIT = r"'[^']*'"
 _COMPARISON_RE = re.compile(
-    r"^(github\.(?:ref|event_name)|'[^']*')\s*(==|!=)\s*"
-    r"(github\.(?:ref|event_name)|'[^']*')$"
+    rf"^(?:({_CONTEXT_KEY})\s*(==|!=)\s*({_QUOTED_LIT})"
+    rf"|({_QUOTED_LIT})\s*(==|!=)\s*({_CONTEXT_KEY}))$"
 )
 _REQUIRED_GUARD_CLAUSES = frozenset(
     {
@@ -144,8 +149,13 @@ def _unwrap_expr(text: str) -> str | None:
     return expr
 
 
-def _scan_expr(expr: str, operator: str | None = None) -> tuple[bool, list[int]] | None:
-    """Validate quote/paren balance and collect top-level ``operator`` indices."""
+def _scan_expr(
+    expr: str,
+    operator: str | None = None,
+    *,
+    max_depth: int = MAX_EXPR_DEPTH,
+) -> tuple[bool, list[int]] | None:
+    """Validate quotes/parens under ``max_depth`` and locate top-level ``operator``."""
     depth, in_quote, encloses, positions, idx = 0, False, True, [], 0
     while idx < len(expr):
         ch = expr[idx]
@@ -157,6 +167,8 @@ def _scan_expr(expr: str, operator: str | None = None) -> tuple[bool, list[int]]
         elif not in_quote:
             if ch == "(":
                 depth += 1
+                if depth > max_depth:
+                    return None
             elif ch == ")":
                 depth -= 1
                 if depth < 0:
@@ -173,10 +185,14 @@ def _scan_expr(expr: str, operator: str | None = None) -> tuple[bool, list[int]]
     return (encloses, positions)
 
 
-def _strip_outer_parens(expr: str) -> str | None:
+def _strip_outer_parens(expr: str, *, max_depth: int = MAX_EXPR_DEPTH) -> str | None:
     expr = expr.strip()
+    peels = 0
     while expr.startswith("(") and expr.endswith(")"):
-        scanned = _scan_expr(expr)
+        peels += 1
+        if peels > max_depth:
+            return None
+        scanned = _scan_expr(expr, max_depth=max_depth)
         if scanned is None:
             return None
         if not scanned[0]:
@@ -185,8 +201,10 @@ def _strip_outer_parens(expr: str) -> str | None:
     return expr or None
 
 
-def _split_top_level(expr: str, operator: str) -> list[str] | None:
-    scanned = _scan_expr(expr, operator)
+def _split_top_level(
+    expr: str, operator: str, *, max_depth: int = MAX_EXPR_DEPTH
+) -> list[str] | None:
+    scanned = _scan_expr(expr, operator, max_depth=max_depth)
     if scanned is None:
         return None
     parts: list[str] = []
@@ -201,46 +219,81 @@ def _split_top_level(expr: str, operator: str) -> list[str] | None:
     return [*parts, tail] if tail else None
 
 
-def _flatten_conjuncts(expr: str) -> list[str] | None:
-    inner = _strip_outer_parens(expr)
-    if inner is None:
-        return None
-    or_parts = _split_top_level(inner, "||")
-    if or_parts is None or len(or_parts) > 1:
-        return None
-    and_parts = _split_top_level(inner, "&&")
-    if and_parts is None:
-        return None
+def _flatten_conjuncts(
+    expr: str, *, max_depth: int = MAX_EXPR_DEPTH
+) -> list[str] | None:
+    """Iteratively flatten ``&&`` conjuncts left-to-right under ``max_depth``."""
     conjuncts: list[str] = []
-    for part in and_parts:
-        unwrapped = _strip_outer_parens(part)
-        if unwrapped is None:
+    stack: list[tuple[str, int]] = [(expr, 0)]
+    while stack:
+        current, depth = stack.pop()
+        if depth > max_depth:
             return None
-        sub_or = _split_top_level(unwrapped, "||")
-        if sub_or is None:
+        inner = _strip_outer_parens(current, max_depth=max_depth)
+        if inner is None:
             return None
-        if len(sub_or) == 1:
-            sub_and = _split_top_level(unwrapped, "&&")
-            if sub_and is None:
+        or_parts = _split_top_level(inner, "||", max_depth=max_depth)
+        if or_parts is None:
+            return None
+        if len(or_parts) > 1:
+            if depth == 0:
                 return None
-            if len(sub_and) > 1:
-                nested = _flatten_conjuncts(unwrapped)
-                if nested is None:
-                    return None
-                conjuncts.extend(nested)
-                continue
-        conjuncts.append(unwrapped)
+            conjuncts.append(inner)
+            continue
+        and_parts = _split_top_level(inner, "&&", max_depth=max_depth)
+        if and_parts is None:
+            return None
+        if len(and_parts) > 1:
+            next_depth = depth + 1
+            if next_depth > max_depth:
+                return None
+            for part in reversed(and_parts):
+                stack.append((part, next_depth))
+        else:
+            conjuncts.append(inner)
     return conjuncts
 
 
-def _parse_comparison(clause: str) -> tuple[str, str, str] | None:
-    match = _COMPARISON_RE.match(clause.strip())
+def _parse_comparison(
+    clause: str, *, max_depth: int = MAX_EXPR_DEPTH
+) -> tuple[str, str, str] | None:
+    inner = _strip_outer_parens(clause, max_depth=max_depth)
+    if inner is None:
+        return None
+    match = _COMPARISON_RE.match(inner)
     if not match:
         return None
-    lhs, op, rhs = match.groups()
-    if lhs.startswith("'") and not rhs.startswith("'"):
-        lhs, rhs = rhs, lhs
-    return (lhs, op, rhs)
+    if match.group(1) is not None:
+        return (match.group(1), match.group(2), match.group(3))
+    return (match.group(6), match.group(5), match.group(4))
+
+
+def _is_valid_guard_disjunction(
+    clause: str, *, max_depth: int = MAX_EXPR_DEPTH
+) -> bool:
+    branches = _split_top_level(clause, "||", max_depth=max_depth)
+    if branches is None or len(branches) < 2:
+        return False
+    return all(
+        _parse_comparison(branch, max_depth=max_depth) is not None
+        for branch in branches
+    )
+
+
+def _guard_conjuncts_valid(
+    conjuncts: Sequence[str], *, max_depth: int = MAX_EXPR_DEPTH
+) -> bool:
+    """Require all mandatory guard clauses and reject unrecognized conjuncts."""
+    if not conjuncts:
+        return False
+    comparisons: set[tuple[str, str, str]] = set()
+    for clause in conjuncts:
+        parsed = _parse_comparison(clause, max_depth=max_depth)
+        if parsed is not None:
+            comparisons.add(parsed)
+        elif not _is_valid_guard_disjunction(clause, max_depth=max_depth):
+            return False
+    return _REQUIRED_GUARD_CLAUSES.issubset(comparisons)
 
 
 def _main_only_guard(text: object) -> bool:
@@ -252,10 +305,7 @@ def _main_only_guard(text: object) -> bool:
     conjuncts = _flatten_conjuncts(expr)
     if conjuncts is None:
         return False
-    comparisons = {
-        parsed for clause in conjuncts if (parsed := _parse_comparison(clause))
-    }
-    return _REQUIRED_GUARD_CLAUSES.issubset(comparisons)
+    return _guard_conjuncts_valid(conjuncts)
 
 
 def _main_gated_pip_cache_expr(value: object) -> bool:
@@ -268,10 +318,9 @@ def _main_gated_pip_cache_expr(value: object) -> bool:
     if branches is None or len(branches) != 2 or branches[1] != "''":
         return False
     conjuncts = _flatten_conjuncts(branches[0])
-    if conjuncts is None or "'pip'" not in conjuncts:
+    if not conjuncts or conjuncts[-1] != "'pip'":
         return False
-    guard_parts = [part for part in conjuncts if part != "'pip'"]
-    return bool(guard_parts) and _main_only_guard(" && ".join(guard_parts))
+    return _guard_conjuncts_valid(conjuncts[:-1])
 
 
 def _is_shard_job(job_id: str, job: dict[str, Any] | None = None) -> bool:
@@ -501,6 +550,9 @@ def test_main_only_guard_rejects_disjunction_and_negated_bypasses(
         f"${{{{ {_VALID_GUARD} }}}}",
         "${{ (github.event_name == 'push' || github.event_name == 'workflow_dispatch')"
         f" && {_VALID_GUARD} }}}}",
+        "${{ matrix.python-version == '3.11'"
+        " && steps.toolscore_wheel_state.outputs.need_build == 'true'"
+        f" && {_VALID_GUARD} }}}}",
     ],
 )
 def test_main_only_guard_accepts_strict_conjunction_and_safe_parens(
@@ -643,10 +695,74 @@ def test_maturin_cargo_restore_and_save_keys_match_and_hash_tracked_files() -> N
 
 
 @pytest.mark.parametrize(
+    "bad_guard",
+    [
+        f"${{{{ {_VALID_GUARD} && 'poetry' }}}}",
+        f"${{{{ {_VALID_GUARD} && true }}}}",
+        f"${{{{ {_VALID_GUARD} && always() }}}}",
+        f"${{{{ {_VALID_GUARD} && unknown_var }}}}",
+        f"${{{{ {_VALID_GUARD} && 'a' == 'a' }}}}",
+        f"${{{{ {_VALID_GUARD} && foo.bar == 'baz' }}}}",
+        f"${{{{ {_VALID_GUARD} && (github.event_name == 'push' || true) }}}}",
+        f"${{{{ {_VALID_GUARD} && (github.event_name == 'push' || 'poetry') }}}}",
+        f"${{{{ {_VALID_GUARD} && !(github.event_name == 'pull_request') }}}}",
+    ],
+)
+def test_main_only_guard_rejects_unknown_and_extra_conjuncts(
+    bad_guard: str,
+) -> None:
+    assert _main_only_guard(bad_guard) is False
+
+
+@pytest.mark.parametrize(
+    "bad_cache_expr",
+    [
+        f"${{{{ 'pip' && {_VALID_GUARD} || '' }}}}",
+        f"${{{{ {_VALID_GUARD} && 'pip' && 'poetry' || '' }}}}",
+        f"${{{{ {_VALID_GUARD} && 'poetry' && 'pip' || '' }}}}",
+        f"${{{{ {_VALID_GUARD} && 'pip' && 'pip' || '' }}}}",
+        f"${{{{ {_VALID_GUARD} && true && 'pip' || '' }}}}",
+        "${{ 'pip' || '' }}",
+    ],
+)
+def test_main_gated_pip_cache_expr_rejects_wrong_order_and_extra_literals(
+    bad_cache_expr: str,
+) -> None:
+    assert _main_gated_pip_cache_expr(bad_cache_expr) is False
+
+
+@pytest.mark.parametrize(
+    "good_cache_expr",
+    [
+        f"${{{{ {_VALID_GUARD} && 'pip' || '' }}}}",
+        "${{ (github.event_name == 'push' || github.event_name == 'workflow_dispatch')"
+        f" && {_VALID_GUARD} && 'pip' || '' }}}}",
+    ],
+)
+def test_main_gated_pip_cache_expr_accepts_ordered_main_guard(
+    good_cache_expr: str,
+) -> None:
+    assert _main_gated_pip_cache_expr(good_cache_expr) is True
+
+
+def test_flatten_conjuncts_depth_cap_avoids_recursion_error() -> None:
+    deep_and = "(a && " * 1500 + "b" + ")" * 1500
+    deep_parens = "(" * 1500 + _VALID_GUARD + ")" * 1500
+    assert _flatten_conjuncts(deep_and) is None
+    assert _flatten_conjuncts("(a && (b && (c && d)))", max_depth=2) is None
+    assert _flatten_conjuncts("(a && b) && c", max_depth=2) == ["a", "b", "c"]
+    assert _main_only_guard(f"${{{{ {deep_and} }}}}") is False
+    assert _main_only_guard(f"${{{{ {deep_parens} }}}}") is False
+    assert _main_gated_pip_cache_expr(f"${{{{ {deep_and} && 'pip' || '' }}}}") is False
+
+
+@pytest.mark.parametrize(
     "forged_cache",
     [
         f"${{{{ {_MAIN_EQ} || github.event_name == 'pull_request' && 'pip' || '' }}}}",
         f"${{{{ {_VALID_GUARD} && 'pip' || 'pip' }}}}",
+        f"${{{{ 'pip' && {_VALID_GUARD} || '' }}}}",
+        f"${{{{ {_VALID_GUARD} && 'pip' && 'poetry' || '' }}}}",
     ],
 )
 def test_quality_gate_setup_python_disables_pip_cache_on_pr_and_merge_group(
