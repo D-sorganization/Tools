@@ -116,6 +116,60 @@ describe("RATTLE balance diagnostics", () => {
   });
 });
 
+describe("launch topology survives caller buffer reuse", () => {
+  it("uses the same mass sample for launch work and every later measurement", () => {
+    class TranslatingRod {
+      readonly linkLengthsM = [2];
+      readonly fixedNodeIndices: number[] = [];
+      reads = 0;
+
+      get nodeMassesKg() {
+        return ++this.reads === 1 ? [2, 2] : [1, 1];
+      }
+    }
+    const start = { ...rest, velocitiesMs: [[1, 0], [1, 0]] } as const;
+    const mesh = new TranslatingRod();
+    const balance = new ChainBalance(mesh, start, 0);
+    // Stopping both masses without an impulse removes 2 J and 4 kg·m/s.
+    balance.record({ state: rest, supportImpulseNs: [[0, 0], [0, 0]], linkTensionsN: [0] }, 1);
+    expect(balance.peaks.energyResidual).toBe(1 / 2);
+    expect(balance.peaks.linearMomentumResidual).toBe(1);
+    expect(mesh.reads).toBe(1);
+  });
+
+  it("measures a stretched free-falling rod against its prescribed length", () => {
+    const linkLengthsM = [2];
+    const balance = new ChainBalance({ ...rod, linkLengthsM, fixedNodeIndices: [] }, rest, 2);
+    linkLengthsM[0] = 3;
+    // The centre follows exact free fall for half a second. Only the length is wrong.
+    balance.record({
+      state: { positionsM: [[0.5, -0.25], [3.5, -0.25]], velocitiesMs: [[0, -1], [0, -1]] },
+      supportImpulseNs: [[0, 0], [0, 0]],
+      linkTensionsN: [0],
+    }, 0.5);
+    expect(balance.peaks).toEqual({
+      energyResidual: 0,
+      linearMomentumResidual: 0,
+      angularMomentumResidual: 0,
+      maxRelativeLinkDrift: 1 / 2,
+      maxTangencyError: 0,
+    });
+  });
+
+  it("detects a missing support impulse even when the caller halves both masses", () => {
+    const nodeMassesKg = [2, 2];
+    const vertical = { ...rest, positionsM: [[1, 0], [1, -2]] } as const;
+    const balance = new ChainBalance({ ...rod, nodeMassesKg }, vertical, 2);
+    nodeMassesKg.fill(1);
+    // A 4 kg chain needs 4 N·s at x = 1 m. Supplying only half leaves both gaps at 2.
+    balance.record({
+      state: vertical, supportImpulseNs: [[0, 2], [0, 0]], linkTensionsN: [4],
+    }, 0.5);
+    expect(balance.peaks.linearMomentumResidual).toBe(1 / 4);
+    expect(balance.peaks.angularMomentumResidual).toBe(1 / 8);
+  });
+});
+
 describe("fixed support constraints", () => {
   it.each([1, -(2 ** -42), Number.MIN_VALUE])(
     "rejects a fixed end moving at %s m/s before the first kick", (speed) => {
