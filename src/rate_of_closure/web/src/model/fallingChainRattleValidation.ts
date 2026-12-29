@@ -186,52 +186,59 @@ export const validateState = (topology: ChainTopology, state: ChainState): void 
 const MAX_BENCHMARK_STEP_S = 0.02;
 
 function validateBenchmarkStep(parameters: { readonly timestepS: number }): number {
-  if (parameters === null || typeof parameters !== "object") {
+  if (parameters === null || typeof parameters !== "object" || Array.isArray(parameters)) {
     throw new TypeError("parameters must be an object");
   }
   const step = requirePositiveFinite("timestepS", parameters.timestepS);
   if (step > MAX_BENCHMARK_STEP_S) {
     throw new RangeError(`timestepS must be at most ${MAX_BENCHMARK_STEP_S} seconds`);
   }
+  if (!(0.5 * step * step > 0)) {
+    throw new RangeError("timestepS must satisfy 0.5 * timestepS^2 > 0");
+  }
   return step;
 }
 
-/** Validate and return the nominal timestep for Benchmark 1 (unsupported free fall). */
-export const validateFreeFallParameters = (parameters: FreeFallParameters): number => {
-  const step = validateBenchmarkStep(parameters);
-  requireMinInteger("links", parameters.links, 1);
-  requirePositiveFinite("lengthM", parameters.lengthM);
-  requirePositiveFinite("totalMassKg", parameters.totalMassKg);
-  requirePositiveFinite("gravityMS2", parameters.gravityMS2);
-  if (parameters.durationS !== undefined) {
-    requirePositiveFinite("durationS", parameters.durationS);
+/** Validate and return an immutable snapshot for Benchmark 1 (unsupported free fall). */
+export const validateFreeFallParameters = (
+  parameters: FreeFallParameters,
+): FreeFallParameters => {
+  const timestepS = validateBenchmarkStep(parameters);
+  const links = requireMinInteger("links", parameters.links, 1);
+  const lengthM = requirePositiveFinite("lengthM", parameters.lengthM);
+  const totalMassKg = requirePositiveFinite("totalMassKg", parameters.totalMassKg);
+  const gravityMS2 = requirePositiveFinite("gravityMS2", parameters.gravityMS2);
+  const rawDurationS = parameters.durationS;
+  if (rawDurationS === undefined) {
+    return Object.freeze({ timestepS, links, lengthM, totalMassKg, gravityMS2 });
   }
-  return step;
+  const durationS = requirePositiveFinite("durationS", rawDurationS);
+  return Object.freeze({ timestepS, links, lengthM, totalMassKg, gravityMS2, durationS });
 };
 
-/** Validate and return the nominal timestep for Benchmark 2 (supported folded U-drop). */
+/** Validate and return an immutable snapshot for Benchmark 2 (supported folded U-drop). */
 export const validateSupportedDropParameters = (
   parameters: SupportedDropParameters,
-): number => {
-  const step = validateBenchmarkStep(parameters);
-  requireMinInteger("chords", parameters.chords, MINIMUM_U_DROP_CHORDS);
-  requireMinInteger("legSegments", parameters.legSegments, 1);
-  requirePositiveFinite("lengthM", parameters.lengthM);
-  requirePositiveFinite("totalMassKg", parameters.totalMassKg);
-  requirePositiveFinite("gravityMS2", parameters.gravityMS2);
-  return step;
+): SupportedDropParameters => {
+  const timestepS = validateBenchmarkStep(parameters);
+  const chords = requireMinInteger("chords", parameters.chords, MINIMUM_U_DROP_CHORDS);
+  const legSegments = requireMinInteger("legSegments", parameters.legSegments, 1);
+  const lengthM = requirePositiveFinite("lengthM", parameters.lengthM);
+  const totalMassKg = requirePositiveFinite("totalMassKg", parameters.totalMassKg);
+  const gravityMS2 = requirePositiveFinite("gravityMS2", parameters.gravityMS2);
+  return Object.freeze({ timestepS, chords, legSegments, lengthM, totalMassKg, gravityMS2 });
 };
 
-/** Validate and return the nominal timestep for Benchmark 3 (matched-work tapered whip). */
-export const validateWhipParameters = (parameters: WhipParameters): number => {
-  const step = validateBenchmarkStep(parameters);
-  requireMinInteger("links", parameters.links, 2);
-  requirePositiveFinite("lengthM", parameters.lengthM);
-  requirePositiveFinite("totalMassKg", parameters.totalMassKg);
-  const taper = requirePositiveFinite("taperRatio", parameters.taperRatio);
-  if (taper < 1) {
+/** Validate and return an immutable snapshot for Benchmark 3 (matched-work tapered whip). */
+export const validateWhipParameters = (parameters: WhipParameters): WhipParameters => {
+  const timestepS = validateBenchmarkStep(parameters);
+  const links = requireMinInteger("links", parameters.links, 2);
+  const lengthM = requirePositiveFinite("lengthM", parameters.lengthM);
+  const totalMassKg = requirePositiveFinite("totalMassKg", parameters.totalMassKg);
+  const taperRatio = requirePositiveFinite("taperRatio", parameters.taperRatio);
+  if (taperRatio < 1) {
     throw new RangeError("taperRatio must be at least 1");
   }
-  requirePositiveFinite("launchWorkJ", parameters.launchWorkJ);
-  return step;
+  const launchWorkJ = requirePositiveFinite("launchWorkJ", parameters.launchWorkJ);
+  return Object.freeze({ timestepS, links, lengthM, totalMassKg, taperRatio, launchWorkJ });
 };
