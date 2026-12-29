@@ -189,3 +189,28 @@ describe("subnormal timestep underflow and step-count guards", () => {
     );
   });
 });
+
+describe("canonical gravity domain for falling-chain benchmarks", () => {
+  const maximum = 1_000;
+  const ulp = 2 ** -43; // Binary64 spacing at 1,000 m/s².
+  const timestepS = 2 ** -16;
+
+  it.each([maximum - ulp, maximum])("preserves gravity of %s m/s²", (gravityMS2) => {
+    const free = runFreeFall({ ...fall, timestepS, gravityMS2, durationS: timestepS });
+    expect(free.gravityMS2).toBe(gravityMS2);
+    expect(free.maxTensionN).toBe(0);
+    const supported = runSupportedUDrop({ ...drop, timestepS, gravityMS2 });
+    expect(supported.durationS).toBe(0.5 * Math.sqrt(drop.lengthM / gravityMS2));
+    expect(supported.supportImpulseNs[1]).toBeGreaterThan(0);
+  });
+
+  it("rejects the first unsupported gravity in free fall", () => {
+    expect(() => runFreeFall({ ...fall, timestepS, gravityMS2: maximum + ulp }))
+      .toThrow(/gravityMS2/);
+  });
+
+  it("rejects the first unsupported gravity in the U-drop", () => {
+    expect(() => runSupportedUDrop({ ...drop, timestepS, gravityMS2: maximum + ulp }))
+      .toThrow(/gravityMS2/);
+  });
+});

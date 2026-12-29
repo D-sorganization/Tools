@@ -184,6 +184,17 @@ export const validateState = (topology: ChainTopology, state: ChainState): void 
 // Match _MAX_DT_S in falling_chain/rattle_chain_model.py before shortening
 // the final step. The nominal step is part of the benchmark specification.
 const MAX_BENCHMARK_STEP_S = 0.02;
+// Match _MAX_GRAVITY_MPS2 in falling_chain/mesh_contract.py. Only the
+// gravity-driven benchmarks require strictly positive acceleration.
+const MAX_BENCHMARK_GRAVITY_MS2 = 1_000;
+
+function validateBenchmarkGravity(value: unknown): number {
+  const gravity = requirePositiveFinite("gravityMS2", value);
+  if (gravity > MAX_BENCHMARK_GRAVITY_MS2) {
+    throw new RangeError(`gravityMS2 must be at most ${MAX_BENCHMARK_GRAVITY_MS2} m/s²`);
+  }
+  return gravity;
+}
 
 function validateBenchmarkStep(parameters: { readonly timestepS: number }): number {
   if (parameters === null || typeof parameters !== "object" || Array.isArray(parameters)) {
@@ -207,7 +218,7 @@ export const validateFreeFallParameters = (
   const links = requireMinInteger("links", parameters.links, 1);
   const lengthM = requirePositiveFinite("lengthM", parameters.lengthM);
   const totalMassKg = requirePositiveFinite("totalMassKg", parameters.totalMassKg);
-  const gravityMS2 = requirePositiveFinite("gravityMS2", parameters.gravityMS2);
+  const gravityMS2 = validateBenchmarkGravity(parameters.gravityMS2);
   const rawDurationS = parameters.durationS;
   if (rawDurationS === undefined) {
     return Object.freeze({ timestepS, links, lengthM, totalMassKg, gravityMS2 });
@@ -225,7 +236,7 @@ export const validateSupportedDropParameters = (
   const legSegments = requireMinInteger("legSegments", parameters.legSegments, 1);
   const lengthM = requirePositiveFinite("lengthM", parameters.lengthM);
   const totalMassKg = requirePositiveFinite("totalMassKg", parameters.totalMassKg);
-  const gravityMS2 = requirePositiveFinite("gravityMS2", parameters.gravityMS2);
+  const gravityMS2 = validateBenchmarkGravity(parameters.gravityMS2);
   return Object.freeze({ timestepS, chords, legSegments, lengthM, totalMassKg, gravityMS2 });
 };
 

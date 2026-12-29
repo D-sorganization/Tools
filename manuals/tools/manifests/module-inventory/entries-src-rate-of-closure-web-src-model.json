@@ -6050,10 +6050,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 7482,
+      "bytes_lf": 8540,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "fb0d15f2d6ae271e955a834c2c4984f09307367cf95a9f20f9a72024d44c5653",
+      "content_sha256_lf": "456044af5f3e6aa40890e968f115b1ccc04bca1cb309ec9bab230dd28e989b9b",
       "family": "rate-of-closure-non-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-FALLINGCHAINBENCHMARKSTEP-TEST-TS-8838A768B99D",
       "language": "typescript",
@@ -6087,6 +6087,7 @@
         "public_surfaces": [],
         "test_paths": [],
         "unit_mentions": [
+          "m/s",
           "s"
         ],
         "validation_paths": []
@@ -6335,10 +6336,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 9341,
+      "bytes_lf": 9783,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "b5e3ee18c912347028739b323c3f51e12d6f34fe29587252deb33b2b983ca883",
+      "content_sha256_lf": "1af32a73d4bf852f8ec46604fbb7b2bd5d17d7688e2861b0a032032737185b82",
       "family": "rate-of-closure-non-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-FALLINGCHAINRATTLEVALIDATION-TS-C673B98D44B0",
       "language": "typescript",
@@ -6359,7 +6360,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "not-applicable",
-        "units": "not-applicable",
+        "units": "mapped",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -6470,7 +6471,9 @@
           }
         ],
         "test_paths": [],
-        "unit_mentions": [],
+        "unit_mentions": [
+          "m/s"
+        ],
         "validation_paths": []
       }
     },
