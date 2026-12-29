@@ -295,10 +295,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 8211,
+      "bytes_lf": 9081,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "a42b582bb00d844138f6f02d1a82aae37ab0317c238a6740738314e5cfcab799",
+      "content_sha256_lf": "df0aaeeebea1392ca88bc1998f9081852b4c768b84e7c9fc8b3380387f45446e",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-FALLING-CHAIN-MESH-CONTRACT-PY-CBA6A6B6CCDD",
       "language": "python",
@@ -399,6 +399,11 @@
           },
           {
             "kind": "function",
+            "name": "squared_length_bounds",
+            "signature": "lengths: np.ndarray"
+          },
+          {
+            "kind": "function",
             "name": "validate_scalar",
             "signature": "name: str, value: object"
           }
@@ -415,10 +420,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 15079,
+      "bytes_lf": 15178,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "36f9c61c62bc1b9b4a93be35a09068e0f527af56d0122b84b0a075bd1ee065ba",
+      "content_sha256_lf": "ace4f59ae6982f875763af2041b0daaf7c9037990aff7fdcdb49ea566e8ec541",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-FALLING-CHAIN-RATTLE-CHAIN-MODEL-PY-6FA8D1EBBEDE",
       "language": "python",

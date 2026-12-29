@@ -135,3 +135,47 @@ def test_unrepresentable_initial_separation_fails_closed(mode: _ErrorMode) -> No
             positions=((-radius, 0.0), (radius, 0.0)),
             gravity_mps2=0.0,
         )
+
+
+def _horizontal_rod(length: float, tip_speed: float = 0.0) -> ChainMesh:
+    return ChainMesh(
+        lengths_m=(length,),
+        masses_kg=_UNIT_MASSES,
+        positions=((0.0, 0.0), (length, 0.0)),
+        velocities=((0.0, 0.0), (0.0, tip_speed)),
+        gravity_mps2=0.0,
+    )
+
+
+@pytest.mark.parametrize("mode", ["ignore", "raise"])
+def test_zero_defect_bound_cannot_certify_a_stretched_rod(mode: _ErrorMode) -> None:
+    """A transverse drift d/64 adds d²/4096, which rounds to zero in SI."""
+    length = 2.0**-535
+    dt = 1.0 / 64
+    mesh = _horizontal_rod(length, tip_speed=length)
+    assert length**2 + (length * dt) ** 2 == length**2
+    with np.errstate(all=mode), pytest.raises(FallingChainError):
+        simulate(mesh, dt, dt)
+
+
+@pytest.mark.parametrize("mode", ["ignore", "raise"])
+@pytest.mark.parametrize("exponent", [-518, 512])
+def test_unresolved_squared_lengths_refuse_rest(
+    mode: _ErrorMode, exponent: int
+) -> None:
+    """The browser and Python must both refuse a zero or infinite bound."""
+    with np.errstate(all=mode), pytest.raises(FallingChainError):
+        simulate(_horizontal_rod(2.0**exponent), _STEP, _STEP)
+
+
+@pytest.mark.parametrize("mode", ["ignore", "raise"])
+@pytest.mark.parametrize("exponent", [-517, 511])
+def test_adjacent_resolved_lengths_retain_rest(mode: _ErrorMode, exponent: int) -> None:
+    """The smallest nonzero defect bound is usable even under strict NumPy."""
+    mesh = _horizontal_rod(2.0**exponent)
+    with np.errstate(all=mode):
+        run = simulate(mesh, _STEP, _STEP)
+    np.testing.assert_array_equal(run.positions[-1], mesh.positions)
+    np.testing.assert_array_equal(run.velocities[-1], mesh.velocities)
+    np.testing.assert_array_equal(run.link_tension_n, 0.0)
+    np.testing.assert_array_equal(run.support_impulse_n, 0.0)
