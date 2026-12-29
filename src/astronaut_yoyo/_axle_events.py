@@ -16,20 +16,36 @@ class YoyoLabError(ValueError):
     """An input or event violates a physical precondition."""
 
 
+def solver_span(
+    start_s: float, horizon_s: float, scale_s: float
+) -> tuple[float, float]:
+    """Convert an ordered SI interval without losing a positive duration.
+
+    Raises:
+        YoyoLabError: The scaled interval is nonfinite, reversed or collapsed.
+    """
+    if not (0 <= start_s <= horizon_s < math.inf and 0 < scale_s < math.inf):
+        raise YoyoLabError("solver span requires valid times and a positive scale")
+    start, end = start_s / scale_s, horizon_s / scale_s
+    if not math.isfinite(end) or (start_s < horizon_s and start == end):
+        raise YoyoLabError("solver span cannot represent the observation interval")
+    return start, end
+
+
 def branch_clock(
     interval: tuple[float, float],
     time_scale: float,
     samples: int,
-    slack_s: float | None,
+    stop_s: float | None,
 ) -> tuple[np.ndarray, np.ndarray]:
     """Sample from a start in seconds to the nondimensional solver stop.
 
-    A confirmed slack time in seconds supersedes the solver stop. Preserve
+    A horizon or confirmed slack time is already known in seconds. Preserve
     that physical endpoint exactly instead of scaling it twice.
     """
     start_s, solver_end = interval
-    if slack_s is not None:
-        physical = np.linspace(start_s, slack_s, samples)
+    if stop_s is not None:
+        physical = np.linspace(start_s, stop_s, samples)
         return physical, physical / time_scale
     solver = np.linspace(start_s / time_scale, solver_end, samples)
     return solver * time_scale, solver

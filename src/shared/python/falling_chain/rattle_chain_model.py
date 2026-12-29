@@ -41,6 +41,7 @@ from .mesh_contract import (
     checked_arithmetic,
     conservation_scales,
     mesh_arrays,
+    squared_length_bounds,
     validate_scalar,
 )
 
@@ -112,6 +113,7 @@ class _SolverParams:
     v_c: float
     dt: float
     dead: np.ndarray
+    position_bounds: tuple[np.ndarray, np.ndarray]
     scales: tuple[float, float, float]
 
 
@@ -181,8 +183,7 @@ def _shake_stage(
     """Tridiagonal Newton-SHAKE; kicks along ``e_old`` for step reversibility."""
     q = q_pred.copy()
     lam = np.zeros(params.d.size)
-    d_sq = params.d * params.d
-    target = POSITION_DEFECT_TOL * d_sq
+    d_sq, target = params.position_bounds
     coeff = 0.5 * params.dt * params.dt
     for _ in range(_MAX_SHAKE_ITERATIONS):
         e = q[1:] - q[:-1]
@@ -295,6 +296,7 @@ def _build_params(
         gravity=gravity,
         total_mass=total_mass,
         v_c=speed,
+        position_bounds=squared_length_bounds(d),
         scales=conservation_scales(total_mass, length, speed),
         dt=dt,
         dead=(inv_m[:-1] + inv_m[1:]) == 0.0,
