@@ -181,12 +181,23 @@ export const validateState = (topology: ChainTopology, state: ChainState): void 
   }
 };
 
-/** Validate parameters for Benchmark 1 (unsupported free fall). */
-export const validateFreeFallParameters = (parameters: FreeFallParameters): void => {
+// Match _MAX_DT_S in falling_chain/rattle_chain_model.py before shortening
+// the final step. The nominal step is part of the benchmark specification.
+const MAX_BENCHMARK_STEP_S = 0.02;
+
+function validateBenchmarkStep(parameters: { readonly timestepS: number }): void {
   if (parameters === null || typeof parameters !== "object") {
     throw new TypeError("parameters must be an object");
   }
-  requirePositiveFinite("timestepS", parameters.timestepS);
+  const step = requirePositiveFinite("timestepS", parameters.timestepS);
+  if (step > MAX_BENCHMARK_STEP_S) {
+    throw new RangeError(`timestepS must be at most ${MAX_BENCHMARK_STEP_S} seconds`);
+  }
+}
+
+/** Validate parameters for Benchmark 1 (unsupported free fall). */
+export const validateFreeFallParameters = (parameters: FreeFallParameters): void => {
+  validateBenchmarkStep(parameters);
   requireMinInteger("links", parameters.links, 1);
   requirePositiveFinite("lengthM", parameters.lengthM);
   requirePositiveFinite("totalMassKg", parameters.totalMassKg);
@@ -200,10 +211,7 @@ export const validateFreeFallParameters = (parameters: FreeFallParameters): void
 export const validateSupportedDropParameters = (
   parameters: SupportedDropParameters,
 ): void => {
-  if (parameters === null || typeof parameters !== "object") {
-    throw new TypeError("parameters must be an object");
-  }
-  requirePositiveFinite("timestepS", parameters.timestepS);
+  validateBenchmarkStep(parameters);
   requireMinInteger("chords", parameters.chords, MINIMUM_U_DROP_CHORDS);
   requireMinInteger("legSegments", parameters.legSegments, 1);
   requirePositiveFinite("lengthM", parameters.lengthM);
@@ -213,10 +221,7 @@ export const validateSupportedDropParameters = (
 
 /** Validate parameters for Benchmark 3 (matched-work tapered whip). */
 export const validateWhipParameters = (parameters: WhipParameters): void => {
-  if (parameters === null || typeof parameters !== "object") {
-    throw new TypeError("parameters must be an object");
-  }
-  requirePositiveFinite("timestepS", parameters.timestepS);
+  validateBenchmarkStep(parameters);
   requireMinInteger("links", parameters.links, 2);
   requirePositiveFinite("lengthM", parameters.lengthM);
   requirePositiveFinite("totalMassKg", parameters.totalMassKg);
