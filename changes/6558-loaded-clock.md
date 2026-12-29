@@ -6,3 +6,5 @@ branch: "astra-tools-labs/6558-loaded-clock"
 ---
 
 Both engines now preserve the supplied stop time in seconds. They still use the solver clock for earlier events and reject positive intervals that collapse to zero when scaled.
+
+The browser checks outward motion before accepting a turnaround. An inward step can round to full length at both endpoints without another impact.

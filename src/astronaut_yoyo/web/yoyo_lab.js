@@ -235,6 +235,9 @@
     EVENT_KINDS.forEach(function (kind) {
       // Every zero of the nonstationary payout speed is a strict minimum.
       if (departingClearance && kind === "hand_clearance") return;
+      // An inward step can round both endpoint lengths to full extension.
+      // A turnaround requires outward motion, even at the length limit.
+      if (kind === "turnaround" && step.k1[0] <= 0) return;
       if (!crossed(kind, eventValue(kind, step.start, g), eventValue(kind, step.next, g))) {
         return;
       }

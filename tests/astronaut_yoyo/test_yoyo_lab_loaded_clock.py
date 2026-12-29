@@ -147,3 +147,38 @@ def test_turnaround_within_rounding_of_the_horizon_stops_there(engine: str) -> N
         samples_per_segment=9,
     )
     _check_turnaround_cutoff(launch, engine)
+
+
+@pytest.mark.parametrize("engine", ["python", "javascript"])
+@pytest.mark.parametrize("sign", [-1, 1])
+@pytest.mark.parametrize("outward", [False, True])
+def test_inward_departure_at_full_extension_reaches_short_horizon(
+    engine: str, sign: int, outward: bool
+) -> None:
+    """A step rounding back to full length cannot initiate another impact."""
+    # After any launch impulse, l' = -1/2 m/s and T = 1/2 N. The browser's
+    # first step (1/100 of the interval) cannot resolve the length change.
+    launch = model.AxleYoyoParams(
+        initial_length_m=1.0,
+        max_length_m=1.0,
+        axle_radius_m=1 / 8,
+        axle_inertia_kgm2=1 / 64,
+        mass_hand_kg=2.0,
+        mass_axle_kg=2.0,
+        initial_spin_radps=5.0 * sign,
+        initial_angular_rate_radps=float(sign),
+        wrap_side=-sign if outward else sign,
+        max_duration_s=2.0**-49,
+        samples_per_segment=9,
+    )
+    run = simulate(launch, engine)
+    assert run["termination_reason"] == "horizon"
+    assert run["time_s"][-1] == launch.max_duration_s
+    assert run["length_m"][-1] < launch.max_length_m
+    assert run["tension_n"][0] == 0.5
+    assert run["conservation"]["within_tolerances"]
+    if outward:
+        assert run["turnaround"]["time_s"] == 0
+        assert tuple(run["turnaround"]["wrap_sides"]) == (-sign, sign)
+    else:
+        assert run["turnaround"] is None
