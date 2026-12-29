@@ -548,8 +548,10 @@
     run.tether_slack = outcome.reason === "slack";
     run.slack_time_s = outcome.slack;
     // The product of two same-sign spins can underflow to zero.
-    run.spin_crossed_zero = cfg.spin !== 0 &&
-      run.spin_radps.some((spin) => Math.sign(spin) !== Math.sign(cfg.spin));
+    run.spin_crossed_zero = run.spin_radps.some((spin, index, spins) => {
+      const previous = index === 0 ? cfg.spin : spins[index - 1];
+      return previous !== 0 && Math.sign(spin) !== Math.sign(previous);
+    });
     run.termination_reason = outcome.reason;
     run.conservation = conservation(cfg, run.spin_radps, near, turn, e0, first);
     return run;
