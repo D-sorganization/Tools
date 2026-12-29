@@ -51,9 +51,10 @@
     return value;
   }
 
+  const MAX_SAMPLES = 100_000; // Output per branch, as in _axle_events.py.
   function integer(name, value) {
-    if (typeof value !== "number" || value % 1 !== 0 || value < 2) {
-      throw new RangeError(name + " must be an integer >= 2, got " + value);
+    if (typeof value !== "number" || value % 1 !== 0 || value < 2 || value > MAX_SAMPLES) {
+      throw new RangeError(name + " must be an integer in [2, " + MAX_SAMPLES + "]");
     }
     return value;
   }
@@ -293,7 +294,13 @@
 
   // Python integrates on absolute scaled times. A relative step is usable
   // only if both clocks distinguish its endpoints.
-  function solverSpan(start, horizon, scale) {
+  function solverSpan(start, horizon, scale, analytic = false) {
+    if (![start, horizon, scale].every(Number.isFinite) ||
+        start < 0 || start > horizon || scale <= 0) {
+      throw new RangeError("solver span requires ordered nonnegative times and positive scale");
+    }
+    // Neutral motion and immediate clearance require no numerical timestep.
+    if (analytic) return 0;
     const first = start / scale;
     const last = finite("solver span", horizon / scale);
     if ((start > 0 && first === 0) || (start !== horizon && first >= last)) {
@@ -305,10 +312,10 @@
   // Integrate one smooth taut branch to its first terminal event, then resample
   // it on a uniform grid through cubic Hermite dense output.
   function integrateBranch(cfg, g, tStart, start, side) {
-    if (cfg.rate === 0) return neutralBranch(cfg, tStart, start, side);
     const atClearance = start[0] === cfg.handClearance;
     const inbound = atClearance && side * start[3] > side * start[2];
-    const span = inbound ? 0 : solverSpan(tStart, cfg.duration, g.time);
+    const span = solverSpan(tStart, cfg.duration, g.time, inbound || cfg.rate === 0);
+    if (cfg.rate === 0) return neutralBranch(cfg, tStart, start, side);
     const steps = [];
     let nd = toNd(cfg, g, start);
     let local = 0, h = Math.min(0.01, span / 100, MAX_STEP_ND);
@@ -344,7 +351,7 @@
     // remaining rewind interval, even if conversion loses one ULP in SI.
     const stop = reason === "horizon"
       ? cfg.duration : Math.min(cfg.duration, tStart + local * g.time);
-    const end = reason === "turnaround" && stop / g.time >= cfg.duration / g.time
+    const end = !inbound && reason !== "slack" && stop / g.time >= cfg.duration / g.time
       ? cfg.duration : stop;
     // Preserve the SI boundary state, including an immediate clearance stop.
     const states = resampleStates(cfg.samples, steps, { end: local, final: nd }, { side, g })

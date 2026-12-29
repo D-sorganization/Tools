@@ -575,6 +575,7 @@
           "src/shared/python/swing_sim/variation/tests/test_trace_resampling.py",
           "src/shared/python/swing_sim/variation/tests/test_truncation_analysis.py",
           "src/shared/python/swing_sim/variation/tests/test_web_parity_fixture.py",
+          "tests/astronaut_yoyo/test_yoyo_clock_contract_6654.py",
           "tests/astronaut_yoyo/test_yoyo_lab_6558_js_parity.py",
           "tests/astronaut_yoyo/test_yoyo_lab_angular_momentum.py",
           "tests/astronaut_yoyo/test_yoyo_lab_integration.py",
@@ -632,6 +633,7 @@
         "unit_mentions": [],
         "validation_paths": [
           "src/putting_launch_monitor/tests/test_validate.py",
+          "tests/astronaut_yoyo/test_yoyo_clock_contract_6654.py",
           "tests/unit/ai/adapters/test_github_cli_whole_mutation_contract_6473.py"
         ]
       }

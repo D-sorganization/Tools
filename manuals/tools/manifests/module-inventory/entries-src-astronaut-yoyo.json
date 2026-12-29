@@ -3,10 +3,10 @@
   "entries": [
     {
       "authority_status": "provisional",
-      "bytes_lf": 11779,
+      "bytes_lf": 14138,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "7ab4df95f21d0974bd955772d38a294455bb2d1d8d1a4db170a0f0942441c8af",
+      "content_sha256_lf": "d78925b73ce397bd29704f79ca44355ce23cae23616a0709d62213212aaea84b",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-ASTRONAUT-YOYO-AXLE-EVENTS-PY-A0C84D0CADCA",
       "language": "python",
@@ -56,6 +56,11 @@
           },
           {
             "kind": "constant",
+            "name": "MAX_SAMPLES",
+            "signature": null
+          },
+          {
+            "kind": "constant",
             "name": "_SCAN_INTERVALS",
             "signature": null
           },
@@ -71,6 +76,11 @@
           },
           {
             "kind": "function",
+            "name": "bounded_probe",
+            "signature": "state_at: Callable[[float], np.ndarray], interval: tuple[float, float]"
+          },
+          {
+            "kind": "function",
             "name": "branch_clock",
             "signature": "interval: tuple[float, float], time_scale: float, samples: int, stop_s: float | None"
           },
@@ -78,6 +88,11 @@
             "kind": "function",
             "name": "branch_events",
             "signature": "guard: float | None, lower: float | None, tension_scale: float, slack_threshold: float"
+          },
+          {
+            "kind": "function",
+            "name": "dense_samples",
+            "signature": "state_at: Callable[[np.ndarray], np.ndarray], interval: tuple[float, float], clock: tuple[float, float, float | None], samples: int"
           },
           {
             "kind": "function",
@@ -108,6 +123,11 @@
             "kind": "function",
             "name": "solver_span",
             "signature": "start_s: float, horizon_s: float, scale_s: float"
+          },
+          {
+            "kind": "function",
+            "name": "validate_samples",
+            "signature": "samples: int"
           }
         ],
         "test_paths": [
@@ -169,10 +189,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 27889,
+      "bytes_lf": 28356,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "38dd6597d8122d8be158a16418c0b301f2b020b37434335ef8086aab7e0ec746",
+      "content_sha256_lf": "071e9bfcf5c516e9d41e2203c5a0d079a5b83f94df8b8a6525b827de30ee1cf1",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-ASTRONAUT-YOYO-WEB-YOYO-LAB-JS-A8B0BFF50564",
       "language": "javascript",
@@ -256,10 +276,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 17849,
+      "bytes_lf": 17468,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "32f8f0266e485b32fbad8d93329123dec9f1a1864d25ff77f83ebe4ed718212e",
+      "content_sha256_lf": "f7f4b4416af981f2076273c578ab565cf68ab5d42a5b60eeda837e33e2d866a4",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-ASTRONAUT-YOYO-YOYO-LAB-MODEL-PY-E0F5BBE07180",
       "language": "python",

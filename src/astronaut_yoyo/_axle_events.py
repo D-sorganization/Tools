@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import math
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 
 import numpy as np
 
 CLEAR_RADII = 2.0
+# Per branch, independent of adaptive solver steps. Mirrored in yoyo_lab.js.
+MAX_SAMPLES = 100_000
 _START_GUARD = 1e-15
 _SCAN_INTERVALS = 256
 
@@ -29,7 +31,19 @@ def _require_numbers(context: str, *values: float) -> tuple[float, ...]:
         raise YoyoLabError(message) from exc
     if not all(map(math.isfinite, numbers)):
         raise YoyoLabError(message)
-    return numbers
+    return tuple(value or 0.0 for value in numbers)
+
+
+def validate_samples(samples: int) -> None:
+    """Require two endpoints and a bounded per-branch output allocation."""
+    if (
+        isinstance(samples, bool)
+        or not isinstance(samples, int)
+        or not 2 <= samples <= MAX_SAMPLES
+    ):
+        raise YoyoLabError(
+            f"samples_per_segment must be an integer in [2, {MAX_SAMPLES}]"
+        )
 
 
 def solver_span(
@@ -55,6 +69,7 @@ def solver_span(
 def _time_grid(first: float, last: float, samples: int) -> np.ndarray:
     # A rounded subnormal step times (samples - 2) can exceed the final knot.
     # Form fractions before scaling, as in the browser's uniformGrid.
+    validate_samples(samples)
     fractions = np.arange(samples, dtype=float) / (samples - 1)
     with np.errstate(under="ignore"):
         grid = np.minimum(last, first + (last - first) * fractions)
@@ -73,9 +88,17 @@ def branch_clock(
     A horizon or confirmed slack time is already known in seconds. Preserve
     that physical endpoint exactly instead of scaling it twice.
     """
-    if isinstance(samples, bool) or not isinstance(samples, int) or samples < 2:
-        raise YoyoLabError("branch clock requires an integer sample count >= 2")
-    start_s, solver_end, scale = _require_numbers("branch clock", *interval, time_scale)
+    if not isinstance(interval, Sequence) or isinstance(
+        interval, (str, bytes, bytearray)
+    ):
+        raise YoyoLabError("branch clock requires a pair of endpoints")
+    try:
+        start, end = interval
+    except (TypeError, ValueError) as exc:
+        raise YoyoLabError("branch clock requires a pair of endpoints") from exc
+    start_s, solver_end, scale = _require_numbers(
+        "branch clock", start, end, time_scale
+    )
     first, _ = solver_span(start_s, start_s, scale)
     if solver_end < first:
         raise YoyoLabError("branch clock ends before the initial solver knot")
@@ -94,7 +117,53 @@ def branch_clock(
         # The SI endpoint can round past the last knot when scaled a second time.
         with np.errstate(under="ignore"):
             solver = np.clip(physical / scale, first, solver_end)
-    return np.maximum(physical, 0.0), np.maximum(solver, 0.0)
+    return physical + 0.0, solver + 0.0
+
+
+def dense_samples(
+    state_at: Callable[[np.ndarray], np.ndarray],
+    interval: tuple[float, float],
+    clock: tuple[float, float, float | None],
+    samples: int,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Resolve the physical endpoint before sampling a solved branch.
+
+    Args:
+        state_at: Dense solution on the closed solver interval.
+        interval: Initial SI time and final solver knot.
+        clock: Seconds per solver unit, SI horizon and optional slack onset.
+        samples: Bounded output count including both endpoints.
+    """
+    start, end = interval
+    scale, horizon, slack = clock
+    stop = slack
+    if stop is None:
+        with np.errstate(under="ignore"):
+            stop = min(horizon, max(start, end * scale))
+            if end == horizon / scale or stop / scale >= horizon / scale:
+                stop = horizon
+    times, knots = branch_clock(interval, scale, samples, stop)
+    if slack is None:
+        # The round trip through SI can undershoot a terminal root by one ULP.
+        knots[-1] = end or 0.0
+    states = state_at(knots).T
+    if not np.all(np.isfinite(states)):
+        raise YoyoLabError("nonfinite dense state")
+    return times, states
+
+
+def bounded_probe(
+    state_at: Callable[[float], np.ndarray], interval: tuple[float, float]
+) -> Callable[[float], np.ndarray]:
+    """Restrict finite slack probes to the closed solver interval."""
+    first, end = interval
+
+    def probe(time: float) -> np.ndarray:
+        if not math.isfinite(time):
+            raise YoyoLabError("slack probe time must be finite")
+        return state_at(min(end, max(first, time)))
+
+    return probe
 
 
 def dense_tension(
