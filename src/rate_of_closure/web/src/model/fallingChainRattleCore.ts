@@ -21,6 +21,9 @@ import {
 
 const MAX_NEWTON_ITERATIONS = 60;
 const LINK_DEFECT_TOLERANCE = 1e-12;
+// ChainMesh admits initial drift and scaled Jv independently of Newton convergence.
+const DRIFT_TOLERANCE = 1e-10;
+const TANGENCY_TOLERANCE = 1e-10;
 
 export class ConstraintSolverError extends Error {}
 
@@ -126,18 +129,53 @@ const nodalConstraintForces = (
   return nodal;
 };
 
+function characteristicSpeed(topology: ChainTopology, state: ChainState, gravity: number): number {
+  const mass = requireFiniteNumber(
+    "total mass", topology.nodeMassesKg.reduce((sum, value) => sum + value, 0),
+  );
+  const length = topology.linkLengthsM.reduce((sum, value) => sum + value, 0);
+  const kinetic = kineticEnergy(topology.nodeMassesKg, state.velocitiesMs);
+  if (kinetic === 0 && state.velocitiesMs.some(([vx, vy]) => vx !== 0 || vy !== 0)) {
+    throw new RangeError("nonzero motion lost in kinetic energy");
+  }
+  const speed = Math.sqrt(Math.max(gravity * length, 2 * kinetic / mass));
+  if (speed === 0 && (gravity > 0 || kinetic > 0)) {
+    throw new RangeError("unrepresentable characteristic speed");
+  }
+  return requireFiniteNumber("characteristic speed", speed);
+}
+
+// Projection would otherwise silently repair a stretched link or erase a radial launch.
+function checkInitialLinks(topology: ChainTopology, state: ChainState, gravity: number) {
+  const lengths = topology.linkLengthsM;
+  const speed = characteristicSpeed(topology, state, gravity);
+  const chords = gaps(state.positionsM);
+  const relative = gaps(state.velocitiesMs);
+  const tolerances = lengths.map((length, index) => {
+    const tolerance = requirePositiveFinite(
+      "squared-length tolerance", LINK_DEFECT_TOLERANCE * (length * length),
+    );
+    if (Math.abs(norm(chords[index]) - length) > DRIFT_TOLERANCE * length) {
+      throw new RangeError("initial positions violate link lengths");
+    }
+    const defect = requireFiniteNumber("link tangency", dot(chords[index], relative[index]));
+    if (Math.abs(defect) > TANGENCY_TOLERANCE * length * speed) {
+      throw new RangeError("initial velocities violate link tangency (Jv = 0)");
+    }
+    return tolerance;
+  });
+  return { lengths, tolerances };
+}
+
 const projectPositions = (
   basePositions: readonly Vec2[],
   predictedPositions: readonly Vec2[],
-  lengths: readonly number[],
+  { lengths, tolerances }: ReturnType<typeof checkInitialLinks>,
   inverses: readonly number[],
   scaleS: number,
 ): { positions: Vec2[]; multipliers: number[] } => {
   let projected = predictedPositions.map((point) => [point[0], point[1]] as Vec2);
   const multipliers = new Array<number>(lengths.length).fill(0);
-  const tolerances = lengths.map((length) =>
-    requirePositiveFinite("squared-length tolerance", LINK_DEFECT_TOLERANCE * (length * length)),
-  );
   for (let iteration = 0; iteration < MAX_NEWTON_ITERATIONS; iteration += 1) {
     const defect = constraintDefect(projected, lengths);
     // Newton uses C, but the panel and Python bound the squared-length error 2C.
@@ -243,7 +281,9 @@ function predictVelocities(
   });
 }
 
-/** Advance a planar bilateral-link chain by one RATTLE step. */
+/** Advance one RATTLE step from a length-consistent, tangent chain state.
+ * Reject incompatible inputs before either constraint kick changes the motion.
+ */
 export const rattleStep = (
   topology: ChainTopology,
   state: ChainState,
@@ -255,6 +295,7 @@ export const rattleStep = (
   const dt = requirePositiveFinite("dtS", dtS);
   const gravityMag = requireNonNegativeFinite("gravityMS2", gravityMS2);
 
+  const links = checkInitialLinks(topology, state, gravityMag);
   const inverses = inverseMass(topology);
   const fixed = isFixed(topology);
   const gravity: Vec2 = [0, -gravityMag];
@@ -262,7 +303,7 @@ export const rattleStep = (
   const halfDtSquared = 0.5 * dt * dt;
   const predicted = predictPositions(state, fixed, dt, -halfDtSquared * gravityMag);
   const positionStage = projectPositions(
-    state.positionsM, predicted, topology.linkLengthsM, inverses, halfDtSquared,
+    state.positionsM, predicted, links, inverses, halfDtSquared,
   );
   const positionForces = nodalConstraintForces(state.positionsM, positionStage.multipliers);
   const fullVelocity = predictVelocities(
@@ -292,6 +333,11 @@ export const rattleStep = (
   return { state: next, linkTensionsN, supportImpulseNs };
 };
 
+function kineticEnergy(masses: readonly number[], velocities: readonly Vec2[]): number {
+  return velocities.reduce((sum, velocity, index) =>
+    sum + 0.5 * masses[index] * dot(velocity, velocity), 0);
+}
+
 /** Compute total kinetic + gravitational potential energy for `state`. */
 export const totalEnergyJ = (
   topology: ChainTopology,
@@ -301,12 +347,10 @@ export const totalEnergyJ = (
   validateTopology(topology);
   validateState(topology, state);
   const gravityMag = requireNonNegativeFinite("gravityMS2", gravityMS2);
-  let kinetic = 0;
+  const kinetic = kineticEnergy(topology.nodeMassesKg, state.velocitiesMs);
   let potential = 0;
-  state.velocitiesMs.forEach((velocity, index) => {
-    const mass = topology.nodeMassesKg[index];
-    kinetic += 0.5 * mass * (velocity[0] * velocity[0] + velocity[1] * velocity[1]);
-    potential += mass * gravityMag * state.positionsM[index][1];
+  state.positionsM.forEach((point, index) => {
+    potential += topology.nodeMassesKg[index] * gravityMag * point[1];
   });
   return kinetic + potential;
 };

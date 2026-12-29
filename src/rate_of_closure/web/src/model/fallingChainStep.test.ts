@@ -84,3 +84,54 @@ describe("finite RATTLE step contract", () => {
     expect(step.supportImpulseNs).toEqual([[0, 0], [0, 0]]);
   });
 });
+
+describe("ChainMesh input constraints before the first RATTLE kick", () => {
+  it.each([1, -1])("checks relative length on the second link, sign %s", (sign) => {
+    const topology = { ...free, linkLengthsM: [1, 8], nodeMassesKg: [1, 1, 1] };
+    const start = (drift: number) => ({
+      positionsM: [[0, 0], [1, 0], [1, 8 * (1 + sign * drift)]],
+      velocitiesMs: [[0, 0], [0, 0], [0, 0]],
+    } as const);
+    // Adjacent powers of two on opposite sides of the 1e-10 drift limit.
+    expect(() => rattleStep(topology, start(2 ** -34), dt, 0)).not.toThrow();
+    expect(() => rattleStep(topology, start(2 ** -33), dt, 0)).toThrow(/link lengths/);
+  });
+
+  it.each([
+    { length: 1, transverse: 0, gravity: 1, scale: 1 },
+    { length: 8, transverse: 0, gravity: 0.5, scale: 2 },
+    { length: 8, transverse: 4, gravity: 0, scale: 4 },
+  ])("checks both signs of Jv at Vc = $scale", ({ length, transverse, gravity, scale }) => {
+    const topology = { ...free, linkLengthsM: [length] };
+    const start = (along: number) => ({
+      positionsM: [[0, 0], [length, 0]],
+      velocitiesMs: [[0, transverse], [along, transverse]],
+    } as const);
+    // Binary64 spacing at 1e-10 is 2^-86. The extra kinetic term rounds away.
+    for (const sign of [-1, 1]) {
+      const limit = sign * scale * 1e-10;
+      const outside = limit + sign * scale * 2 ** -86;
+      expect(() => rattleStep(topology, start(limit), dt, gravity)).not.toThrow();
+      expect(() => rattleStep(topology, start(outside), dt, gravity)).toThrow(/tangency/);
+    }
+  });
+
+  it("weights transverse speed by each node's mass", () => {
+    const state = { ...hanging, velocitiesMs: [[0, 0], [4, 3e-10]] } as const;
+    // Swapping the 1 and 3 kg nodes changes Vc from 2 to sqrt(12).
+    const lightTip = { ...free, nodeMassesKg: [3, 1] };
+    const heavyTip = { ...free, nodeMassesKg: [1, 3] };
+    expect(() => rattleStep(lightTip, state, dt, 1)).toThrow(/tangency/);
+    expect(() => rattleStep(heavyTip, state, dt, 1)).not.toThrow();
+  });
+
+  it("rejects a nonfinite total mass before it masks the kinetic scale", () => {
+    const topology = { ...free, nodeMassesKg: [2 ** 1023, 2 ** 1023] };
+    expect(() => rattleStep(topology, hanging, dt, 1)).toThrow(/mass/);
+  });
+
+  it("rejects axial motion from rest even when its kinetic energy rounds to zero", () => {
+    const state = { ...hanging, velocitiesMs: [[0, 0], [0, 2 ** -600]] } as const;
+    expect(() => rattleStep(free, state, dt, 0)).toThrow(/kinetic energy/);
+  });
+});
