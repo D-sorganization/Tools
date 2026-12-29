@@ -319,7 +319,7 @@ def _integrate_branch(
         return np.array(vals)
 
     u0 = np.array([st0[0] / lm, st0[1], st0[2] * t_sc, st0[3] * a / v_sc])
-    span = (t0 / t_sc, p.max_duration_s / t_sc)
+    span = events.solver_span(t0, p.max_duration_s, t_sc)
     dl0, _, dtd0, dw0 = (float(x) for x in rhs(span[0], u0))
     l_min, d2l0 = events.CLEAR_RADII * a_nd, -wrap * (dw0 - a_nd * dtd0)
     lower = None if st0[0] == events.CLEAR_RADII * a else l_min
@@ -340,7 +340,8 @@ def _integrate_branch(
     slt = None
     if reason == "slack":
         slt = _confirmed_slack((t0, end * t_sc), sol.sol, (t_sc, tc, eps_t))
-    times, t_nd = events.branch_clock((t0, end), t_sc, p.samples_per_segment, slt)
+    stop = p.max_duration_s if reason == "horizon" else slt
+    times, t_nd = events.branch_clock((t0, end), t_sc, p.samples_per_segment, stop)
     ue = sol.sol(t_nd).T
     cols = [ue[:, 0] * lm, ue[:, 1], ue[:, 2] / t_sc, ue[:, 3] * v_sc / a]
     states = np.column_stack(cols)

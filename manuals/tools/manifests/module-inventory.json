@@ -111,7 +111,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-matlab.json"
     },
     {
-      "content_sha256_lf": "da20cea7d0ddd2d1ec8e89d4c929c198a4e42de6b1e410cd2dff9eca0c6938be",
+      "content_sha256_lf": "f40fe34d35479b534f440e029acfb0ecf4b13a413ded9167d84e8d483060d263",
       "entry_count": 13,
       "package": "root",
       "path": "manuals/tools/manifests/module-inventory/entries-root.json"
@@ -129,7 +129,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-data-processor-core.json"
     },
     {
-      "content_sha256_lf": "dbdff60ae073c923c8fa8518f7cbe80a0c7e7ceb53654859ba2c05902f1ab32a",
+      "content_sha256_lf": "eb6a0fdd5e91b088fabeae1a3206efa976c5327d492e05558de8a8c17bbcfc87",
       "entry_count": 5,
       "package": "rust_core/file_watcher",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-file-watcher.json"
@@ -147,7 +147,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-swing-core.json"
     },
     {
-      "content_sha256_lf": "a7f3de40d140b6d4935969a2ac190e23cd850611b01a5967edb1d28e4392f6db",
+      "content_sha256_lf": "4fa1a7993bbfa215f01a9cda6792071fe9debf3034375e75427267af68b4a810",
       "entry_count": 38,
       "package": "rust_core/tools-core",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-tools-core.json"
@@ -171,7 +171,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-shared-scripts.json"
     },
     {
-      "content_sha256_lf": "08361e8f31d69ba14586651cf3d6f0423aa85a47d62c9abd9448e4c5e33da1d9",
+      "content_sha256_lf": "020cf98bdee503508acef6f29de02ff19a23cc6575eaf9c9a63377056c9f262b",
       "entry_count": 1,
       "package": "src",
       "path": "manuals/tools/manifests/module-inventory/entries-src.json"
@@ -195,7 +195,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-asteroid-jumper.json"
     },
     {
-      "content_sha256_lf": "7ff0a380e0e59214e62148e8dc9581be7a8a04e98cd42a6f7d6a02d5903a770f",
+      "content_sha256_lf": "2209080507239a7b24caa7011c78ddde9721e803618799e696121ca7876d6f59",
       "entry_count": 5,
       "package": "src/astronaut_yoyo",
       "path": "manuals/tools/manifests/module-inventory/entries-src-astronaut-yoyo.json"
@@ -603,7 +603,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared.json"
     },
     {
-      "content_sha256_lf": "9e07d1a12526e55f33343eefd22736e344dd596ebabca8ee37d7fb0e7e54b7d4",
+      "content_sha256_lf": "27628cbfe52bca7638fd799f2d4d817c327f83ab7109213dfaacced6e2895e28",
       "entry_count": 11,
       "package": "src/shared/python",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python.json"

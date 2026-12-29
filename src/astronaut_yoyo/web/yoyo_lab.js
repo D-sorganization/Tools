@@ -298,6 +298,8 @@
     const atClearance = start[0] === cfg.handClearance;
     if (atClearance && side * start[3] > side * start[2]) {
       reason = "hand_clearance";
+    } else if (cfg.duration !== tStart) {
+      positive("solver span", span);
     }
     while (local < span && reason === "horizon") {
       if (guard++ >= MAX_STEPS) throw new RangeError("integration did not converge");
@@ -326,7 +328,8 @@
       if (hit.kind === "slack") slack = tStart + local * g.time;
       break;
     }
-    const end = tStart + local * g.time;
+    // Only a detected event needs conversion back to seconds.
+    const end = reason === "horizon" ? cfg.duration : tStart + local * g.time;
     // Preserve the SI boundary state, including an immediate clearance stop.
     const states = resampleStates(cfg.samples, steps, { end: local, final: nd }, { side, g })
       .map((sample, index) => index === 0 || !steps.length
