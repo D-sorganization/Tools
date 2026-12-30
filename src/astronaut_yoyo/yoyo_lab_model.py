@@ -227,8 +227,8 @@ def _turnaround(
     # A central impulse preserves L² θ' + a² ω and spin, hence also θ'.
     st_a = np.array([lm, th_a, *rates])
     ph_r, pa_r, *_ = _com_kinematics(st_a[None, :], np.array([wrap_a]), p)
-    dh = float(np.linalg.norm(ph_r[0] - ph[0]))
-    da = float(np.linalg.norm(pa_r[0] - pa[0]))
+    dh = math.dist(ph_r[0], ph[0])
+    da = math.dist(pa_r[0], pa[0])
     ev_a = ((wrap_b, wrap_a), (vr, radial), (vt, tangent))
     ev_b = ((th_b, th_a), (w_a, w_a), (dh, da))
     return st_a, wrap_a, TurnaroundEvent(t_turn, *ev_a, *ev_b)
@@ -252,7 +252,9 @@ def _build_run(
     pe = he = ee = 0.0
     if e0 > 0.0:
         mv = mt * math.sqrt(2.0 * e0 / mt)
-        pe = float(np.max(np.linalg.norm(p_lin - p_lin[0], axis=1))) / mv
+        # Squaring SI residuals can overflow or erase a finite error before scaling.
+        delta_x, delta_y = (p_lin - p_lin[0]).T
+        pe = float(np.max(np.hypot(delta_x, delta_y))) / mv
         angular_scale = _positive("angular scale", mv * p.max_length_m)
         he = float(np.max(np.abs(h_com - h_com[0]))) / angular_scale
         ee = float(np.max(np.abs(ke - e0))) / e0
