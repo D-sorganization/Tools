@@ -59,3 +59,38 @@ export function compensatedCross(
     determinant(ax, ay, bx, by),
   ];
 }
+
+const FRACTION_BITS = 52;
+const IMPLICIT_BIT = 1n << BigInt(FRACTION_BITS);
+const UNIT_EXPONENT = -1074; // Number.MIN_VALUE = 2^-1074.
+
+/** Exact signed count of the smallest binary64 unit, including subnormals. */
+export function binaryUnits(value: number): bigint {
+  if (!Number.isFinite(value)) throw new RangeError("binary units require a finite value");
+  const view = new DataView(new ArrayBuffer(8));
+  view.setFloat64(0, Math.abs(value));
+  const bits = view.getBigUint64(0);
+  const exponent = bits >> BigInt(FRACTION_BITS);
+  const fraction = bits & (IMPLICIT_BIT - 1n);
+  const units = exponent === 0n ? fraction : (IMPLICIT_BIT + fraction) << (exponent - 1n);
+  return value < 0 ? -units : units;
+}
+
+/** Round a sum of products of two or three binaryUnits factors, ties to even. */
+export function roundedProduct(product: bigint, factors: 2 | 3, quantity: string): number {
+  if (product === 0n) return 0;
+  const magnitude = product < 0n ? -product : product;
+  const exponent = factors * UNIT_EXPONENT;
+  // Retain at most 53 bits and never place the last bit below Number.MIN_VALUE.
+  const shift = Math.max(UNIT_EXPONENT - exponent, magnitude.toString(2).length - (FRACTION_BITS + 1));
+  const discarded = BigInt(shift);
+  let significand = magnitude >> discarded;
+  const remainder = magnitude - (significand << discarded);
+  const halfway = 1n << (discarded - 1n);
+  if (remainder > halfway || (remainder === halfway && significand % 2n !== 0n)) {
+    significand += 1n;
+  }
+  const value = Number(significand) * 2 ** (shift + exponent);
+  if (!Number.isFinite(value)) throw new RangeError(`${quantity} must be finite`);
+  return product < 0n ? -value : value;
+}
