@@ -6,6 +6,7 @@
  * carries the bilateral constraint `C_i = 0.5 * (|q_{i+1} - q_i|^2 - d_i^2) = 0`.
  */
 
+import { binaryUnits, roundedProduct } from "./compensatedGeometry";
 import {
   type ChainState,
   type ChainTopology,
@@ -19,6 +20,7 @@ import {
   validateTopology,
 } from "./fallingChainRattleValidation";
 
+const MIN_NORMAL = 2 ** -1022; // Smallest normal binary64 value.
 const MAX_NEWTON_ITERATIONS = 60;
 const LINK_DEFECT_TOLERANCE = 1e-12;
 // ChainMesh admits initial drift and scaled Jv independently of Newton convergence.
@@ -269,17 +271,29 @@ const recoverSupportImpulse = (
   });
 
 function predictPositions(
-  state: ChainState, fixed: readonly boolean[], dt: number, fall: number,
+  state: ChainState, fixed: readonly boolean[], dt: number, gravity: number,
 ): Vec2[] {
+  const halfDtSquared = 0.5 * dt * dt;
+  const halfKick = 0.5 * dt * gravity;
+  const fall = -halfDtSquared * gravity;
   return state.positionsM.map((point, index) => {
     if (fixed[index]) return point;
     const velocity = state.velocitiesMs[index];
+    const x = point[0] + dt * velocity[0];
+    // Comparable terms can cancel, exposing the rounding of either product.
+    if (gravity > 0 && (halfDtSquared < MIN_NORMAL ||
+        (velocity[1] >= halfKick / 2 && velocity[1] <= 2 * halfKick))) {
+      const unit = binaryUnits(1);
+      const rate = binaryUnits(velocity[1]) * unit - binaryUnits(dt / 2) * binaryUnits(gravity);
+      const height = binaryUnits(point[1]) * unit * unit + binaryUnits(dt) * rate;
+      return [x, roundedProduct(height, 3, "vertical position")];
+    }
     const drift = dt * velocity[1];
     // TwoSum preserves the low part when the displacement cancels the height.
     const displacement = drift + fall;
     const roundedFall = displacement - drift;
     const error = (drift - (displacement - roundedFall)) + (fall - roundedFall);
-    return [point[0] + dt * velocity[0], (point[1] + displacement) + error];
+    return [x, (point[1] + displacement) + error];
   });
 }
 
@@ -321,8 +335,8 @@ export const rattleStep = (
   const fixed = isFixed(topology);
   const gravity: Vec2 = [0, -gravityMag];
 
-  const halfDtSquared = 0.5 * dt * dt;
-  const predicted = predictPositions(state, fixed, dt, -halfDtSquared * gravityMag);
+  const halfDtSquared = requirePositiveFinite("0.5 * dtS²", 0.5 * dt * dt);
+  const predicted = predictPositions(state, fixed, dt, gravityMag);
   const positionStage = projectPositions(
     state.positionsM, predicted, links, inverses, halfDtSquared,
   );
