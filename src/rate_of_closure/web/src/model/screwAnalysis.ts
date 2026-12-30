@@ -70,8 +70,14 @@ const cross = (first: Vec3, second: Vec3): Vec3 => [
 // ⚡ Bolt Optimization: Use inline Math.sqrt instead of Math.hypot(...vector) to prevent spread overhead and function call GC pressure
 const norm = (vector: Vec3): number => Math.sqrt(vector[0] * vector[0] + vector[1] * vector[1] + vector[2] * vector[2]);
 
+function isFiniteVector(vector: Vec3): boolean {
+  // Array.every skips missing coordinates in sparse vectors.
+  return vector.length === 3 && Number.isFinite(vector[0]) &&
+    Number.isFinite(vector[1]) && Number.isFinite(vector[2]);
+}
+
 function finiteVector(vector: Vec3, name: string): void {
-  if (vector.length !== 3 || ![vector[0], vector[1], vector[2]].every(Number.isFinite)) {
+  if (!isFiniteVector(vector)) {
     throw new Error(`${name} must be a finite three-vector`);
   }
 }
@@ -243,7 +249,7 @@ export function buildScrewGlyph(
   const axisLineM: [Vec3, Vec3] = [subtract(point, arm), add(point, arm)];
   const radiusLineM: [Vec3, Vec3] = [point, motion.referencePointM];
   for (const line of [axisLineM, helixM, radiusLineM]) {
-    if (!line.every((vertex) => vertex.every(Number.isFinite))) {
+    if (!line.every(isFiniteVector)) {
       throw new RangeError("screw glyph coordinates must be finite");
     }
   }
