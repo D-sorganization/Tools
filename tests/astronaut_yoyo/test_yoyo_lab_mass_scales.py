@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import math
 import subprocess
 from dataclasses import replace
+from fractions import Fraction
 
 import numpy as np
 import pytest
@@ -121,6 +123,41 @@ def test_unrepresentable_load_cannot_be_certified(
     """Reject the half-subnormal tie, the first overflowing power and beyond."""
     with np.errstate(over="raise", invalid="raise"):
         _assert_rejected(_balanced_clearance(*powers), engine, "tension")
+
+
+@pytest.mark.parametrize("engine", ["python", "javascript"])
+@pytest.mark.parametrize(
+    "length_power, mass, moment",
+    [
+        (512, 2.0, 2 / 3),
+        (512, 2.0, math.nextafter(2 / 3, math.inf)),
+        (-512, 3.0, math.nextafter(6.0, 0.0)),
+        (-512, 2.5, 10.0 - 2 * math.ulp(10.0)),
+    ],
+)
+def test_tension_rounds_once_at_force_limits(
+    engine: str, length_power: int, mass: float, moment: float
+) -> None:
+    """The exact quotient can cross a limit during intermediate rounding."""
+    # At unit tangential speed T = 2**power * mass * moment / (mass + moment).
+    power = -1074 if length_power > 0 else 1023
+    body_mass = math.ldexp(mass, power + length_power + 1)
+    params = replace(
+        _angular_launch(length_power),
+        mass_hand_kg=body_mass,
+        mass_axle_kg=body_mass,
+        axle_inertia_kgm2=math.ldexp(moment, power + 3 * length_power - 2),
+    )
+    exact = Fraction(2) ** power / (1 / Fraction(mass) + 1 / Fraction(moment))
+    try:
+        expected = float(exact)
+    except OverflowError:
+        expected = math.inf
+    if expected == 0 or not math.isfinite(expected):
+        _assert_rejected(params, engine, "tension")
+    else:
+        run = simulate(params, engine)
+        np.testing.assert_array_equal(run["tension_n"], expected)
 
 
 @pytest.mark.parametrize("engine", ["python", "javascript"])

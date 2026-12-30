@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Callable, Sequence
+from fractions import Fraction
 
 import numpy as np
 
@@ -282,6 +283,23 @@ def resolve_event(times: list[np.ndarray]) -> str:
     return "horizon"
 
 
+def _limit_tension(
+    length: np.ndarray, rate: np.ndarray, axle: tuple[float, float, float]
+) -> np.ndarray:
+    """Round once where an intermediate rounding can change acceptance."""
+    radius, reduced_mass, inertia = map(Fraction, axle)
+    compliance = 1 / reduced_mass + radius**2 / inertia
+
+    def exact_load(span: float, speed: float) -> float:
+        try:
+            return float(Fraction(span) * Fraction(speed) ** 2 / compliance)
+        except OverflowError as exc:
+            raise YoyoLabError("tension outside the representable range") from exc
+
+    result: np.ndarray = np.vectorize(exact_load, otypes=[float])(length, rate)
+    return result
+
+
 def taut_tension(
     states: np.ndarray, radius: float, reduced_mass: float, inertia: float
 ) -> np.ndarray:
@@ -309,6 +327,12 @@ def taut_tension(
     power = span_exp + 2 * speed_exp + mass_exp + moment_exp - common
     with np.errstate(over="ignore", under="ignore"):
         force: np.ndarray = np.ldexp(fraction, power)
+    # Above 75% of max, the spacing is fixed through the overflow midpoint.
+    limits = np.finfo(float)
+    boundary = (rate != 0) & ((force <= limits.tiny) | (force >= 0.75 * limits.max))
+    if np.any(boundary):
+        axle = (radius, reduced_mass, inertia)
+        force[boundary] = _limit_tension(length[boundary], rate[boundary], axle)
     if not np.isfinite(force).all() or np.any((rate != 0) & (force <= 0)):
         raise YoyoLabError("tension outside the representable range")
     return force

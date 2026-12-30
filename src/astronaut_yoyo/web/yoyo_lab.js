@@ -139,15 +139,43 @@
     return { fraction: mass * moment / denominator, power: massExp + momentExp - common };
   }
 
+  // In units of u = 2^-1074 every finite double is an integer. Keep one
+  // extra bit because log2 can round up just below a power of two.
+  const UNIT_BITS = 1074n, PRECISION_BITS = 53n;
+  function unitsOf(value) {
+    const [fraction, power] = binaryParts(Math.abs(value));
+    return BigInt(fraction * 2 ** Number(PRECISION_BITS)) <<
+      (BigInt(power) + UNIT_BITS - PRECISION_BITS);
+  }
+
+  function limitTension(length, rate, cfg, upper) {
+    // With inputs in units of u, T/u = l*r²*m*I / ((I/u² + m*a²)/u).
+    // At the high end use the spacing 2^(1023-52) instead of u.
+    const [span, speed, mass, moment, arm] =
+      [length, rate, cfg.mu, cfg.inertia, cfg.axleRadius].map(unitsOf);
+    const numerator = span * speed ** 2n * mass * moment;
+    const divisor = (moment << (2n * UNIT_BITS)) + mass * arm ** 2n;
+    const spacingPower = upper ? 1023n - (PRECISION_BITS - 1n) : -UNIT_BITS;
+    const denominator = divisor << (2n * UNIT_BITS + spacingPower);
+    const quotient = numerator / denominator;
+    const twiceRemainder = 2n * (numerator % denominator);
+    const roundUp = twiceRemainder > denominator ||
+      (twiceRemainder === denominator && quotient % 2n === 1n);
+    return Number(quotient + (roundUp ? 1n : 0n)) * 2 ** Number(spacingPower);
+  }
+
   function tensionOf(length, rate, cfg) {
     if (rate === 0) return 0;
     const [span, spanExp] = binaryParts(length);
     const [speed, speedExp] = binaryParts(rate);
     const fraction = span * speed * speed * cfg.tensionMass.fraction;
     const power = spanExp + 2 * speedExp + cfg.tensionMass.power;
-    // Split at the normal exponent bounds to round subnormals only once.
+    // Split at normal exponent bounds before checking for boundary loads.
     const shift = Math.max(-1022, Math.min(1023, power));
-    return positive("tension", (fraction * 2 ** (power - shift)) * 2 ** shift);
+    const force = (fraction * 2 ** (power - shift)) * 2 ** shift;
+    const upper = force >= 0.75 * Number.MAX_VALUE;
+    const boundary = force <= 2 ** -1022 || upper;
+    return positive("tension", boundary ? limitTension(length, rate, cfg, upper) : force);
   }
 
   function restEnergy(cfg, length, rate, spin) {
