@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import math
 import subprocess
 from dataclasses import replace
+from fractions import Fraction
 
 import numpy as np
 import pytest
@@ -83,6 +85,79 @@ def _angular_launch(exponent: int) -> model.AxleYoyoParams:
         wrap_side=-1,
         samples_per_segment=2,
     )
+
+
+def _balanced_clearance(length_power: int, mass_power: int) -> model.AxleYoyoParams:
+    # Unit tangential speed, zero spin and I = mu*a² make T = mu/(2*l).
+    # Construct I by exponent addition because a² itself need not fit.
+    mass = 2.0 ** (mass_power + 1)
+    return replace(
+        _angular_launch(length_power),
+        mass_hand_kg=mass,
+        mass_axle_kg=mass,
+        axle_inertia_kgm2=2.0 ** (mass_power + 2 * length_power - 2),
+    )
+
+
+@pytest.mark.parametrize("engine", ["python", "javascript"])
+@pytest.mark.parametrize(
+    "powers", [(0, -1024), (600, -200), (-600, 200), (512, -561), (-512, 512)]
+)
+def test_loaded_tension_survives_unrepresentable_intermediates(
+    engine: str, powers: tuple[int, int]
+) -> None:
+    """A divergent reciprocal mass or unresolved a² must not erase load."""
+    params = _balanced_clearance(*powers)
+    with np.errstate(over="raise", invalid="raise"):
+        run = simulate(params, engine)
+    assert run["hand_clearance_time_s"] == 0
+    np.testing.assert_array_equal(run["tension_n"], 2.0 ** (powers[1] - powers[0] - 1))
+    assert run["conservation"]["within_tolerances"]
+
+
+@pytest.mark.parametrize("engine", ["python", "javascript"])
+@pytest.mark.parametrize("powers", [(512, -562), (-512, 513), (512, -600), (-512, 600)])
+def test_unrepresentable_load_cannot_be_certified(
+    engine: str, powers: tuple[int, int]
+) -> None:
+    """Reject the half-subnormal tie, the first overflowing power and beyond."""
+    with np.errstate(over="raise", invalid="raise"):
+        _assert_rejected(_balanced_clearance(*powers), engine, "tension")
+
+
+@pytest.mark.parametrize("engine", ["python", "javascript"])
+@pytest.mark.parametrize(
+    "length_power, mass, moment",
+    [
+        (512, 2.0, 2 / 3),
+        (512, 2.0, math.nextafter(2 / 3, math.inf)),
+        (-512, 3.0, math.nextafter(6.0, 0.0)),
+        (-512, 2.5, 10.0 - 2 * math.ulp(10.0)),
+    ],
+)
+def test_tension_rounds_once_at_force_limits(
+    engine: str, length_power: int, mass: float, moment: float
+) -> None:
+    """The exact quotient can cross a limit during intermediate rounding."""
+    # At unit tangential speed T = 2**power * mass * moment / (mass + moment).
+    power = -1074 if length_power > 0 else 1023
+    body_mass = math.ldexp(mass, power + length_power + 1)
+    params = replace(
+        _angular_launch(length_power),
+        mass_hand_kg=body_mass,
+        mass_axle_kg=body_mass,
+        axle_inertia_kgm2=math.ldexp(moment, power + 3 * length_power - 2),
+    )
+    exact = Fraction(2) ** power / (1 / Fraction(mass) + 1 / Fraction(moment))
+    try:
+        expected = float(exact)
+    except OverflowError:
+        expected = math.inf
+    if expected == 0 or not math.isfinite(expected):
+        _assert_rejected(params, engine, "tension")
+    else:
+        run = simulate(params, engine)
+        np.testing.assert_array_equal(run["tension_n"], expected)
 
 
 @pytest.mark.parametrize("engine", ["python", "javascript"])
@@ -246,3 +321,80 @@ def test_jump_gate_preserves_small_displacements(engine: str) -> None:
     run = simulate(short, engine)
     np.testing.assert_array_equal(run["turnaround"]["jump_disp_m"], expected * scale)
     assert not run["conservation"]["within_tolerances"]
+
+
+@pytest.mark.parametrize("engine", ["python", "javascript"])
+@pytest.mark.parametrize(
+    "powers",
+    [
+        (512, -200, 0),
+        (480, 64, -2),
+        (-490, -96, 2),
+        # The SI multiplier of the slack event rounds to zero, but the
+        # launch tension is exactly two units of 2**-1074 N.
+        (256, -812, -2),
+    ],
+)
+def test_loaded_flight_preserves_dimensionless_inertia(
+    engine: str, powers: tuple[int, int, int]
+) -> None:
+    """Scaling lengths and times together must preserve the loaded trajectory."""
+    length_power, mass_power, moment_power = powers
+    radius, total = 2.0**length_power, 2.0**mass_power
+    # I/(M a²) is exact even when a² or M a² is outside binary64.
+    reference = model.AxleYoyoParams(
+        4.0,
+        8.0,
+        1.0,
+        2.0**moment_power,
+        0.5,
+        0.5,
+        0.0,
+        0.25,
+        wrap_side=1,
+        max_duration_s=1.0,
+        samples_per_segment=9,
+    )
+    scaled = replace(
+        reference,
+        initial_length_m=4 * radius,
+        max_length_m=8 * radius,
+        axle_radius_m=radius,
+        axle_inertia_kgm2=2.0 ** (moment_power + mass_power + 2 * length_power),
+        mass_hand_kg=total / 2,
+        mass_axle_kg=total / 2,
+        initial_angular_rate_radps=0.25 / radius,
+        max_duration_s=radius,
+    )
+    baseline = simulate(reference, engine)
+    run = simulate(scaled, engine)
+    assert not run["tether_slack"]
+    assert run["termination_reason"] == "horizon"
+    assert run["conservation"]["within_tolerances"]
+    for field, factor in (
+        ("length_m", radius),
+        ("spin_radps", 1 / radius),
+        ("tension_n", total / radius),
+    ):
+        np.testing.assert_array_equal(run[field], np.asarray(baseline[field]) * factor)
+
+
+@pytest.mark.parametrize("engine", ["python", "javascript"])
+@pytest.mark.parametrize("power", [-1074, 1021, 1023])
+def test_unresolved_inertia_cannot_drive_a_loaded_step(engine: str, power: int) -> None:
+    """The solver must not silently substitute a zero or infinite inertia."""
+    radius = 2.0 if power < 0 else 0.5
+    params = model.AxleYoyoParams(
+        4 * radius,
+        8 * radius,
+        radius,
+        2.0**power,
+        0.5,
+        0.5,
+        0.0,
+        1.0,
+        wrap_side=1,
+        max_duration_s=0.25,
+        samples_per_segment=3,
+    )
+    _assert_rejected(params, engine, "scaled inertia")

@@ -147,7 +147,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-swing-core.json"
     },
     {
-      "content_sha256_lf": "e3aa9d26b1460b5f18fb07fe3a0a2c898b83f99fc262cfba941a7f5a3d57ec2a",
+      "content_sha256_lf": "613a78012c776b064f0a3641e9484eb34cf08b790362b4a36cbc5f7ad725177f",
       "entry_count": 38,
       "package": "rust_core/tools-core",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-tools-core.json"
@@ -195,7 +195,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-asteroid-jumper.json"
     },
     {
-      "content_sha256_lf": "9ed9c252bb41b741404484a4019c65ae8234de93a43d50ca61a2cf7d1976adce",
+      "content_sha256_lf": "ca43119ebb9ff4b77a671d6f7fd2fcaf5fa8526285a9784812fa70881fe4d14d",
       "entry_count": 5,
       "package": "src/astronaut_yoyo",
       "path": "manuals/tools/manifests/module-inventory/entries-src-astronaut-yoyo.json"

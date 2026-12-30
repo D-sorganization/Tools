@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Callable, Sequence
+from fractions import Fraction
 
 import numpy as np
 
@@ -124,7 +125,7 @@ def branch_clock(
 def dense_tension(
     state_at: Callable[[float], np.ndarray], time_scale: float, tension_scale: float
 ) -> Callable[[float], float]:
-    """Evaluate tension in newtons using one dense state per physical time."""
+    """Evaluate scaled tension using one dense state per physical time."""
 
     def tension(time_s: float) -> float:
         state = state_at(time_s / time_scale)
@@ -280,6 +281,72 @@ def resolve_event(times: list[np.ndarray]) -> str:
     if clearance and clearance[0].size:
         return "hand_clearance"
     return "horizon"
+
+
+def scaled_inertia(inertia: float, total: float, radius: float) -> float:
+    """Return positive I/(M a²) from validated inputs, or reject unresolved scales."""
+    try:
+        ratio = float(Fraction(inertia) / (Fraction(total) * Fraction(radius) ** 2))
+    except OverflowError as exc:
+        raise YoyoLabError("scaled inertia outside the representable range") from exc
+    if ratio == 0:
+        raise YoyoLabError("scaled inertia outside the representable range")
+    return ratio
+
+
+def _limit_tension(
+    length: np.ndarray, rate: np.ndarray, axle: tuple[float, float, float]
+) -> np.ndarray:
+    """Round once where an intermediate rounding can change acceptance."""
+    radius, reduced_mass, inertia = map(Fraction, axle)
+    compliance = 1 / reduced_mass + radius**2 / inertia
+
+    def exact_load(span: float, speed: float) -> float:
+        try:
+            return float(Fraction(span) * Fraction(speed) ** 2 / compliance)
+        except OverflowError as exc:
+            raise YoyoLabError("tension outside the representable range") from exc
+
+    result: np.ndarray = np.vectorize(exact_load, otypes=[float])(length, rate)
+    return result
+
+
+def taut_tension(
+    states: np.ndarray, radius: float, reduced_mass: float, inertia: float
+) -> np.ndarray:
+    """Return finite SI tension for positive lengths and validated axle data.
+
+    Scale I and mu*a² to a common exponent before adding. Carry the scale
+    separately through l*rate²*mu*I/(I + mu*a²) so only the final force
+    needs to fit, even for subnormal effective masses.
+
+    Raises:
+        YoyoLabError: A nonzero rate cannot produce a finite positive load.
+    """
+    length, _, rate, _ = states.T
+    mass, mass_exp = math.frexp(reduced_mass)
+    arm, arm_exp = math.frexp(radius)
+    moment, moment_exp = math.frexp(inertia)
+    load_exp = mass_exp + 2 * arm_exp
+    common = max(moment_exp, load_exp)
+    denominator = math.ldexp(moment, moment_exp - common) + math.ldexp(
+        mass * arm * arm, load_exp - common
+    )
+    span, span_exp = np.frexp(length)
+    speed, speed_exp = np.frexp(rate)
+    fraction = span * speed * speed * (mass * moment / denominator)
+    power = span_exp + 2 * speed_exp + mass_exp + moment_exp - common
+    with np.errstate(over="ignore", under="ignore"):
+        force: np.ndarray = np.ldexp(fraction, power)
+    # Above 75% of max, the spacing is fixed through the overflow midpoint.
+    limits = np.finfo(float)
+    boundary = (rate != 0) & ((force <= limits.tiny) | (force >= 0.75 * limits.max))
+    if np.any(boundary):
+        axle = (radius, reduced_mass, inertia)
+        force[boundary] = _limit_tension(length[boundary], rate[boundary], axle)
+    if not np.isfinite(force).all() or np.any((rate != 0) & (force <= 0)):
+        raise YoyoLabError("tension outside the representable range")
+    return force
 
 
 def angular_momentum(

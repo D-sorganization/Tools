@@ -3,10 +3,10 @@
   "entries": [
     {
       "authority_status": "provisional",
-      "bytes_lf": 12522,
+      "bytes_lf": 15386,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "cad8c3ce341e37e463f531b48f15ecdc20db40427b8e80392f0953e6672aaa58",
+      "content_sha256_lf": "91765b6cfe563e984ba9e84b11d773419cbd07abf62b25937474ac1422481631",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-ASTRONAUT-YOYO-AXLE-EVENTS-PY-A0C84D0CADCA",
       "language": "python",
@@ -106,6 +106,11 @@
           },
           {
             "kind": "function",
+            "name": "scaled_inertia",
+            "signature": "inertia: float, total: float, radius: float"
+          },
+          {
+            "kind": "function",
             "name": "slack_boundary",
             "signature": "interval: tuple[float, float], tension: Callable[[float], float], eps: float, tolerance: float"
           },
@@ -113,6 +118,11 @@
             "kind": "function",
             "name": "solver_span",
             "signature": "start_s: float, horizon_s: float, scale_s: float"
+          },
+          {
+            "kind": "function",
+            "name": "taut_tension",
+            "signature": "states: np.ndarray, radius: float, reduced_mass: float, inertia: float"
           }
         ],
         "test_paths": [
@@ -174,10 +184,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 28734,
+      "bytes_lf": 32889,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "acd6f58e8c098c840bbc4499a26a39992280d09e076b553c8abdd618ec171bd7",
+      "content_sha256_lf": "f7799bb136348babd0e153eed408389099ab66c05c535f90d4943a00c97eee14",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-ASTRONAUT-YOYO-WEB-YOYO-LAB-JS-A8B0BFF50564",
       "language": "javascript",
@@ -261,10 +271,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 19651,
+      "bytes_lf": 20269,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "3664ca4b82078816fae0ff4b7e7eb5ebd16c581fd11840a2e722347378e4f61e",
+      "content_sha256_lf": "5c4f13ac12c305a7b86eaeff9f3e4fad86e116383c8634c8efecb10e2d20ede7",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-ASTRONAUT-YOYO-YOYO-LAB-MODEL-PY-E0F5BBE07180",
       "language": "python",
