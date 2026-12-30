@@ -1,5 +1,6 @@
 /** Small fixed-step RK4 kernel behind the public flight-model facade. */
 
+import { compensatedDot } from "./compensatedGeometry";
 import {
   AIR_DENSITY_KG_M3,
   GOLF_BALL_MASS_KG,
@@ -206,21 +207,49 @@ const sample = (state: IntegratorState, omega: Vec3): AngularFlightPoint => ({
 
 type FlightStep = (state: IntegratorState, durationS: number) => IntegratorState;
 
+/** For constant gravity, z(t)/t equals the vertical velocity at the midpoint. */
+function verticalSpeed(vz: number, time: number): number {
+  return compensatedDot([vz, -GRAVITY_M_S2, 0], [1, time, 0]);
+}
+
+/** First binary64 timestamp at or after the descending gravity-only root. */
+function gravityReturnTime(vz: number): number {
+  const nearest = 2 * vz / GRAVITY_M_S2;
+  if (verticalSpeed(vz, nearest / 2) <= 0) return nearest;
+  // Positive finite times have the same ordering as their unsigned bits.
+  const seconds = new Float64Array([nearest]);
+  const bits = new BigUint64Array(seconds.buffer);
+  bits[0] += 1n;
+  return seconds[0];
+}
+
 /** In still air, speed on a gravity-only arc never exceeds its launch value. */
 function gravityStep(initial: Vec3): FlightStep {
   const [vx, vy, vz] = initial;
-  const returnS = 2 * vz / GRAVITY_M_S2;
-  return (state, durationS) => {
-    const time = state.time + durationS;
-    // Factor the known roots so a one-ulp airborne interval survives at the horizon.
-    const height = (GRAVITY_M_S2 / 2) * time * (returnS - time);
+  const returnS = gravityReturnTime(vz);
+  const atTime = (state: IntegratorState, time: number): IntegratorState => {
+    const atContact = time === returnS;
+    const height = atContact ? 0 : time * verticalSpeed(vz, time / 2);
     return {
       time,
       position: [vx * time, vy * time, height],
-      velocity: [vx, vy, vz - GRAVITY_M_S2 * time],
+      velocity: [vx, vy, atContact ? -vz : verticalSpeed(vz, time)],
       step: state.step + 1,
       maxHeightM: Math.max(state.maxHeightM, height),
     };
+  };
+  return (state, durationS) => {
+    const next = atTime(state, state.time + durationS);
+    // On either side of the root a subnormal height can round to zero.
+    // Refine overshoots by time, even when the rounded height is -0.
+    if (next.time > returnS) {
+      requireStepBudget(next.step + 1);
+      return atTime(state, returnS);
+    }
+    if (next.time < returnS && next.position[2] === 0) {
+      throw new RangeError("cannot resolve descending launch-plane contact: airborne height underflow");
+    }
+    return next;
   };
 }
 
@@ -261,7 +290,8 @@ function launchPlaneReturn(
     }
   }
   // An exact zero at the first step also occurs when all heights underflow.
-  const airborne = current.step > 0 || lowerS > 0 || flightHeight(trial(upperS / 2)) > 0;
+  const airborne = current.step > 0 || lowerS > 0 ||
+    flightHeight(trial((landing.time - current.time) / 2)) > 0;
   if (!airborne || !(landing.time > current.time && landing.velocity[2] < 0)) {
     throw new RangeError("cannot resolve descending launch-plane contact");
   }

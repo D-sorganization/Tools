@@ -228,3 +228,89 @@ def test_validate_tool_params_fails_closed_on_malformed_schema_fragments() -> No
     for schema in malformed_schemas:
         err = validate_tool_params("demo", {"x": 1}, schema)
         assert err is not None, schema
+
+
+_OBJECT_DEF: dict[str, Any] = {
+    "type": "object",
+    "properties": {"x": {"type": "integer"}},
+    "required": ["x"],
+}
+
+
+@pytest.mark.parametrize(
+    ("schema", "valid", "invalid"),
+    [
+        (
+            {"$ref": "#/$defs/Args", "$defs": {"Args": _OBJECT_DEF}},
+            {"x": 1},
+            {"x": "bad"},
+        ),
+        (
+            {"type": "object", "anyOf": [{"required": ["a"]}, {"required": ["b"]}]},
+            {"b": 1},
+            {},
+        ),
+        (
+            {"oneOf": [{"required": ["a"]}, {"required": ["b"]}]},
+            {"a": 1},
+            {"a": 1, "b": 1},
+        ),
+        ({"allOf": [_OBJECT_DEF]}, {"x": 1}, {}),
+    ],
+    ids=["ref", "anyOf", "oneOf", "allOf"],
+)
+def test_root_level_composition_is_enforced(
+    schema: dict[str, Any], valid: dict[str, Any], invalid: dict[str, Any]
+) -> None:
+    """Regression for #6665: root combinators used to be skipped entirely."""
+    assert validate_tool_params("demo", valid, schema) is None
+    assert validate_tool_params("demo", invalid, schema) is not None
+
+
+def _tagged(tag: str, value_type: str) -> dict[str, Any]:
+    return {
+        "type": "object",
+        "properties": {"kind": {"const": tag}, "value": {"type": value_type}},
+        "required": ["kind"],
+    }
+
+
+def test_const_discriminated_union_accepts_only_the_matching_branch() -> None:
+    shape = {"oneOf": [_tagged("a", "integer"), _tagged("b", "integer")]}
+    schema = {"type": "object", "properties": {"shape": shape}}
+
+    def _check(value: dict[str, Any]) -> str | None:
+        return validate_tool_params("demo", {"shape": value}, schema)
+
+    assert _check({"kind": "a", "value": 1}) is None
+    assert _check({"kind": "b", "value": 1}) is None
+    assert _check({"kind": "c", "value": 1}) is not None
+
+
+@pytest.mark.parametrize(
+    ("const", "value", "accepted"),
+    [("a", "a", True), ("a", "b", False), (1, True, False), (None, None, True)],
+)
+def test_const_is_enforced(const: Any, value: Any, accepted: bool) -> None:
+    schema = {"type": "object", "properties": {"x": {"const": const}}}
+    assert (validate_tool_params("demo", {"x": value}, schema) is None) is accepted
+
+
+def test_additional_properties_false_applies_without_properties() -> None:
+    closed = {"type": "object", "additionalProperties": False}
+    nested = {"type": "object", "properties": {"opts": closed}}
+    assert validate_tool_params("demo", {"opts": {}}, nested) is None
+    err = validate_tool_params("demo", {"opts": {"z": 1}}, nested)
+    assert err is not None and "opts.z" in err
+    assert validate_tool_params("demo", {"z": 1}, closed) is not None
+
+
+def test_additional_properties_false_honours_pattern_properties() -> None:
+    schema = {
+        "type": "object",
+        "properties": {"name": {"type": "string"}},
+        "patternProperties": {"^x-": {"type": "string"}, "[": {}},
+        "additionalProperties": False,
+    }
+    assert validate_tool_params("demo", {"name": "n", "x-tag": "t"}, schema) is None
+    assert validate_tool_params("demo", {"y-tag": "t"}, schema) is not None

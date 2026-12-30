@@ -6,6 +6,7 @@
  * carries the bilateral constraint `C_i = 0.5 * (|q_{i+1} - q_i|^2 - d_i^2) = 0`.
  */
 
+import { binaryUnits, roundedProduct } from "./compensatedGeometry";
 import {
   type ChainState,
   type ChainTopology,
@@ -19,6 +20,7 @@ import {
   validateTopology,
 } from "./fallingChainRattleValidation";
 
+const MIN_NORMAL = 2 ** -1022; // Smallest normal binary64 value.
 const MAX_NEWTON_ITERATIONS = 60;
 const LINK_DEFECT_TOLERANCE = 1e-12;
 // ChainMesh admits initial drift and scaled Jv independently of Newton convergence.
@@ -60,12 +62,24 @@ function validatePivot(pivot: number): void {
   }
 }
 
-const solveTridiagonal = (
-  lower: readonly number[],
-  diagonal: readonly number[],
-  upper: readonly number[],
-  rhs: readonly number[],
-): number[] => {
+const fixedLink = (inverses: readonly number[], index: number): boolean =>
+  inverses[index] === 0 && inverses[index + 1] === 0;
+
+function solveConstraints(
+  matrix: ReturnType<typeof asymmetricConstraintMatrix>,
+  rhs: number[],
+  inverses: readonly number[],
+): number[] {
+  // A link between two anchors has no free coordinate. Its off-diagonals
+  // already vanish with inverse mass. Match Python's zero multiplier in
+  // both kicks, leaving the support reactions to carry the load.
+  matrix.diagonal.forEach((_, index) => {
+    if (fixedLink(inverses, index)) {
+      matrix.diagonal[index] = 1;
+      rhs[index] = 0;
+    }
+  });
+  const { lower, diagonal, upper } = matrix;
   const size = diagonal.length;
   const modifiedUpper = new Array<number>(size).fill(0);
   const modifiedRhs = new Array<number>(size).fill(0);
@@ -85,11 +99,11 @@ const solveTridiagonal = (
     solution[index] = modifiedRhs[index] - modifiedUpper[index] * solution[index + 1];
   }
   return solution;
-};
+}
 
-const constraintDefect = (positions: readonly Vec2[], lengths: readonly number[]): number[] =>
+const squaredLengthDefect = (positions: readonly Vec2[], lengths: readonly number[]): number[] =>
   gaps(positions).map(
-    (gap, index) => 0.5 * (dot(gap, gap) - lengths[index] * lengths[index]),
+    (gap, index) => dot(gap, gap) - lengths[index] * lengths[index],
   );
 
 const asymmetricConstraintMatrix = (
@@ -191,20 +205,21 @@ const projectPositions = (
   let projected = predictedPositions.map((point) => [point[0], point[1]] as Vec2);
   const multipliers = new Array<number>(lengths.length).fill(0);
   for (let iteration = 0; iteration < MAX_NEWTON_ITERATIONS; iteration += 1) {
-    const defect = constraintDefect(projected, lengths);
-    // Newton uses C, but the panel and Python bound the squared-length error 2C.
-    const converged = defect.every(
-      (value, index) => 2 * Math.abs(value) <= tolerances[index],
-    );
+    const defect = squaredLengthDefect(projected, lengths);
+    // A fixed span cannot be corrected. Test 2C before halving for Newton:
+    // at subnormal scales the half-defect can lose a bit.
+    const converged = defect.every((value, index) => Math.abs(value) <= tolerances[index]);
     if (converged) {
       return { positions: projected, multipliers };
     }
+    if (iteration === 0 && defect.some((value, index) =>
+      fixedLink(inverses, index) && Math.abs(value) > tolerances[index],
+    )) {
+      throw new ConstraintSolverError("a link between two fixed nodes cannot close");
+    }
     const matrix = asymmetricConstraintMatrix(projected, basePositions, inverses);
-    const increment = solveTridiagonal(
-      matrix.lower,
-      matrix.diagonal,
-      matrix.upper,
-      defect.map((value) => value / scaleS),
+    const increment = solveConstraints(
+      matrix, defect.map((value) => (0.5 * value) / scaleS), inverses,
     );
     increment.forEach((value, index) => {
       multipliers[index] += value;
@@ -226,14 +241,8 @@ const projectVelocities = (
   const gap = gaps(positions);
   const velocityGap = gaps(velocities);
   const matrix = asymmetricConstraintMatrix(positions, positions, inverses);
-  if (matrix.diagonal.length === 0) {
-    return { velocities: velocities.slice(), multipliers: [] };
-  }
-  const multipliers = solveTridiagonal(
-    matrix.lower,
-    matrix.diagonal,
-    matrix.upper,
-    gap.map((vector, index) => dot(vector, velocityGap[index])),
+  const multipliers = solveConstraints(
+    matrix, gap.map((vector, index) => dot(vector, velocityGap[index])), inverses,
   );
   const nodal = nodalConstraintForces(positions, multipliers);
   const projected = velocities.map((velocity, index) => [
@@ -262,17 +271,29 @@ const recoverSupportImpulse = (
   });
 
 function predictPositions(
-  state: ChainState, fixed: readonly boolean[], dt: number, fall: number,
+  state: ChainState, fixed: readonly boolean[], dt: number, gravity: number,
 ): Vec2[] {
+  const halfDtSquared = 0.5 * dt * dt;
+  const halfKick = 0.5 * dt * gravity;
+  const fall = -halfDtSquared * gravity;
   return state.positionsM.map((point, index) => {
     if (fixed[index]) return point;
     const velocity = state.velocitiesMs[index];
+    const x = point[0] + dt * velocity[0];
+    // Comparable terms can cancel, exposing the rounding of either product.
+    if (gravity > 0 && (halfDtSquared < MIN_NORMAL ||
+        (velocity[1] >= halfKick / 2 && velocity[1] <= 2 * halfKick))) {
+      const unit = binaryUnits(1);
+      const rate = binaryUnits(velocity[1]) * unit - binaryUnits(dt / 2) * binaryUnits(gravity);
+      const height = binaryUnits(point[1]) * unit * unit + binaryUnits(dt) * rate;
+      return [x, roundedProduct(height, 3, "vertical position")];
+    }
     const drift = dt * velocity[1];
     // TwoSum preserves the low part when the displacement cancels the height.
     const displacement = drift + fall;
     const roundedFall = displacement - drift;
     const error = (drift - (displacement - roundedFall)) + (fall - roundedFall);
-    return [point[0] + dt * velocity[0], (point[1] + displacement) + error];
+    return [x, (point[1] + displacement) + error];
   });
 }
 
@@ -314,8 +335,8 @@ export const rattleStep = (
   const fixed = isFixed(topology);
   const gravity: Vec2 = [0, -gravityMag];
 
-  const halfDtSquared = 0.5 * dt * dt;
-  const predicted = predictPositions(state, fixed, dt, -halfDtSquared * gravityMag);
+  const halfDtSquared = requirePositiveFinite("0.5 * dtS²", 0.5 * dt * dt);
+  const predicted = predictPositions(state, fixed, dt, gravityMag);
   const positionStage = projectPositions(
     state.positionsM, predicted, links, inverses, halfDtSquared,
   );

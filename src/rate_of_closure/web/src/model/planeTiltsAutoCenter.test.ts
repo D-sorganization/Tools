@@ -69,6 +69,83 @@ describe("return to the launch plane", () => {
     })).toThrow(/resolve descending/);
   });
 
+  // Exact binary64 rationals evaluated as t * (speed - g*t) / 2.
+  // For 0.007 even the rounded product g*t equals speed before contact.
+  it.each([
+    { speed: 0.007, spacing: 2 ** -63, height: 7.427012948785785e-23 },
+    { speed: 0.03, spacing: 2 ** -61, height: 2.892679420562031e-21 },
+  ])("keeps a rounded-down return airborne at $speed m/s", ({ speed, spacing, height }) => {
+    const stepS = speed / GRAVITY_M_S2;
+    const shot = { ...launch, ballSpeedMps: speed, stepS };
+    const airborne = traceBallisticFlight({ ...shot, maxTimeS: stepS });
+    expect(airborne.landed).toBe(false);
+    expect(airborne.endpoint.zM).toBe(height);
+    const contactS = stepS + spacing;
+    const landed = traceBallisticFlight({ ...shot, maxTimeS: contactS });
+    expect(landed.landed).toBe(true);
+    expect(landed.endpoint.tS).toBe(contactS);
+    expect(landed.endpoint.zM).toBe(0);
+  });
+
+  it("keeps a rounded-up return at the first timestamp after contact", () => {
+    const stepS = 0.003 / GRAVITY_M_S2;
+    const shot = { ...launch, ballSpeedMps: 0.003, stepS, maxTimeS: stepS };
+    const trace = traceBallisticFlight(shot);
+    expect(trace.landed).toBe(true);
+    expect(trace.endpoint.tS).toBe(stepS);
+  });
+
+  it.each([
+    [0.007, 1.0404873790601446e-19], [0.003, -3.13533354317436e-20], [0.03, 9.455831546551547e-19],
+  ])("preserves vertical speed near the apex and at contact for %s m/s", (ballSpeedMps, vz) => {
+    const shot: Launch = { ...launch, ballSpeedMps, spinRpm: 0, spinAxis: [0, -1, 0] };
+    const stepS = ballSpeedMps / (2 * GRAVITY_M_S2);
+    const apex = integrateFlightTrajectory(shot, { stepS, maxTimeS: stepS }, "risingLaunch");
+    expect(apex.state.velocity[2]).toBe(vz);
+    const flight = integrateFlightTrajectory(shot, { stepS: 0.01, maxTimeS: 0.01 }, "risingLaunch");
+    expect(flight.terminalContact).toBe(true);
+    expect(flight.state.velocity[2]).toBe(-flight.trajectory[0].velocity[2]);
+  });
+
+  it("refuses to centre on a rounded-down flight time", () => {
+    const stepS = 0.03 / GRAVITY_M_S2;
+    expect(() => solveAutoCenterTilt({
+      launch: { ...launch, azimuthRad: 0, ballSpeedMps: 0.03, stepS, maxTimeS: stepS },
+      tiltBracketRad: [-0.5, 0.5],
+    })).toThrow(/AUTO_CENTER_NO_LANDING/);
+  });
+
+  // The apex is about 20 subnormal units high. Near the root both signs
+  // of z round to zero, but the return time is exactly representable.
+  const tinyReturnS = 2 ** -535;
+  const tinyLaunch = { ...launch, ballSpeedMps: GRAVITY_M_S2 * tinyReturnS };
+  const earlyS = tinyReturnS * (1 - 2 ** -10);
+
+  it.each([1, 2, 8])(
+    "refuses an unresolved airborne height before the return after %i steps", (steps) => {
+      const short = { ...tinyLaunch, stepS: earlyS / steps, maxTimeS: earlyS };
+      expect(() => traceBallisticFlight(short)).toThrow(/airborne height/);
+    },
+  );
+
+  it("cannot auto-centre on a rounded zero before the return", () => {
+    expect(() => solveAutoCenterTilt({
+      launch: { ...tinyLaunch, stepS: earlyS, maxTimeS: earlyS },
+      tiltBracketRad: [-0.5, 0.5],
+    })).toThrow(/resolve/);
+  });
+
+  it.each([0.375, 0.75, 1, 1 + 2 ** -10, 1.25, 1.75])(
+    "preserves the exact return with a step of %s flight times", (factor) => {
+      const stepS = tinyReturnS * factor;
+      const maxTimeS = Math.ceil(tinyReturnS / stepS) * stepS;
+      const trace = traceBallisticFlight({ ...tinyLaunch, stepS, maxTimeS });
+      expect(trace.landed).toBe(true);
+      expect(trace.endpoint.tS).toBe(tinyReturnS);
+      expect(trace.endpoint.zM).toBe(0);
+    },
+  );
+
   it("counts contact refinements against the synchronous integration budget", () => {
     const stepS = returnS / 49_999.5;
     expect(() => traceBallisticFlight({

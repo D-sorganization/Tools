@@ -1160,6 +1160,7 @@
           "src/steam_engine_calculator/tests/test_steam_engine_calculator_gui.py",
           "tests/architecture/test_shared_import_aliases_3316.py",
           "tests/architecture/test_spec_version_freshness.py",
+          "tests/astronaut_yoyo/test_yoyo_lab_6654_hardening.py",
           "tests/conftest.py",
           "tests/data_processing/data_processor/test_background_thread_errors.py",
           "tests/data_processing/data_processor/test_script_generator_hardening.py",
@@ -1283,6 +1284,8 @@
           "tests/unit/scripts/test_check_spec_freshness.py",
           "tests/unit/sidekick/agent/test_feature_catalog.py",
           "tests/unit/sidekick/agent/test_turn_runner.py",
+          "tests/unit/sidekick/agent/test_turn_runner_results.py",
+          "tests/unit/sidekick/agent/test_turn_schema_validation_values.py",
           "tests/unit/sidekick/jupyter_tab/test_availability.py",
           "tests/unit/sidekick/test_reporting_tab_context_gathering.py",
           "tests/unit/sidekick/test_runtime_split_coverage.py",
@@ -1315,6 +1318,7 @@
           "tests/shared/python/test_contracts_nonfinite.py",
           "tests/tools/test_scientific_auditor.py",
           "tests/unit/lower_body_model/test_public_api_contract.py",
+          "tests/unit/sidekick/agent/test_turn_schema_validation_values.py",
           "tests/unit/test_contracts.py",
           "tests/vessel_drafter/test_contracts_fallback.py"
         ]

@@ -169,3 +169,80 @@ def test_impact_rejects_flags(
     """Reject booleans before constructing any tangent-frame projection."""
     with pytest.raises(ValueError, match="finite"):
         events.impact_components(geometry, rates, 1)
+
+
+def _neutral_launch() -> model.AxleYoyoParams:
+    return model.AxleYoyoParams(
+        initial_length_m=1.0,
+        max_length_m=2.0,
+        axle_radius_m=0.25,
+        axle_inertia_kgm2=0.125,
+        mass_hand_kg=1.0,
+        mass_axle_kg=5.0,
+        initial_spin_radps=4.0,
+        samples_per_segment=2,
+    )
+
+
+@pytest.mark.parametrize("engine", ["python", "javascript"])
+@pytest.mark.parametrize("exponent", [-600, 600])
+@pytest.mark.parametrize("spin,rate", [(4.0, 0.0), (4.0, 0.125), (-4.0, -0.125)])
+def test_linear_momentum_residual_is_mass_invariant(
+    engine: str, exponent: int, spin: float, rate: float
+) -> None:
+    """Scaling both masses and inertia leaves the trajectory and ΔP/MV fixed."""
+    # The 1:5 mass split rounds differently on the two bodies. The impulse
+    # rotates that rounding residual, so the norm must retain a nonzero value.
+    launch = replace(
+        _neutral_launch(),
+        initial_spin_radps=spin,
+        initial_angular_rate_radps=rate,
+        samples_per_segment=17,
+    )
+    mass = 2.0**exponent
+    scaled = replace(
+        launch, mass_hand_kg=mass, mass_axle_kg=5 * mass, axle_inertia_kgm2=mass / 8
+    )
+    baseline = simulate(launch, engine)
+    reference = baseline["conservation"]["linear_momentum_error"]
+    assert reference > 0
+    # DOP853 deliberately probes nextafter(0, +inf) at launch. Compare
+    # the complete loaded residual directly, retaining traps for neutral motion.
+    with np.errstate(
+        over="raise", invalid="raise", under="raise" if rate == 0 else "ignore"
+    ):
+        run = simulate(scaled, engine)
+    assert (
+        run["turnaround"] is not None and run["termination_reason"] == "hand_clearance"
+    )
+    if rate == 0:
+        assert run["turnaround"]["time_s"] == 1
+        assert run["hand_clearance_time_s"] == 2.5
+    else:
+        assert np.all(np.asarray(run["tension_n"]) > 0)
+        assert not run["spin_crossed_zero"]
+    for field in ("time_s", "spin_radps", "vel_hand", "vel_axle"):
+        np.testing.assert_array_equal(run[field], baseline[field])
+    assert run["conservation"]["linear_momentum_error"] == reference
+    assert run["conservation"]["within_tolerances"]
+
+
+@pytest.mark.parametrize("engine", ["python", "javascript"])
+def test_jump_gate_preserves_small_displacements(engine: str) -> None:
+    """A coarse angle can break continuity even on a very short tether."""
+    # At this many turns, rounding the new tangent angle makes the measured
+    # jump exceed 1e-12 L. Changing length units must not hide that defect.
+    launch = replace(_neutral_launch(), initial_angle_rad=2.0**19)
+    scale = 2.0**-508
+    short = replace(
+        launch,
+        initial_length_m=scale,
+        max_length_m=2 * scale,
+        axle_radius_m=scale / 4,
+        axle_inertia_kgm2=scale**2 / 8,
+    )
+    expected = np.asarray(simulate(launch, engine)["turnaround"]["jump_disp_m"])
+    assert max(expected) > 1e-12 * launch.max_length_m
+    run = simulate(short, engine)
+    np.testing.assert_array_equal(run["turnaround"]["jump_disp_m"], expected * scale)
+    assert not run["conservation"]["within_tolerances"]
