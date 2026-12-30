@@ -118,6 +118,62 @@
     },
     {
       "authority_status": "provisional",
+      "bytes_lf": 1779,
+      "classification": "calculation",
+      "classification_basis": "scientific-library-import",
+      "content_sha256_lf": "9f173cf78c295c9ddfe2cbf11091579ab93c1649e33ce5162aa781def0e51366",
+      "family": "shared-tools-calculation",
+      "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-FALLING-CHAIN-BALLISTIC-PY-45D7F8A0DD06",
+      "language": "python",
+      "maintainer": "Tools module maintainers",
+      "path": "src/shared/python/falling_chain/_ballistic.py",
+      "purpose": "Unconstrained uniform-gravity prediction for the RATTLE position stage.",
+      "review_status": "review-required",
+      "risk_tags": [
+        "downstream-consumer-risk",
+        "public-api",
+        "scientific-review-required",
+        "source-provenance-unmapped",
+        "test-evidence-unmapped",
+        "unit-contract-review"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "unmapped-pending-TOOLS-D7",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "unavailable",
+        "equation_pathway": "unmapped-pending-TOOLS-D4",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "unavailable",
+        "units": "unavailable",
+        "validation": "unavailable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md",
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "function",
+            "name": "predict_positions",
+            "signature": "positions: np.ndarray, velocities: np.ndarray, dt: float, gravity: float"
+          }
+        ],
+        "test_paths": [],
+        "unit_mentions": [],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "provisional",
       "bytes_lf": 2349,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
@@ -295,10 +351,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 9081,
+      "bytes_lf": 10607,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "df0aaeeebea1392ca88bc1998f9081852b4c768b84e7c9fc8b3380387f45446e",
+      "content_sha256_lf": "89f72edeaf4bb04cc0c1b016d43c86cc31883e7529b7f316d2a5982b9434e0da",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-FALLING-CHAIN-MESH-CONTRACT-PY-CBA6A6B6CCDD",
       "language": "python",
@@ -369,7 +425,17 @@
           },
           {
             "kind": "constant",
+            "name": "_MAX_DT_S",
+            "signature": null
+          },
+          {
+            "kind": "constant",
             "name": "_MAX_GRAVITY_MPS2",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_MAX_STEPS",
             "signature": null
           },
           {
@@ -391,6 +457,11 @@
             "kind": "function",
             "name": "conservation_scales",
             "signature": "mass: float, length: float, speed: float"
+          },
+          {
+            "kind": "function",
+            "name": "integration_grid",
+            "signature": "dt_s: float, duration_s: float"
           },
           {
             "kind": "function",
@@ -420,10 +491,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 15178,
+      "bytes_lf": 14121,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "ace4f59ae6982f875763af2041b0daaf7c9037990aff7fdcdb49ea566e8ec541",
+      "content_sha256_lf": "6a846b1bd855e7cb714cb84734a3afdf77281f3b48d5d59ffeca04964a9d6e2a",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-FALLING-CHAIN-RATTLE-CHAIN-MODEL-PY-6FA8D1EBBEDE",
       "language": "python",
