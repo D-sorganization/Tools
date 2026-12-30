@@ -135,7 +135,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-file-watcher.json"
     },
     {
-      "content_sha256_lf": "d665bcd176db48d14dd452786648d7f5b008b45410dfcbe438063efce35b7801",
+      "content_sha256_lf": "ce261eedd9d7f086c1fcc862af1d79283d82055c0f77588c01bb8387ecac3ebd",
       "entry_count": 9,
       "package": "rust_core/math-primitives",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-math-primitives.json"
@@ -777,7 +777,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-sidekick.json"
     },
     {
-      "content_sha256_lf": "8e7ae2538c02e2d251a156cc6e1ee15e66aa9ca6d13c3fdb25596edf822998ad",
+      "content_sha256_lf": "3c42f872464ac2dbd9eb1be2e69f0361fc477b627d8bcee3bd776e6aab0c7700",
       "entry_count": 18,
       "package": "src/shared/python/sidekick/agent",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-sidekick-agent.json"

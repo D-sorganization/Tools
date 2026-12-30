@@ -1524,10 +1524,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 9999,
+      "bytes_lf": 13007,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "6f41572a0f35dba917d7dd27c81d2f8f32f021b02fc099f30d3a93054de4590f",
+      "content_sha256_lf": "11aa3068b18f5602619359eeb917907277dc4cf63a9a2be8d81b7c9cbff4cf44",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-SIDEKICK-AGENT-TURN-SCHEMA-VALIDATION-PY-90CF19A65D74",
       "language": "python",
@@ -1570,13 +1570,15 @@
           }
         ],
         "test_paths": [
-          "tests/unit/sidekick/agent/test_turn_schema_validation.py"
+          "tests/unit/sidekick/agent/test_turn_schema_validation.py",
+          "tests/unit/sidekick/agent/test_turn_schema_validation_values.py"
         ],
         "unit_mentions": [
           "s"
         ],
         "validation_paths": [
-          "tests/unit/sidekick/agent/test_turn_schema_validation.py"
+          "tests/unit/sidekick/agent/test_turn_schema_validation.py",
+          "tests/unit/sidekick/agent/test_turn_schema_validation_values.py"
         ]
       }
     },

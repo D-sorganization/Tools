@@ -4,18 +4,24 @@ Validates tool-call argument mappings against JSON Schema definitions,
 including ``anyOf``/``oneOf``/``allOf`` composition, local ``$ref``
 pointers, nullable type lists, strict numeric/boolean type checks
 (rejecting ``bool`` for ``integer``/``number`` and non-finite floats),
-enums, inclusive/exclusive bounds, array ``items``, nested objects, and
-``additionalProperties: false``.
+``const``/``enum`` by JSON equality, inclusive/exclusive bounds, array
+``items``, nested objects, boolean schemas, and property values against
+``properties``, ``patternProperties`` and ``additionalProperties``.
+Composition and ``$ref`` apply at the root of the schema as well as on each
+property.
 """
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable, Mapping
 from typing import Any
 
 __all__ = ["validate_tool_params"]
 
 _INF = float("inf")
+_ROOT_LABEL = "arguments"
+_SCHEMA_TYPES = (Mapping, bool)  # ``True`` accepts any value, ``False`` none
 
 
 def _is_finite_float(value: float) -> bool:
@@ -39,8 +45,10 @@ _TYPE_CHECKS: dict[str, Callable[[Any], bool]] = {
 
 def _resolve_json_pointer(
     ref: str, root_schema: Mapping[str, Any]
-) -> Mapping[str, Any] | None:
-    """Resolve a local JSON Pointer ``#/...`` inside *root_schema*."""
+) -> Mapping[str, Any] | bool | None:
+    """Resolve ``#`` or a local JSON Pointer ``#/...`` inside *root_schema*."""
+    if ref == "#":
+        return root_schema
     if not ref.startswith("#/"):
         return None
     node: Any = root_schema
@@ -49,7 +57,7 @@ def _resolve_json_pointer(
         if not isinstance(node, Mapping) or part not in node:
             return None
         node = node[part]
-    return node if isinstance(node, Mapping) else None
+    return node if isinstance(node, _SCHEMA_TYPES) else None
 
 
 def _validate_composed(
@@ -63,7 +71,7 @@ def _validate_composed(
 ) -> str | None:
     """Validate ``anyOf``, ``oneOf``, and ``allOf`` schema combinators."""
 
-    def _matches(branch: Mapping[str, Any]) -> bool:
+    def _matches(branch: Mapping[str, Any] | bool) -> bool:
         return (
             _validate_param(
                 tool_name,
@@ -78,18 +86,18 @@ def _validate_composed(
 
     any_of = prop.get("anyOf")
     if isinstance(any_of, (list, tuple)):
-        branches = [b for b in any_of if isinstance(b, Mapping)]
+        branches = [b for b in any_of if isinstance(b, _SCHEMA_TYPES)]
         if branches and not any(_matches(b) for b in branches):
             return f"tool '{tool_name}' param '{key}' does not match any allowed schema"
     one_of = prop.get("oneOf")
     if isinstance(one_of, (list, tuple)):
-        branches = [b for b in one_of if isinstance(b, Mapping)]
+        branches = [b for b in one_of if isinstance(b, _SCHEMA_TYPES)]
         if branches and sum(_matches(b) for b in branches) != 1:
             return f"tool '{tool_name}' param '{key}' does not match exactly one schema"
     all_of = prop.get("allOf")
     if isinstance(all_of, (list, tuple)):
         for branch in all_of:
-            if isinstance(branch, Mapping):
+            if isinstance(branch, _SCHEMA_TYPES):
                 if err := _validate_param(
                     tool_name,
                     key,
@@ -100,6 +108,27 @@ def _validate_composed(
                 ):
                     return err
     return None
+
+
+def _is_same_json_value(value: Any, expected: Any) -> bool:
+    """Return True iff both values are the same JSON value, at every depth.
+
+    Python's own ``==`` treats ``True`` as ``1`` inside lists and mappings too,
+    so containers are compared member by member. JSON has a single number type,
+    so ``1`` equals ``1.0``.
+    """
+    if isinstance(value, bool) or isinstance(expected, bool):
+        return value is expected
+    if isinstance(value, Mapping) and isinstance(expected, Mapping):
+        return value.keys() == expected.keys() and all(
+            _is_same_json_value(item, expected[key]) for key, item in value.items()
+        )
+    if isinstance(value, (list, tuple)) and isinstance(expected, (list, tuple)):
+        return len(value) == len(expected) and all(
+            _is_same_json_value(item, other)
+            for item, other in zip(value, expected, strict=True)
+        )
+    return bool(value == expected)
 
 
 def _is_valid_bound(value: Any) -> bool:
@@ -140,8 +169,10 @@ def _validate_scalar(
             )
     enum_vals = prop.get("enum")
     if isinstance(enum_vals, (list, tuple)) and not any(
-        type(value) is type(opt) and value == opt for opt in enum_vals
+        _is_same_json_value(value, opt) for opt in enum_vals
     ):
+        return f"tool '{tool_name}' param '{key}' is not an allowed value"
+    if "const" in prop and not _is_same_json_value(value, prop["const"]):
         return f"tool '{tool_name}' param '{key}' is not an allowed value"
     for bound_key in ("minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum"):
         if bound_key in prop and not _is_valid_bound(prop[bound_key]):
@@ -177,12 +208,14 @@ def _validate_param(
     tool_name: str,
     key: str,
     value: Any,
-    prop: Mapping[str, Any],
+    prop: Mapping[str, Any] | bool,
     *,
     root_schema: Mapping[str, Any],
     seen_refs: frozenset[str] = frozenset(),
 ) -> str | None:
     """Validate one parameter value against its property schema."""
+    if isinstance(prop, bool):
+        return None if prop else f"tool '{tool_name}' param '{key}' is not allowed"
     ref = prop.get("$ref")
     if isinstance(ref, str) and ref not in seen_refs:
         target = _resolve_json_pointer(ref, root_schema)
@@ -203,7 +236,7 @@ def _validate_param(
     if err := _validate_scalar(tool_name, key, value, prop):
         return err
     items_schema = prop.get("items")
-    if isinstance(value, list) and isinstance(items_schema, Mapping):
+    if isinstance(value, list) and isinstance(items_schema, _SCHEMA_TYPES):
         for idx, item in enumerate(value):
             if err := _validate_param(
                 tool_name,
@@ -213,9 +246,7 @@ def _validate_param(
                 root_schema=root_schema,
             ):
                 return err
-    if isinstance(value, Mapping) and (
-        isinstance(prop.get("properties"), Mapping) or prop.get("required")
-    ):
+    if isinstance(value, Mapping):
         return _validate_object(
             tool_name,
             value,
@@ -224,6 +255,36 @@ def _validate_param(
             prefix=f"{key}.",
         )
     return None
+
+
+def _matching_pattern_schemas(name: Any, schema: Mapping[str, Any]) -> list[Any]:
+    """Return the ``patternProperties`` schemas whose pattern matches *name*."""
+    patterns = schema.get("patternProperties")
+    if not isinstance(patterns, Mapping):
+        return []
+    matching = []
+    for pattern, pattern_schema in patterns.items():
+        try:
+            if re.search(pattern, str(name)):
+                matching.append(pattern_schema)
+        except (re.error, TypeError):
+            continue  # an unusable pattern permits nothing
+    return matching
+
+
+def _property_schemas(name: Any, schema: Mapping[str, Any]) -> list[Any]:
+    """Return every subschema of *schema* that applies to the property *name*.
+
+    ``additionalProperties`` applies only to a name that neither ``properties``
+    nor ``patternProperties`` covers.
+    """
+    declared = schema.get("properties")
+    applicable = _matching_pattern_schemas(name, schema)
+    if isinstance(declared, Mapping) and name in declared:
+        applicable.insert(0, declared[name])
+    if not applicable and "additionalProperties" in schema:
+        applicable.append(schema["additionalProperties"])
+    return applicable
 
 
 def _validate_object(
@@ -240,25 +301,30 @@ def _validate_object(
     if missing:
         names = ", ".join(f"{prefix}{m}" for m in missing)
         return f"tool '{tool_name}' missing required params: {names}"
-    properties = schema.get("properties")
-    if isinstance(properties, Mapping):
-        if schema.get("additionalProperties") is False:
-            unknown = sorted(set(params.keys()) - set(properties.keys()))
-            if unknown:
-                names = ", ".join(f"{prefix}{u}" for u in unknown)
-                return f"tool '{tool_name}' unexpected params: {names}"
-        for key, value in params.items():
-            prop = properties.get(key)
-            if isinstance(prop, Mapping):
-                if err := _validate_param(
-                    tool_name,
-                    f"{prefix}{key}",
-                    value,
-                    prop,
-                    root_schema=root_schema,
-                    seen_refs=seen_refs,
-                ):
-                    return err
+    declared = schema.get("properties")
+    properties = declared if isinstance(declared, Mapping) else {}
+    if schema.get("additionalProperties") is False:
+        unknown = sorted(
+            name
+            for name in set(params.keys()) - set(properties.keys())
+            if not _matching_pattern_schemas(name, schema)
+        )
+        if unknown:
+            names = ", ".join(f"{prefix}{u}" for u in unknown)
+            return f"tool '{tool_name}' unexpected params: {names}"
+    for key, value in params.items():
+        for prop in _property_schemas(key, schema):
+            if not isinstance(prop, _SCHEMA_TYPES):
+                continue
+            if err := _validate_param(
+                tool_name,
+                f"{prefix}{key}",
+                value,
+                prop,
+                root_schema=root_schema,
+                seen_refs=seen_refs,
+            ):
+                return err
     return None
 
 
@@ -279,4 +345,7 @@ def validate_tool_params(
         raise TypeError("schema must be a mapping")
     if not isinstance(params, Mapping):
         return f"params for '{tool_name}' must be a mapping"
-    return _validate_object(tool_name, params, schema, root_schema=schema)
+    if err := _validate_object(tool_name, params, schema, root_schema=schema):
+        return err
+    # The root is a schema too: apply its ``$ref`` and combinators.
+    return _validate_param(tool_name, _ROOT_LABEL, params, schema, root_schema=schema)
