@@ -282,6 +282,38 @@ def resolve_event(times: list[np.ndarray]) -> str:
     return "horizon"
 
 
+def taut_tension(
+    states: np.ndarray, radius: float, reduced_mass: float, inertia: float
+) -> np.ndarray:
+    """Return finite SI tension for positive lengths and validated axle data.
+
+    Scale I and mu*a² to a common exponent before adding. Carry the scale
+    separately through l*rate²*mu*I/(I + mu*a²) so only the final force
+    needs to fit, even for subnormal effective masses.
+
+    Raises:
+        YoyoLabError: A nonzero rate cannot produce a finite positive load.
+    """
+    length, _, rate, _ = states.T
+    mass, mass_exp = math.frexp(reduced_mass)
+    arm, arm_exp = math.frexp(radius)
+    moment, moment_exp = math.frexp(inertia)
+    load_exp = mass_exp + 2 * arm_exp
+    common = max(moment_exp, load_exp)
+    denominator = math.ldexp(moment, moment_exp - common) + math.ldexp(
+        mass * arm * arm, load_exp - common
+    )
+    span, span_exp = np.frexp(length)
+    speed, speed_exp = np.frexp(rate)
+    fraction = span * speed * speed * (mass * moment / denominator)
+    power = span_exp + 2 * speed_exp + mass_exp + moment_exp - common
+    with np.errstate(over="ignore", under="ignore"):
+        force: np.ndarray = np.ldexp(fraction, power)
+    if not np.isfinite(force).all() or np.any((rate != 0) & (force <= 0)):
+        raise YoyoLabError("tension outside the representable range")
+    return force
+
+
 def angular_momentum(
     states: np.ndarray, radius: float, reduced_mass: float, inertia: float
 ) -> np.ndarray:

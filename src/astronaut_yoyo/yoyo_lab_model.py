@@ -214,7 +214,7 @@ def _com_kinematics(
     r = l_arr[:, None] * n + (wraps * a)[:, None] * jn
     v = (-wraps * a * w)[:, None] * n + (l_arr * thd)[:, None] * jn
     fh, fa = p.mass_axle_kg / mt, p.mass_hand_kg / mt
-    tn = (l_arr * thd) * thd / (1.0 / mu + a**2 / p.axle_inertia_kgm2)
+    tn = events.taut_tension(st, a, mu, p.axle_inertia_kgm2)
     return fh * r, -fa * r, fh * v, -fa * v, tn
 
 
