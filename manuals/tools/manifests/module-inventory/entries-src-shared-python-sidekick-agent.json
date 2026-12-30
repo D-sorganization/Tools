@@ -1524,10 +1524,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 9999,
+      "bytes_lf": 11275,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "6f41572a0f35dba917d7dd27c81d2f8f32f021b02fc099f30d3a93054de4590f",
+      "content_sha256_lf": "1b53165d14bf665eae507e4d575455adb77b5d5fafa7a42e05df86afe9c6cd51",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-SIDEKICK-AGENT-TURN-SCHEMA-VALIDATION-PY-90CF19A65D74",
       "language": "python",
