@@ -9,7 +9,6 @@ instead of growing its own.
 
 from __future__ import annotations
 
-import json
 import time
 from collections.abc import Collection, Mapping
 from typing import Any
@@ -34,19 +33,17 @@ def specs_from_action_service(service: Any) -> tuple[TurnToolSpec, ...]:
     """Build runner specs backed by a ``SidekickActionService``."""
 
     def _make_executor(action_id: str) -> ToolExecutor:
-        def _execute(params: Mapping[str, Any]) -> str:
+        def _execute(params: Mapping[str, Any]) -> dict[str, Any]:
             result = service.invoke(action_id, dict(params))
             if not result.ok:
                 raise RuntimeError(result.error or f"action '{action_id}' failed")
-            return json.dumps(
-                {
-                    "ok": bool(result.ok),
-                    "value": result.value,
-                    "error": result.error,
-                },
-                default=str,
-                sort_keys=True,
-            )
+            # Serialized by the runner: failing here would report an action
+            # that already ran as failed.
+            return {
+                "ok": bool(result.ok),
+                "value": result.value,
+                "error": result.error,
+            }
 
         return _execute
 
