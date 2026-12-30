@@ -563,9 +563,10 @@
     run.hand_clearance_time_s = outcome.reason === "hand_clearance" ? outcome.time : null;
     run.tether_slack = outcome.reason === "slack";
     run.slack_time_s = outcome.slack;
-    // The product of two same-sign spins can underflow to zero.
-    run.spin_crossed_zero = cfg.spin !== 0 &&
-      run.spin_radps.some((spin) => Math.sign(spin) !== Math.sign(cfg.spin));
+    // Torque has one sign per branch. Allow spin-up from zero, then
+    // compare signs directly because products of tiny spins can underflow.
+    run.spin_crossed_zero = run.spin_radps.some((spin, index, spins) =>
+      index > 0 && spins[index - 1] !== 0 && Math.sign(spin) !== Math.sign(spins[index - 1]));
     run.termination_reason = outcome.reason;
     run.conservation = conservation(cfg, run.spin_radps, near, turn, e0, first);
     return run;
