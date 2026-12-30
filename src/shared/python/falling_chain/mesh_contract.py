@@ -20,6 +20,8 @@ DRIFT_TOL = 1e-10  # max relative link-length drift over a run
 TANGENCY_TOL = 1e-10  # max |J v| / (d * V_c) over a run
 RESIDUAL_TOL = 1e-6  # energy / linear / angular conservation residual
 
+_MAX_DT_S = 2.0e-2
+_MAX_STEPS = 50_000
 _MAX_GRAVITY_MPS2 = 1.0e3
 _STANDARD_GRAVITY_MPS2 = 9.80665
 
@@ -35,6 +37,38 @@ def validate_scalar(name: str, value: object) -> float:
     if not math.isfinite(value):
         raise FallingChainError(f"{name} must be finite, got {value!r}")
     return float(value)
+
+
+def integration_grid(dt_s: float, duration_s: float) -> tuple[float, int, float]:
+    """Validate the complete RATTLE grid before allocating a trajectory.
+
+    Returns:
+        Nominal timestep, number of steps and actual final timestep in seconds.
+
+    Raises:
+        FallingChainError: The grid exceeds the budget or a position kick
+            loses its coefficient in binary64.
+    """
+    dt = validate_scalar("dt_s", dt_s)
+    duration = validate_scalar("duration_s", duration_s)
+    if not 0.0 < dt <= _MAX_DT_S:
+        raise FallingChainError(f"dt_s must be in (0, {_MAX_DT_S}], got {dt}")
+    if duration <= 0 or duration > _MAX_STEPS * dt:
+        raise FallingChainError(f"duration_s must be in (0, {_MAX_STEPS * dt}]")
+    # Compare grid times directly. Division can round an off-grid endpoint
+    # onto an integer or put an exact endpoint just above one.
+    whole = math.floor(duration / dt)
+    steps = whole + int(whole * dt < duration)
+    if not 1 <= steps <= _MAX_STEPS:
+        raise FallingChainError(
+            f"step count must be in [1, {_MAX_STEPS}], got {duration / dt:g}"
+        )
+    last = dt if steps * dt == duration else duration - (steps - 1) * dt
+    # A positive velocity kick can survive even when gravity and the
+    # Newton-SHAKE corrections have both lost their position coefficient.
+    if last <= 0.0 or 0.5 * last * last == 0.0:
+        raise FallingChainError("dt_s must resolve 0.5 * dt_s² on every step")
+    return dt, steps, last
 
 
 def _positive_series(name: str, values: object) -> np.ndarray:

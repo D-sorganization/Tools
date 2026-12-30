@@ -259,3 +259,37 @@ def test_gravity_limit_for_both_falling_chain_benchmarks() -> None:
         run_free_fall_benchmark(timestep, gravity_m_s2=outside)
     with pytest.raises(FallingChainError, match="gravity_mps2"):
         run_supported_u_drop_benchmark(timestep, gravity_m_s2=outside)
+
+
+# At this step ½dt² ties between zero and the smallest positive binary64.
+_HALF_SQUARE_TIE_S = 2.0**-537
+_GRID_STEP_S = 2.0**-485  # One ulp here is exactly the tie step.
+
+
+@pytest.mark.parametrize("mode", ["ignore", "raise"])
+@pytest.mark.parametrize(
+    ("step", "duration"),
+    [
+        (_HALF_SQUARE_TIE_S, _HALF_SQUARE_TIE_S),
+        (_STEP, _HALF_SQUARE_TIE_S),
+        (_GRID_STEP_S, math.nextafter(_GRID_STEP_S, math.inf)),
+    ],
+)
+def test_unresolved_position_kick_rejects_entire_run(
+    mode: _ErrorMode, step: float, duration: float
+) -> None:
+    """A nonzero velocity kick cannot certify a zero RATTLE position coefficient."""
+    with np.errstate(all=mode), pytest.raises(FallingChainError, match="dt_s"):
+        run_free_fall_benchmark(step, links=2, gravity_m_s2=8.0, duration_s=duration)
+
+
+@pytest.mark.parametrize("nominal", [True, False])
+def test_first_resolvable_position_kick_preserves_free_fall(nominal: bool) -> None:
+    """Just above the tie, unit gravity rounds the displacement to one subnormal."""
+    duration = math.nextafter(_HALF_SQUARE_TIE_S, math.inf)
+    mesh = ChainMesh(
+        lengths_m=(1.0,), masses_kg=_UNIT_MASSES, positions=_UNIT_LINK, gravity_mps2=1
+    )
+    run = simulate(mesh, duration if nominal else _STEP, duration)
+    np.testing.assert_array_equal(run.positions[-1, :, 1], -math.ulp(0.0))
+    np.testing.assert_array_equal(run.velocities[-1, :, 1], -duration)
