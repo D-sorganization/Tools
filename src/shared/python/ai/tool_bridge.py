@@ -43,10 +43,20 @@ class ChatToolBridge:
         self,
         registry: Any = None,
         require_confirmation_callback: Any = None,
+        mcp_pool: Any = None,
     ) -> None:
         self._registry = registry
         self._confirmation_callback = require_confirmation_callback
+        self._mcp_pool = mcp_pool
         self._pending_confirmations: dict[str, dict[str, Any]] = {}
+
+    def set_mcp_pool(self, mcp_pool: Any) -> None:
+        """Attach the ``McpClientPool`` MCP-sourced tools execute through.
+
+        Registered MCP tools share this bridge's validation and
+        confirmation path (#6522); without a pool they fail closed.
+        """
+        self._mcp_pool = mcp_pool
 
     def set_registry(self, registry: Any) -> None:
         """Set or update the tool registry.
@@ -168,7 +178,44 @@ class ChatToolBridge:
                     ),
                 )
 
-        # Execute the tool
+        # Execute the tool. MCP-sourced tools have no local handler:
+        # route them through the pool, after the same validation and
+        # confirmation checks above (#6522). No pool -> fail closed.
+        if "_mcp_source" in getattr(tool, "__dict__", {}):
+            if self._mcp_pool is None:
+                return _result(
+                    success=False,
+                    error=(
+                        f"MCP tool '{tool_name}' requires an McpClientPool; "
+                        "refusing to execute without one."
+                    ),
+                )
+            start = time.monotonic()
+            try:
+                mcp_result = await self._mcp_pool.call_tool(tool_name, arguments)
+            except Exception as e:  # noqa: BLE001
+                elapsed = time.monotonic() - start
+                logger.exception("MCP tool execution error: %s", tool_name)
+                return _result(
+                    success=False,
+                    error=f"MCP tool execution failed: {e}",
+                    execution_time_s=round(elapsed, 3),
+                )
+            elapsed = time.monotonic() - start
+            logger.info(
+                "MCP tool %s executed in %.2fs (session=%s)",
+                tool_name,
+                elapsed,
+                session_id,
+            )
+            return {
+                "success": True,
+                "result": mcp_result,
+                "error": None,
+                "execution_time_s": round(elapsed, 3),
+                "tool_name": tool_name,
+            }
+
         start = time.monotonic()
         try:
             tool_result = tool.execute(arguments)
