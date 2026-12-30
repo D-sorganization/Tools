@@ -237,12 +237,15 @@ export function buildScrewGlyph(
       scale(first, radius * Math.cos(phase)),
     ), scale(second, handedness * radius * Math.sin(phase)));
   });
-  return {
-    axisLineM: [subtract(point, scale(axis, halfLength)), add(point, scale(axis, halfLength))],
-    helixM,
-    radiusLineM: [point, motion.referencePointM],
-    handedness,
-  };
+  const arm = scale(axis, halfLength);
+  const axisLineM: [Vec3, Vec3] = [subtract(point, arm), add(point, arm)];
+  const radiusLineM: [Vec3, Vec3] = [point, motion.referencePointM];
+  for (const line of [axisLineM, helixM, radiusLineM]) {
+    if (!line.every((vertex) => vertex.every(Number.isFinite))) {
+      throw new RangeError("screw glyph coordinates must be finite");
+    }
+  }
+  return { axisLineM, helixM, radiusLineM, handedness };
 }
 
 function derivativeAt(values: Vec3[], times: number[], index: number): Vec3 {

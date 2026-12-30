@@ -1,0 +1,10 @@
+{
+  "twist": [0, 0, 256, 0, 0, 0],
+  "scale_exponent": 1023,
+  "extent_m": 1.5,
+  "half_length_m": 1.35,
+  "rejected": [
+    { "id": "axis end only", "origin_m": [0, 0, 0.75] },
+    { "id": "helix interior only", "origin_m": [1.9375, 0, 0] }
+  ]
+}
