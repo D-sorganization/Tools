@@ -8,6 +8,8 @@ Defines the over-the-wire and configuration data shapes:
     * http  transport requires ``url``.
 - ``McpToolDescriptor`` — a tool advertised by an MCP server.
 - ``McpResourceDescriptor`` — a resource advertised by an MCP server.
+- ``McpToolError`` / ``require_mcp_success`` — tool-level failure check for
+  ``tools/call`` results.
 
 These models intentionally use Pydantic ``model_validator`` for cross-field
 DbC validation so that misconfigurations are caught at construction time
@@ -16,6 +18,7 @@ rather than at connect/call time.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from enum import Enum
 from typing import Any
 
@@ -89,3 +92,29 @@ class McpResourceDescriptor(BaseModel):
     name: str = ""
     description: str = ""
     mime_type: str | None = None
+
+
+class McpToolError(RuntimeError):
+    """An MCP server ran a tool and reported that it failed."""
+
+
+def require_mcp_success(tool_name: str, result: Any) -> Any:
+    """Return *result* unchanged, or raise if the tool reported a failure.
+
+    MCP signals a tool-level failure with ``isError: true`` inside a normal
+    ``tools/call`` result; only protocol errors raise in the transport.
+
+    Raises:
+        McpToolError: If ``result`` carries ``isError: true``. The message is
+            the result's text content, or names the tool when there is none.
+    """
+    if not isinstance(result, Mapping) or result.get("isError") is not True:
+        return result
+    content = result.get("content")
+    blocks = content if isinstance(content, (list, tuple)) else ()
+    texts = [
+        str(block["text"])
+        for block in blocks
+        if isinstance(block, Mapping) and block.get("text")
+    ]
+    raise McpToolError("\n".join(texts) or f"MCP tool '{tool_name}' reported an error")

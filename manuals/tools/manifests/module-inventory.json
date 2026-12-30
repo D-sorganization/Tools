@@ -135,7 +135,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-file-watcher.json"
     },
     {
-      "content_sha256_lf": "d665bcd176db48d14dd452786648d7f5b008b45410dfcbe438063efce35b7801",
+      "content_sha256_lf": "76d00591cbb756b73c3c1a6205d1fe16a0cb72a737a7b996030f2ee70337fda9",
       "entry_count": 9,
       "package": "rust_core/math-primitives",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-math-primitives.json"
@@ -273,7 +273,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-file-watcher.json"
     },
     {
-      "content_sha256_lf": "96d6d6efddc931deed497136f3ec3c8f3581fa1f9a350f6a1f98aedccf5f87a0",
+      "content_sha256_lf": "696ce33c09982214b41ff3b77494361ee5753e645ae005844822d2087f16bcc7",
       "entry_count": 18,
       "package": "src/financial_calculator",
       "path": "manuals/tools/manifests/module-inventory/entries-src-financial-calculator.json"
@@ -303,7 +303,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-folder-tool-pro.json"
     },
     {
-      "content_sha256_lf": "260c084dcd3f172561dcfd2b3a0b0c4c7d91da994a86fe80100c5773070ea8a5",
+      "content_sha256_lf": "94ac530472c53f08c7fedf4dfd21a2d6ec79a6901695f4df9a43b256e1fd83d8",
       "entry_count": 17,
       "package": "src/function_generator",
       "path": "manuals/tools/manifests/module-inventory/entries-src-function-generator.json"
@@ -399,7 +399,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-p1am-control-system.json"
     },
     {
-      "content_sha256_lf": "c5e6a0a6f8626274e962d716983aad1b3508862efa94da312bbb8db568cd07fd",
+      "content_sha256_lf": "ba35de305963d9c58f6fc41a44cd17c518ea6b21c01c01c11082bdd1eef8ca6d",
       "entry_count": 171,
       "package": "src/pendulum_simulator",
       "path": "manuals/tools/manifests/module-inventory/entries-src-pendulum-simulator.json"
@@ -417,7 +417,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-plant-simulator.json"
     },
     {
-      "content_sha256_lf": "d246b49819a8062f0bed5d771a57d76e3c8c371e0b860cdc3bcc2c44a1bb24f3",
+      "content_sha256_lf": "7079b1f40e986d309d2e9d6ce255b2d4c60a716b8294e2a45f8f4622cdcd9454",
       "entry_count": 18,
       "package": "src/pressure_drop_calculator",
       "path": "manuals/tools/manifests/module-inventory/entries-src-pressure-drop-calculator.json"
@@ -591,7 +591,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-rotation-transforms.json"
     },
     {
-      "content_sha256_lf": "858cfbfc95005dad43ec5f270196580623f055f879849bf20cacf9b48e0e32bd",
+      "content_sha256_lf": "4a38e65c70cd7064dd9908fb415ccdac296bcc13a9364e2e76eed235558d7845",
       "entry_count": 26,
       "package": "src/rrt_path_planner",
       "path": "manuals/tools/manifests/module-inventory/entries-src-rrt-path-planner.json"
@@ -603,13 +603,13 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared.json"
     },
     {
-      "content_sha256_lf": "f7d4a118cd4af52a67299d2d2e6040b6175d3da77698f5b2716d839419b6efcd",
+      "content_sha256_lf": "e8fa32e2fd7f16860e40274f5a36a1d30e27237a157c4429c3aa4f89ead8b6b0",
       "entry_count": 11,
       "package": "src/shared/python",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python.json"
     },
     {
-      "content_sha256_lf": "bdf255100408ea28787ed9fb127c451d8a382a300a9e29388a39adc21808f43b",
+      "content_sha256_lf": "d583f677fa8b6eccf72ac3e36191a4b4ce79abeec6c3b7e8cd1f9e0374402c82",
       "entry_count": 135,
       "package": "src/shared/python/ai",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-ai.json"
@@ -777,7 +777,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-sidekick.json"
     },
     {
-      "content_sha256_lf": "8e7ae2538c02e2d251a156cc6e1ee15e66aa9ca6d13c3fdb25596edf822998ad",
+      "content_sha256_lf": "5f2a43f0b43c9e4f5783aa3dc7b34dbd48b63369efc044c71e8bbb3446c8aac8",
       "entry_count": 18,
       "package": "src/shared/python/sidekick/agent",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-sidekick-agent.json"
