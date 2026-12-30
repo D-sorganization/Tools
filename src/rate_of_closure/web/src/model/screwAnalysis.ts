@@ -91,8 +91,10 @@ function finiteMotion(
   // Recover the lever arm from the reported point so rounding it away is detectable.
   const arm = subtract(reference, axisPoint);
   const orbital = cross(omega, arm);
+  // The arm's norm can overflow even when each coordinate reconstructs exactly.
+  const radiusM = Math.hypot(...arm);
   const residual = Math.hypot(...subtract(add(orbital, axial), velocity));
-  if (!Number.isFinite(rate) || !Number.isFinite(residual)) {
+  if (![rate, radiusM, residual].every(Number.isFinite)) {
     throw new RangeError("screw decomposition must be finite");
   }
   if (residual > RECONSTRUCTION_TOLERANCE_MPS) {
@@ -108,7 +110,7 @@ function finiteMotion(
     pitchMPerRad: pitch,
     angularRateRadS: rate,
     axialSpeedMps: pitch * rate,
-    radiusM: Math.hypot(...arm),
+    radiusM,
     orbitalVelocityMps: orbital,
     axialVelocityMps: axial,
     reconstructionResidualMps: residual,
@@ -237,12 +239,15 @@ export function buildScrewGlyph(
       scale(first, radius * Math.cos(phase)),
     ), scale(second, handedness * radius * Math.sin(phase)));
   });
-  return {
-    axisLineM: [subtract(point, scale(axis, halfLength)), add(point, scale(axis, halfLength))],
-    helixM,
-    radiusLineM: [point, motion.referencePointM],
-    handedness,
-  };
+  const arm = scale(axis, halfLength);
+  const axisLineM: [Vec3, Vec3] = [subtract(point, arm), add(point, arm)];
+  const radiusLineM: [Vec3, Vec3] = [point, motion.referencePointM];
+  for (const line of [axisLineM, helixM, radiusLineM]) {
+    if (!line.every((vertex) => vertex.every(Number.isFinite))) {
+      throw new RangeError("screw glyph coordinates must be finite");
+    }
+  }
+  return { axisLineM, helixM, radiusLineM, handedness };
 }
 
 function derivativeAt(values: Vec3[], times: number[], index: number): Vec3 {

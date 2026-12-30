@@ -7,6 +7,7 @@
 import { describe, expect, it } from "vitest";
 
 import fixture from "./__fixtures__/screw_axis_golden_v1.json";
+import glyphRange from "./__fixtures__/screw_glyph_range_v1.json";
 import projections from "./__fixtures__/screw_projection_v1.json";
 import reconstruction from "./__fixtures__/screw_axis_reconstruction_v1.json";
 import { analyzeTwistChecked, projectMotionChecked } from "./screwAxisKernel";
@@ -20,6 +21,7 @@ import {
 } from "./screwAnalysis";
 
 const ATOL = fixture.tolerance.absolute;
+const glyphScale = 2 ** glyphRange.scale_exponent;
 
 function close(actual: unknown, expected: unknown): void {
   if (expected === null) {
@@ -37,6 +39,34 @@ function close(actual: unknown, expected: unknown): void {
 }
 
 describe("screw-axis golden fixture", () => {
+  it("distinguishes a finite lever arm from finite components with an overflowing norm", () => {
+    const arm = glyphRange.lever_arm;
+    const twist = ([vx, vy]: number[]): Twist6 =>
+      [0, 0, arm.spin_z_rad_s, vx * glyphScale, vy * glyphScale, 0];
+    const motion = analyzeTwist(twist(arm.velocity_xy_m_s), [0, 0, 0]);
+    expect(motion.radiusM).toBe(arm.radius_m * glyphScale);
+    const overflow = twist(arm.overflow_velocity_xy_m_s);
+    expect(() => analyzeTwistChecked(overflow, [0, 0, 0])).toThrow(/finite/);
+    expect(() => analyzeTwist(overflow, [0, 0, 0])).toThrow(/finite/);
+  });
+
+  it("preserves every glyph point when the full span overflows", () => {
+    const motion = analyzeTwist(glyphRange.twist as Twist6, [0, 0, 0]);
+    const unit = buildScrewGlyph(motion, glyphRange.extent_m)!;
+    const large = buildScrewGlyph(motion, glyphRange.extent_m * glyphScale)!;
+    expect(unit.axisLineM[1][2]).toBe(glyphRange.half_length_m);
+    const scaled = (point: Vec3) => point.map((value) => value * glyphScale);
+    expect(large.helixM.every((point) => point.every(Number.isFinite))).toBe(true);
+    expect(large.axisLineM).toEqual(unit.axisLineM.map(scaled));
+    expect(large.helixM).toEqual(unit.helixM.map(scaled));
+  });
+
+  it.each(glyphRange.rejected)("rejects overflow at the $id", (sample) => {
+    const origin = sample.origin_m.map((value) => value * glyphScale) as Vec3;
+    const motion = analyzeTwist(glyphRange.twist as Twist6, origin);
+    expect(() => buildScrewGlyph(motion, glyphRange.extent_m * glyphScale)).toThrow(/glyph/);
+  });
+
   it("preserves a unit lever arm when the reciprocal of squared spin rounds down", () => {
     // The offset is rate² / rate² exactly, but rate² * (1 / rate²) loses a bit.
     const rate = 7 * 2 ** 24;
