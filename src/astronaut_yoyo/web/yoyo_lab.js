@@ -116,12 +116,38 @@
     const lighter = Math.min(cfg.massHand, cfg.massAxle);
     const heavier = Math.max(cfg.massHand, cfg.massAxle);
     cfg.mu = positive("reduced mass", lighter * (heavier / cfg.total));
+    cfg.tensionMass = effectiveTensionMass(cfg);
     return cfg;
   }
 
+  // Math.log2 can round up to 1024 even for a finite binary64 input.
+  function binaryParts(value) {
+    const power = Math.min(1023, Math.floor(Math.log2(Math.abs(value))));
+    return [value / 2 ** power, power];
+  }
+
+  function effectiveTensionMass(cfg) {
+    // Match taut_tension: align I and mu*a² before adding, then restore
+    // the exponent only after evaluating l*rate²*mu*I/(I + mu*a²).
+    const [mass, massExp] = binaryParts(cfg.mu);
+    const [arm, armExp] = binaryParts(cfg.axleRadius);
+    const [moment, momentExp] = binaryParts(cfg.inertia);
+    const loadExp = massExp + 2 * armExp;
+    const common = Math.max(momentExp, loadExp);
+    const denominator = moment * 2 ** (momentExp - common) +
+      mass * arm * arm * 2 ** (loadExp - common);
+    return { fraction: mass * moment / denominator, power: massExp + momentExp - common };
+  }
+
   function tensionOf(length, rate, cfg) {
-    var a = cfg.axleRadius;
-    return length * rate * rate / (1 / cfg.mu + a * a / cfg.inertia);
+    if (rate === 0) return 0;
+    const [span, spanExp] = binaryParts(length);
+    const [speed, speedExp] = binaryParts(rate);
+    const fraction = span * speed * speed * cfg.tensionMass.fraction;
+    const power = spanExp + 2 * speedExp + cfg.tensionMass.power;
+    // Split at the normal exponent bounds to round subnormals only once.
+    const shift = Math.max(-1022, Math.min(1023, power));
+    return positive("tension", (fraction * 2 ** (power - shift)) * 2 ** shift);
   }
 
   function restEnergy(cfg, length, rate, spin) {
