@@ -135,7 +135,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-file-watcher.json"
     },
     {
-      "content_sha256_lf": "76d00591cbb756b73c3c1a6205d1fe16a0cb72a737a7b996030f2ee70337fda9",
+      "content_sha256_lf": "b16fe4cede0b28f6f829c1007dd56691e1d9c8ad8e891614bec069a2e654e391",
       "entry_count": 9,
       "package": "rust_core/math-primitives",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-math-primitives.json"
@@ -543,7 +543,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-rate-of-closure-web-src-hooks.json"
     },
     {
-      "content_sha256_lf": "71303158173011a8658351b9d8ad5741e51b8759ba90a345e80e146b86ed2071",
+      "content_sha256_lf": "5f8b84baf61dfe8620fd3fb9b8354597b4af6ceafc14e1246f468d9b9b763a41",
       "entry_count": 451,
       "package": "src/rate_of_closure/web/src/model",
       "path": "manuals/tools/manifests/module-inventory/entries-src-rate-of-closure-web-src-model.json"
@@ -663,8 +663,8 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-data-processor-io.json"
     },
     {
-      "content_sha256_lf": "e2bb63312fe5beed02824310692ed40ab30fbfc894b0a15bc3c08cb21bf6ed75",
-      "entry_count": 6,
+      "content_sha256_lf": "19f592b5c57d9a9c615cf83d9e943650f760a51d995f09b2011779e1554a75d3",
+      "entry_count": 7,
       "package": "src/shared/python/falling_chain",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-falling-chain.json"
     },
@@ -777,7 +777,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-sidekick.json"
     },
     {
-      "content_sha256_lf": "5f2a43f0b43c9e4f5783aa3dc7b34dbd48b63369efc044c71e8bbb3446c8aac8",
+      "content_sha256_lf": "9a741eeff60d915ce59e3429e0f41deb242079d741e9a231cc73f5496c911071",
       "entry_count": 18,
       "package": "src/shared/python/sidekick/agent",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-sidekick-agent.json"

@@ -4402,10 +4402,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 2233,
+      "bytes_lf": 3917,
       "classification": "calculation",
       "classification_basis": "path-marker:geometry",
-      "content_sha256_lf": "7930cbf4a7f46f032830d031f47e59c90e024bd2685a3933ebca6c57572fdab5",
+      "content_sha256_lf": "8c27a3e820887608750b847fc7da83b9d5189f7d8c996619a6ad5650a89732e7",
       "family": "rate-of-closure-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-COMPENSATEDGEOMETRY-TS-EFAC3C120AF2",
       "language": "typescript",
@@ -4451,12 +4451,22 @@
           },
           {
             "kind": "export",
+            "name": "binaryUnits",
+            "signature": null
+          },
+          {
+            "kind": "export",
             "name": "compensatedCross",
             "signature": null
           },
           {
             "kind": "export",
             "name": "compensatedDot",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "roundedProduct",
             "signature": null
           }
         ],
@@ -6095,10 +6105,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 1862,
+      "bytes_lf": 3826,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "1f79066310c1f0681cd2b990de5563e270718102711938c3f66343335c06aa88",
+      "content_sha256_lf": "16ea74ce67e1c2de8fbc5f5659dbe03d28a0dd1dfcd5fffdbdbe7032aba489c3",
       "family": "rate-of-closure-non-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-FALLINGCHAINGRAVITY-TEST-TS-52ABFE719D23",
       "language": "typescript",
@@ -6132,6 +6142,7 @@
         "public_surfaces": [],
         "test_paths": [],
         "unit_mentions": [
+          "g",
           "m/s"
         ],
         "validation_paths": []
@@ -6257,10 +6268,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 15146,
+      "bytes_lf": 15932,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "738d009d177a0595a7a22f418396e7bc4d37931ffc4e7b18ed3d373f856a640b",
+      "content_sha256_lf": "e00d772ae1a8a0dab963e9f8b6b112ca91c71520122fc3367bd6b2284baa0bba",
       "family": "rate-of-closure-non-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-FALLINGCHAINRATTLECORE-TS-D8DF47E6B993",
       "language": "typescript",
@@ -9708,10 +9719,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 10405,
+      "bytes_lf": 8760,
       "classification": "calculation",
       "classification_basis": "path-marker:geometry",
-      "content_sha256_lf": "1dd5c5220d53bcf993321bf2a20f79a5f8db2db0d3e14f10b5976c731376a2b8",
+      "content_sha256_lf": "51dda2d0692901450441a173383347642ff1790ba5c8a05695a717d7d3149797",
       "family": "rate-of-closure-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-IMPACTMAPGEOMETRY-TS-294A5DD03EB5",
       "language": "typescript",

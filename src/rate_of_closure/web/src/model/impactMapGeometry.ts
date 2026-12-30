@@ -6,7 +6,7 @@
  * `adapters.club_face` / `loop_nullspace.impact_outcome_map` state objects.
  */
 
-import { binaryScale, compensatedCross } from "./compensatedGeometry";
+import { binaryScale, binaryUnits, compensatedCross, roundedProduct } from "./compensatedGeometry";
 import {
   add,
   cross,
@@ -164,41 +164,6 @@ export class RigidClubState {
   }
 }
 
-const FRACTION_BITS = 52;
-const IMPLICIT_BIT = 1n << BigInt(FRACTION_BITS);
-const UNIT_EXPONENT = -1074; // Number.MIN_VALUE = 2^-1074 metres for positions.
-
-/** Exact signed count of the smallest binary64 unit, including subnormals. */
-function binaryUnits(value: number): bigint {
-  if (!Number.isFinite(value)) throw new RangeError("plane distance needs finite geometry");
-  const view = new DataView(new ArrayBuffer(8));
-  view.setFloat64(0, Math.abs(value));
-  const bits = view.getBigUint64(0);
-  const exponent = bits >> BigInt(FRACTION_BITS);
-  const fraction = bits & (IMPLICIT_BIT - 1n);
-  const units = exponent === 0n ? fraction : (IMPLICIT_BIT + fraction) << (exponent - 1n);
-  return value < 0 ? -units : units;
-}
-
-/** Round the exact dot product once, using ties to even for normal and subnormal gaps. */
-function roundedDistance(product: bigint): number {
-  if (product === 0n) return 0;
-  const magnitude = product < 0n ? -product : product;
-  // Products use units of 2^-2148. The last retained bit must
-  // represent at least Number.MIN_VALUE, even for a near-zero plane gap.
-  const shift = Math.max(-UNIT_EXPONENT, magnitude.toString(2).length - (FRACTION_BITS + 1));
-  const discarded = BigInt(shift);
-  let significand = magnitude >> discarded;
-  const remainder = magnitude - (significand << discarded);
-  const halfway = 1n << (discarded - 1n);
-  if (remainder > halfway || (remainder === halfway && significand % 2n !== 0n)) {
-    significand += 1n;
-  }
-  const distance = Number(significand) * 2 ** (shift + 2 * UNIT_EXPONENT);
-  if (!Number.isFinite(distance)) throw new RangeError("plane distance must be finite");
-  return product < 0n ? -distance : distance;
-}
-
 /** Event `g = normal . (face centre - point) = 0`: face centre at the ball plane. */
 export class BallPlaneEvent {
   readonly pointM: Vec3;
@@ -219,7 +184,7 @@ export class BallPlaneEvent {
         + binaryUnits(offset[index]);
       return sum + binaryUnits(component) * displacement;
     }, 0n);
-    return roundedDistance(product);
+    return roundedProduct(product, 2, "plane distance");
   }
 
   /** `g_x` in state coordinates: `(n, r x n, 0, 0)`. */
