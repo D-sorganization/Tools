@@ -95,8 +95,13 @@ describe("return to the launch plane", () => {
     expect(trace.endpoint.tS).toBe(stepS);
   });
 
-  it("reverses vertical speed exactly at gravity-only contact between timestamps", () => {
-    const shot: Launch = { ...launch, ballSpeedMps: 0.03, spinRpm: 0, spinAxis: [0, -1, 0] };
+  it.each([
+    [0.007, 1.0404873790601446e-19], [0.003, -3.13533354317436e-20], [0.03, 9.455831546551547e-19],
+  ])("preserves vertical speed near the apex and at contact for %s m/s", (ballSpeedMps, vz) => {
+    const shot: Launch = { ...launch, ballSpeedMps, spinRpm: 0, spinAxis: [0, -1, 0] };
+    const stepS = ballSpeedMps / (2 * GRAVITY_M_S2);
+    const apex = integrateFlightTrajectory(shot, { stepS, maxTimeS: stepS }, "risingLaunch");
+    expect(apex.state.velocity[2]).toBe(vz);
     const flight = integrateFlightTrajectory(shot, { stepS: 0.01, maxTimeS: 0.01 }, "risingLaunch");
     expect(flight.terminalContact).toBe(true);
     expect(flight.state.velocity[2]).toBe(-flight.trajectory[0].velocity[2]);

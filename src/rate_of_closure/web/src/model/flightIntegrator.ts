@@ -207,15 +207,15 @@ const sample = (state: IntegratorState, omega: Vec3): AngularFlightPoint => ({
 
 type FlightStep = (state: IntegratorState, durationS: number) => IntegratorState;
 
-/** Signed z(t)/t. A rounded product can hide which side of contact t is on. */
-function heightRate(vz: number, time: number): number {
-  return compensatedDot([vz, -GRAVITY_M_S2 / 2, 0], [1, time, 0]);
+/** For constant gravity, z(t)/t equals the vertical velocity at the midpoint. */
+function verticalSpeed(vz: number, time: number): number {
+  return compensatedDot([vz, -GRAVITY_M_S2, 0], [1, time, 0]);
 }
 
 /** First binary64 timestamp at or after the descending gravity-only root. */
 function gravityReturnTime(vz: number): number {
   const nearest = 2 * vz / GRAVITY_M_S2;
-  if (heightRate(vz, nearest) <= 0) return nearest;
+  if (verticalSpeed(vz, nearest / 2) <= 0) return nearest;
   // Positive finite times have the same ordering as their unsigned bits.
   const seconds = new Float64Array([nearest]);
   const bits = new BigUint64Array(seconds.buffer);
@@ -229,11 +229,11 @@ function gravityStep(initial: Vec3): FlightStep {
   const returnS = gravityReturnTime(vz);
   const atTime = (state: IntegratorState, time: number): IntegratorState => {
     const atContact = time === returnS;
-    const height = atContact ? 0 : time * heightRate(vz, time);
+    const height = atContact ? 0 : time * verticalSpeed(vz, time / 2);
     return {
       time,
       position: [vx * time, vy * time, height],
-      velocity: [vx, vy, atContact ? -vz : vz - GRAVITY_M_S2 * time],
+      velocity: [vx, vy, atContact ? -vz : verticalSpeed(vz, time)],
       step: state.step + 1,
       maxHeightM: Math.max(state.maxHeightM, height),
     };

@@ -13,3 +13,7 @@ rounding toward launch even when the rounded product g*t equals twice the
 vertical launch speed. Vertical speed at contact is exactly the negative of
 its launch value. Across 23,976 horizons checked against rational arithmetic,
 5,816 remained airborne, 9,994 landed and 8,166 were unresolved and rejected.
+
+The same compensated evaluation preserves the direction of motion near
+the apex. For constant gravity the height divided by elapsed time is
+exactly the vertical velocity at the midpoint of that interval.
