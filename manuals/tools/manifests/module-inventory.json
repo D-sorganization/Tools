@@ -129,7 +129,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-data-processor-core.json"
     },
     {
-      "content_sha256_lf": "eb6a0fdd5e91b088fabeae1a3206efa976c5327d492e05558de8a8c17bbcfc87",
+      "content_sha256_lf": "81e767730c091218b3455cc5ba1fa6530954146f0c6853519bd884d3d96fef8e",
       "entry_count": 5,
       "package": "rust_core/file_watcher",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-file-watcher.json"
@@ -195,7 +195,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-asteroid-jumper.json"
     },
     {
-      "content_sha256_lf": "0a090f2d7164501e7fe7c4a152b13cadc3f60f0850d7d4b86af43bdcd0b5d4f0",
+      "content_sha256_lf": "930ab4fc64547afbd6ad8fb1d6f733ddca95bc7b12e8a25a84a5b6f432fde59d",
       "entry_count": 5,
       "package": "src/astronaut_yoyo",
       "path": "manuals/tools/manifests/module-inventory/entries-src-astronaut-yoyo.json"
@@ -543,8 +543,8 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-rate-of-closure-web-src-hooks.json"
     },
     {
-      "content_sha256_lf": "8210463473af5622e68e767636e7668852b84b334e277eb3b18650c46aab142d",
-      "entry_count": 449,
+      "content_sha256_lf": "25b1fa04870c0a32e0b61f3377641e0781446195d64bc0be4c7f03e258df9494",
+      "entry_count": 450,
       "package": "src/rate_of_closure/web/src/model",
       "path": "manuals/tools/manifests/module-inventory/entries-src-rate-of-closure-web-src-model.json"
     },

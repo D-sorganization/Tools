@@ -13,6 +13,8 @@ from shared.python.falling_chain import (
     FIXTURE_RELATIVE_PATH,
     ChainMesh,
     FallingChainError,
+    run_free_fall_benchmark,
+    run_supported_u_drop_benchmark,
     simulate,
 )
 
@@ -217,3 +219,43 @@ def test_fixed_mass_sets_launch_tangency_limit(
     assert row["outsideMs"] == math.nextafter(row["limitMs"], math.inf)
     with pytest.raises(FallingChainError, match="tangency"):
         launch(row["outsideMs"])
+
+
+def test_nominal_step_limit_precedes_final_step_shortening() -> None:
+    """A short observation window cannot legalize an excessive nominal step."""
+    limit, duration = 0.02, 1 / 128
+    mesh = ChainMesh(
+        lengths_m=(1.0,),
+        masses_kg=_UNIT_MASSES,
+        positions=_UNIT_LINK,
+        velocities=((0.0, 0.0),) * 2,
+        gravity_mps2=1,
+    )
+    for dt in (math.nextafter(limit, 0), limit):
+        run = simulate(mesh, dt, duration)
+        np.testing.assert_array_equal(run.time_s, [0, duration])
+        np.testing.assert_array_equal(run.velocities[-1, :, 1], [-duration] * 2)
+    with pytest.raises(FallingChainError, match="dt_s"):
+        simulate(mesh, math.nextafter(limit, math.inf), duration)
+
+
+def test_gravity_limit_for_both_falling_chain_benchmarks() -> None:
+    """Pin the inclusive mesh limit and its two binary64 neighbors for the mirror."""
+    limit, timestep = 1_000.0, 2.0**-16
+    for gravity in (math.nextafter(limit, 0), limit):
+        free = run_free_fall_benchmark(
+            timestep, links=2, gravity_m_s2=gravity, duration_s=timestep
+        )
+        assert free.gravity_m_s2 == gravity
+        assert free.max_tension_n == 0
+        drop = run_supported_u_drop_benchmark(
+            timestep, chords=8, leg_segments=3, gravity_m_s2=gravity
+        )
+        assert drop.duration_s == 0.5 * math.sqrt(1 / gravity)
+        assert drop.support_impulse_ns[1] > 0
+
+    outside = math.nextafter(limit, math.inf)
+    with pytest.raises(FallingChainError, match="gravity_mps2"):
+        run_free_fall_benchmark(timestep, gravity_m_s2=outside)
+    with pytest.raises(FallingChainError, match="gravity_mps2"):
+        run_supported_u_drop_benchmark(timestep, gravity_m_s2=outside)

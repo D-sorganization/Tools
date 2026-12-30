@@ -264,9 +264,10 @@ def _build_run(
         he = float(np.max(np.abs(h_com - h_com[0]))) / angular_scale
         ee = float(np.max(np.abs(ke - e0))) / e0
     ok = max(pe, he, ee) <= _CONS_TOL and jump <= _JUMP_RATIO * p.max_length_m
-    w0 = p.initial_spin_radps
-    # The product of two same-sign spins can underflow to zero.
-    crossed = w0 != 0.0 and bool(np.any(np.sign(st[:, 3]) != np.sign(w0)))
+    # Torque has one sign per taut branch. Allow initial spin-up from zero
+    # and compare signs directly so a product of tiny spins cannot underflow.
+    signs = np.sign(st[:, 3])
+    crossed = bool(np.any((signs[:-1] != 0) & (signs[:-1] != signs[1:])))
     ct, slt, reason = outcome
     rep = ConservationReport(pe, he, ee, jump, ok)
     # Add drift last so a large common offset cannot erase relative motion.

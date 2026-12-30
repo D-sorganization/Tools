@@ -174,10 +174,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 28611,
+      "bytes_lf": 28734,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "40da35951b08bd4d5d70734fe6176fda07871cfa628735accf932bc2795e9a54",
+      "content_sha256_lf": "acd6f58e8c098c840bbc4499a26a39992280d09e076b553c8abdd618ec171bd7",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-ASTRONAUT-YOYO-WEB-YOYO-LAB-JS-A8B0BFF50564",
       "language": "javascript",
@@ -261,10 +261,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 19470,
+      "bytes_lf": 19558,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "1395a96fccb123ab0915196a6ae2ebc37db72b5b5aa644fbdc716e1d4b7a272f",
+      "content_sha256_lf": "c39baa70b0b23edd0d1f94ff28337674b1dd00a1f1bc9db8402d1add2ed17f04",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-ASTRONAUT-YOYO-YOYO-LAB-MODEL-PY-E0F5BBE07180",
       "language": "python",
@@ -349,7 +349,8 @@
           "tests/astronaut_yoyo/test_yoyo_lab_6558_web.py",
           "tests/astronaut_yoyo/test_yoyo_lab_6571.py",
           "tests/astronaut_yoyo/test_yoyo_lab_6654_hardening.py",
-          "tests/astronaut_yoyo/test_yoyo_lab_launch_options.py"
+          "tests/astronaut_yoyo/test_yoyo_lab_launch_options.py",
+          "tests/astronaut_yoyo/test_yoyo_lab_spin_verdict.py"
         ],
         "unit_mentions": [
           "g",
