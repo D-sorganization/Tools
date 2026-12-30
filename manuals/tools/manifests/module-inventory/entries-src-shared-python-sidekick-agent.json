@@ -1263,6 +1263,7 @@
           "tests/unit/sidekick/agent/test_cli_bridge_contract_5727.py",
           "tests/unit/sidekick/agent/test_planner.py",
           "tests/unit/sidekick/agent/test_turn_runner.py",
+          "tests/unit/sidekick/agent/test_turn_runner_failed_outcomes.py",
           "tests/unit/sidekick/agent/test_turn_runner_results.py"
         ],
         "unit_mentions": [],
@@ -1454,6 +1455,7 @@
         ],
         "test_paths": [
           "tests/unit/sidekick/agent/test_turn_runner.py",
+          "tests/unit/sidekick/agent/test_turn_runner_failed_outcomes.py",
           "tests/unit/sidekick/agent/test_turn_runner_results.py"
         ],
         "unit_mentions": [],
@@ -1462,10 +1464,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 5979,
+      "bytes_lf": 6301,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "ae260fd5a0da4b754a66c99947ffaf1aa0695ccc9402aaf372d09a0c15440465",
+      "content_sha256_lf": "4f92ef29d469d6b49aa6e2aea34f25f3a905dae0d9b764d124ec5d7868c8f50b",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-SIDEKICK-AGENT-TURN-RUNNER-ADAPTERS-PY-104C45B7697A",
       "language": "python",
@@ -1519,6 +1521,7 @@
         ],
         "test_paths": [
           "tests/unit/sidekick/agent/test_turn_runner.py",
+          "tests/unit/sidekick/agent/test_turn_runner_failed_outcomes.py",
           "tests/unit/sidekick/agent/test_turn_runner_results.py"
         ],
         "unit_mentions": [],

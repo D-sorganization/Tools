@@ -34,7 +34,9 @@ from shared.python.ai.mcp.contracts import (
     McpResourceDescriptor,
     McpServerConfig,
     McpToolDescriptor,
+    McpToolError,
     McpTransport,
+    require_mcp_success,
 )
 from shared.python.ai.mcp.pool import McpClientPool
 from shared.python.ai.mcp.presets import (
@@ -54,6 +56,7 @@ __all__ = [
     "McpServerPreset",
     "McpServersFile",
     "McpToolDescriptor",
+    "McpToolError",
     "McpTransport",
     "apply_preset",
     "apply_preset_to_config",
@@ -64,5 +67,6 @@ __all__ = [
     "load_mcp_servers",
     "merge_external_config",
     "read",
+    "require_mcp_success",
     "write",
 ]

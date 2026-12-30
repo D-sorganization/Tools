@@ -190,9 +190,14 @@ class ChatToolBridge:
                         "refusing to execute without one."
                     ),
                 )
+            # Lazy: keeps the MCP transports out of this module's import graph.
+            from shared.python.ai.mcp.contracts import require_mcp_success
+
             start = time.monotonic()
             try:
-                mcp_result = await self._mcp_pool.call_tool(tool_name, arguments)
+                mcp_result = require_mcp_success(
+                    tool_name, await self._mcp_pool.call_tool(tool_name, arguments)
+                )
             except Exception as e:  # noqa: BLE001
                 elapsed = time.monotonic() - start
                 logger.exception("MCP tool execution error: %s", tool_name)
