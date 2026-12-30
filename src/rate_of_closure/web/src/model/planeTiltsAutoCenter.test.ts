@@ -69,6 +69,47 @@ describe("return to the launch plane", () => {
     })).toThrow(/resolve descending/);
   });
 
+  // Exact binary64 rationals evaluated as t * (speed - g*t) / 2.
+  // For 0.007 even the rounded product g*t equals speed before contact.
+  it.each([
+    { speed: 0.007, spacing: 2 ** -63, height: 7.427012948785785e-23 },
+    { speed: 0.03, spacing: 2 ** -61, height: 2.892679420562031e-21 },
+  ])("keeps a rounded-down return airborne at $speed m/s", ({ speed, spacing, height }) => {
+    const stepS = speed / GRAVITY_M_S2;
+    const shot = { ...launch, ballSpeedMps: speed, stepS };
+    const airborne = traceBallisticFlight({ ...shot, maxTimeS: stepS });
+    expect(airborne.landed).toBe(false);
+    expect(airborne.endpoint.zM).toBe(height);
+    const contactS = stepS + spacing;
+    const landed = traceBallisticFlight({ ...shot, maxTimeS: contactS });
+    expect(landed.landed).toBe(true);
+    expect(landed.endpoint.tS).toBe(contactS);
+    expect(landed.endpoint.zM).toBe(0);
+  });
+
+  it("keeps a rounded-up return at the first timestamp after contact", () => {
+    const stepS = 0.003 / GRAVITY_M_S2;
+    const shot = { ...launch, ballSpeedMps: 0.003, stepS, maxTimeS: stepS };
+    const trace = traceBallisticFlight(shot);
+    expect(trace.landed).toBe(true);
+    expect(trace.endpoint.tS).toBe(stepS);
+  });
+
+  it("reverses vertical speed exactly at gravity-only contact between timestamps", () => {
+    const shot: Launch = { ...launch, ballSpeedMps: 0.03, spinRpm: 0, spinAxis: [0, -1, 0] };
+    const flight = integrateFlightTrajectory(shot, { stepS: 0.01, maxTimeS: 0.01 }, "risingLaunch");
+    expect(flight.terminalContact).toBe(true);
+    expect(flight.state.velocity[2]).toBe(-flight.trajectory[0].velocity[2]);
+  });
+
+  it("refuses to centre on a rounded-down flight time", () => {
+    const stepS = 0.03 / GRAVITY_M_S2;
+    expect(() => solveAutoCenterTilt({
+      launch: { ...launch, azimuthRad: 0, ballSpeedMps: 0.03, stepS, maxTimeS: stepS },
+      tiltBracketRad: [-0.5, 0.5],
+    })).toThrow(/AUTO_CENTER_NO_LANDING/);
+  });
+
   // The apex is about 20 subnormal units high. Near the root both signs
   // of z round to zero, but the return time is exactly representable.
   const tinyReturnS = 2 ** -535;

@@ -1,5 +1,6 @@
 /** Small fixed-step RK4 kernel behind the public flight-model facade. */
 
+import { compensatedDot } from "./compensatedGeometry";
 import {
   AIR_DENSITY_KG_M3,
   GOLF_BALL_MASS_KG,
@@ -206,17 +207,33 @@ const sample = (state: IntegratorState, omega: Vec3): AngularFlightPoint => ({
 
 type FlightStep = (state: IntegratorState, durationS: number) => IntegratorState;
 
+/** Signed z(t)/t. A rounded product can hide which side of contact t is on. */
+function heightRate(vz: number, time: number): number {
+  return compensatedDot([vz, -GRAVITY_M_S2 / 2, 0], [1, time, 0]);
+}
+
+/** First binary64 timestamp at or after the descending gravity-only root. */
+function gravityReturnTime(vz: number): number {
+  const nearest = 2 * vz / GRAVITY_M_S2;
+  if (heightRate(vz, nearest) <= 0) return nearest;
+  // Positive finite times have the same ordering as their unsigned bits.
+  const seconds = new Float64Array([nearest]);
+  const bits = new BigUint64Array(seconds.buffer);
+  bits[0] += 1n;
+  return seconds[0];
+}
+
 /** In still air, speed on a gravity-only arc never exceeds its launch value. */
 function gravityStep(initial: Vec3): FlightStep {
   const [vx, vy, vz] = initial;
-  const returnS = 2 * vz / GRAVITY_M_S2;
+  const returnS = gravityReturnTime(vz);
   const atTime = (state: IntegratorState, time: number): IntegratorState => {
-    // Factor the known roots so a one-ulp airborne interval survives at the horizon.
-    const height = (GRAVITY_M_S2 / 2) * time * (returnS - time);
+    const atContact = time === returnS;
+    const height = atContact ? 0 : time * heightRate(vz, time);
     return {
       time,
       position: [vx * time, vy * time, height],
-      velocity: [vx, vy, vz - GRAVITY_M_S2 * time],
+      velocity: [vx, vy, atContact ? -vz : vz - GRAVITY_M_S2 * time],
       step: state.step + 1,
       maxHeightM: Math.max(state.maxHeightM, height),
     };
