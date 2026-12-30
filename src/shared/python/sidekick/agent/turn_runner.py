@@ -211,11 +211,23 @@ def _validate_call(spec: TurnToolSpec, params: Any) -> str | None:
 
 
 def _serialize_result(value: Any) -> str:
-    return (
-        value
-        if isinstance(value, str)
-        else json.dumps(value, default=str, sort_keys=True)
-    )
+    """Render a tool result for the model without ever raising.
+
+    The tool has already run here, so an unserializable result must not
+    abort the turn and lose the audit record.
+    """
+    if isinstance(value, str):
+        return value
+    # Mixed key types cannot be sorted but are still valid JSON unsorted.
+    for sort_keys in (True, False):
+        try:
+            return json.dumps(value, default=str, sort_keys=sort_keys)
+        except Exception as exc:  # noqa: BLE001 - arbitrary __str__/__repr__
+            logger.debug("tool result not JSON-serializable: %s", type(exc).__name__)
+    try:
+        return repr(value)
+    except Exception:  # noqa: BLE001 - arbitrary __repr__
+        return f"<unserializable {type(value).__name__} result>"
 
 
 async def _maybe_await(value: Any) -> Any:
