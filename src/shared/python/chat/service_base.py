@@ -306,6 +306,12 @@ class ChatServiceBase(abc.ABC):
         """
         ...  # pragma: no cover
 
+    async def run_bounded_turn(self, session_id: str, goal: str, **kwargs: Any) -> Any:
+        """Run one bounded model/tool turn (#6522) into this session."""
+        from shared.python.sidekick.agent.turn_runner_adapters import run_session_turn
+
+        return await run_session_turn(self, session_id, goal, **kwargs)
+
     async def condense_session(self, session_id: str) -> None:
         """Condense the session history to reduce token usage.
 
