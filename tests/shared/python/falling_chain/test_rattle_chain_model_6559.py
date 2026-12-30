@@ -359,3 +359,24 @@ def test_free_fall_cancellation(
     np.testing.assert_array_equal(run.positions[-1, :, 1], expected_height)
     np.testing.assert_array_equal(run.velocities[-1, :, 1], speed - dt)
     np.testing.assert_array_equal(run.link_tension_n, 0.0)
+
+
+@pytest.mark.parametrize("nominal", [2.0**-40, 2.0**-29])
+def test_short_kick_transmits_weight_to_both_supports(nominal: float) -> None:
+    """A short nominal or terminal step still carries the full static load."""
+    mesh = ChainMesh(
+        lengths_m=(1.0, 1.0, 1.0),
+        masses_kg=(1.0, 2.0, 4.0, 8.0),
+        positions=((0.0, 1.0), (0.0, 0.0), (1.0, 0.0), (1.0, -1.0)),
+        pinned={1: (0.0, 0.0), 2: (1.0, 0.0)},
+        gravity_mps2=8.0,
+    )
+    # The final kick is below the scaled Jv tolerance. The upper link is
+    # compressed, the lower one is in tension and the fixed span carries none.
+    duration = nominal + 2.0**-41
+    run = simulate(mesh, nominal, duration)
+    np.testing.assert_array_equal(run.link_tension_n, [[-8, 0, 64]] * 2)
+    np.testing.assert_array_equal(run.support_reaction_n[:, :, 1], [[0, 24, 96, 0]] * 2)
+    np.testing.assert_array_equal(run.support_impulse_n[:, 1], 120 * run.time_s)
+    np.testing.assert_array_equal(run.velocities, 0.0)
+    assert run.linear_residual == run.angular_residual == 0.0

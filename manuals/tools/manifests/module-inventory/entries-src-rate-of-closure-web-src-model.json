@@ -6150,10 +6150,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 3520,
+      "bytes_lf": 3925,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "faceb53b9bba433f13f84b4f5e32a50a4a62ffb3a39f923b103db2879c6d4be6",
+      "content_sha256_lf": "459d9790876c7de5531cc1bbdef4f5f76f7e83b562f37060397b3dfd3936d8a0",
       "family": "rate-of-closure-non-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-FALLINGCHAINPINS-TEST-TS-1332FFD9FBAB",
       "language": "typescript",
@@ -6172,7 +6172,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "not-applicable",
-        "units": "not-applicable",
+        "units": "mapped",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -6186,7 +6186,9 @@
         "public_routes": [],
         "public_surfaces": [],
         "test_paths": [],
-        "unit_mentions": [],
+        "unit_mentions": [
+          "s"
+        ],
         "validation_paths": []
       }
     },
