@@ -84,19 +84,25 @@ export class ChainBalance {
     private readonly gravityMS2: number,
   ) {
     requireNonNegativeFinite("gravityMS2", gravityMS2);
-    this.launchWork = totalEnergyJ(topology, initial, 0);
-    // Launch constraints and moment arms must survive reuse of caller buffers.
-    this.topology = { ...topology, fixedNodeIndices: [...topology.fixedNodeIndices] };
+    // Read each property once, including prototype getters. Validate before
+    // copying so a non-array iterable cannot become a valid mesh by coercion.
+    const { linkLengthsM, nodeMassesKg, fixedNodeIndices } = topology;
+    this.launchWork = totalEnergyJ({ linkLengthsM, nodeMassesKg, fixedNodeIndices }, initial, 0);
+    this.topology = {
+      linkLengthsM: [...linkLengthsM],
+      nodeMassesKg: [...nodeMassesKg],
+      fixedNodeIndices: [...fixedNodeIndices],
+    };
     this.fixedNodes = new Set(this.topology.fixedNodeIndices);
     this.previous = initial.positionsM.map(([x, y]) => [x, y]);
     this.initialHeights = initial.positionsM.map((point) => point[1]);
-    const length = sum(topology.linkLengthsM);
-    const mass = sum(topology.nodeMassesKg);
+    const length = sum(this.topology.linkLengthsM);
+    const mass = sum(this.topology.nodeMassesKg);
     this.speed = Math.sqrt(Math.max(gravityMS2 * length, 2 * this.launchWork / mass));
     this.linearScale = requirePositiveFinite("momentum scale", mass * this.speed);
     this.angularScale = requirePositiveFinite("angular scale", this.linearScale * length);
     this.energyScale = requirePositiveFinite("energy scale", this.linearScale * this.speed);
-    this.expected = momentum(topology, initial);
+    this.expected = momentum(this.topology, initial);
     this.maxima = this.measure(initial, 0, this.expected);
   }
 

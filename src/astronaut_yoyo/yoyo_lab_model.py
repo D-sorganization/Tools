@@ -257,9 +257,10 @@ def _build_run(
         he = float(np.max(np.abs(h_com - h_com[0]))) / angular_scale
         ee = float(np.max(np.abs(ke - e0))) / e0
     ok = max(pe, he, ee) <= _CONS_TOL and jump <= _JUMP_RATIO * p.max_length_m
-    w0 = p.initial_spin_radps
-    # The product of two same-sign spins can underflow to zero.
-    crossed = w0 != 0.0 and bool(np.any(np.sign(st[:, 3]) != np.sign(w0)))
+    # Torque has one sign per taut branch. Allow initial spin-up from zero
+    # and compare signs directly so a product of tiny spins cannot underflow.
+    signs = np.sign(st[:, 3])
+    crossed = bool(np.any((signs[:-1] != 0) & (signs[:-1] != signs[1:])))
     ct, slt, reason = outcome
     rep = ConservationReport(pe, he, ee, jump, ok)
     # Add drift last so a large common offset cannot erase relative motion.
@@ -336,12 +337,15 @@ def _integrate_branch(
     reason, end = events.resolve_event(sol.t_events), float(sol.t[-1])
     slt = None
     if reason == "slack":
-        slt = _confirmed_slack((t0, end * t_sc), sol.sol, (t_sc, tc, eps_t))
+        limit = min(p.max_duration_s, max(t0, end * t_sc))
+        slt = _confirmed_slack(
+            (t0, limit), lambda t: sol.sol(min(end, max(span[0], t))), (t_sc, tc, eps_t)
+        )
     stop = p.max_duration_s if reason == "horizon" else slt
     times, t_nd = events.branch_clock((t0, end), t_sc, p.samples_per_segment, stop)
     # An event within rounding of the horizon in either unit is the horizon.
+    np.minimum(times, p.max_duration_s, out=times)
     if reason != "slack" and times[-1] / t_sc >= span[1]:
-        times = np.minimum(times, p.max_duration_s)
         times[-1] = p.max_duration_s
     ue = sol.sol(t_nd).T
     cols = [ue[:, 0] * lm, ue[:, 1], ue[:, 2] / t_sc, ue[:, 3] * v_sc / a]

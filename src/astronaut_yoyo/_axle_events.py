@@ -16,14 +16,20 @@ class YoyoLabError(ValueError):
     """An input or event violates a physical precondition."""
 
 
-def _require_numbers(context: str, *values: float) -> None:
+def _require_numbers(context: str, *values: float) -> tuple[float, ...]:
+    message = f"{context} requires finite real numbers"
     if any(
-        isinstance(value, (bool, np.bool_))
-        or not isinstance(value, int | float)
-        or not math.isfinite(value)
+        isinstance(value, (bool, np.bool_)) or not isinstance(value, int | float)
         for value in values
     ):
-        raise YoyoLabError(f"{context} requires finite real numbers")
+        raise YoyoLabError(message)
+    try:
+        numbers = tuple(map(float, values))
+    except OverflowError as exc:
+        raise YoyoLabError(message) from exc
+    if not all(map(math.isfinite, numbers)):
+        raise YoyoLabError(message)
+    return numbers
 
 
 def solver_span(
@@ -34,13 +40,26 @@ def solver_span(
     Raises:
         YoyoLabError: The scaled interval is nonfinite, reversed or collapsed.
     """
-    _require_numbers("solver span", start_s, horizon_s, scale_s)
+    first, last, scale = _require_numbers("solver span", start_s, horizon_s, scale_s)
     if not (0 <= start_s <= horizon_s and scale_s > 0):
         raise YoyoLabError("solver span requires valid times and a positive scale")
-    start, end = start_s / scale_s, horizon_s / scale_s
-    if not math.isfinite(end) or (start_s < horizon_s and start == end):
+    start, end = first / scale, last / scale
+    # The browser advances in relative time. Both representations must resolve.
+    if (first > 0 and start == 0) or not math.isfinite(end):
+        raise YoyoLabError("solver span cannot represent an endpoint")
+    if start_s < horizon_s and (start == end or (last - first) / scale == 0):
         raise YoyoLabError("solver span cannot represent the observation interval")
-    return start, end
+    return start or 0.0, end or 0.0
+
+
+def _time_grid(first: float, last: float, samples: int) -> np.ndarray:
+    # A rounded subnormal step times (samples - 2) can exceed the final knot.
+    # Form fractions before scaling, as in the browser's uniformGrid.
+    fractions = np.arange(samples, dtype=float) / (samples - 1)
+    with np.errstate(under="ignore"):
+        grid = np.minimum(last, first + (last - first) * fractions)
+    grid[-1] = last
+    return grid
 
 
 def branch_clock(
@@ -54,12 +73,28 @@ def branch_clock(
     A horizon or confirmed slack time is already known in seconds. Preserve
     that physical endpoint exactly instead of scaling it twice.
     """
-    start_s, solver_end = interval
-    if stop_s is not None:
-        physical = np.linspace(start_s, stop_s, samples)
-        return physical, physical / time_scale
-    solver = np.linspace(start_s / time_scale, solver_end, samples)
-    return solver * time_scale, solver
+    if isinstance(samples, bool) or not isinstance(samples, int) or samples < 2:
+        raise YoyoLabError("branch clock requires an integer sample count >= 2")
+    start_s, solver_end, scale = _require_numbers("branch clock", *interval, time_scale)
+    first, _ = solver_span(start_s, start_s, scale)
+    if solver_end < first:
+        raise YoyoLabError("branch clock ends before the initial solver knot")
+    if stop_s is None:
+        solver = _time_grid(first, solver_end, samples)
+        with np.errstate(over="ignore", under="ignore"):
+            physical = np.maximum(start_s, solver * scale)
+        if not math.isfinite(physical[-1]):
+            raise YoyoLabError("branch clock endpoint outside the representable range")
+        physical[0] = start_s
+    else:
+        (stop,) = _require_numbers("branch clock", stop_s)
+        if stop < start_s or not math.isfinite(stop / scale):
+            raise YoyoLabError("branch clock requires a representable, ordered stop")
+        physical = _time_grid(start_s, stop, samples)
+        # The SI endpoint can round past the last knot when scaled a second time.
+        with np.errstate(under="ignore"):
+            solver = np.clip(physical / scale, first, solver_end)
+    return np.maximum(physical, 0.0), np.maximum(solver, 0.0)
 
 
 def dense_tension(

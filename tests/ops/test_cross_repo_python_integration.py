@@ -29,6 +29,7 @@ REQUIRED_SPARSE_PATHS = {
         "launch_golf_suite.py",
         "launch_upstream_drift.py",
         "pyproject.toml",
+        "schemas",
         "scripts",
         "src/__init__.py",
         "src/bunkershot3d",
@@ -136,6 +137,29 @@ def test_upstream_scope_covers_cross_engine_parity_import_chain() -> None:
 
     scope = set(upstream["sparse_checkout"].splitlines())
     assert {"src/config", "src/launchers", "src/motion_capture"} <= scope
+
+
+def test_upstream_scope_preserves_hatch_force_include_sources() -> None:
+    """Tools #6650: a forced wheel include must exist in the sparse checkout.
+
+    UpstreamDrift's pyproject force-includes ``schemas/swing-report-manifest-v1.json``
+    and ``schemas/swing-report-v1.json``. Hatchling validates every forced include
+    while preparing editable metadata, so a checkout without ``schemas/`` fails
+    ``pip install -e ".[dev,gui-test]"`` with FileNotFoundError before any contract
+    test runs (merge_group runs 52542736119 / 52556049793).
+    """
+    workflow = _workflow()
+    downstreams = workflow["jobs"]["downstream-consumer-contracts"]["strategy"][
+        "matrix"
+    ]["downstream"]
+    upstream = next(
+        downstream
+        for downstream in downstreams
+        if downstream["repo"] == "D-sorganization/UpstreamDrift"
+    )
+
+    scope = set(upstream["sparse_checkout"].splitlines())
+    assert "schemas" in scope
 
 
 def test_upstream_install_uses_current_tools_without_repackaging_pinned_snapshot() -> (

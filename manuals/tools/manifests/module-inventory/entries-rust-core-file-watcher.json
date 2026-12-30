@@ -211,6 +211,7 @@
           "tests/astronaut_yoyo/test_yoyo_lab_loaded_clock.py",
           "tests/astronaut_yoyo/test_yoyo_lab_mass_scales.py",
           "tests/astronaut_yoyo/test_yoyo_lab_neutral_horizon.py",
+          "tests/astronaut_yoyo/test_yoyo_lab_spin_verdict.py",
           "tests/astronaut_yoyo/test_yoyo_lab_tangent_impact.py",
           "tests/calc_backend/test_calc_backend_public_docstrings_6019.py",
           "tests/calc_backend/test_calc_backend_tests_dict_literals_6019.py",

@@ -112,12 +112,16 @@ jobs:
             # UD #16683 / Tools #6375: physics/__init__ eagerly imports the
             # cross-engine parity contract, whose src.config, src.motion_capture
             # and src.launchers chain must resolve or collection aborts.
+            # Tools #6650: schemas/ carries the swing-report JSON schema files
+            # that hatchling force-includes into the wheel, and metadata
+            # generation rejects a checkout without them.
             sparse_checkout: |
               README.md
               build_hooks.py
               launch_golf_suite.py
               launch_upstream_drift.py
               pyproject.toml
+              schemas
               scripts
               src/__init__.py
               src/bunkershot3d

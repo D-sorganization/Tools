@@ -920,6 +920,51 @@ class AIAssistantPanel(QWidget):
             dry_run=dry_run,
         )
 
+    def run_bounded_sidekick_turn(
+        self,
+        goal: str,
+        *,
+        model: Any,
+        confirm: Any = None,
+        audit: Any = None,
+        max_turns: int = 5,
+    ) -> Any:
+        """Run one bounded model/tool turn over the attached action service.
+
+        Uses the shared ``sidekick.agent.turn_runner`` loop (#6522): the
+        panel's current access mode caps the visible tool tiers,
+        destructive actions need ``confirm`` approval (fail closed when
+        absent), and every call is audited. Synchronous — call from a
+        worker thread, not the GUI thread.
+        """
+        service = self._sidekick_action_service
+        if service is None:
+            raise RuntimeError("no Sidekick action service is attached")
+        from shared.python.sidekick.agent.turn_runner import (
+            run_bounded_turn_sync,
+            tier_ceiling_for_access_mode,
+        )
+        from shared.python.sidekick.agent.turn_runner_adapters import (
+            specs_from_action_service,
+        )
+
+        outcome = run_bounded_turn_sync(
+            goal,
+            model=model,
+            tools=specs_from_action_service(service),
+            max_turns=max_turns,
+            max_tier=tier_ceiling_for_access_mode(self._access_mode),
+            confirm=confirm,
+            audit=audit,
+        )
+        trace = "; ".join(f"{r.tool_name}:{r.decision}" for r in outcome.trace)
+        message = f"Sidekick turn ({outcome.status}): {trace or 'no tool calls'}"
+        # This method runs on a worker thread; _add_system_message mutates
+        # Qt widgets, so marshal it onto the panel (GUI) thread. The
+        # dispatcher runs inline for same-thread callers.
+        self._main_thread_dispatcher(lambda: self._add_system_message(message))
+        return outcome
+
     def _refresh_mcp_status(self) -> None:
         """Query the pool for connected-server count and update the indicator."""
         if self._mcp_pool is None:
