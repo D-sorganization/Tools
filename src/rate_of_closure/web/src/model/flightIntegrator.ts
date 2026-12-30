@@ -210,8 +210,7 @@ type FlightStep = (state: IntegratorState, durationS: number) => IntegratorState
 function gravityStep(initial: Vec3): FlightStep {
   const [vx, vy, vz] = initial;
   const returnS = 2 * vz / GRAVITY_M_S2;
-  return (state, durationS) => {
-    const time = state.time + durationS;
+  const atTime = (state: IntegratorState, time: number): IntegratorState => {
     // Factor the known roots so a one-ulp airborne interval survives at the horizon.
     const height = (GRAVITY_M_S2 / 2) * time * (returnS - time);
     return {
@@ -221,6 +220,19 @@ function gravityStep(initial: Vec3): FlightStep {
       step: state.step + 1,
       maxHeightM: Math.max(state.maxHeightM, height),
     };
+  };
+  return (state, durationS) => {
+    const next = atTime(state, state.time + durationS);
+    // On either side of the root a subnormal height can round to zero.
+    // Refine overshoots by time, even when the rounded height is -0.
+    if (next.time > returnS) {
+      requireStepBudget(next.step + 1);
+      return atTime(state, returnS);
+    }
+    if (next.time < returnS && next.position[2] === 0) {
+      throw new RangeError("cannot resolve descending launch-plane contact: airborne height underflow");
+    }
+    return next;
   };
 }
 
@@ -261,7 +273,8 @@ function launchPlaneReturn(
     }
   }
   // An exact zero at the first step also occurs when all heights underflow.
-  const airborne = current.step > 0 || lowerS > 0 || flightHeight(trial(upperS / 2)) > 0;
+  const airborne = current.step > 0 || lowerS > 0 ||
+    flightHeight(trial((landing.time - current.time) / 2)) > 0;
   if (!airborne || !(landing.time > current.time && landing.velocity[2] < 0)) {
     throw new RangeError("cannot resolve descending launch-plane contact");
   }

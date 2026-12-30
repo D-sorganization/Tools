@@ -69,6 +69,34 @@ describe("return to the launch plane", () => {
     })).toThrow(/resolve descending/);
   });
 
+  // The apex is about 20 subnormal units high. Near the root both signs
+  // of z round to zero, but the return time is exactly representable.
+  const tinyReturnS = 2 ** -535;
+  const tinyLaunch = { ...launch, ballSpeedMps: GRAVITY_M_S2 * tinyReturnS };
+  const earlyS = tinyReturnS * (1 - 2 ** -10);
+
+  it("refuses an unresolved airborne height before the gravity-only return", () => {
+    const short = { ...tinyLaunch, stepS: earlyS, maxTimeS: earlyS };
+    expect(() => traceBallisticFlight(short)).toThrow(/resolve/);
+  });
+
+  it("cannot auto-centre on a rounded zero before the return", () => {
+    expect(() => solveAutoCenterTilt({
+      launch: { ...tinyLaunch, stepS: earlyS, maxTimeS: earlyS },
+      tiltBracketRad: [-0.5, 0.5],
+    })).toThrow(/resolve/);
+  });
+
+  it.each([1, 1 + 2 ** -10, 1.25, 1.75])(
+    "preserves the exact return with a step of %s flight times", (factor) => {
+      const stepS = tinyReturnS * factor;
+      const trace = traceBallisticFlight({ ...tinyLaunch, stepS, maxTimeS: stepS });
+      expect(trace.landed).toBe(true);
+      expect(trace.endpoint.tS).toBe(tinyReturnS);
+      expect(trace.endpoint.zM).toBe(0);
+    },
+  );
+
   it("counts contact refinements against the synchronous integration budget", () => {
     const stepS = returnS / 49_999.5;
     expect(() => traceBallisticFlight({
