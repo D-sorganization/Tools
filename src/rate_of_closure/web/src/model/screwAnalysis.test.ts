@@ -78,6 +78,16 @@ describe("screw motion analysis", () => {
     expect(projections.lateral.totalMps).toBeCloseTo(1.5);
   });
 
+  it.each([
+    { shape: "sparse", point: new Array<number>(3) },
+    { shape: "short", point: [1, 0] },
+    { shape: "long", point: [1, 0, 0, 0] },
+  ])("rejects a $shape reference vertex on the radius line", ({ point }) => {
+    const motion = analyzeTwist([0, 0, 4, 0, 4, 0], [1, 0, 0]);
+    const incomplete = { ...motion, referencePointM: point as Vec3 };
+    expect(() => buildScrewGlyph(incomplete, 1)).toThrow(/glyph/);
+  });
+
   it("builds bounded helix geometry around the finite axis", () => {
     const glyph = buildScrewGlyph(
       analyzeTwist([0, 0, 20, 5, 0, 2], [0, 0, 0]),

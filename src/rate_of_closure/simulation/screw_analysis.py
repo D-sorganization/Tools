@@ -281,34 +281,33 @@ def _dominant_sign(vector: np.ndarray) -> int:
 
 
 def build_screw_glyph(motion: ScrewMotion, scene_extent_m: float) -> ScrewGlyph | None:
-    """Build bounded axis, helix, and reference-radius geometry.
+    """Build finite axis, helix, and reference-radius geometry.
 
-    Axis length grows monotonically with angular rate but is capped by the
-    current swing-scale extent, preventing extreme rates or pitch from changing
-    plot bounds.  Helix handedness follows the dominant signed angular component.
+    Raises:
+        PostconditionError: A world coordinate exceeds the float64 range.
     """
     _require_finite_motion(motion)
     extent = _finite_real(scene_extent_m, "scene_extent_m")
     require(extent > 0.0, "scene_extent_m must be > 0", scene_extent_m)
-    scene_extent_m = extent
     if motion.kind is not MotionKind.FINITE or motion.axis_point_m is None:
         return None
     growth = 0.55 + 0.35 * math.tanh(motion.angular_rate_rad_s / 10.0)
-    half_length = scene_extent_m * growth
-    axis = motion.axis_direction
-    point = motion.axis_point_m
-    axis_line = np.vstack([point - half_length * axis, point + half_length * axis])
+    half_length = extent * growth
+    axis, point = motion.axis_direction, motion.axis_point_m
     first, second = _orthogonal_basis(axis)
     handedness = _dominant_sign(motion.angular_velocity_rad_s)
     phase = np.linspace(-2.0 * math.pi, 2.0 * math.pi, _GLYPH_POINTS)
-    axial = np.linspace(-0.82 * half_length, 0.82 * half_length, _GLYPH_POINTS)
-    radius = scene_extent_m * 0.055
-    helix = (
-        point
-        + np.outer(axial, axis)
-        + radius * np.outer(np.cos(phase), first)
-        + handedness * radius * np.outer(np.sin(phase), second)
-    )
+    # The full span can overflow even when both ends fit.
+    axial = np.linspace(-0.82, 0.82, _GLYPH_POINTS) * half_length
+    radius = extent * 0.055
+    with np.errstate(over="ignore", invalid="ignore"):
+        arm = half_length * axis
+        axis_line = np.vstack([point - arm, point + arm])
+        helix = point + np.outer(axial, axis)
+        helix += radius * np.outer(np.cos(phase), first)
+        helix += handedness * radius * np.outer(np.sin(phase), second)
+    finite = np.isfinite(axis_line).all() and np.isfinite(helix).all()
+    ensure(bool(finite), "screw glyph coordinates must be finite")
     radius_line = np.vstack([point, motion.reference_point_m])
     return ScrewGlyph(axis_line, helix, radius_line, handedness)
 
