@@ -102,8 +102,15 @@ class AxleYoyoParams:
             raise YoyoLabError(f"drift_mps must be a 2-tuple, got {d!r}")
         _finite("drift_mps[0]", d[0])
         _finite("drift_mps[1]", d[1])
-        if isinstance(n, bool) or not isinstance(n, int) or n < 2:
-            raise YoyoLabError(f"samples_per_segment must be int >= 2, got {n!r}")
+        if (
+            isinstance(n, (bool, np.bool_))
+            or not isinstance(n, int)
+            or not (2 <= n <= events.MAX_SAMPLES)
+        ):
+            raise YoyoLabError(
+                f"samples_per_segment must be int in [2, {events.MAX_SAMPLES}], "
+                f"got {n!r}"
+            )
 
 
 @dataclass(frozen=True)
@@ -293,6 +300,44 @@ def _rewind_method(mu_nd: float, i_nd: float) -> type[DOP853]:
     return _RewindDOP853
 
 
+def _bounded_dense_state(
+    dense: Callable[[float], np.ndarray],
+    lower: float,
+    upper: float,
+) -> Callable[[float], np.ndarray]:
+    """Clamp a validated finite solver time to [lower, upper] before probing."""
+    lo, hi = _finite("lower bound", lower), _finite("upper bound", upper)
+    if lo > hi:
+        raise YoyoLabError("solver time bracket requires lower <= upper")
+
+    def state_at(solver_time: float) -> np.ndarray:
+        clamped = min(hi, max(lo, _finite("solver time", solver_time)))
+        return dense(clamped)
+
+    return state_at
+
+
+def _branch_stop(
+    reason: str,
+    physical: tuple[float, float],
+    solver: tuple[float, float, float],
+    slack_s: float | None,
+) -> float:
+    """Return the exact physical endpoint, snapping near-horizon events."""
+    start_s, horizon_s = physical
+    if reason == "horizon":
+        return horizon_s
+    solver_end, horizon_nd, time_scale = solver
+    with np.errstate(over="ignore", under="ignore"):
+        raw_end = min(horizon_s, max(start_s, float(solver_end * time_scale)))
+        if reason == "slack":
+            if slack_s is None:
+                return raw_end
+            return min(horizon_s, max(start_s, _finite("slack stop", slack_s)))
+        at_horizon = np.float64(raw_end) / time_scale >= horizon_nd
+    return horizon_s if at_horizon else raw_end
+
+
 def _integrate_branch(
     p: AxleYoyoParams,
     start: tuple[float, np.ndarray, int],
@@ -339,17 +384,20 @@ def _integrate_branch(
     if reason == "slack":
         limit = min(p.max_duration_s, max(t0, end * t_sc))
         slt = _confirmed_slack(
-            (t0, limit), lambda t: sol.sol(min(end, max(span[0], t))), (t_sc, tc, eps_t)
+            (t0, limit),
+            _bounded_dense_state(sol.sol, span[0], end),
+            (t_sc, tc, eps_t),
         )
-    stop = p.max_duration_s if reason == "horizon" else slt
+    stop = _branch_stop(reason, (t0, p.max_duration_s), (end, span[1], t_sc), slt)
     times, t_nd = events.branch_clock((t0, end), t_sc, p.samples_per_segment, stop)
-    # An event within rounding of the horizon in either unit is the horizon.
-    np.minimum(times, p.max_duration_s, out=times)
-    if reason != "slack" and times[-1] / t_sc >= span[1]:
-        times[-1] = p.max_duration_s
     ue = sol.sol(t_nd).T
-    cols = [ue[:, 0] * lm, ue[:, 1], ue[:, 2] / t_sc, ue[:, 3] * v_sc / a]
-    states = np.column_stack(cols)
+    if not np.all(np.isfinite(ue)):
+        raise YoyoLabError("axle integration produced nonfinite dense output")
+    with np.errstate(over="ignore", invalid="ignore"):
+        cols = [ue[:, 0] * lm, ue[:, 1], ue[:, 2] / t_sc, ue[:, 3] * v_sc / a]
+        states = np.column_stack(cols)
+    if not np.all(np.isfinite(states)):
+        raise YoyoLabError("dimensional branch state must be finite")
     # Keep the supplied SI boundary state through solver-scale round trips.
     states[0] = st0
     return times, states, reason, slt

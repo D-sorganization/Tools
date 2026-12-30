@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 import math
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 
 import numpy as np
 
 CLEAR_RADII = 2.0
+MAX_SAMPLES = 1_000_000
 _START_GUARD = 1e-15
 _SCAN_INTERVALS = 256
 
@@ -29,7 +30,24 @@ def _require_numbers(context: str, *values: float) -> tuple[float, ...]:
         raise YoyoLabError(message) from exc
     if not all(map(math.isfinite, numbers)):
         raise YoyoLabError(message)
-    return numbers
+    return tuple(0.0 if number == 0.0 else number for number in numbers)
+
+
+def _require_samples(context: str, samples: int) -> int:
+    if (
+        isinstance(samples, (bool, np.bool_))
+        or not isinstance(samples, int)
+        or not (2 <= samples <= MAX_SAMPLES)
+    ):
+        raise YoyoLabError(
+            f"{context} requires an integer sample count in [2, {MAX_SAMPLES}]"
+        )
+    return samples
+
+
+def _canonical_nonnegative(values: np.ndarray) -> np.ndarray:
+    clamped = np.maximum(values, 0.0)
+    return np.where(clamped == 0.0, 0.0, clamped)
 
 
 def solver_span(
@@ -53,6 +71,7 @@ def solver_span(
 
 
 def _time_grid(first: float, last: float, samples: int) -> np.ndarray:
+    _require_samples("time grid", samples)
     # A rounded subnormal step times (samples - 2) can exceed the final knot.
     # Form fractions before scaling, as in the browser's uniformGrid.
     fractions = np.arange(samples, dtype=float) / (samples - 1)
@@ -73,8 +92,13 @@ def branch_clock(
     A horizon or confirmed slack time is already known in seconds. Preserve
     that physical endpoint exactly instead of scaling it twice.
     """
-    if isinstance(samples, bool) or not isinstance(samples, int) or samples < 2:
-        raise YoyoLabError("branch clock requires an integer sample count >= 2")
+    _require_samples("branch clock", samples)
+    if (
+        isinstance(interval, (str, bytes, bytearray))
+        or not isinstance(interval, Sequence)
+        or len(interval) != 2
+    ):
+        raise YoyoLabError("branch clock requires a 2-element interval")
     start_s, solver_end, scale = _require_numbers("branch clock", *interval, time_scale)
     first, _ = solver_span(start_s, start_s, scale)
     if solver_end < first:
@@ -94,7 +118,7 @@ def branch_clock(
         # The SI endpoint can round past the last knot when scaled a second time.
         with np.errstate(under="ignore"):
             solver = np.clip(physical / scale, first, solver_end)
-    return np.maximum(physical, 0.0), np.maximum(solver, 0.0)
+    return _canonical_nonnegative(physical), _canonical_nonnegative(solver)
 
 
 def dense_tension(
