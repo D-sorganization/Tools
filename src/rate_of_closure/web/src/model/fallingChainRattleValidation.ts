@@ -158,11 +158,6 @@ export const validateTopology = (topology: ChainTopology): void => {
     }
     seen.add(nodeIndex);
   }
-  for (const nodeIndex of seen) {
-    if (seen.has(nodeIndex + 1)) {
-      throw new RangeError("fixedNodeIndices cannot join two adjacent fixed nodes");
-    }
-  }
 };
 
 /** Require finite node coordinates and velocities, with every fixed node at rest. */

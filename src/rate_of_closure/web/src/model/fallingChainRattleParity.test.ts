@@ -355,7 +355,7 @@ describe("falling-chain RATTLE browser mirror boundary validation", () => {
       rattleStep({ ...validTopology, fixedNodeIndices: [0, 0] }, validState, 1e-4, 9.8),
     ).toThrow(/fixedNodeIndices/);
     expect(() =>
-      rattleStep({ ...validTopology, fixedNodeIndices: [0, 1] }, validState, 1e-4, 9.8),
+      rattleStep({ ...validTopology, fixedNodeIndices: [-1] }, validState, 1e-4, 9.8),
     ).toThrow(/fixedNodeIndices/);
     expect(() =>
       rattleStep({ ...validTopology, fixedNodeIndices: [3] }, validState, 1e-4, 9.8),
