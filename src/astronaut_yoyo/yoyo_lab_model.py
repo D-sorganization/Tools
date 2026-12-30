@@ -171,6 +171,15 @@ def slack_threshold_n(params: AxleYoyoParams, v_scale_mps: float) -> float:
     return _SLACK_SCALE * max(t_orb, t_sp)
 
 
+def _scaled_slack_threshold(params: AxleYoyoParams, speed: float) -> float:
+    """Divide eps_T by μV²/L before either force can round to zero."""
+    radius = params.axle_radius_m
+    arm = _positive("scaled radius", radius / params.max_length_m)
+    spin = abs(radius * params.initial_spin_radps / speed)
+    ratio = max(1.0, spin / math.sqrt(arm))
+    return _positive("scaled slack threshold", _SLACK_SCALE * ratio * ratio)
+
+
 def detect_slack_onset(
     t_start: float,
     t_end: float,
@@ -357,7 +366,8 @@ def _integrate_branch(
     a_nd, mu_nd = a / lm, _positive("scaled mass", mu / mt)
     i_nd = events.scaled_inertia(p.axle_inertia_kgm2, mt, a)
     s_den = _positive("scaled inertia denominator", i_nd / mu_nd + 1.0)
-    tc = (mt * v_sc**2 / lm) / (1.0 / mu_nd + 1.0 / i_nd)
+    # T/(μV²/L) = [I/(I + μa²)] (l/L) (theta' L/V)².
+    tc = i_nd / (i_nd + mu_nd)
 
     def rhs(_t: float, u: np.ndarray) -> np.ndarray:
         l_n, _, td, w_n = u
@@ -436,7 +446,8 @@ def simulate_axle_yoyo(params: AxleYoyoParams) -> AxleYoyoRun:
     segs: list[tuple[np.ndarray, np.ndarray, int]] = []
     t_cur, wrap, turn = 0.0, s0, None
     out: tuple[float | None, float | None, str] = (None, None, "horizon")
-    sc = (v_sc, t_sc, eps_t)
+    threshold = _scaled_slack_threshold(params, v_sc) if td0 else 0.0
+    sc = (v_sc, t_sc, threshold)
     for _ in range(2):
         tn0 = _com_kinematics(st[None, :], np.array([wrap]), params)[4]
         if float(tn0[0]) < -eps_t:

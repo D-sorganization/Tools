@@ -125,7 +125,7 @@ def branch_clock(
 def dense_tension(
     state_at: Callable[[float], np.ndarray], time_scale: float, tension_scale: float
 ) -> Callable[[float], float]:
-    """Evaluate tension in newtons using one dense state per physical time."""
+    """Evaluate scaled tension using one dense state per physical time."""
 
     def tension(time_s: float) -> float:
         state = state_at(time_s / time_scale)

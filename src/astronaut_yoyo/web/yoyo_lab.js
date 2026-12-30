@@ -214,17 +214,22 @@
       speed: speed,
       time: positive("launch time", cfg.maxLength / speed),
       aNd: a / cfg.maxLength,
-      epsT: TOLERANCES.slack * Math.max(cfg.mu * speed * speed / cfg.maxLength,
+      epsN: TOLERANCES.slack * Math.max(cfg.mu * speed * speed / cfg.maxLength,
         cfg.mu * a * cfg.spin * cfg.spin)
     };
     // Neutral motion and immediate clearance need no loaded solver.
     if (cfg.rate === 0 || inboundAtClearance(cfg, start, cfg.side)) return base;
     const muNd = positive("scaled mass", cfg.mu / cfg.total);
     const iNd = positive("scaled inertia", scaledInertia(cfg));
+    // Divide both event terms by μV²/L before converting to newtons.
+    const arm = positive("scaled radius", base.aNd);
+    const spin = Math.abs(a * cfg.spin / speed);
+    const ratio = Math.max(1, spin / Math.sqrt(arm));
     return {
       ...base,
       sDen: positive("scaled inertia denominator", iNd / muNd + 1),
-      tensionScale: (cfg.total * speed * speed / cfg.maxLength) / (1 / muNd + 1 / iNd)
+      epsT: positive("scaled slack threshold", TOLERANCES.slack * ratio * ratio),
+      tensionScale: iNd / (iNd + muNd)
     };
   }
 
@@ -597,7 +602,7 @@
     var current = start, side = cfg.side, time = 0, pass;
     for (pass = 0; pass < MAX_BRANCHES; pass++) {
       var tension = tensionOf(current[0], current[2], cfg);
-      if (tension < -g.epsT) {
+      if (tension < -g.epsN) {
         segments.push(point(time, current, side));
         outcome = { reason: "slack", time: null, slack: time };
         break;

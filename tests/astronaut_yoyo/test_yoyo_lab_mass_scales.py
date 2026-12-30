@@ -324,7 +324,17 @@ def test_jump_gate_preserves_small_displacements(engine: str) -> None:
 
 
 @pytest.mark.parametrize("engine", ["python", "javascript"])
-@pytest.mark.parametrize("powers", [(512, -200, 0), (480, 64, -2), (-490, -96, 2)])
+@pytest.mark.parametrize(
+    "powers",
+    [
+        (512, -200, 0),
+        (480, 64, -2),
+        (-490, -96, 2),
+        # The SI multiplier of the slack event rounds to zero, but the
+        # launch tension is exactly two units of 2**-1074 N.
+        (256, -812, -2),
+    ],
+)
 def test_loaded_flight_preserves_dimensionless_inertia(
     engine: str, powers: tuple[int, int, int]
 ) -> None:
@@ -358,6 +368,7 @@ def test_loaded_flight_preserves_dimensionless_inertia(
     )
     baseline = simulate(reference, engine)
     run = simulate(scaled, engine)
+    assert not run["tether_slack"]
     assert run["termination_reason"] == "horizon"
     assert run["conservation"]["within_tolerances"]
     for field, factor in (
