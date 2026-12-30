@@ -91,8 +91,10 @@ function finiteMotion(
   // Recover the lever arm from the reported point so rounding it away is detectable.
   const arm = subtract(reference, axisPoint);
   const orbital = cross(omega, arm);
+  // The arm's norm can overflow even when each coordinate reconstructs exactly.
+  const radiusM = Math.hypot(...arm);
   const residual = Math.hypot(...subtract(add(orbital, axial), velocity));
-  if (!Number.isFinite(rate) || !Number.isFinite(residual)) {
+  if (![rate, radiusM, residual].every(Number.isFinite)) {
     throw new RangeError("screw decomposition must be finite");
   }
   if (residual > RECONSTRUCTION_TOLERANCE_MPS) {
@@ -108,7 +110,7 @@ function finiteMotion(
     pitchMPerRad: pitch,
     angularRateRadS: rate,
     axialSpeedMps: pitch * rate,
-    radiusM: Math.hypot(...arm),
+    radiusM,
     orbitalVelocityMps: orbital,
     axialVelocityMps: axial,
     reconstructionResidualMps: residual,

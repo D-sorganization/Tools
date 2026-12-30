@@ -3,6 +3,12 @@
   "scale_exponent": 1023,
   "extent_m": 1.5,
   "half_length_m": 1.35,
+  "lever_arm": {
+    "spin_z_rad_s": 0.5,
+    "velocity_xy_m_s": [0.375, 0.5],
+    "radius_m": 1.25,
+    "overflow_velocity_xy_m_s": [0.75, 0.75]
+  },
   "rejected": [
     { "id": "axis end only", "origin_m": [0, 0, 0.75] },
     { "id": "helix interior only", "origin_m": [1.9375, 0, 0] }

@@ -46,6 +46,22 @@ RECONSTRUCTION = json.loads(
 )
 
 
+def test_radius_range_with_finite_axis_coordinates() -> None:
+    """The scaled 3-4-5 arm fits, but the longer diagonal exceeds float64."""
+    arm = GLYPH["lever_arm"]
+
+    def twist(velocity: list[float]) -> np.ndarray:
+        vx, vy = velocity
+        return np.array(
+            [0, 0, arm["spin_z_rad_s"], vx * GLYPH_SCALE, vy * GLYPH_SCALE, 0]
+        )
+
+    motion = analyze_twist(twist(arm["velocity_xy_m_s"]), np.zeros(3))
+    assert motion.radius_m == arm["radius_m"] * GLYPH_SCALE
+    with pytest.raises(PostconditionError, match="finite"):
+        analyze_twist(twist(arm["overflow_velocity_xy_m_s"]), np.zeros(3))
+
+
 def test_glyph_preserves_every_point_when_full_span_overflows() -> None:
     """Each end fits, although their separation exceeds the binary64 range."""
     motion = analyze_twist(np.array(GLYPH["twist"]), np.zeros(3))

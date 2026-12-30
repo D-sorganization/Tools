@@ -39,6 +39,17 @@ function close(actual: unknown, expected: unknown): void {
 }
 
 describe("screw-axis golden fixture", () => {
+  it("distinguishes a finite lever arm from finite components with an overflowing norm", () => {
+    const arm = glyphRange.lever_arm;
+    const twist = ([vx, vy]: number[]): Twist6 =>
+      [0, 0, arm.spin_z_rad_s, vx * glyphScale, vy * glyphScale, 0];
+    const motion = analyzeTwist(twist(arm.velocity_xy_m_s), [0, 0, 0]);
+    expect(motion.radiusM).toBe(arm.radius_m * glyphScale);
+    const overflow = twist(arm.overflow_velocity_xy_m_s);
+    expect(() => analyzeTwistChecked(overflow, [0, 0, 0])).toThrow(/finite/);
+    expect(() => analyzeTwist(overflow, [0, 0, 0])).toThrow(/finite/);
+  });
+
   it("preserves every glyph point when the full span overflows", () => {
     const motion = analyzeTwist(glyphRange.twist as Twist6, [0, 0, 0]);
     const unit = buildScrewGlyph(motion, glyphRange.extent_m)!;
