@@ -59,6 +59,8 @@ export interface FreeFallResult extends BalancePeaks {
   readonly maxTensionN: number;
   readonly shapeDriftM: number;
   readonly nodeAccelerationSpreadMS2: number;
+  /** Maximum norm of v(t)/t minus the gravity vector since release from rest. */
+  readonly maxMeanAccelerationErrorMS2: number;
 }
 
 export interface SupportedDropResult extends BalancePeaks {
@@ -119,10 +121,7 @@ function halfLinkMasses(linkLengthsM: readonly number[], totalMassKg: number): n
   });
 }
 
-/** Benchmark 1 mirror: unsupported straight chain released from rest in gravity. */
-export const runFreeFall = (parameters: FreeFallParameters): FreeFallResult => {
-  const validated = validateFreeFallParameters(parameters);
-  const { timestepS, links, lengthM, totalMassKg, gravityMS2 } = validated;
+function freeFallLaunch({ links, lengthM, totalMassKg }: FreeFallParameters) {
   const linkLength = lengthM / links;
   const nodeCount = links + 1;
   const linkLengthsM = new Array<number>(links).fill(linkLength);
@@ -139,22 +138,12 @@ export const runFreeFall = (parameters: FreeFallParameters): FreeFallResult => {
     positionsM: startPositions,
     velocitiesMs: startPositions.map(() => [0, 0] as Vec2),
   };
-  const durationS = validated.durationS ?? 0.5 * Math.sqrt(lengthM / gravityMS2);
-  const balance = new ChainBalance(topology, start, gravityMS2);
+  return { topology, start };
+}
 
-  let current = start;
-  let maxTensionN = 0;
-  for (const dt of benchmarkSteps(durationS, timestepS)) {
-    const outcome = rattleStep(topology, current, dt, gravityMS2);
-    balance.record(outcome, dt);
-    current = outcome.state;
-    outcome.linkTensionsN.forEach((tension) => {
-      maxTensionN = Math.max(maxTensionN, Math.abs(tension));
-    });
-  }
-
+function freeFallEndpoint(start: ChainState, current: ChainState, durationS: number) {
   let shapeDriftM = 0;
-  for (let index = 1; index < nodeCount; index += 1) {
+  for (let index = 1; index < start.positionsM.length; index += 1) {
     const relStartX = start.positionsM[index][0] - start.positionsM[0][0];
     const relStartY = start.positionsM[index][1] - start.positionsM[0][1];
     const relEndX = current.positionsM[index][0] - current.positionsM[0][0];
@@ -166,6 +155,37 @@ export const runFreeFall = (parameters: FreeFallParameters): FreeFallResult => {
   const accY = current.velocitiesMs.map((v, i) => (v[1] - start.velocitiesMs[i][1]) / durationS);
   const spreadX = Math.max(...accX) - Math.min(...accX);
   const spreadY = Math.max(...accY) - Math.min(...accY);
+  return { shapeDriftM, nodeAccelerationSpreadMS2: Math.max(spreadX, spreadY) };
+}
+
+/** Benchmark 1 mirror: unsupported straight chain released from rest in gravity. */
+export const runFreeFall = (parameters: FreeFallParameters): FreeFallResult => {
+  const validated = validateFreeFallParameters(parameters);
+  const { timestepS, links, lengthM, totalMassKg, gravityMS2 } = validated;
+  const { topology, start } = freeFallLaunch(validated);
+  const durationS = validated.durationS ?? 0.5 * Math.sqrt(lengthM / gravityMS2);
+  const balance = new ChainBalance(topology, start, gravityMS2);
+
+  let current = start;
+  let maxTensionN = 0;
+  let maxMeanAccelerationErrorMS2 = 0;
+  let sample = 0;
+  for (const dt of benchmarkSteps(durationS, timestepS)) {
+    const outcome = rattleStep(topology, current, dt, gravityMS2);
+    balance.record(outcome, dt);
+    current = outcome.state;
+    // Match the solver clock, including the shortened final step.
+    sample += 1;
+    const elapsed = Math.min(sample * timestepS, durationS);
+    for (const [vx, vy] of current.velocitiesMs) {
+      const error = Math.hypot(vx / elapsed, vy / elapsed + gravityMS2);
+      maxMeanAccelerationErrorMS2 = Math.max(maxMeanAccelerationErrorMS2, error);
+    }
+    outcome.linkTensionsN.forEach((tension) => {
+      maxTensionN = Math.max(maxTensionN, Math.abs(tension));
+    });
+  }
+
   return {
     timestepS,
     durationS,
@@ -174,8 +194,8 @@ export const runFreeFall = (parameters: FreeFallParameters): FreeFallResult => {
     totalMassKg,
     gravityMS2,
     maxTensionN,
-    shapeDriftM,
-    nodeAccelerationSpreadMS2: Math.max(spreadX, spreadY),
+    ...freeFallEndpoint(start, current, durationS),
+    maxMeanAccelerationErrorMS2,
     ...balance.peaks,
   };
 };

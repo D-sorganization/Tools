@@ -3,10 +3,10 @@
   "entries": [
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 3506,
+      "bytes_lf": 3627,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "6200e751369ddabc197fbf25a43f3ab106b2501804a850a200c1b494c1ae1cc5",
+      "content_sha256_lf": "6ef381e5023e8a9b19e6fc86f5d1cfad9e30043bfcf136dc62bffc0b671b0e55",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-FALLING-CHAIN-INIT-PY-5CCF8F03578F",
       "language": "python",
@@ -111,6 +111,7 @@
         "test_paths": [],
         "unit_mentions": [
           "J",
+          "g",
           "s"
         ],
         "validation_paths": []
@@ -245,10 +246,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 14631,
+      "bytes_lf": 14984,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "0838acc48299e1f534ff1de758f0c0379b920a8e380015c26a3477c6425eb7a8",
+      "content_sha256_lf": "c537fe908be3b5560dc4179b8fb9a8d3da6acca91bdc69d1284555634d53a0ae",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-FALLING-CHAIN-BENCHMARKS-PY-67279C7F23A0",
       "language": "python",
@@ -592,10 +593,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 1844,
+      "bytes_lf": 1932,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "3ee11a2cfd8df4f2befdacbd49fa32a4138181e73e1ffe8a4b2771a36427b25d",
+      "content_sha256_lf": "f74c917df3573b78a103ef6d18fa241184e50f4c0a6152bd2548e82e0f5d711f",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-FALLING-CHAIN-REPORTS-PY-A7164DDBE91A",
       "language": "python",
@@ -617,7 +618,7 @@
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "not-applicable",
+        "units": "mapped",
         "validation": "not-applicable"
       },
       "traceability": {
@@ -655,7 +656,9 @@
         "test_paths": [
           "tests/shared/python/falling_chain/test_falling_chain_benchmarks_6559.py"
         ],
-        "unit_mentions": [],
+        "unit_mentions": [
+          "g"
+        ],
         "validation_paths": []
       }
     }

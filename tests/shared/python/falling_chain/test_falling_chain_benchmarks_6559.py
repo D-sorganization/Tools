@@ -77,6 +77,7 @@ def test_free_fall_benchmark_is_rigid_and_tension_free() -> None:
     assert report.shape_drift_m <= 1e-12 * report.length_m
     assert report.max_tension_n <= 1e-10 * report.total_mass_kg * report.gravity_m_s2
     assert report.node_acceleration_spread_m_s2 <= 1e-10 * report.gravity_m_s2
+    assert report.max_mean_acceleration_error_m_s2 <= 1e-10 * report.gravity_m_s2
 
 
 def test_supported_u_drop_is_lossless_and_momentum_consistent() -> None:
@@ -287,6 +288,8 @@ def test_shared_fixture_is_valid_json_with_normalisation_record() -> None:
     normalisation = payload["parameters"]["whip"]["velocity_norm"]
     assert normalisation["profile"] == "(1 - 4*s/L)_+^2"
     assert normalisation["tangency"] == "J v = 0 at t = 0"
+    assert normalisation["speed_m_s"] == "sqrt(max(g*L, 2*W_in/M))"
+    assert normalisation["peak_error"] == "max_{t,i} abs(J_i v)/(d_i*V_c)"
     assert payload["goldens"]["amplification_exceeds_unity"] is True
 
 

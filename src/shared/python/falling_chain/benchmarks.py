@@ -97,6 +97,12 @@ def _straight_positions(link_lengths_m: FloatArray) -> FloatArray:
     return np.column_stack((cumulative, np.zeros_like(cumulative)))
 
 
+def _free_fall_error(run: ChainRun, gravity: float) -> float:
+    """Compare each mean acceleration since release from rest with gravity."""
+    mean = run.velocities[1:] / run.time_s[1:, None, None]
+    return float(np.max(np.hypot(mean[..., 0], mean[..., 1] + gravity)))
+
+
 def run_free_fall_benchmark(
     timestep_s: float = 2e-4,
     *,
@@ -152,6 +158,7 @@ def run_free_fall_benchmark(
         max_tension_n=float(np.max(np.abs(run.link_tension_n), initial=0.0)),
         shape_drift_m=shape_drift,
         node_acceleration_spread_m_s2=spread,
+        max_mean_acceleration_error_m_s2=_free_fall_error(run, gravity_m_s2),
         **asdict(_peaks(run)),
     )
 
