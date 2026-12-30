@@ -85,6 +85,44 @@ def _angular_launch(exponent: int) -> model.AxleYoyoParams:
     )
 
 
+def _balanced_clearance(length_power: int, mass_power: int) -> model.AxleYoyoParams:
+    # Unit tangential speed, zero spin and I = mu*a² make T = mu/(2*l).
+    # Construct I by exponent addition because a² itself need not fit.
+    mass = 2.0 ** (mass_power + 1)
+    return replace(
+        _angular_launch(length_power),
+        mass_hand_kg=mass,
+        mass_axle_kg=mass,
+        axle_inertia_kgm2=2.0 ** (mass_power + 2 * length_power - 2),
+    )
+
+
+@pytest.mark.parametrize("engine", ["python", "javascript"])
+@pytest.mark.parametrize(
+    "powers", [(0, -1024), (600, -200), (-600, 200), (512, -561), (-512, 512)]
+)
+def test_loaded_tension_survives_unrepresentable_intermediates(
+    engine: str, powers: tuple[int, int]
+) -> None:
+    """A divergent reciprocal mass or unresolved a² must not erase load."""
+    params = _balanced_clearance(*powers)
+    with np.errstate(over="raise", invalid="raise"):
+        run = simulate(params, engine)
+    assert run["hand_clearance_time_s"] == 0
+    np.testing.assert_array_equal(run["tension_n"], 2.0 ** (powers[1] - powers[0] - 1))
+    assert run["conservation"]["within_tolerances"]
+
+
+@pytest.mark.parametrize("engine", ["python", "javascript"])
+@pytest.mark.parametrize("powers", [(512, -562), (-512, 513), (512, -600), (-512, 600)])
+def test_unrepresentable_load_cannot_be_certified(
+    engine: str, powers: tuple[int, int]
+) -> None:
+    """Reject the half-subnormal tie, the first overflowing power and beyond."""
+    with np.errstate(over="raise", invalid="raise"):
+        _assert_rejected(_balanced_clearance(*powers), engine, "tension")
+
+
 @pytest.mark.parametrize("engine", ["python", "javascript"])
 def test_last_finite_power_of_two_angular_scale(engine: str) -> None:
     """The scale MLV = 2**1023 and H = 2**1021 are both representable."""
