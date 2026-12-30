@@ -6,6 +6,7 @@
  * carries the bilateral constraint `C_i = 0.5 * (|q_{i+1} - q_i|^2 - d_i^2) = 0`.
  */
 
+import { binaryUnits, roundedProduct } from "./compensatedGeometry";
 import {
   type ChainState,
   type ChainTopology,
@@ -19,6 +20,7 @@ import {
   validateTopology,
 } from "./fallingChainRattleValidation";
 
+const MIN_NORMAL = 2 ** -1022; // Smallest normal binary64 value.
 const MAX_NEWTON_ITERATIONS = 60;
 const LINK_DEFECT_TOLERANCE = 1e-12;
 // ChainMesh admits initial drift and scaled Jv independently of Newton convergence.
@@ -321,8 +323,14 @@ export const rattleStep = (
   const fixed = isFixed(topology);
   const gravity: Vec2 = [0, -gravityMag];
 
-  const halfDtSquared = 0.5 * dt * dt;
-  const predicted = predictPositions(state, fixed, dt, -halfDtSquared * gravityMag);
+  const halfDtSquared = requirePositiveFinite("0.5 * dtS²", 0.5 * dt * dt);
+  // Avoid amplifying the rounding error of a subnormal SHAKE coefficient.
+  const drop = halfDtSquared < MIN_NORMAL
+    ? roundedProduct(
+      binaryUnits(0.5 * dt) * binaryUnits(dt) * binaryUnits(gravityMag), 3, "gravity drop",
+    )
+    : halfDtSquared * gravityMag;
+  const predicted = predictPositions(state, fixed, dt, -drop);
   const positionStage = projectPositions(
     state.positionsM, predicted, links, inverses, halfDtSquared,
   );

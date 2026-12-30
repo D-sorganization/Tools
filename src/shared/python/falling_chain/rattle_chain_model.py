@@ -25,7 +25,9 @@ verified that code omits inertial coupling and constraint reactions.
 from __future__ import annotations
 
 import math
+import sys
 from dataclasses import dataclass, fields, replace
+from fractions import Fraction
 
 import numpy as np
 from scipy.linalg import solve_banded
@@ -40,9 +42,9 @@ from .mesh_contract import (
     characteristic_speed,
     checked_arithmetic,
     conservation_scales,
+    integration_grid,
     mesh_arrays,
     squared_length_bounds,
-    validate_scalar,
 )
 
 __all__ = [
@@ -59,8 +61,6 @@ __all__ = [
 
 _MAX_SHAKE_ITERATIONS = 20
 _MAX_TANGENCY_CORRECTIONS = 3
-_MAX_DT_S = 2.0e-2
-_MAX_STEPS = 50_000
 
 
 @dataclass(frozen=True)
@@ -225,7 +225,14 @@ def _step_rattle(
     """Advance one reversible RATTLE step and compute forces and angular impulse."""
     e_old = q_old[1:] - q_old[:-1]
     drift = params.dt * v_old
-    fall = 0.5 * params.dt * params.dt * params.accel
+    half_dt_squared = 0.5 * params.dt * params.dt
+    # When the SHAKE coefficient is subnormal, rounding it before applying
+    # gravity can double the drop. Round the complete product once instead.
+    if half_dt_squared < sys.float_info.min:
+        drop = float(Fraction(params.gravity) * Fraction(params.dt) ** 2 / 2)
+        fall = np.array([0.0, -drop])
+    else:
+        fall = half_dt_squared * params.accel
     # TwoSum keeps the small gravity term when drift cancels the initial height.
     displacement = drift + fall
     rounded_fall = displacement - drift
@@ -261,24 +268,10 @@ def _residual(numerator: np.ndarray, scale: float) -> float:
 
 
 def _build_params(
-    mesh: ChainMesh, dt_s: float, duration_s: float
-) -> tuple[_SolverParams, np.ndarray, np.ndarray, int]:
-    """Validate step parameters and build immutable solver arrays."""
+    mesh: ChainMesh, dt: float
+) -> tuple[_SolverParams, np.ndarray, np.ndarray]:
+    """Build solver arrays for a validated nominal step."""
     d, mass, q, v, gravity, pins = mesh_arrays(mesh)
-    dt = validate_scalar("dt_s", dt_s)
-    duration = validate_scalar("duration_s", duration_s)
-    if not 0.0 < dt <= _MAX_DT_S:
-        raise FallingChainError(f"dt_s must be in (0, {_MAX_DT_S}], got {dt}")
-    if duration <= 0 or duration > _MAX_STEPS * dt:
-        raise FallingChainError(f"duration_s must be in (0, {_MAX_STEPS * dt}]")
-    # Compare grid times directly. Division can round an off-grid endpoint
-    # onto an integer or put an exact endpoint just above one.
-    whole = math.floor(duration / dt)
-    steps = whole + int(whole * dt < duration)
-    if not 1 <= steps <= _MAX_STEPS:
-        raise FallingChainError(
-            f"step count must be in [1, {_MAX_STEPS}], got {duration / dt:g}"
-        )
     inv_m = 1.0 / mass
     inv_m[list(pins)] = 0.0
     pin_idx = np.fromiter(pins, dtype=int, count=len(pins))
@@ -301,7 +294,7 @@ def _build_params(
         dt=dt,
         dead=(inv_m[:-1] + inv_m[1:]) == 0.0,
     )
-    return params, q, v, steps
+    return params, q, v
 
 
 def simulate(mesh: ChainMesh, dt_s: float, duration_s: float) -> ChainRun:
@@ -320,7 +313,8 @@ def simulate(mesh: ChainMesh, dt_s: float, duration_s: float) -> ChainRun:
 
 
 def _integrate(mesh: ChainMesh, dt_s: float, duration_s: float) -> ChainRun:
-    params, q, v, steps = _build_params(mesh, dt_s, duration_s)
+    dt, steps, last = integration_grid(dt_s, duration_s)
+    params, q, v = _build_params(mesh, dt)
     nodes = params.mass.size
     time_s = params.dt * np.arange(steps + 1, dtype=float)
     time_s[-1] = duration_s
@@ -336,8 +330,8 @@ def _integrate(mesh: ChainMesh, dt_s: float, duration_s: float) -> ChainRun:
     trace.pos_hist[0], trace.vel_hist[0] = q, v
     for k in range(steps):
         step = params
-        if k == steps - 1 and steps * params.dt != duration_s:
-            step = replace(params, dt=float(duration_s - time_s[k]))
+        if k == steps - 1 and last != dt:
+            step = replace(params, dt=last)
         q, v, step_tension, react, ang_delta = _step_rattle(q, v, step)
         trace.pos_hist[k + 1], trace.vel_hist[k + 1] = q, v
         trace.tension[k] = step_tension

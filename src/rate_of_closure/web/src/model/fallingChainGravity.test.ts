@@ -44,3 +44,35 @@ describe("unsupported RATTLE gravity step", () => {
     expect(step.state.velocitiesMs).toEqual([[0, -dt / 2], [0, -dt / 2]]);
   });
 });
+
+describe("binary64 position kick boundary", () => {
+  const rest: ChainState = { positionsM: [[0, 0], [1, 0]], velocitiesMs: [[0, 0], [0, 0]] };
+  const tie = 2 ** -537;
+
+  it("rejects a direct step when half the squared timestep rounds to zero", () => {
+    expect(() => rattleStep(freeRod, rest, tie, 8)).toThrow(/dtS/);
+  });
+
+  it("preserves the last bit when gravity restores a normal displacement", () => {
+    // Rounding g times dt first loses the final bit of the exact product.
+    const dt = 1.6 * 2 ** -516;
+    const step = rattleStep(freeRod, rest, dt, 1000);
+    const height = -(1.25 + Number.EPSILON) * 2 ** -1022;
+    expect(step.state.positionsM).toEqual([[0, height], [1, height]]);
+  });
+
+  // At the next binary64 step, dt²/2 is just over half a subnormal unit.
+  // Multiplying a rounded coefficient by g would give a full g units.
+  it.each([[1, 1], [3, 2], [8, 4], [1000, 500]])(
+    "rounds the physical displacement under gravity %s only after scaling",
+    (acceleration, units) => {
+      const dt = tie * (1 + Number.EPSILON);
+      const step = rattleStep(freeRod, rest, dt, acceleration);
+      const height = -units * Number.MIN_VALUE;
+      const speed = -acceleration * dt;
+      expect(step.state.positionsM).toEqual([[0, height], [1, height]]);
+      expect(step.state.velocitiesMs).toEqual([[0, speed], [0, speed]]);
+      expect(step.linkTensionsN).toEqual([0]);
+    },
+  );
+});
