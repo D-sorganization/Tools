@@ -157,11 +157,26 @@
     const divisor = (moment << (2n * UNIT_BITS)) + mass * arm ** 2n;
     const spacingPower = upper ? 1023n - (PRECISION_BITS - 1n) : -UNIT_BITS;
     const denominator = divisor << (2n * UNIT_BITS + spacingPower);
+    return roundRatio(numerator, denominator, spacingPower);
+  }
+
+  function roundRatio(numerator, denominator, spacingPower) {
     const quotient = numerator / denominator;
     const twiceRemainder = 2n * (numerator % denominator);
     const roundUp = twiceRemainder > denominator ||
       (twiceRemainder === denominator && quotient % 2n === 1n);
     return Number(quotient + (roundUp ? 1n : 0n)) * 2 ** Number(spacingPower);
+  }
+
+  function scaledInertia(cfg) {
+    // Compute I/(M a²) once per launch. Measured in units u = 2^-1074,
+    // the ratio is i/(m*r²*u³). Round once at its binary64 spacing.
+    const [inertia, total, radius] = [cfg.inertia, cfg.total, cfg.axleRadius].map(unitsOf);
+    const numerator = inertia << (3n * UNIT_BITS);
+    const denominator = total * radius ** 2n;
+    const bits = BigInt((numerator / denominator).toString(2).length);
+    const shift = bits > PRECISION_BITS ? bits - PRECISION_BITS : 0n;
+    return roundRatio(numerator, denominator << shift, shift - UNIT_BITS);
   }
 
   function tensionOf(length, rate, cfg) {
@@ -186,19 +201,29 @@
       cfg.inertia * spin * spin);
   }
 
+  function inboundAtClearance(cfg, state, side) {
+    return state[0] === cfg.handClearance && side * state[3] > side * state[2];
+  }
+
   // Nondimensionalisation: length /L, time /(L/v_s), spin a/v_s, as in the
   // Python reference's _integrate_branch scales.
-  function scales(cfg, energy) {
+  function scales(cfg, energy, start) {
     const a = cfg.axleRadius;
     const speed = Math.sqrt(positive("launch speed squared", 2 * energy / cfg.total));
-    var muNd = cfg.mu / cfg.total, iNd = cfg.inertia / (cfg.total * a * a);
-    return {
+    const base = {
       speed: speed,
       time: positive("launch time", cfg.maxLength / speed),
       aNd: a / cfg.maxLength,
-      sDen: iNd / muNd + 1,
       epsT: TOLERANCES.slack * Math.max(cfg.mu * speed * speed / cfg.maxLength,
-        cfg.mu * a * cfg.spin * cfg.spin),
+        cfg.mu * a * cfg.spin * cfg.spin)
+    };
+    // Neutral motion and immediate clearance need no loaded solver.
+    if (cfg.rate === 0 || inboundAtClearance(cfg, start, cfg.side)) return base;
+    const muNd = positive("scaled mass", cfg.mu / cfg.total);
+    const iNd = positive("scaled inertia", scaledInertia(cfg));
+    return {
+      ...base,
+      sDen: positive("scaled inertia denominator", iNd / muNd + 1),
       tensionScale: (cfg.total * speed * speed / cfg.maxLength) / (1 / muNd + 1 / iNd)
     };
   }
@@ -368,7 +393,7 @@
   function integrateBranch(cfg, g, tStart, start, side) {
     if (cfg.rate === 0) return neutralBranch(cfg, tStart, start, side);
     const atClearance = start[0] === cfg.handClearance;
-    const inbound = atClearance && side * start[3] > side * start[2];
+    const inbound = inboundAtClearance(cfg, start, side);
     let span;
     if (inbound) {
       finite("solver span", cfg.duration);
@@ -566,7 +591,8 @@
     var start = [cfg.initialLength, cfg.angle, cfg.rate, cfg.spin];
     if (cfg.spin === 0 && cfg.rate === 0) return stationaryRun(cfg, start);
     const energy = positive("launch energy", restEnergy(cfg, cfg.initialLength, cfg.rate, cfg.spin));
-    var g = scales(cfg, energy), segments = [], turn = null;
+    const g = scales(cfg, energy, start), segments = [];
+    let turn = null;
     var outcome = { reason: "horizon", time: null, slack: null };
     var current = start, side = cfg.side, time = 0, pass;
     for (pass = 0; pass < MAX_BRANCHES; pass++) {

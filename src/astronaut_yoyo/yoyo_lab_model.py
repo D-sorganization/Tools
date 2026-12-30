@@ -354,8 +354,10 @@ def _integrate_branch(
         return events.neutral_branch(
             (t0, p.max_duration_s), st0, (speed, boundary), p.samples_per_segment
         )
-    a_nd, mu_nd, i_nd = a / lm, mu / mt, p.axle_inertia_kgm2 / (mt * a**2)
-    s_den, tc = i_nd / mu_nd + 1.0, (mt * v_sc**2 / lm) / (1.0 / mu_nd + 1.0 / i_nd)
+    a_nd, mu_nd = a / lm, _positive("scaled mass", mu / mt)
+    i_nd = events.scaled_inertia(p.axle_inertia_kgm2, mt, a)
+    s_den = _positive("scaled inertia denominator", i_nd / mu_nd + 1.0)
+    tc = (mt * v_sc**2 / lm) / (1.0 / mu_nd + 1.0 / i_nd)
 
     def rhs(_t: float, u: np.ndarray) -> np.ndarray:
         l_n, _, td, w_n = u

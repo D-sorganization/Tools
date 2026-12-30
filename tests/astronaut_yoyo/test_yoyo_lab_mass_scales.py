@@ -321,3 +321,69 @@ def test_jump_gate_preserves_small_displacements(engine: str) -> None:
     run = simulate(short, engine)
     np.testing.assert_array_equal(run["turnaround"]["jump_disp_m"], expected * scale)
     assert not run["conservation"]["within_tolerances"]
+
+
+@pytest.mark.parametrize("engine", ["python", "javascript"])
+@pytest.mark.parametrize("powers", [(512, -200, 0), (480, 64, -2), (-490, -96, 2)])
+def test_loaded_flight_preserves_dimensionless_inertia(
+    engine: str, powers: tuple[int, int, int]
+) -> None:
+    """Scaling lengths and times together must preserve the loaded trajectory."""
+    length_power, mass_power, moment_power = powers
+    radius, total = 2.0**length_power, 2.0**mass_power
+    # I/(M a²) is exact even when a² or M a² is outside binary64.
+    reference = model.AxleYoyoParams(
+        4.0,
+        8.0,
+        1.0,
+        2.0**moment_power,
+        0.5,
+        0.5,
+        0.0,
+        0.25,
+        wrap_side=1,
+        max_duration_s=1.0,
+        samples_per_segment=9,
+    )
+    scaled = replace(
+        reference,
+        initial_length_m=4 * radius,
+        max_length_m=8 * radius,
+        axle_radius_m=radius,
+        axle_inertia_kgm2=2.0 ** (moment_power + mass_power + 2 * length_power),
+        mass_hand_kg=total / 2,
+        mass_axle_kg=total / 2,
+        initial_angular_rate_radps=0.25 / radius,
+        max_duration_s=radius,
+    )
+    baseline = simulate(reference, engine)
+    run = simulate(scaled, engine)
+    assert run["termination_reason"] == "horizon"
+    assert run["conservation"]["within_tolerances"]
+    for field, factor in (
+        ("length_m", radius),
+        ("spin_radps", 1 / radius),
+        ("tension_n", total / radius),
+    ):
+        np.testing.assert_array_equal(run[field], np.asarray(baseline[field]) * factor)
+
+
+@pytest.mark.parametrize("engine", ["python", "javascript"])
+@pytest.mark.parametrize("power", [-1074, 1021, 1023])
+def test_unresolved_inertia_cannot_drive_a_loaded_step(engine: str, power: int) -> None:
+    """The solver must not silently substitute a zero or infinite inertia."""
+    radius = 2.0 if power < 0 else 0.5
+    params = model.AxleYoyoParams(
+        4 * radius,
+        8 * radius,
+        radius,
+        2.0**power,
+        0.5,
+        0.5,
+        0.0,
+        1.0,
+        wrap_side=1,
+        max_duration_s=0.25,
+        samples_per_segment=3,
+    )
+    _assert_rejected(params, engine, "scaled inertia")

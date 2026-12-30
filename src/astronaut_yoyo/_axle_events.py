@@ -283,6 +283,17 @@ def resolve_event(times: list[np.ndarray]) -> str:
     return "horizon"
 
 
+def scaled_inertia(inertia: float, total: float, radius: float) -> float:
+    """Return positive I/(M a²) from validated inputs, or reject unresolved scales."""
+    try:
+        ratio = float(Fraction(inertia) / (Fraction(total) * Fraction(radius) ** 2))
+    except OverflowError as exc:
+        raise YoyoLabError("scaled inertia outside the representable range") from exc
+    if ratio == 0:
+        raise YoyoLabError("scaled inertia outside the representable range")
+    return ratio
+
+
 def _limit_tension(
     length: np.ndarray, rate: np.ndarray, axle: tuple[float, float, float]
 ) -> np.ndarray:
