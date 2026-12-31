@@ -134,7 +134,7 @@
         "public_surfaces": "mapped",
         "publication": "blocked",
         "routes": "not-applicable",
-        "tests": "not-applicable",
+        "tests": "mapped",
         "units": "not-applicable",
         "validation": "not-applicable"
       },
@@ -175,7 +175,9 @@
             "signature": null
           }
         ],
-        "test_paths": [],
+        "test_paths": [
+          "tests/data_processor_io/test_bulk_facade_local_tables.py"
+        ],
         "unit_mentions": [],
         "validation_paths": []
       }

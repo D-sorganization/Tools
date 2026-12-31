@@ -657,7 +657,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-data-processing.json"
     },
     {
-      "content_sha256_lf": "b02a7ebbf054fa11bfefade9c6333f6e83c9c4fa3a083498f5e5e135420632c1",
+      "content_sha256_lf": "c1bb68cb1fb1eada2717443d9f2053cc1d1cd970ff1a6e7d0c9e3c35cd5ca262",
       "entry_count": 3,
       "package": "src/shared/python/data_processor_io",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-data-processor-io.json"
