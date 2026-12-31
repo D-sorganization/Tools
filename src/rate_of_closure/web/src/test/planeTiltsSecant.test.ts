@@ -7,6 +7,22 @@ const launch = {
   ballSpeedMps: 65, launchAngleRad: 0.22, azimuthRad: 0, spinRadS: 260, stepS: 0.01,
 };
 
+it("accepts only the nearer endpoint when both residuals round to the tolerance", () => {
+  const edge = 2 ** -20;
+  const flight = traceBallisticFlight({ ...launch, spinAxisTiltRad: edge });
+  expect(flight.landed).toBe(true);
+  const tolerance = flight.endpoint.yM;
+  const target = tolerance * 2 ** -55;
+  expect(target).toBeGreaterThan(0);
+  expect(tolerance + target).toBe(tolerance);
+  const request = { launch, tiltBracketRad: [-edge, edge] as const, residualTolM: tolerance };
+  // With a zero target the negative endpoint is exactly on the inclusive boundary.
+  expect(solveAutoCenterTilt(request).optimalTiltRad).toBe(-edge);
+  expect(solveAutoCenterTilt({ ...request, targetLateralM: target })).toEqual({
+    converged: true, optimalTiltRad: edge, lateralDispersionM: tolerance, iterations: 0,
+  });
+});
+
 it.each([-1, 1])("hits the exact signed quarter tilt in one flight probe (%i)", (sign) => {
   const edge = 5 * 2 ** -45;
   const root = sign * edge / 4;

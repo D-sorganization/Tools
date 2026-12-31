@@ -163,6 +163,15 @@ interface Sample {
   readonly residual: number;
 }
 
+/** A rounded tie can conceal a landing just outside the inclusive bound. */
+function withinTolerance(landing: number, target: number, tolerance: number): boolean {
+  const distance = Math.abs(landing - target);
+  if (distance !== tolerance) return distance < tolerance;
+  const delta = binaryUnits(landing) - binaryUnits(target);
+  const limit = binaryUnits(tolerance);
+  return -limit <= delta && delta <= limit;
+}
+
 function checkedOptions(request: AutoCenterRequest) {
   const {
     maxIterations = DEFAULT_MAX_ITERATIONS,
@@ -235,7 +244,7 @@ export function solveAutoCenterTilt(request: AutoCenterRequest): AutoCenterResul
   let low = evaluate(request.tiltBracketRad[0]);
   let high = evaluate(request.tiltBracketRad[1]);
   for (const endpoint of [low, high]) {
-    if (Math.abs(endpoint.residual) <= tol) return result(endpoint, 0);
+    if (withinTolerance(endpoint.landingM, target, tol)) return result(endpoint, 0);
   }
   if (Math.sign(low.residual) === Math.sign(high.residual)) {
     throw new AutoCenterError("AUTO_CENTER_UNBRACKETED", "landing offset does not change sign across the bracket");
@@ -243,7 +252,7 @@ export function solveAutoCenterTilt(request: AutoCenterRequest): AutoCenterResul
   let side = 0;
   for (let iteration = 1; iteration <= maxIterations; iteration += 1) {
     const probe = evaluate(secantTilt(low, high));
-    if (Math.abs(probe.residual) <= tol) return result(probe, iteration);
+    if (withinTolerance(probe.landingM, target, tol)) return result(probe, iteration);
     if (Math.sign(probe.residual) === Math.sign(low.residual)) {
       low = probe;
       if (side === -1) high = { ...high, residual: high.residual / 2 };

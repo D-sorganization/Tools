@@ -62,6 +62,16 @@ class _Sample:
     tilt: float
     landing: float
     residual: float
+    within_tolerance: bool
+
+
+def _within_tolerance(landing: float, target: float, tolerance: float) -> bool:
+    """Compare the measured difference with an inclusive binary64 bound."""
+    distance = abs(landing - target)
+    if distance != tolerance:
+        return distance < tolerance
+    # Only a rounded tie can hide a difference just outside the bound.
+    return abs(Fraction(landing) - Fraction(target)) <= Fraction(tolerance)
 
 
 def _real(code: str, name: str, value: object) -> float:
@@ -199,7 +209,9 @@ def solve_auto_center_tilt(
         landing = _real(
             "BAD_LANDING_VALUE", "landing_lateral_m(tilt)", landing_lateral_m(tilt)
         )
-        return _Sample(tilt, landing, landing - target)
+        return _Sample(
+            tilt, landing, landing - target, _within_tolerance(landing, target, tol)
+        )
 
     return _solve_bracket(evaluate, (low_tilt, high_tilt), budget, tol)
 
@@ -213,7 +225,7 @@ def _solve_bracket(
     """Accept only measured samples, never a reweighted Illinois residual."""
     low, high = evaluate(bracket[0]), evaluate(bracket[1])
     for endpoint in (low, high):
-        if abs(endpoint.residual) <= tol:
+        if endpoint.within_tolerance:
             return _result(endpoint, 0)
     if _sign(low.residual) == _sign(high.residual):
         raise AutoCenterError(
@@ -223,7 +235,7 @@ def _solve_bracket(
     side = 0
     for iteration in range(1, budget + 1):
         probe = evaluate(_secant_tilt(low, high))
-        if abs(probe.residual) <= tol:
+        if probe.within_tolerance:
             return _result(probe, iteration)
         if _sign(probe.residual) == _sign(low.residual):
             low = probe
@@ -279,14 +291,14 @@ def verify_auto_center_result(
     landing = _real(
         "BAD_LANDING_VALUE", "landing_lateral_m(tilt)", landing_lateral_m(tilt)
     )
-    if abs(landing - target) > tol:
+    if not _within_tolerance(landing, target, tol):
         raise AutoCenterError(
             "AUTO_CENTER_NOT_CONVERGED", "claimed tilt residual exceeds tolerance"
         )
     claimed = _real(
         "BAD_RESULT", "candidate.lateral_dispersion_m", candidate.lateral_dispersion_m
     )
-    if abs(claimed - target) > tol:
+    if not _within_tolerance(claimed, target, tol):
         raise AutoCenterError("RESULT_MISMATCH", "reported landing misses the target")
     if abs(claimed - landing) > rel * max(1.0, abs(landing)):
         raise AutoCenterError(

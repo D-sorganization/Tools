@@ -16180,10 +16180,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 10518,
+      "bytes_lf": 10962,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "cb9e3086ff4943c1ce3d18d890334b149e2dd18921f41acbce2e320e27145641",
+      "content_sha256_lf": "2172284b41e07e7ea6dfd12c287b13ead45075bfa180be2a92a86f6bf76a8a10",
       "family": "rate-of-closure-non-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-PLANETILTSAUTOCENTER-TS-2A808A834247",
       "language": "typescript",

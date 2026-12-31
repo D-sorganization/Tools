@@ -16,6 +16,7 @@ from shared.python.plane_tilts.auto_center_solver import (
     AutoCenterError,
     AutoCenterResult,
     solve_auto_center_tilt,
+    verify_auto_center_result,
 )
 
 pytestmark = pytest.mark.unit
@@ -279,3 +280,52 @@ def test_exact_subnormal_midpoint_is_not_rounded_twice(sign: int) -> None:
         lambda tilt: (tilt - root) / unit, bracket, max_iterations=1
     )
     assert result == AutoCenterResult(root, 0.0, 1)
+
+
+@pytest.mark.parametrize("sign", [-1, 1])
+def test_only_the_nearer_endpoint_meets_the_exact_bound(sign: int) -> None:
+    """Opposite offsets round to the same residual magnitude near zero."""
+    tolerance = 2.0**-12
+    target = sign * 2.0**-67
+    result = solve_auto_center_tilt(
+        lambda tilt: tilt * tolerance,
+        (-1.0, 1.0),
+        target_lateral_m=target,
+        residual_tol_m=tolerance,
+    )
+    assert result == AutoCenterResult(float(sign), sign * tolerance, 0)
+
+
+def test_interior_probe_cannot_round_into_tolerance() -> None:
+    """Both endpoint weights round to unit magnitude, so the probe is zero."""
+    tolerance = 2.0**-12
+    offsets = {-1.0: -1.0, 0.0: -tolerance, 1.0: 1.0}
+    with pytest.raises(AutoCenterError, match="AUTO_CENTER_NOT_CONVERGED"):
+        solve_auto_center_tilt(
+            offsets.__getitem__,
+            (-1.0, 1.0),
+            target_lateral_m=2.0**-67,
+            residual_tol_m=tolerance,
+            max_iterations=1,
+        )
+
+
+@pytest.mark.parametrize(
+    ("replay_misses", "code"),
+    [(True, "AUTO_CENTER_NOT_CONVERGED"), (False, "RESULT_MISMATCH")],
+)
+def test_verifier_checks_both_sides_of_the_tolerance_boundary(
+    replay_misses: bool, code: str
+) -> None:
+    """A rounded subtraction must not validate the model or a forged result."""
+    tolerance = 2.0**-12
+    inside = math.nextafter(-tolerance, 0.0)
+    reported, replay = (inside, -tolerance) if replay_misses else (-tolerance, inside)
+    with pytest.raises(AutoCenterError, match=code):
+        verify_auto_center_result(
+            AutoCenterResult(0.0, reported, 1),
+            lambda _: replay,
+            BRACKET,
+            target_lateral_m=2.0**-67,
+            residual_tol_m=tolerance,
+        )
