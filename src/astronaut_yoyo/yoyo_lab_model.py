@@ -367,10 +367,13 @@ def _integrate_branch(
     v_sc, t_sc, eps_t = sc
     lm, a, (mt, mu) = p.max_length_m, p.axle_radius_m, _masses(p)
     if p.initial_angular_rate_radps == 0.0:
-        speed = -wrap * a * p.initial_spin_radps
+        speed = -wrap * Fraction(a) * Fraction(p.initial_spin_radps)
         boundary = lm if speed > 0 else events.CLEAR_RADII * a
         return events.neutral_branch(
-            (t0, p.max_duration_s), st0, (speed, boundary), p.samples_per_segment
+            (t0, p.max_duration_s),
+            st0,
+            (speed, boundary, p.initial_length_m),
+            p.samples_per_segment,
         )
     a_nd, mu_nd = a / lm, _positive("scaled mass", mu / mt)
     i_nd = events.scaled_inertia(p.axle_inertia_kgm2, mt, a)

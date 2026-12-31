@@ -210,7 +210,7 @@ def slack_boundary(
 def neutral_branch(
     interval: tuple[float, float],
     state: np.ndarray,
-    motion: tuple[float, float],
+    motion: tuple[Fraction, float, float],
     samples: int,
 ) -> tuple[np.ndarray, np.ndarray, str, None]:
     """Sample the zero-tension solution through a closed observation horizon.
@@ -220,16 +220,24 @@ def neutral_branch(
     between physical endpoints so a rounded arrival cannot move the boundary.
     """
     start, horizon = interval
-    speed, boundary = motion
+    speed, boundary, launch = motion
     length = float(state[0])
-    if speed == 0 or (boundary - length) * speed < 0:
-        raise ValueError("neutral motion must approach its boundary")
-    arrival = start + (boundary - length) / speed
-    end = min(arrival, horizon)
-    reason = "turnaround" if speed > 0 else "hand_clearance"
-    if arrival > horizon:
-        boundary = length + speed * (end - start)
-        reason = "horizon"
+    gap = Fraction(boundary) - Fraction(length)
+    if speed == 0 or gap * speed < 0 or length < launch:
+        raise YoyoLabError("neutral motion must approach its boundary")
+    # Measure both events from launch. Rewind includes the payout distance,
+    # not the elapsed time rounded at the tangent switch.
+    distance = Fraction(length) - Fraction(launch) + abs(gap)
+    arrival = distance / abs(speed)
+    if arrival <= Fraction(horizon):
+        end = float(arrival)
+        if end < arrival:
+            end = math.nextafter(end, math.inf)
+        reason = "turnaround" if speed > 0 else "hand_clearance"
+    else:
+        end, reason = horizon, "horizon"
+        remaining = speed * (arrival - Fraction(end))
+        boundary = length if start == end else float(Fraction(boundary) - remaining)
     states = np.tile(state, (samples, 1))
     states[:, 0] = np.linspace(length, boundary, samples)
     return np.linspace(start, end, samples), states, reason, None
