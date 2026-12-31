@@ -77,6 +77,11 @@ def test_empty_torque_library_clears_assignment_display(
     qtbot.addWidget(panel)
     panel.accept_polynomial("joint.shoulder", [3.0, -1.0])
     assert panel.assignment_status("joint.shoulder").startswith("c = [3, -1]")
+    # Precondition: retained profile fields start populated, so the
+    # empty-library assertions below cannot pass vacuously.
+    assert panel._profile_id_edit.text() != ""
+    assert panel._name_edit.text() != ""
+    assert panel._description_edit.text() != ""
 
     empty = tmp_path / "empty"
     empty.mkdir()
@@ -87,3 +92,6 @@ def test_empty_torque_library_clears_assignment_display(
 
     assert panel.selection().profile is None
     assert panel.assignment_status("joint.shoulder") == "Not Assigned"
+    assert panel._profile_id_edit.text() == ""
+    assert panel._name_edit.text() == ""
+    assert panel._description_edit.text() == ""
