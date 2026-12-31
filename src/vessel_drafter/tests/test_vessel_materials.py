@@ -61,5 +61,5 @@ def test_nonnumeric_property_is_rejected(value: str | None) -> None:
     """Do not silently coerce a numeric-looking string or a JSON null."""
     row = json.loads(_ROW)
     row["density_lb_per_ft3"] = value
-    with pytest.raises(TypeError, match="number"):
+    with pytest.raises(ValueError, match="number"):
         MaterialProperties(**row)

@@ -1483,7 +1483,7 @@
         "routes": "not-applicable",
         "tests": "mapped",
         "units": "unavailable",
-        "validation": "unavailable"
+        "validation": "mapped"
       },
       "traceability": {
         "adr_paths": [
@@ -1545,40 +1545,46 @@
           "src/vessel_drafter/tests/test_vessel_drafter_metrics.py",
           "src/vessel_drafter/tests/test_vessel_drafter_preview.py",
           "src/vessel_drafter/tests/test_vessel_drafter_profiles.py",
+          "src/vessel_drafter/tests/test_vessel_input_contracts.py",
           "tests/vessel_drafter/test_dbc_lod.py"
         ],
         "unit_mentions": [],
-        "validation_paths": []
+        "validation_paths": [
+          "src/vessel_drafter/tests/test_vessel_input_contracts.py"
+        ]
       }
     },
     {
-      "authority_status": "not-applicable",
-      "bytes_lf": 2998,
-      "classification": "non-calculation",
-      "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "916bcb8fc3f6b25da9ff218e78a1510cb6b828fee14c1ec763c3468dba45a8b6",
-      "family": "shared-tools-non-calculation",
+      "authority_status": "provisional",
+      "bytes_lf": 3649,
+      "classification": "calculation",
+      "classification_basis": "scientific-library-import",
+      "content_sha256_lf": "58ecc8e0f0c9e37dffe02bc885a10f3496155ecfe39dbbd6f75215a056a5937b",
+      "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-VESSEL-DRAFTER-PYTHON-VESSEL-DRAFTER-MODELS-VESSEL-MATERIALS-PY-3F90CB727438",
       "language": "python",
       "maintainer": "Tools module maintainers",
       "path": "src/vessel_drafter/python/vessel_drafter/models/vessel_materials.py",
       "purpose": "Shared vessel drafter material defaults and validations.",
-      "review_status": "inventory-baseline",
+      "review_status": "review-required",
       "risk_tags": [
-        "public-api"
+        "public-api",
+        "scientific-review-required",
+        "source-provenance-unmapped",
+        "unit-contract-review"
       ],
       "states": {
         "adrs": "mapped",
-        "artifacts": "not-applicable",
+        "artifacts": "unmapped-pending-TOOLS-D7",
         "chapters": "unmapped-pending-TOOLS-D4",
-        "citations": "not-applicable",
-        "equation_pathway": "not-applicable",
+        "citations": "unavailable",
+        "equation_pathway": "unmapped-pending-TOOLS-D4",
         "public_surfaces": "mapped",
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
-        "units": "not-applicable",
-        "validation": "not-applicable"
+        "units": "unavailable",
+        "validation": "mapped"
       },
       "traceability": {
         "adr_paths": [
@@ -1605,13 +1611,21 @@
             "kind": "constant",
             "name": "DEFAULT_VESSEL_MATERIALS_BY_NAME",
             "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_NUMERIC_FIELDS",
+            "signature": null
           }
         ],
         "test_paths": [
+          "src/vessel_drafter/tests/test_vessel_input_contracts.py",
           "src/vessel_drafter/tests/test_vessel_materials.py"
         ],
         "unit_mentions": [],
-        "validation_paths": []
+        "validation_paths": [
+          "src/vessel_drafter/tests/test_vessel_input_contracts.py"
+        ]
       }
     },
     {
@@ -2138,10 +2152,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 5793,
+      "bytes_lf": 6247,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "2f766f510a00898e53d9fd750844c54a4ff3517d7bcd5a388f725b698286d094",
+      "content_sha256_lf": "fd100cac39e3a5e614de81e5eff867cab333d42dfc9d5d381941746e3c4d2569",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-VESSEL-DRAFTER-PYTHON-VESSEL-DRAFTER-PROJECTS-VESSEL-DRAFTER-PROFILES-PY-2B58BD02C25D",
       "language": "python",
@@ -2166,7 +2180,7 @@
         "routes": "not-applicable",
         "tests": "mapped",
         "units": "unavailable",
-        "validation": "unavailable"
+        "validation": "mapped"
       },
       "traceability": {
         "adr_paths": [
@@ -2241,10 +2255,13 @@
           }
         ],
         "test_paths": [
-          "src/vessel_drafter/tests/test_vessel_drafter_profiles.py"
+          "src/vessel_drafter/tests/test_vessel_drafter_profiles.py",
+          "src/vessel_drafter/tests/test_vessel_input_contracts.py"
         ],
         "unit_mentions": [],
-        "validation_paths": []
+        "validation_paths": [
+          "src/vessel_drafter/tests/test_vessel_input_contracts.py"
+        ]
       }
     }
   ],
