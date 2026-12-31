@@ -12,7 +12,10 @@ import pytest
 from shared.python.falling_chain import (
     FIXTURE_RELATIVE_PATH,
     ChainMesh,
+    ChainRun,
     FallingChainError,
+    benchmarks,
+    load_benchmark_fixture,
     run_free_fall_benchmark,
     run_supported_u_drop_benchmark,
     simulate,
@@ -331,3 +334,36 @@ def test_gravity_drift_straddling_the_apex(offset: int) -> None:
     run = simulate(mesh, dt, dt)
     np.testing.assert_array_equal(run.positions[-1, :, 1], delta * dt)
     np.testing.assert_array_equal(run.link_tension_n, 0.0)
+
+
+def test_shared_nonzero_tangency_scale() -> None:
+    """A tolerated launch defect still contributes to the peak before projection."""
+    probe = load_benchmark_fixture()["tangency_probe"]
+    length = probe["link_m"]
+    mesh = ChainMesh(
+        lengths_m=[length],
+        masses_kg=_UNIT_MASSES,
+        positions=[(0, 0), (length, 0)],
+        velocities=[(0, 0), (probe["relative_speed_m_s"], 0)],
+        gravity_mps2=probe["gravity_m_s2"],
+    )
+    run = simulate(mesh, _STEP, _STEP)
+    # d = 2, V_c = 4 and Jv = 2^-33, all exact binary values.
+    assert run.v_c == 4
+    assert run.tangency_error == probe["peak_error"] == 2.0**-36
+
+
+def test_free_fall_detects_common_transient_error(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A common velocity error can vanish before the final, partial step."""
+
+    def disturbed(mesh: ChainMesh, dt: float, duration: float) -> ChainRun:
+        run = simulate(mesh, dt, duration)
+        run.velocities[1] += np.array([3.0, 4.0]) * dt
+        return run
+
+    monkeypatch.setattr(benchmarks, "simulate", disturbed)
+    report = run_free_fall_benchmark(_STEP, gravity_m_s2=8, duration_s=1.5 * _STEP)
+    assert report.node_acceleration_spread_m_s2 == 0
+    assert report.max_mean_acceleration_error_m_s2 == 5
