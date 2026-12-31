@@ -553,6 +553,8 @@
           "src/shared/python/swing_sim/flight/tests/test_parity_rust_flight.py",
           "src/shared/python/swing_sim/flight/tests/test_pipeline.py",
           "src/shared/python/swing_sim/flight/tests/test_regional_ground_pipeline.py",
+          "src/shared/python/swing_sim/flight/tests/test_result_geometry_and_wind.py",
+          "src/shared/python/swing_sim/flight/tests/test_solution_record_invariants.py",
           "src/shared/python/swing_sim/flight/tests/test_surface_flight_cancellation.py",
           "src/shared/python/swing_sim/flight/tests/test_wind_uncertainty.py",
           "src/shared/python/swing_sim/flight_interchange/tests/test_flight_interchange.py",

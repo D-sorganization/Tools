@@ -703,6 +703,7 @@
           "src/shared/python/swing_sim/variation/tests/test_noise_response_falsification.py",
           "src/shared/python/swing_sim/variation/tests/test_noise_response_field.py",
           "src/shared/python/swing_sim/variation/tests/test_propagation.py",
+          "src/shared/python/swing_sim/variation/tests/test_sampling_response_invariants.py",
           "src/shared/python/swing_sim/variation/tests/test_spec.py",
           "src/shared/python/swing_sim/variation/tests/test_trace_resampling.py",
           "src/shared/python/swing_sim/variation/tests/test_web_parity_fixture.py",
