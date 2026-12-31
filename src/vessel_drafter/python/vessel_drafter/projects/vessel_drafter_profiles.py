@@ -14,6 +14,14 @@ from vessel_drafter.models.vessel_drafter import (
 HEAD_SAMPLE_COUNT = 48
 
 
+def _require_sample_count(sample_count: int) -> None:
+    """Require at least one sample interval before dividing by the count."""
+    if isinstance(sample_count, bool) or sample_count < 1:
+        raise ValueError(
+            f"sample_count must be a positive integer, got {sample_count!r}"
+        )
+
+
 @dataclass(frozen=True)
 class ProfilePoint:
     x_in: float
@@ -55,6 +63,7 @@ def build_top_head_curve(
     offset_in: float = 0.0,
     sample_count: int = HEAD_SAMPLE_COUNT,
 ) -> tuple[ProfilePoint, ...]:
+    _require_sample_count(sample_count)
     return tuple(
         _offset_ellipse_point(
             radius_in=layout.inner_radius_in,
@@ -73,6 +82,7 @@ def build_bottom_head_curve(
     offset_in: float = 0.0,
     sample_count: int = HEAD_SAMPLE_COUNT,
 ) -> tuple[ProfilePoint, ...]:
+    _require_sample_count(sample_count)
     return tuple(
         _offset_ellipse_point(
             radius_in=layout.inner_radius_in,
