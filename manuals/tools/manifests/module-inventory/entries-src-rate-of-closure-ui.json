@@ -443,7 +443,8 @@
           }
         ],
         "test_paths": [
-          "tests/rate_of_closure/test_app_toolstrip.py"
+          "tests/rate_of_closure/test_app_toolstrip.py",
+          "tests/rate_of_closure/test_toolstrip_delegation.py"
         ],
         "unit_mentions": [],
         "validation_paths": []
@@ -919,7 +920,7 @@
         "public_surfaces": "mapped",
         "publication": "blocked",
         "routes": "not-applicable",
-        "tests": "not-applicable",
+        "tests": "mapped",
         "units": "mapped",
         "validation": "not-applicable"
       },
@@ -940,7 +941,9 @@
             "signature": null
           }
         ],
-        "test_paths": [],
+        "test_paths": [
+          "tests/rate_of_closure/test_club_control_state.py"
+        ],
         "unit_mentions": [
           "N",
           "N/m",
@@ -1034,6 +1037,7 @@
           }
         ],
         "test_paths": [
+          "tests/rate_of_closure/test_club_control_state.py",
           "tests/rate_of_closure/test_club_tester_tab.py"
         ],
         "unit_mentions": [
@@ -2985,7 +2989,7 @@
         "public_surfaces": "mapped",
         "publication": "blocked",
         "routes": "not-applicable",
-        "tests": "not-applicable",
+        "tests": "mapped",
         "units": "mapped",
         "validation": "not-applicable"
       },
@@ -3006,7 +3010,9 @@
             "signature": null
           }
         ],
-        "test_paths": [],
+        "test_paths": [
+          "tests/rate_of_closure/test_ground_transport_state.py"
+        ],
         "unit_mentions": [
           "s"
         ],
@@ -6732,7 +6738,7 @@
         "public_surfaces": "mapped",
         "publication": "blocked",
         "routes": "not-applicable",
-        "tests": "not-applicable",
+        "tests": "mapped",
         "units": "mapped",
         "validation": "not-applicable"
       },
@@ -6758,7 +6764,9 @@
             "signature": null
           }
         ],
-        "test_paths": [],
+        "test_paths": [
+          "tests/rate_of_closure/test_regional_workspace_state.py"
+        ],
         "unit_mentions": [
           "g",
           "m/s",
@@ -9127,6 +9135,7 @@
           }
         ],
         "test_paths": [
+          "tests/rate_of_closure/test_torque_library_actions.py",
           "tests/rate_of_closure/test_torque_profile_ui.py"
         ],
         "unit_mentions": [
@@ -11425,7 +11434,7 @@
         "public_surfaces": "mapped",
         "publication": "blocked",
         "routes": "not-applicable",
-        "tests": "not-applicable",
+        "tests": "mapped",
         "units": "mapped",
         "validation": "not-applicable"
       },
@@ -11466,7 +11475,9 @@
             "signature": null
           }
         ],
-        "test_paths": [],
+        "test_paths": [
+          "tests/rate_of_closure/test_toolstrip_delegation.py"
+        ],
         "unit_mentions": [
           "bar"
         ],

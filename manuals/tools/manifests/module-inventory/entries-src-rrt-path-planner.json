@@ -1780,6 +1780,7 @@
           "tests/rate_of_closure/test_morris_authority_child.py",
           "tests/rate_of_closure/test_morris_pyqt_workspace.py",
           "tests/rate_of_closure/test_morris_workspace.py",
+          "tests/rate_of_closure/test_scene_frame_selection.py",
           "tests/rate_of_closure/test_visualization_tab_manifest.py",
           "tests/scientific_modeling/test_star_wars_rrt_perf.py",
           "tests/shared/python/ai/test_onnx_preflight.py",

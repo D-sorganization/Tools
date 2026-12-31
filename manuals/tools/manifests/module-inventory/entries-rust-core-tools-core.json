@@ -2723,6 +2723,7 @@
           "tests/rate_of_closure/test_flight_explorer_import.py",
           "tests/rate_of_closure/test_impact_kinematics.py",
           "tests/rate_of_closure/test_impact_outcomes.py",
+          "tests/rate_of_closure/test_impact_readout_units.py",
           "tests/rate_of_closure/test_kinetics.py",
           "tests/rate_of_closure/test_manual_delivery.py",
           "tests/rate_of_closure/test_model.py",
