@@ -26,9 +26,17 @@
       "launch_work_j": 0.25,
       "velocity_norm": {
         "profile": "(1 - 4*s/L)_+^2",
-        "tangency": "J v = 0 at t = 0"
+        "tangency": "J v = 0 at t = 0",
+        "speed_m_s": "sqrt(max(g*L, 2*W_in/M))",
+        "peak_error": "max_{t,i} abs(J_i v)/(d_i*V_c)"
       }
     }
+  },
+  "tangency_probe": {
+    "link_m": 2.0,
+    "gravity_m_s2": 8.0,
+    "relative_speed_m_s": 5.820766091346741e-11,
+    "peak_error": 1.4551915228366852e-11
   },
   "goldens": {
     "support_impulse_norm_ns": 0.8547844503155614,

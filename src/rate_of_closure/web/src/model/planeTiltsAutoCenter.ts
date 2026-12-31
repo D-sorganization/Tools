@@ -9,6 +9,7 @@
  * curves the ball toward +y, the same side as a positive azimuth.
  */
 
+import { binaryUnits, roundedUnitRatio } from "./compensatedGeometry";
 import type { Launch } from "./flight";
 import { integrateFlightTrajectory } from "./flightIntegrator";
 
@@ -182,17 +183,13 @@ function checkedOptions(request: AutoCenterRequest) {
   return { maxIterations, tol, target };
 }
 
-// Math.log2 rounds to 1024 near Number.MAX_VALUE, beyond the finite binary64 range.
-const MAX_FINITE_EXPONENT = 1023;
-
 function secantTilt(low: Sample, high: Sample): number {
-  // As in the Python oracle, rescale both Illinois weights by the same power
-  // of two before multiplying by tilt. A product can vanish before division.
-  const peak = Math.max(Math.abs(low.residual), Math.abs(high.residual));
-  const scale = 2 ** Math.min(MAX_FINITE_EXPONENT, Math.floor(Math.log2(peak)));
-  const left = low.residual / scale;
-  const right = high.residual / scale;
-  const tilt = (low.tilt * right - high.tilt * left) / (right - left);
+  // Both products are in squared binary64 units. Divide by the weight
+  // difference before rounding so cancellation cannot displace the probe.
+  const left = binaryUnits(low.residual);
+  const right = binaryUnits(high.residual);
+  const numerator = binaryUnits(low.tilt) * right - binaryUnits(high.tilt) * left;
+  const tilt = roundedUnitRatio(numerator, right - left);
   if (!(low.tilt <= tilt && tilt <= high.tilt)) {
     throw new AutoCenterError("AUTO_CENTER_NOT_CONVERGED", "secant left the bracket");
   }

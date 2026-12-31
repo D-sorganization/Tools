@@ -1,6 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
-import { rattleStep, type ChainState } from "./fallingChainRattle";
+import fixture from "./__fixtures__/falling_chain_rattle_parity_v1.json";
+import { ChainBalance } from "./fallingChainBalance";
+import * as core from "./fallingChainRattleCore";
+import { rattleStep, runFreeFall, type ChainState } from "./fallingChainRattle";
 
 const freeRod = { linkLengthsM: [1], nodeMassesKg: [1, 2], fixedNodeIndices: [] };
 const gravity = 1;
@@ -89,4 +92,52 @@ it.each([-1, 0, 1])("resolves the launch plane at %i spacing from symmetric flig
   const step = rattleStep(freeRod, state, dt, 10);
   expect(step.state.positionsM).toEqual([[0, delta * dt], [1, delta * dt]]);
   expect(step.linkTensionsN).toEqual([0]);
+});
+
+describe("shared RATTLE diagnostics", () => {
+  it("measures the nonzero launch defect before projection", () => {
+    const norm = fixture.parameters.whip.velocity_norm;
+    expect(norm.speed_m_s).toBe("sqrt(max(g*L, 2*W_in/M))");
+    expect(norm.peak_error).toBe("max_{t,i} abs(J_i v)/(d_i*V_c)");
+    const probe = fixture.tangency_probe;
+    const topology = { linkLengthsM: [probe.link_m], nodeMassesKg: [1, 1], fixedNodeIndices: [] };
+    const balance = new ChainBalance(topology, {
+      positionsM: [[0, 0], [probe.link_m, 0]],
+      velocitiesMs: [[0, 0], [probe.relative_speed_m_s, 0]],
+    }, probe.gravity_m_s2);
+    // d = 2, V_c = 4 and Jv = 2^-33.
+    expect(probe.peak_error).toBe(2 ** -36);
+    expect(balance.peaks.maxTangencyError).toBe(probe.peak_error);
+  });
+
+  it("bounds every node's mean acceleration error on the shared flight", () => {
+    const input = fixture.parameters.free_fall;
+    const result = runFreeFall({
+      timestepS: input.timestep_s, links: input.links, lengthM: input.length_m,
+      totalMassKg: input.total_mass_kg, gravityMS2: input.gravity_m_s2,
+    });
+    expect(result.maxMeanAccelerationErrorMS2).toBeLessThanOrEqual(1e-10 * input.gravity_m_s2);
+  });
+
+  it("detects a common transient error even when the final velocities agree", () => {
+    const timestepS = 1 / 128;
+    const actual = core.rattleStep;
+    const spy = vi.spyOn(core, "rattleStep").mockImplementationOnce((mesh, start, dt, g) => {
+      const step = actual(mesh, start, dt, g);
+      const velocitiesMs = step.state.velocitiesMs.map(([x, y]) => [x + 3 * dt, y + 4 * dt] as const);
+      // Restore the undisturbed trajectory for the final partial step.
+      spy.mockImplementationOnce((topology, _state, last, gravityMS2) =>
+        actual(topology, step.state, last, gravityMS2));
+      return { ...step, state: { ...step.state, velocitiesMs } };
+    });
+    try {
+      const result = runFreeFall({
+        timestepS, durationS: 1.5 * timestepS, gravityMS2: 8, lengthM: 1, totalMassKg: 1, links: 8,
+      });
+      expect(result.nodeAccelerationSpreadMS2).toBe(0);
+      expect(result.maxMeanAccelerationErrorMS2).toBe(5);
+    } finally {
+      spy.mockRestore();
+    }
+  });
 });

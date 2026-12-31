@@ -205,24 +205,48 @@ def test_unrepresentable_clock_inputs_raise_domain_error(
         _axle_events.solver_span(*span)
 
 
-def test_turnaround_at_last_solver_knot_has_no_remaining_step() -> None:
+@pytest.mark.parametrize("engine", ["python", "javascript"])
+def test_turnaround_at_last_solver_knot_has_no_remaining_step(engine: str) -> None:
     """A one-ULP SI remainder has no distinct absolute solver endpoint."""
-    start = 3.937095127820251
+    # l² = 1 - 15t/16 + (1 + 4(23/8)²)t²/16 reaches (67/32)² at t=3/2.
+    start = 1.5
     horizon = math.nextafter(start, math.inf)
-    launch = replace(_loaded_launch(horizon), initial_spin_radps=7.0)
+    launch = model.AxleYoyoParams(
+        1.0,
+        67 / 32,
+        0.25,
+        3 / 16,
+        2.0,
+        2.0,
+        1.0,
+        23 / 8,
+        max_duration_s=horizon,
+        samples_per_segment=9,
+    )
     scales = _scales(launch)
     assert scales is not None
     scale = scales[1]
     assert start / scale == horizon / scale and (horizon - start) / scale > 0
     with pytest.raises(model.YoyoLabError, match="solver span"):
         _axle_events.solver_span(start, horizon, scale)
-    # Like Python, the browser must classify an event on the last solver
-    # knot before requesting a rewind span. The wrap still changes there.
-    run = simulate(launch, "javascript")
+    # Classify the last knot before requesting a collapsed rewind span.
+    run = simulate(launch, engine)
     assert run["turnaround"]["time_s"] == horizon
     count = launch.samples_per_segment
     np.testing.assert_array_equal(run["time_s"][count - 1 :], horizon)
     assert run["termination_reason"] == "horizon"
+    assert run["conservation"]["within_tolerances"]
+
+
+@pytest.mark.parametrize("engine", ["python", "javascript"])
+def test_loaded_clock_still_short_of_extension(engine: str) -> None:
+    """The old browser knot precedes the true root at 3.93709512782033498… s."""
+    horizon = math.nextafter(3.937095127820251, math.inf)
+    launch = replace(_loaded_launch(horizon), initial_spin_radps=7.0)
+    run = simulate(launch, engine)
+    assert run["turnaround"] is None
+    assert run["length_m"][-1] == 1.1999999999999789
+    assert run["time_s"][-1] == horizon
     assert run["conservation"]["within_tolerances"]
 
 

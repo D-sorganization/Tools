@@ -34,8 +34,8 @@
   var CLEAR_RADII = 2.0, MAX_STEP_ND = 0.05, MAX_STEPS = 400000, MAX_SAMPLES = 1000000;
   var BISECT_ITERS = 80, MIN_FACTOR = 0.2, MAX_FACTOR = 5.0, SAFETY = 0.9;
   const ERROR_ORDER = 0.2, MAX_BRANCHES = 2;
-  var EVENT_KINDS = ["turnaround", "hand_clearance", "slack"];
-  var DIRECTION = { turnaround: 1, hand_clearance: -1, slack: -1 };
+  var EVENT_KINDS = ["turnaround", "slack"];
+  var DIRECTION = { turnaround: 1, slack: -1 };
 
   function positive(name, value) {
     if (typeof value !== "number" || !isFinite(value) || value <= 0) {
@@ -116,12 +116,87 @@
     const lighter = Math.min(cfg.massHand, cfg.massAxle);
     const heavier = Math.max(cfg.massHand, cfg.massAxle);
     cfg.mu = positive("reduced mass", lighter * (heavier / cfg.total));
+    cfg.tensionMass = effectiveTensionMass(cfg);
     return cfg;
   }
 
+  // Math.log2 can round up to 1024 even for a finite binary64 input.
+  function binaryParts(value) {
+    const power = Math.min(1023, Math.floor(Math.log2(Math.abs(value))));
+    return [value / 2 ** power, power];
+  }
+
+  function effectiveTensionMass(cfg) {
+    // Match taut_tension: align I and mu*a² before adding, then restore
+    // the exponent only after evaluating l*rate²*mu*I/(I + mu*a²).
+    const [mass, massExp] = binaryParts(cfg.mu);
+    const [arm, armExp] = binaryParts(cfg.axleRadius);
+    const [moment, momentExp] = binaryParts(cfg.inertia);
+    const loadExp = massExp + 2 * armExp;
+    const common = Math.max(momentExp, loadExp);
+    const denominator = moment * 2 ** (momentExp - common) +
+      mass * arm * arm * 2 ** (loadExp - common);
+    return { fraction: mass * moment / denominator, power: massExp + momentExp - common };
+  }
+
+  // In units of u = 2^-1074 every finite double is an integer. Keep one
+  // extra bit because log2 can round up just below a power of two.
+  const UNIT_BITS = 1074n, PRECISION_BITS = 53n;
+  function unitsOf(value) {
+    if (value === 0) return 0n;
+    const [fraction, power] = binaryParts(Math.abs(value));
+    return BigInt(fraction * 2 ** Number(PRECISION_BITS)) <<
+      (BigInt(power) + UNIT_BITS - PRECISION_BITS);
+  }
+
+  function limitTension(length, rate, cfg, upper) {
+    // With inputs in units of u, T/u = l*r²*m*I / ((I/u² + m*a²)/u).
+    // At the high end use the spacing 2^(1023-52) instead of u.
+    const [span, speed, mass, moment, arm] =
+      [length, rate, cfg.mu, cfg.inertia, cfg.axleRadius].map(unitsOf);
+    const numerator = span * speed ** 2n * mass * moment;
+    const divisor = (moment << (2n * UNIT_BITS)) + mass * arm ** 2n;
+    const spacingPower = upper ? 1023n - (PRECISION_BITS - 1n) : -UNIT_BITS;
+    const denominator = divisor << (2n * UNIT_BITS + spacingPower);
+    return roundRatio(numerator, denominator, spacingPower);
+  }
+
+  function roundRatio(numerator, denominator, spacingPower) {
+    const quotient = numerator / denominator;
+    const twiceRemainder = 2n * (numerator % denominator);
+    const roundUp = twiceRemainder > denominator ||
+      (twiceRemainder === denominator && quotient % 2n === 1n);
+    return Number(quotient + (roundUp ? 1n : 0n)) * 2 ** Number(spacingPower);
+  }
+
+  function scaledInertia(cfg) {
+    // Compute I/(M a²) once per launch. Measured in units u = 2^-1074,
+    // the ratio is i/(m*r²*u³). Round once at its binary64 spacing.
+    const [inertia, total, radius] = [cfg.inertia, cfg.total, cfg.axleRadius].map(unitsOf);
+    const numerator = inertia << (3n * UNIT_BITS);
+    const denominator = total * radius ** 2n;
+    return roundUnits(numerator, denominator);
+  }
+
+  // Round a nonnegative ratio expressed in units of the smallest subnormal.
+  function roundUnits(numerator, denominator) {
+    const bits = BigInt((numerator / denominator).toString(2).length);
+    const shift = bits > PRECISION_BITS ? bits - PRECISION_BITS : 0n;
+    return roundRatio(numerator, denominator << shift, shift - UNIT_BITS);
+  }
+
   function tensionOf(length, rate, cfg) {
-    var a = cfg.axleRadius;
-    return length * rate * rate / (1 / cfg.mu + a * a / cfg.inertia);
+    if (rate === 0) return 0;
+    const [span, spanExp] = binaryParts(length);
+    const [speed, speedExp] = binaryParts(rate);
+    const fraction = span * speed * speed * cfg.tensionMass.fraction;
+    const power = spanExp + 2 * speedExp + cfg.tensionMass.power;
+    // Split at normal exponent bounds before checking for boundary loads.
+    const shift = Math.max(-1022, Math.min(1023, power));
+    const force = (fraction * 2 ** (power - shift)) * 2 ** shift;
+    const upper = force >= 0.75 * Number.MAX_VALUE;
+    const boundary = force <= 2 ** -1022 || upper;
+    return positive("tension", boundary ? limitTension(length, rate, cfg, upper) : force);
   }
 
   function restEnergy(cfg, length, rate, spin) {
@@ -132,20 +207,35 @@
       cfg.inertia * spin * spin);
   }
 
+  function inboundAtClearance(cfg, state, side) {
+    return state[0] === cfg.handClearance && side * state[3] > side * state[2];
+  }
+
   // Nondimensionalisation: length /L, time /(L/v_s), spin a/v_s, as in the
   // Python reference's _integrate_branch scales.
-  function scales(cfg, energy) {
+  function scales(cfg, energy, start) {
     const a = cfg.axleRadius;
     const speed = Math.sqrt(positive("launch speed squared", 2 * energy / cfg.total));
-    var muNd = cfg.mu / cfg.total, iNd = cfg.inertia / (cfg.total * a * a);
-    return {
+    const base = {
       speed: speed,
       time: positive("launch time", cfg.maxLength / speed),
       aNd: a / cfg.maxLength,
-      sDen: iNd / muNd + 1,
-      epsT: TOLERANCES.slack * Math.max(cfg.mu * speed * speed / cfg.maxLength,
-        cfg.mu * a * cfg.spin * cfg.spin),
-      tensionScale: (cfg.total * speed * speed / cfg.maxLength) / (1 / muNd + 1 / iNd)
+      epsN: TOLERANCES.slack * Math.max(cfg.mu * speed * speed / cfg.maxLength,
+        cfg.mu * a * cfg.spin * cfg.spin)
+    };
+    // Neutral motion and immediate clearance need no loaded solver.
+    if (cfg.rate === 0 || inboundAtClearance(cfg, start, cfg.side)) return base;
+    const muNd = positive("scaled mass", cfg.mu / cfg.total);
+    const iNd = positive("scaled inertia", scaledInertia(cfg));
+    // Divide both event terms by μV²/L before converting to newtons.
+    const arm = positive("scaled radius", base.aNd);
+    const spin = Math.abs(a * cfg.spin / speed);
+    const ratio = Math.max(1, spin / Math.sqrt(arm));
+    return {
+      ...base,
+      sDen: positive("scaled inertia denominator", iNd / muNd + 1),
+      epsT: positive("scaled slack threshold", TOLERANCES.slack * ratio * ratio),
+      tensionScale: iNd / (iNd + muNd)
     };
   }
 
@@ -208,7 +298,6 @@
 
   function eventValue(kind, nd, g) {
     if (kind === "turnaround") return nd[0] - 1;
-    if (kind === "hand_clearance") return nd[0] - CLEAR_RADII * g.aNd;
     return g.tensionScale * nd[0] * nd[2] * nd[2] + g.epsT;
   }
 
@@ -233,14 +322,12 @@
     return 0.5 * (lo + hi);
   }
 
-  function firstEvent(step, g, departingClearance) {
+  function firstEvent(step, g) {
     var best = null;
     EVENT_KINDS.forEach(function (kind) {
-      // Every zero of the nonstationary payout speed is a strict minimum.
-      if (departingClearance && kind === "hand_clearance") return;
-      // An inward step can round both endpoint lengths to full extension.
-      // A turnaround requires outward motion, even at the length limit.
-      if (kind === "turnaround" && step.k1[0] <= 0) return;
+      // Launch ends at the analytic root. On rewind, rounded lengths
+      // alone cannot distinguish departure from outward return.
+      if (kind === "turnaround" && (g.launch || step.k1[0] <= 0)) return;
       if (!crossed(kind, eventValue(kind, step.start, g), eventValue(kind, step.next, g))) {
         return;
       }
@@ -272,21 +359,30 @@
     MAX_STEP_ND);
   }
 
-  // With zero tangent rate the tension vanishes. The initial spin is
-  // constant, even across the wrap change. Compare times in SI units.
+  // With zero tangent rate the line speed is constant in magnitude.
+  // Count all travel from launch, including payout on the rewind branch.
   function neutralBranch(cfg, tStart, start, side) {
     const [length, angle] = start;
-    const speed = -side * cfg.axleRadius * cfg.spin;
-    const boundary = speed > 0 ? cfg.maxLength : cfg.handClearance;
-    if (speed === 0 || (boundary - length) * speed < 0) {
+    const outward = -side * cfg.spin > 0;
+    const boundary = outward ? cfg.maxLength : cfg.handClearance;
+    const speed = unitsOf(cfg.axleRadius) * unitsOf(cfg.spin);
+    const gap = outward ? unitsOf(boundary) - unitsOf(length) :
+      unitsOf(length) - unitsOf(boundary);
+    if (speed === 0n || gap < 0n || length < cfg.initialLength) {
       throw new RangeError("neutral motion must approach its boundary");
     }
-    const arrival = tStart + (boundary - length) / speed;
-    const end = Math.min(arrival, cfg.duration);
-    const reachedLimit = arrival <= cfg.duration;
-    const reason = reachedLimit ? (speed > 0 ? "turnaround" : "hand_clearance") : "horizon";
-    // A rounded arrival time must not shift the physical endpoint.
-    const last = reachedLimit ? boundary : length + speed * (end - tStart);
+    // a * |omega| * t is in units of u³. Match the distance to that scale.
+    const shift = 2n * UNIT_BITS;
+    const distance = (unitsOf(length) - unitsOf(cfg.initialLength) + gap) << shift;
+    const arrival = firstReached(0, cfg.duration, time => speed * time >= distance);
+    const end = arrival ?? cfg.duration;
+    const reason = arrival === null ? "horizon" : (outward ? "turnaround" : "hand_clearance");
+    let last = boundary;
+    if (arrival === null) {
+      const remaining = distance - speed * unitsOf(end);
+      const position = (unitsOf(boundary) << shift) + (outward ? -remaining : remaining);
+      last = tStart === end ? length : roundUnits(position, 1n << shift);
+    }
     const times = uniformGrid(cfg, tStart, end);
     const states = uniformGrid(cfg, length, last).map(value => [value, angle, 0, cfg.spin]);
     return { times, states, end, reason, slackTime: null };
@@ -309,13 +405,106 @@
     return start === horizon ? 0 : positive("solver span", (horizon - start) / scale);
   }
 
+  // Nonnegative doubles sort in unsigned bit order. Return the first
+  // representable time at or past the root, including the closed horizon.
+  function firstReached(start, stop, reached) {
+    if (reached(0n)) return start;
+    const origin = unitsOf(start);
+    if (!reached(unitsOf(stop) - origin)) return null;
+    const times = new Float64Array([start || 0, stop]);
+    const bits = new BigUint64Array(times.buffer);
+    let lower = bits[0], upper = bits[1];
+    while (upper - lower > 1n) {
+      bits[0] = (lower + upper) / 2n;
+      if (reached(unitsOf(times[0]) - origin)) upper = bits[0];
+      else lower = bits[0];
+    }
+    bits[0] = upper;
+    return times[0];
+  }
+
+  function launchTerms(cfg) {
+    const signed = value => value < 0 ? -unitsOf(value) : unitsOf(value);
+    const [initial, arm, mass, moment, spin, rate] = [
+      cfg.initialLength, cfg.axleRadius, cfg.mu, cfg.inertia, cfg.spin, cfg.rate
+    ].map(signed);
+    // In units u = 2^-1074, inertia is in u³. Keep its factor in the
+    // numerators of C and D to retain the sign at adjacent launch rates.
+    const inertia = (moment << (2n * UNIT_BITS)) + mass * arm ** 2n;
+    const curvature = arm ** 2n * (inertia * spin ** 2n + mass * (initial * rate) ** 2n);
+    return { initial, radial: initial * arm * (spin - rate), inertia, curvature };
+  }
+
+  // Select the nearer adjacent binary64 length by comparing the exact
+  // square of their midpoint. Even a finite length can have an infinite square.
+  // Compare four times each trial square so half-unit midpoints stay integral.
+  function nearestLength(compare, maximum) {
+    const upper = firstReached(0, maximum, value => compare(4n * value ** 2n) >= 0n);
+    if (upper === null || upper === 0) {
+      throw new RangeError("invalid squared length at the horizon");
+    }
+    const value = new Float64Array([upper]);
+    const bits = new BigUint64Array(value.buffer);
+    bits[0] -= 1n;
+    const lower = value[0];
+    const difference = compare((unitsOf(lower) + unitsOf(upper)) ** 2n);
+    return difference > 0n || (difference === 0n && bits[0] % 2n === 0n) ? lower : upper;
+  }
+
+  function launchExtension(cfg) {
+    const { initial, radial, inertia, curvature } = launchTerms(cfg);
+    // Align l0², 2 l0 l0' t and C t² in units of u⁹ including inertia.
+    const scale = inertia << (4n * UNIT_BITS);
+    const constant = initial ** 2n * scale;
+    const linear = -2n * BigInt(cfg.side) * radial * inertia << (2n * UNIT_BITS);
+    const squared = time => constant + time * (linear + curvature * time);
+    const limit = unitsOf(cfg.maxLength) ** 2n * scale;
+    // An inward launch at L must ignore the root at zero.
+    const arrival = firstReached(0, cfg.duration, time => time > 0n && squared(time) >= limit);
+    if (arrival !== null) return { arrival, length: cfg.maxLength };
+    const final = 4n * squared(unitsOf(cfg.duration));
+    return { arrival, length: nearestLength(trial => trial * scale - final, cfg.maxLength) };
+  }
+
+  // As in _clearance.py, (l²)'' = 2C. The jump preserves the discriminant
+  // D = (l l')² - C (l² - 4a²). A tangency has no descending crossing.
+  function inboundClearance(cfg, start, length) {
+    const { initial, radial, inertia, curvature } = launchTerms(cfg);
+    const limit = unitsOf(cfg.handClearance) ** 2n;
+    const discriminant = inertia * radial ** 2n -
+      curvature * (initial ** 2n - limit);
+    if (discriminant <= 0n) return { arrival: null, length: null };
+    // On descent l l' = clock - √peak. After a payout the clock includes
+    // |l0 l0'| and peak = 4 D(L). Never start from rounded turnaround time.
+    // Clock includes inertia in units u^8, so align D with clock² in u^16.
+    const scale = inertia << (4n * UNIT_BITS);
+    const offset = start === 0 ? 0n :
+      (radial < 0n ? -radial : radial) * inertia << (2n * UNIT_BITS);
+    const peak = scale * (start === 0 ? inertia * radial ** 2n :
+      4n * (discriminant + curvature * (unitsOf(length) ** 2n - limit)));
+    function compare(clockSq, trial) {
+      const target = (4n * discriminant + curvature * (trial - 4n * limit)) * scale;
+      // Compare 4 D(z) with 4 (√peak - clock)². Square only when
+      // the remainder and 8 clock √peak have the same sign.
+      const remainder = 4n * (peak + clockSq) - target;
+      return remainder < 0n ? -remainder : 64n * peak * clockSq - remainder ** 2n;
+    }
+    const arrival = firstReached(0, cfg.duration, time => {
+      const clockSq = (curvature * time + offset) ** 2n;
+      return clockSq >= peak || compare(clockSq, 4n * limit) >= 0n;
+    });
+    if (arrival !== null) return { arrival, length: null };
+    const clockSq = (curvature * unitsOf(cfg.duration) + offset) ** 2n;
+    return { arrival, length: nearestLength(trial => compare(clockSq, trial), length) };
+  }
+
   // Integrate one smooth taut branch to its first terminal event, then resample
   // it on a uniform grid through cubic Hermite dense output.
   function integrateBranch(cfg, g, tStart, start, side) {
     if (cfg.rate === 0) return neutralBranch(cfg, tStart, start, side);
-    const atClearance = start[0] === cfg.handClearance;
-    const inbound = atClearance && side * start[3] > side * start[2];
-    let span;
+    const inbound = inboundAtClearance(cfg, start, side);
+    const launch = tStart === 0 && side === cfg.side;
+    let span, clearance = null, extension = null, lastLength = null;
     if (inbound) {
       finite("solver span", cfg.duration);
       span = solverSpan(tStart, tStart, g.time);
@@ -325,7 +514,17 @@
       }
     } else {
       span = solverSpan(tStart, cfg.duration, g.time);
+      if (side * start[3] > side * start[2]) {
+        ({ arrival: clearance, length: lastLength } = inboundClearance(cfg, tStart, start[0]));
+        if (clearance !== null) span = solverSpan(tStart, clearance, g.time);
+      }
+      if (launch && clearance === null && lastLength === null) {
+        extension = launchExtension(cfg);
+        lastLength = extension.length;
+        if (extension.arrival !== null) span = solverSpan(tStart, extension.arrival, g.time);
+      }
     }
+    g = { ...g, launch };
     const steps = [];
     let nd = toNd(cfg, g, start);
     let local = 0, h = Math.min(0.01, span / 100, MAX_STEP_ND);
@@ -341,7 +540,7 @@
         continue;
       }
       attempt.t0 = local;
-      hit = firstEvent(attempt, g, atClearance);
+      hit = firstEvent(attempt, g);
       if (!hit) {
         steps.push(attempt);
         nd = attempt.next;
@@ -361,12 +560,21 @@
     // remaining rewind interval, even if conversion loses one ULP in SI.
     const stop = reason === "horizon"
       ? cfg.duration : Math.min(cfg.duration, tStart + local * g.time);
-    const end = !inbound && reason !== "slack" && stop / g.time >= cfg.duration / g.time
+    let end = !inbound && reason !== "slack" && stop / g.time >= cfg.duration / g.time
       ? cfg.duration : stop;
+    if (reason === "horizon" && clearance !== null) {
+      reason = "hand_clearance";
+      end = clearance;
+    } else if (reason === "horizon" && extension && extension.arrival !== null) {
+      reason = "turnaround";
+      if (extension.arrival / g.time !== cfg.duration / g.time) end = extension.arrival;
+    }
     // Preserve the SI boundary state, including an immediate clearance stop.
     const states = resampleStates(cfg.samples, steps, { end: local, final: nd }, { side, g })
       .map((sample, index) => index === 0 || !steps.length
         ? start.slice() : toDimensional(cfg, g, sample));
+    if (reason === "hand_clearance") states[states.length - 1][0] = cfg.handClearance;
+    if (lastLength !== null && reason !== "slack") states[states.length - 1][0] = lastLength;
     const slackTime = reason === "slack" ? end : null;
     return { times: uniformGrid(cfg, tStart, end), states, end, reason, slackTime };
   }
@@ -512,12 +720,13 @@
     var start = [cfg.initialLength, cfg.angle, cfg.rate, cfg.spin];
     if (cfg.spin === 0 && cfg.rate === 0) return stationaryRun(cfg, start);
     const energy = positive("launch energy", restEnergy(cfg, cfg.initialLength, cfg.rate, cfg.spin));
-    var g = scales(cfg, energy), segments = [], turn = null;
+    const g = scales(cfg, energy, start), segments = [];
+    let turn = null;
     var outcome = { reason: "horizon", time: null, slack: null };
     var current = start, side = cfg.side, time = 0, pass;
     for (pass = 0; pass < MAX_BRANCHES; pass++) {
       var tension = tensionOf(current[0], current[2], cfg);
-      if (tension < -g.epsT) {
+      if (tension < -g.epsN) {
         segments.push(point(time, current, side));
         outcome = { reason: "slack", time: null, slack: time };
         break;

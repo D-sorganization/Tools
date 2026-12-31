@@ -9,7 +9,6 @@ instead of growing its own.
 
 from __future__ import annotations
 
-import json
 import time
 from collections.abc import Collection, Mapping
 from typing import Any
@@ -34,17 +33,17 @@ def specs_from_action_service(service: Any) -> tuple[TurnToolSpec, ...]:
     """Build runner specs backed by a ``SidekickActionService``."""
 
     def _make_executor(action_id: str) -> ToolExecutor:
-        def _execute(params: Mapping[str, Any]) -> str:
+        def _execute(params: Mapping[str, Any]) -> dict[str, Any]:
             result = service.invoke(action_id, dict(params))
-            return json.dumps(
-                {
-                    "ok": bool(result.ok),
-                    "value": result.value,
-                    "error": result.error,
-                },
-                default=str,
-                sort_keys=True,
-            )
+            if not result.ok:
+                raise RuntimeError(result.error or f"action '{action_id}' failed")
+            # Serialized by the runner: failing here would report an action
+            # that already ran as failed.
+            return {
+                "ok": bool(result.ok),
+                "value": result.value,
+                "error": result.error,
+            }
 
         return _execute
 
@@ -90,15 +89,22 @@ def specs_from_registry(
     else:
         selected = registry.list_tools()
 
+    async def _call_mcp(tool_name: str, params: dict[str, Any]) -> Any:
+        from shared.python.ai.mcp.contracts import require_mcp_success
+
+        if mcp_pool is None:
+            raise RuntimeError(
+                f"MCP tool '{tool_name}' requires an McpClientPool; "
+                "refusing to execute without one"
+            )
+        return require_mcp_success(
+            tool_name, await mcp_pool.call_tool(tool_name, params)
+        )
+
     def _make_executor(tool_name: str, is_mcp: bool) -> ToolExecutor:
         def _execute(params: Mapping[str, Any]) -> Any:
             if is_mcp:
-                if mcp_pool is None:
-                    raise RuntimeError(
-                        f"MCP tool '{tool_name}' requires an McpClientPool; "
-                        "refusing to execute without one"
-                    )
-                return mcp_pool.call_tool(tool_name, dict(params))
+                return _call_mcp(tool_name, dict(params))
             result = registry.execute(tool_name, dict(params))
             if not result.success:
                 raise RuntimeError(result.error or f"tool '{tool_name}' failed")

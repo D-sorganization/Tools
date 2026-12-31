@@ -250,3 +250,32 @@ def test_duration_cannot_be_used_as_a_probe_budget_or_landing() -> None:
         )
     with pytest.raises(AutoCenterError, match="BAD_LANDING_VALUE"):
         solve_auto_center_tilt(lambda _: np.timedelta64(0, "ns"), BRACKET)  # type: ignore[arg-type,return-value]
+
+
+@pytest.mark.parametrize("sign", [-1, 1])
+def test_quarter_tilt_from_web_landings_in_one_probe(sign: int) -> None:
+    """Replay the binary64 offsets measured in planeTiltsSecant.test.ts."""
+    edge = 5 * 2.0**-45
+    outer = float.fromhex("0x1.48f541cc4a2c4p-37")
+    root, target = sign * edge / 4, sign * outer / 4
+    samples = {-edge: -outer, edge: outer, root: target}
+    result = solve_auto_center_tilt(
+        samples.__getitem__,
+        (-edge, edge),
+        target_lateral_m=target,
+        residual_tol_m=math.ulp(0.0),
+        max_iterations=1,
+    )
+    assert result == AutoCenterResult(root, target, 1)
+
+
+@pytest.mark.parametrize("sign", [-1, 1])
+def test_exact_subnormal_midpoint_is_not_rounded_twice(sign: int) -> None:
+    """A common rescaling of the weights can discard both odd endpoint bits."""
+    unit = math.ulp(0.0)
+    root = sign * 3 * unit
+    bracket = (unit, 5 * unit) if sign > 0 else (-5 * unit, -unit)
+    result = solve_auto_center_tilt(
+        lambda tilt: (tilt - root) / unit, bracket, max_iterations=1
+    )
+    assert result == AutoCenterResult(root, 0.0, 1)

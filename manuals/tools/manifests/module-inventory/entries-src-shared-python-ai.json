@@ -6506,10 +6506,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 1794,
+      "bytes_lf": 1884,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "c5b37e5dfe6594ed9485cfed26c1b85174a3ba315bd6f109fdb240032114f015",
+      "content_sha256_lf": "fb1e7e8edfa7fe19dcb32b205be3a75bdfe7c58387e23774b9a599ee88f3473d",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-AI-MCP-INIT-PY-DAFCABBE105D",
       "language": "python",
@@ -6587,6 +6587,11 @@
           },
           {
             "kind": "re-export",
+            "name": "McpToolError",
+            "signature": null
+          },
+          {
+            "kind": "re-export",
             "name": "McpTransport",
             "signature": null
           },
@@ -6633,6 +6638,11 @@
           {
             "kind": "re-export",
             "name": "read",
+            "signature": null
+          },
+          {
+            "kind": "re-export",
+            "name": "require_mcp_success",
             "signature": null
           },
           {
@@ -6928,10 +6938,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 2990,
+      "bytes_lf": 4118,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "b235d178139a6c82e68fc0d33ead08af58e8bc7a0c204a0c2a1ff6b7af13b792",
+      "content_sha256_lf": "c46f95cb0c73b40e12713d43de0b86497c00e7d23e7426f88472b3cba809500a",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-AI-MCP-CONTRACTS-PY-2ADCCA342DAC",
       "language": "python",
@@ -6984,8 +6994,18 @@
           },
           {
             "kind": "class",
+            "name": "McpToolError",
+            "signature": null
+          },
+          {
+            "kind": "class",
             "name": "McpTransport",
             "signature": null
+          },
+          {
+            "kind": "function",
+            "name": "require_mcp_success",
+            "signature": "tool_name: str, result: Any"
           }
         ],
         "test_paths": [
@@ -10049,10 +10069,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 9694,
+      "bytes_lf": 9920,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "986c8684de259cb7d0830d3f315cc22734f1d00789be174f44f55499560e2354",
+      "content_sha256_lf": "09d9d4966af3244576fd1a9c2e3d4f51d066a841876b2d35908a0bbd4848d45e",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-AI-TOOL-BRIDGE-PY-3897EDA0ED42",
       "language": "python",
@@ -10098,7 +10118,8 @@
           "src/shared/python/ai/tests/test_tool_bridge.py",
           "tests/shared/python/ai/test_ai_hardening_3179.py",
           "tests/unit/ai/mcp/test_tool_registry_refresh.py",
-          "tests/unit/sidekick/agent/test_turn_runner.py"
+          "tests/unit/sidekick/agent/test_turn_runner.py",
+          "tests/unit/sidekick/agent/test_turn_runner_failed_outcomes.py"
         ],
         "unit_mentions": [],
         "validation_paths": []
@@ -10190,7 +10211,8 @@
           "tests/unit/ai/mcp/test_tool_registry_refresh.py",
           "tests/unit/ai/test_tool_registry_global_state.py",
           "tests/unit/ai/test_tool_registry_main_thread.py",
-          "tests/unit/sidekick/agent/test_turn_runner.py"
+          "tests/unit/sidekick/agent/test_turn_runner.py",
+          "tests/unit/sidekick/agent/test_turn_runner_failed_outcomes.py"
         ],
         "unit_mentions": [],
         "validation_paths": []

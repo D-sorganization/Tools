@@ -95,6 +95,8 @@ def benchmark_fixture_parameters() -> dict[str, Any]:
             "velocity_norm": {
                 "profile": "(1 - 4*s/L)_+^2",
                 "tangency": "J v = 0 at t = 0",
+                "speed_m_s": "sqrt(max(g*L, 2*W_in/M))",
+                "peak_error": "max_{t,i} abs(J_i v)/(d_i*V_c)",
             },
         },
     }

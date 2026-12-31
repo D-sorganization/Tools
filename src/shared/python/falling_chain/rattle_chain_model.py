@@ -208,13 +208,18 @@ def _velocity_stage(
     mu = np.zeros(params.d.size)
     v = v_tent
     tol = TANGENCY_TOL * params.d * params.v_c
+    # A short step can make Jv tiny while the constraint force stays
+    # finite. Apply the tolerance only to the residual after projection.
+    defect = np.einsum("ij,ij->i", e, v[1:] - v[:-1])
+    if not np.any(defect):
+        return v, mu
     for _ in range(_MAX_TANGENCY_CORRECTIONS):
-        defect = np.einsum("ij,ij->i", e, v[1:] - v[:-1])
-        if np.all(np.abs(defect) <= tol):
-            return v, mu
         step = _solve_link_system(matrix, defect, params.dead, coeff)
         mu = mu + step
         v = v - (coeff * params.inv_m)[:, None] * _jacobian_transpose(step, e)
+        defect = np.einsum("ij,ij->i", e, v[1:] - v[:-1])
+        if np.all(np.abs(defect) <= tol):
+            return v, mu
     raise FallingChainError("velocity projection did not enforce J v = 0")
 
 

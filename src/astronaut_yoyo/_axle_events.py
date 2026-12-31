@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Callable, Sequence
+from fractions import Fraction
 
 import numpy as np
 
@@ -124,7 +125,7 @@ def branch_clock(
 def dense_tension(
     state_at: Callable[[float], np.ndarray], time_scale: float, tension_scale: float
 ) -> Callable[[float], float]:
-    """Evaluate tension in newtons using one dense state per physical time."""
+    """Evaluate scaled tension using one dense state per physical time."""
 
     def tension(time_s: float) -> float:
         state = state_at(time_s / time_scale)
@@ -209,7 +210,7 @@ def slack_boundary(
 def neutral_branch(
     interval: tuple[float, float],
     state: np.ndarray,
-    motion: tuple[float, float],
+    motion: tuple[Fraction, float, float],
     samples: int,
 ) -> tuple[np.ndarray, np.ndarray, str, None]:
     """Sample the zero-tension solution through a closed observation horizon.
@@ -219,16 +220,24 @@ def neutral_branch(
     between physical endpoints so a rounded arrival cannot move the boundary.
     """
     start, horizon = interval
-    speed, boundary = motion
+    speed, boundary, launch = motion
     length = float(state[0])
-    if speed == 0 or (boundary - length) * speed < 0:
-        raise ValueError("neutral motion must approach its boundary")
-    arrival = start + (boundary - length) / speed
-    end = min(arrival, horizon)
-    reason = "turnaround" if speed > 0 else "hand_clearance"
-    if arrival > horizon:
-        boundary = length + speed * (end - start)
-        reason = "horizon"
+    gap = Fraction(boundary) - Fraction(length)
+    if speed == 0 or gap * speed < 0 or length < launch:
+        raise YoyoLabError("neutral motion must approach its boundary")
+    # Measure both events from launch. Rewind includes the payout distance,
+    # not the elapsed time rounded at the tangent switch.
+    distance = Fraction(length) - Fraction(launch) + abs(gap)
+    arrival = distance / abs(speed)
+    if arrival <= Fraction(horizon):
+        end = float(arrival)
+        if end < arrival:
+            end = math.nextafter(end, math.inf)
+        reason = "turnaround" if speed > 0 else "hand_clearance"
+    else:
+        end, reason = horizon, "horizon"
+        remaining = speed * (arrival - Fraction(end))
+        boundary = length if start == end else float(Fraction(boundary) - remaining)
     states = np.tile(state, (samples, 1))
     states[:, 0] = np.linspace(length, boundary, samples)
     return np.linspace(start, end, samples), states, reason, None
@@ -248,38 +257,93 @@ def _ev(
 
 def branch_events(
     guard: float | None,
-    lower: float | None,
     tension_scale: float,
     slack_threshold: float,
+    launch: bool,
 ) -> list[Callable[..., float]]:
-    """Return terminal events in extension, slack, optional clearance order.
-
-    At every nonstationary zero of the payout speed, its derivative is
-    positive. A departing branch cannot return to clearance before the jump.
-    """
+    """On the launch branch the exact quadratic already limits extension."""
     start = (guard, -_START_GUARD) if guard is not None else None
-    events = [
-        _ev(lambda _t, u: float(u[0] - 1.0), 1.0, start),
-        _ev(
-            lambda _t, u: float(tension_scale * u[0] * u[2] ** 2 + slack_threshold),
-            -1.0,
-        ),
-    ]
-    if lower is not None:
-        events.append(_ev(lambda _t, u: float(u[0] - lower), -1.0))
-    return events
+    slack = _ev(
+        lambda _t, u: float(tension_scale * u[0] * u[2] ** 2 + slack_threshold), -1.0
+    )
+    if launch:
+        return [slack]
+    return [_ev(lambda _t, u: float(u[0] - 1.0), 1.0, start), slack]
 
 
 def resolve_event(times: list[np.ndarray]) -> str:
     """Classify the first terminal root in the order returned by branch_events."""
-    extension, slack, *clearance = times
-    if slack.size:
+    if times[-1].size:
         return "slack"
-    if extension.size:
+    if len(times) == 2 and times[0].size:
         return "turnaround"
-    if clearance and clearance[0].size:
-        return "hand_clearance"
     return "horizon"
+
+
+def scaled_inertia(inertia: float, total: float, radius: float) -> float:
+    """Return positive I/(M a²) from validated inputs, or reject unresolved scales."""
+    try:
+        ratio = float(Fraction(inertia) / (Fraction(total) * Fraction(radius) ** 2))
+    except OverflowError as exc:
+        raise YoyoLabError("scaled inertia outside the representable range") from exc
+    if ratio == 0:
+        raise YoyoLabError("scaled inertia outside the representable range")
+    return ratio
+
+
+def _limit_tension(
+    length: np.ndarray, rate: np.ndarray, axle: tuple[float, float, float]
+) -> np.ndarray:
+    """Round once where an intermediate rounding can change acceptance."""
+    radius, reduced_mass, inertia = map(Fraction, axle)
+    compliance = 1 / reduced_mass + radius**2 / inertia
+
+    def exact_load(span: float, speed: float) -> float:
+        try:
+            return float(Fraction(span) * Fraction(speed) ** 2 / compliance)
+        except OverflowError as exc:
+            raise YoyoLabError("tension outside the representable range") from exc
+
+    result: np.ndarray = np.vectorize(exact_load, otypes=[float])(length, rate)
+    return result
+
+
+def taut_tension(
+    states: np.ndarray, radius: float, reduced_mass: float, inertia: float
+) -> np.ndarray:
+    """Return finite SI tension for positive lengths and validated axle data.
+
+    Scale I and mu*a² to a common exponent before adding. Carry the scale
+    separately through l*rate²*mu*I/(I + mu*a²) so only the final force
+    needs to fit, even for subnormal effective masses.
+
+    Raises:
+        YoyoLabError: A nonzero rate cannot produce a finite positive load.
+    """
+    length, _, rate, _ = states.T
+    mass, mass_exp = math.frexp(reduced_mass)
+    arm, arm_exp = math.frexp(radius)
+    moment, moment_exp = math.frexp(inertia)
+    load_exp = mass_exp + 2 * arm_exp
+    common = max(moment_exp, load_exp)
+    denominator = math.ldexp(moment, moment_exp - common) + math.ldexp(
+        mass * arm * arm, load_exp - common
+    )
+    span, span_exp = np.frexp(length)
+    speed, speed_exp = np.frexp(rate)
+    fraction = span * speed * speed * (mass * moment / denominator)
+    power = span_exp + 2 * speed_exp + mass_exp + moment_exp - common
+    with np.errstate(over="ignore", under="ignore"):
+        force: np.ndarray = np.ldexp(fraction, power)
+    # Above 75% of max, the spacing is fixed through the overflow midpoint.
+    limits = np.finfo(float)
+    boundary = (rate != 0) & ((force <= limits.tiny) | (force >= 0.75 * limits.max))
+    if np.any(boundary):
+        axle = (radius, reduced_mass, inertia)
+        force[boundary] = _limit_tension(length[boundary], rate[boundary], axle)
+    if not np.isfinite(force).all() or np.any((rate != 0) & (force <= 0)):
+        raise YoyoLabError("tension outside the representable range")
+    return force
 
 
 def angular_momentum(

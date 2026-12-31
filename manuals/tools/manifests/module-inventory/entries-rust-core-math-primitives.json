@@ -1284,6 +1284,8 @@
           "tests/unit/scripts/test_check_spec_freshness.py",
           "tests/unit/sidekick/agent/test_feature_catalog.py",
           "tests/unit/sidekick/agent/test_turn_runner.py",
+          "tests/unit/sidekick/agent/test_turn_runner_failed_outcomes.py",
+          "tests/unit/sidekick/agent/test_turn_runner_results.py",
           "tests/unit/sidekick/agent/test_turn_schema_validation_values.py",
           "tests/unit/sidekick/jupyter_tab/test_availability.py",
           "tests/unit/sidekick/test_reporting_tab_context_gathering.py",

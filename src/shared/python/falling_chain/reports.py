@@ -32,6 +32,7 @@ class FreeFallBenchmarkReport(BalancePeaks):
     max_tension_n: float
     shape_drift_m: float
     node_acceleration_spread_m_s2: float
+    max_mean_acceleration_error_m_s2: float  # max over nodes and t > 0 of |v(t)/t - g|
 
 
 @dataclass(frozen=True)

@@ -55,17 +55,27 @@ describe("adjacent fixed supports in the Python RATTLE convention", () => {
     expect(step.state.velocitiesMs[0][0]).toBeGreaterThan(0);
   });
 
+  const vertical: ChainState = {
+    ...horizontal,
+    positionsM: [[0, 1], [0, 0], [1, 0], [1, -1]],
+  };
+
   it("transmits compression and tension to separate supports", () => {
-    const vertical: ChainState = {
-      ...horizontal,
-      positionsM: [[0, 1], [0, 0], [1, 0], [1, -1]],
-    };
     const step = rattleStep(topology, vertical, dt, gravity);
     expect(step.supportImpulseNs).toEqual([[0, 0], [0, 3 / 16], [0, 3 / 4], [0, 0]]);
     expect(step.linkTensionsN[0]).toBeCloseTo(-8, 12);
     expect(step.linkTensionsN[1]).toBe(0);
     expect(step.linkTensionsN[2]).toBeCloseTo(64, 12);
   });
+
+  it.each([2 ** -29, 2 ** -40, 2 ** -41])(
+    "retains signed static loads through short Python benchmark steps of %s s", (stepS) => {
+      const step = rattleStep(topology, vertical, stepS, gravity);
+      expect(step.state).toEqual(vertical);
+      expect(step.linkTensionsN).toEqual([-8, 0, 64]);
+      expect(step.supportImpulseNs).toEqual([[0, 0], [0, 24 * stepS], [0, 96 * stepS], [0, 0]]);
+    },
+  );
 
   it.each([-1, 1])("fails closed outside the fixed squared-length bound (%i)", (sign) => {
     // Inside launch drift but beyond SHAKE accuracy. Neither anchor can move.

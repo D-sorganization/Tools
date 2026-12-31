@@ -21,12 +21,14 @@ from __future__ import annotations
 import math
 from collections.abc import Callable
 from dataclasses import dataclass
+from fractions import Fraction
 
 import numpy as np
 from scipy.integrate import DOP853, solve_ivp
 
 from . import _axle_events as events
 from ._axle_events import YoyoLabError as YoyoLabError
+from ._clearance import inbound_clearance, launch_extension
 
 
 def _positive(name: str, value: float) -> float:
@@ -166,9 +168,23 @@ def slack_threshold_n(params: AxleYoyoParams, v_scale_mps: float) -> float:
     """Strict compression threshold eps_T = 1e-10 * max(mu*V^2/L, mu*a*w0^2)."""
     _, mu = _masses(params)
     speed = _positive("v_scale_mps", v_scale_mps)
-    t_orb = mu * speed**2 / params.max_length_m
-    t_sp = mu * params.axle_radius_m * params.initial_spin_radps**2
-    return _SLACK_SCALE * max(t_orb, t_sp)
+    # Neither squared rate has to fit in binary64. Compare the two
+    # accelerations exactly and round only the final SI force at launch.
+    orbital = Fraction(speed) ** 2 / Fraction(params.max_length_m)
+    spin = Fraction(params.axle_radius_m) * Fraction(params.initial_spin_radps) ** 2
+    try:
+        return float(Fraction(_SLACK_SCALE) * Fraction(mu) * max(orbital, spin))
+    except OverflowError as exc:
+        raise YoyoLabError("slack threshold outside the representable range") from exc
+
+
+def _scaled_slack_threshold(params: AxleYoyoParams, speed: float) -> float:
+    """Divide eps_T by μV²/L before either force can round to zero."""
+    radius = params.axle_radius_m
+    arm = _positive("scaled radius", radius / params.max_length_m)
+    spin = abs(radius * params.initial_spin_radps / speed)
+    ratio = max(1.0, spin / math.sqrt(arm))
+    return _positive("scaled slack threshold", _SLACK_SCALE * ratio * ratio)
 
 
 def detect_slack_onset(
@@ -214,7 +230,7 @@ def _com_kinematics(
     r = l_arr[:, None] * n + (wraps * a)[:, None] * jn
     v = (-wraps * a * w)[:, None] * n + (l_arr * thd)[:, None] * jn
     fh, fa = p.mass_axle_kg / mt, p.mass_hand_kg / mt
-    tn = (l_arr * thd) * thd / (1.0 / mu + a**2 / p.axle_inertia_kgm2)
+    tn = events.taut_tension(st, a, mu, p.axle_inertia_kgm2)
     return fh * r, -fa * r, fh * v, -fa * v, tn
 
 
@@ -254,7 +270,9 @@ def _build_run(
     p_lin = p.mass_hand_kg * vh + p.mass_axle_kg * va
     rv, iner = vh - va, p.axle_inertia_kgm2
     h_com = events.angular_momentum(st, p.axle_radius_m, mu, iner)
-    ke = 0.5 * (mu * np.sum(rv**2, axis=1) + iner * st[:, 3] ** 2)
+    # As at launch, form spin momentum before multiplying by spin again.
+    spin = st[:, 3]
+    ke = 0.5 * (mu * np.sum(rv**2, axis=1) + iner * spin * spin)
     jump, e0 = max(turn.jump_disp_m) if turn else 0.0, float(ke[0])
     pe = he = ee = 0.0
     if e0 > 0.0:
@@ -349,13 +367,19 @@ def _integrate_branch(
     v_sc, t_sc, eps_t = sc
     lm, a, (mt, mu) = p.max_length_m, p.axle_radius_m, _masses(p)
     if p.initial_angular_rate_radps == 0.0:
-        speed = -wrap * a * p.initial_spin_radps
+        speed = -wrap * Fraction(a) * Fraction(p.initial_spin_radps)
         boundary = lm if speed > 0 else events.CLEAR_RADII * a
         return events.neutral_branch(
-            (t0, p.max_duration_s), st0, (speed, boundary), p.samples_per_segment
+            (t0, p.max_duration_s),
+            st0,
+            (speed, boundary, p.initial_length_m),
+            p.samples_per_segment,
         )
-    a_nd, mu_nd, i_nd = a / lm, mu / mt, p.axle_inertia_kgm2 / (mt * a**2)
-    s_den, tc = i_nd / mu_nd + 1.0, (mt * v_sc**2 / lm) / (1.0 / mu_nd + 1.0 / i_nd)
+    a_nd, mu_nd = a / lm, _positive("scaled mass", mu / mt)
+    i_nd = events.scaled_inertia(p.axle_inertia_kgm2, mt, a)
+    s_den = _positive("scaled inertia denominator", i_nd / mu_nd + 1.0)
+    # T/(μV²/L) = [I/(I + μa²)] (l/L) (theta' L/V)².
+    tc = i_nd / (i_nd + mu_nd)
 
     def rhs(_t: float, u: np.ndarray) -> np.ndarray:
         l_n, _, td, w_n = u
@@ -366,10 +390,18 @@ def _integrate_branch(
     u0 = np.array([st0[0] / lm, st0[1], st0[2] * t_sc, st0[3] * a / v_sc])
     span = events.solver_span(t0, p.max_duration_s, t_sc)
     dl0, _, dtd0, dw0 = (float(x) for x in rhs(span[0], u0))
-    l_min, d2l0 = events.CLEAR_RADII * a_nd, -wrap * (dw0 - a_nd * dtd0)
-    lower = None if st0[0] == events.CLEAR_RADII * a else l_min
+    d2l0 = -wrap * (dw0 - a_nd * dtd0)
+    clearance = last_length = None
+    if wrap * st0[3] > wrap * st0[2]:
+        clearance, last_length = inbound_clearance(p, mu, t0, float(st0[0]))
+    launch = t0 == 0 and wrap == _wrap(p.wrap_side, p.initial_spin_radps)
+    extension = None
+    if launch and clearance is None and last_length is None:
+        extension, last_length = launch_extension(p, mu, wrap)
+    if (arrival := clearance or extension) is not None:
+        span = events.solver_span(t0, arrival, t_sc)
     guard = span[0] if u0[0] >= 1.0 and dl0 < 0.0 else None
-    evs = events.branch_events(guard, lower, tc, eps_t)
+    evs = events.branch_events(guard, tc, eps_t, launch)
     h_e = min(0.5 * (-dl0 / d2l0), _MAX_STEP_ND) if d2l0 > 0.0 and dl0 < 0.0 else 0.0
     lo, hi = _MIN_STEP_SCALE * max(1.0, abs(span[0])), span[1] - span[0]
     h0 = h_e if 1.0 - float(u0[0]) <= _NEAR_MAX_ND and lo < h_e < hi else None
@@ -391,6 +423,11 @@ def _integrate_branch(
             (t_sc, tc, eps_t),
         )
     stop = _branch_stop(reason, (t0, p.max_duration_s), (end, span[1], t_sc), slt)
+    if reason == "horizon" and clearance is not None:
+        reason, stop = "hand_clearance", clearance
+    elif reason == "horizon" and extension is not None:
+        reason = "turnaround"
+        stop = stop if stop / t_sc == span[1] else extension
     times, t_nd = events.branch_clock((t0, end), t_sc, p.samples_per_segment, stop)
     ue = sol.sol(t_nd).T
     if not np.all(np.isfinite(ue)):
@@ -401,6 +438,10 @@ def _integrate_branch(
     if not np.all(np.isfinite(states)):
         raise YoyoLabError("dimensional branch state must be finite")
     # Keep the supplied SI boundary state through solver-scale round trips.
+    if reason == "hand_clearance":
+        states[-1, 0] = events.CLEAR_RADII * a
+    elif last_length is not None and reason != "slack":
+        states[-1, 0] = last_length
     states[0] = st0
     return times, states, reason, slt
 
@@ -416,7 +457,7 @@ def simulate_axle_yoyo(params: AxleYoyoParams) -> AxleYoyoRun:
     a, iner = float(params.axle_radius_m), float(params.axle_inertia_kgm2)
     mt, mu = map(float, _masses(params))
     try:
-        e0 = 0.5 * (mu * ((a * w0) ** 2 + (l0 * td0) ** 2) + iner * w0**2)
+        e0 = 0.5 * (mu * ((a * w0) ** 2 + (l0 * td0) ** 2) + iner * w0 * w0)
     except OverflowError as exc:
         raise YoyoLabError("launch energy outside the representable range") from exc
     if not (stationary := w0 == td0 == 0.0):
@@ -434,7 +475,8 @@ def simulate_axle_yoyo(params: AxleYoyoParams) -> AxleYoyoRun:
     segs: list[tuple[np.ndarray, np.ndarray, int]] = []
     t_cur, wrap, turn = 0.0, s0, None
     out: tuple[float | None, float | None, str] = (None, None, "horizon")
-    sc = (v_sc, t_sc, eps_t)
+    threshold = _scaled_slack_threshold(params, v_sc) if td0 else 0.0
+    sc = (v_sc, t_sc, threshold)
     for _ in range(2):
         tn0 = _com_kinematics(st[None, :], np.array([wrap]), params)[4]
         if float(tn0[0]) < -eps_t:

@@ -5,6 +5,7 @@ from __future__ import annotations
 import math
 import subprocess
 from dataclasses import replace
+from fractions import Fraction
 from typing import Any
 
 import numpy as np
@@ -328,3 +329,71 @@ def test_stationary_drift_has_finite_uniform_world_samples(engine: str) -> None:
         np.testing.assert_array_equal(position[:, 0], fractions + sign / 4)
         np.testing.assert_array_equal(position[:, 1], -sign * _RADIUS / 2)
         np.testing.assert_array_equal(run[f"vel_{body}"], [launch.drift_mps] * 5)
+
+
+@pytest.mark.parametrize("engine", ["python", "javascript"])
+@pytest.mark.parametrize("sign", [-1, 1])
+@pytest.mark.parametrize("at_event", [False, True])
+@pytest.mark.parametrize(
+    "flight",
+    [
+        ("payout", 1 / 8, 1 / 2, 5 / 8, math.nextafter(1 / 3, math.inf)),
+        ("inbound", 1 / 8, 1 / 2, 5 / 8, math.nextafter(2 / 3, math.inf)),
+        ("rewind", 1 / 8, 1 / 2, 5 / 8, math.nextafter(4 / 3, math.inf)),
+        ("rewind", 1 / 8, 3 / 8, 1 / 2, 1.0),
+        ("rewind", 0.1, 1 / 4, 1.0, 31 / 6),
+    ],
+)
+def test_neutral_arrival_between_clock_ticks(
+    engine: str,
+    sign: int,
+    at_event: bool,
+    flight: tuple[str, float, float, float, float],
+) -> None:
+    """An event belongs to the first binary64 horizon covering the exact path."""
+    path, radius, launch, limit, arrival = flight
+    # In particular 0.1 * 3 rounds up. An early rounding of either the
+    # speed or the payout timestamp moves a clearance across a clock tick.
+    horizon = arrival if at_event else math.nextafter(arrival, 0)
+    base = model.AxleYoyoParams(launch, limit, radius, 0.001, 80.0, 0.25, sign * 3.0)
+    params = replace(
+        base,
+        wrap_side=sign if path == "inbound" else -sign,
+        max_duration_s=horizon,
+        samples_per_segment=5,
+    )
+    run = simulate(params, engine)
+    turned = run["turnaround"]
+    if path == "payout":
+        assert (turned["time_s"] if turned else None) == (arrival if at_event else None)
+    else:
+        assert (turned is not None) == (path == "rewind")
+    cleared = path != "payout" and at_event
+    assert run["hand_clearance_time_s"] == (arrival if cleared else None)
+    assert run["termination_reason"] == ("hand_clearance" if cleared else "horizon")
+    assert run["time_s"][-1] == horizon
+    assert run["conservation"]["within_tolerances"]
+    assert set(run["tension_n"]) == {0}
+    if at_event:
+        expected = limit if path == "payout" else 2 * radius
+    else:
+        distance = Fraction(radius) * 3 * Fraction(horizon)
+        endpoint = {
+            "payout": Fraction(launch) + distance,
+            "inbound": Fraction(launch) - distance,
+            "rewind": 2 * Fraction(limit) - Fraction(launch) - distance,
+        }
+        expected = float(endpoint[path])
+    assert run["length_m"][-1] == expected
+
+
+@pytest.mark.parametrize("engine", ["python", "javascript"])
+@pytest.mark.parametrize("sign", [-1, 1])
+def test_neutral_clearance_at_launch_is_exact_zero(engine: str, sign: int) -> None:
+    """An inbound launch on the boundary has no elapsed travel."""
+    params = model.AxleYoyoParams(
+        2 * _RADIUS, 1.0, _RADIUS, 0.001, 80.0, 0.25, float(sign), wrap_side=sign
+    )
+    run = simulate(params, engine)
+    assert run["hand_clearance_time_s"] == 0.0
+    assert set(run["time_s"]) == {0.0}
