@@ -4223,6 +4223,51 @@
     },
     {
       "authority_status": "not-applicable",
+      "bytes_lf": 2701,
+      "classification": "non-calculation",
+      "classification_basis": "no-conservative-calculation-signal",
+      "content_sha256_lf": "f415d14d85a23ed9b57c618998c5843751d8f49d2387dbc3ff8fab0b9144ec43",
+      "family": "rate-of-closure-non-calculation",
+      "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-COMPONENTS-PUTTINGRESULTROWS-TEST-TSX-5A072D75783C",
+      "language": "typescript-react",
+      "maintainer": "Rate of Closure maintainers",
+      "path": "src/rate_of_closure/web/src/components/PuttingResultRows.test.tsx",
+      "purpose": null,
+      "review_status": "inventory-baseline",
+      "risk_tags": [],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "not-applicable",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "not-applicable",
+        "equation_pathway": "not-applicable",
+        "public_surfaces": "unavailable",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "not-applicable",
+        "units": "mapped",
+        "validation": "not-applicable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [],
+        "test_paths": [],
+        "unit_mentions": [
+          "m/s",
+          "mm"
+        ],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "not-applicable",
       "bytes_lf": 2989,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
@@ -8885,10 +8930,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 7843,
+      "bytes_lf": 8442,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "6cd915d5ff4883d7b3161fb0d3501b10f875051c4afad70df69eef5632d2acc8",
+      "content_sha256_lf": "d22d9138abd85dd410e76646f4bf25442fa926e0c0bc4a9a97eabdff63b5bcce",
       "family": "rate-of-closure-non-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-COMPONENTS-PUTTINGRESULTROWS-TS-0427C61FA74D",
       "language": "typescript",

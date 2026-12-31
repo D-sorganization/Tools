@@ -111,7 +111,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-matlab.json"
     },
     {
-      "content_sha256_lf": "847daff2de3f0459726e907b5f326e8d184994a323f10d2cd29cc067f403b87e",
+      "content_sha256_lf": "0b3cad0e26f450db2c50a8b4f1344b235253b4db3e4039681213f438a3de34a9",
       "entry_count": 13,
       "package": "root",
       "path": "manuals/tools/manifests/module-inventory/entries-root.json"
@@ -135,7 +135,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-file-watcher.json"
     },
     {
-      "content_sha256_lf": "00940322584c03490fbca30dfcbe814ad04ce747c7ebe30d65d07fb256ed7d21",
+      "content_sha256_lf": "4b8be7e6879e80f44afd81937be51cbd30f088ace8ad4433357efafb761d5951",
       "entry_count": 9,
       "package": "rust_core/math-primitives",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-math-primitives.json"
@@ -147,7 +147,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-swing-core.json"
     },
     {
-      "content_sha256_lf": "c831aa8d784cdbfc0d34220714f4d46acb06e1f6fe5388edaaf13410c314f8d7",
+      "content_sha256_lf": "2792290ae129277ca1dd188ea767103842d2cd3743b106ef4256ad36e55e486f",
       "entry_count": 38,
       "package": "rust_core/tools-core",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-tools-core.json"
@@ -447,7 +447,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-python.json"
     },
     {
-      "content_sha256_lf": "c480d2ead4b42cb4492a2cbb7dd2d6b091becb8b705ea16256a90e6fcc362621",
+      "content_sha256_lf": "54ad52f12f9e8926e0b24b5215d429691edc8e75d32a5cf218eb317715f54a57",
       "entry_count": 63,
       "package": "src/rate_of_closure",
       "path": "manuals/tools/manifests/module-inventory/entries-src-rate-of-closure.json"
@@ -489,7 +489,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-rate-of-closure-simulation.json"
     },
     {
-      "content_sha256_lf": "be60fd851a71070c1d6970dda833d92f0d7edfaafe44cb05f68d4392fc52ae2d",
+      "content_sha256_lf": "b1a02da20c7e280447bcef967cf0e2e4906ddc0e4bad210221e77b0b76a926d8",
       "entry_count": 190,
       "package": "src/rate_of_closure/ui",
       "path": "manuals/tools/manifests/module-inventory/entries-src-rate-of-closure-ui.json"
@@ -531,8 +531,8 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-rate-of-closure-web-src.json"
     },
     {
-      "content_sha256_lf": "3d14ab0ec5b55143c327f23349147f763e80aa327bb1122c86392c63059d7749",
-      "entry_count": 191,
+      "content_sha256_lf": "027cd936aeb711e912843fc2aca7ccc7c1cf3e5f96b254afc65ed5365afebada",
+      "entry_count": 192,
       "package": "src/rate_of_closure/web/src/components",
       "path": "manuals/tools/manifests/module-inventory/entries-src-rate-of-closure-web-src-components.json"
     },
@@ -603,7 +603,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared.json"
     },
     {
-      "content_sha256_lf": "eb5055982f11faa5aecaf20c9226c71a50ad24b8856e0b9a83588ed857efdd6d",
+      "content_sha256_lf": "d1bf62190027e9760ca852ed5ff9f09a5d7c8ac195b3df258af999dd7f5865d0",
       "entry_count": 11,
       "package": "src/shared/python",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python.json"
@@ -867,7 +867,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-swing-sim-delivery-interchange.json"
     },
     {
-      "content_sha256_lf": "cd8980ea6579d9fa80f707e0a11c3bf31fe71db89d7297c80e629676025d8cf4",
+      "content_sha256_lf": "25e9c0fbda170344c439f57be5f2b8f0e918286f174dd39db5e6a5e2e750ae3c",
       "entry_count": 45,
       "package": "src/shared/python/swing_sim/flight",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-swing-sim-flight.json"
@@ -927,7 +927,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-swing-sim-solver.json"
     },
     {
-      "content_sha256_lf": "7316e7ac45092a55f22dcc808d4146dd98ad474259ba6a10e8bec06cb7c1dfc5",
+      "content_sha256_lf": "151693acc067b0419cadd5bd5975b9c6bff4fcf6bb6c0dba0b9d2e3b5cb76b19",
       "entry_count": 43,
       "package": "src/shared/python/swing_sim/variation",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-swing-sim-variation.json"
