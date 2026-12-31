@@ -117,7 +117,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-root.json"
     },
     {
-      "content_sha256_lf": "973264b146e723a09605f1b016352020a468dbe20b837561e0cd6673bad9512a",
+      "content_sha256_lf": "6727058ee40570ec0e163e6f9fb919803cc3cf1eb5835f5a617e560050be9039",
       "entry_count": 8,
       "package": "rust_core/ai_backend",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-ai-backend.json"
@@ -135,7 +135,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-file-watcher.json"
     },
     {
-      "content_sha256_lf": "fe37595b38f443c385ffe7bddfcbe3459559a6172c944ab0c50d30e4daf9e497",
+      "content_sha256_lf": "bcdd423c0fde2b6f9a8d4f68cb2e139e8a9dc6292e7b3a021bd4687228a29591",
       "entry_count": 9,
       "package": "rust_core/math-primitives",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-math-primitives.json"
@@ -171,7 +171,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-shared-scripts.json"
     },
     {
-      "content_sha256_lf": "fee70ea414db9436ae1e7715218c71abe23ac838546b6b3324db7bda3ceaf726",
+      "content_sha256_lf": "e0b4196c7492067f3f4e14df7b119bf8ad6cdf4d38b4df6f7e553d30ee8cc663",
       "entry_count": 1,
       "package": "src",
       "path": "manuals/tools/manifests/module-inventory/entries-src.json"
@@ -363,7 +363,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-model-generation.json"
     },
     {
-      "content_sha256_lf": "47b38c7177475a9f9af023cb2939f7f546ef37ca32ee146221dbab8f5448cedb",
+      "content_sha256_lf": "851a4931de9d6c31f63084a213c1ac8bb00da69baab36a5c01b185c2955473a7",
       "entry_count": 96,
       "package": "src/movement_optimizer",
       "path": "manuals/tools/manifests/module-inventory/entries-src-movement-optimizer.json"
@@ -603,7 +603,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared.json"
     },
     {
-      "content_sha256_lf": "4a42854058f9840d160f1feb960d57ef0eea8fac4563fa2fe850856a9e5681b5",
+      "content_sha256_lf": "bddc6111dc7a5a7d301d405856358b93873bc59a4c929786711d9df97bf56ae4",
       "entry_count": 11,
       "package": "src/shared/python",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python.json"

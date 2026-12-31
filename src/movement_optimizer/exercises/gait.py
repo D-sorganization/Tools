@@ -84,7 +84,11 @@ def make_gait_config(
 
     via_points = _gait_via_points()
 
-    # No external load during walking
+    # Walking carries no external load (``m_load == 0``). Use the squat
+    # masses, whose third segment already includes the arms distributed
+    # over the torso, so arm mass stays in the dynamics without being
+    # re-added as a tip load. ``com_position``/``com_x_batch`` treat
+    # ``"gait"`` like ``"squat"`` for the same reason (no second arm term).
     dyn = LagrangianDynamics(body, body.m_squat.copy(), body.I_squat.copy(), 0.0)
 
     q_start = np.array([via_points[0][1], via_points[0][2], via_points[0][3]])
@@ -147,9 +151,7 @@ class GaitAnalyzer:
             "cycle_duration_s": duration,
         }
 
-    def compute_symmetry_index(
-        self, left_angles: NDArray, right_angles: NDArray
-    ) -> float:
+    def compute_symmetry_index(self, left_angles: NDArray, right_angles: NDArray) -> float:
         """Robinson symmetry index: SI = |L-R| / max(L,R) * 100.
 
         Preconditions:
