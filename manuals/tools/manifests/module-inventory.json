@@ -135,7 +135,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-file-watcher.json"
     },
     {
-      "content_sha256_lf": "6ab98df7cb77b4fafa45944a046e6b77e895e2fcc7267536fb6647dde28200bd",
+      "content_sha256_lf": "658d101a5e341206b9e833dcebd055659aaaf2fb0ef9b0e3e7d8c9d35985a769",
       "entry_count": 9,
       "package": "rust_core/math-primitives",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-math-primitives.json"
@@ -147,7 +147,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-swing-core.json"
     },
     {
-      "content_sha256_lf": "2792290ae129277ca1dd188ea767103842d2cd3743b106ef4256ad36e55e486f",
+      "content_sha256_lf": "c3733d3453629e67a275e194fc950366b1eef653ae1a2ae42c4bd40acb472ef6",
       "entry_count": 38,
       "package": "rust_core/tools-core",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-tools-core.json"
@@ -171,7 +171,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-shared-scripts.json"
     },
     {
-      "content_sha256_lf": "9b2b24153e8d09035e773cba2328458069a7e9d2dab292b5934b2f03c22020fd",
+      "content_sha256_lf": "e411c0d572fcd50c1d3248f758f3f26bd8ea1e61213d4348f1a864bb83538a1e",
       "entry_count": 1,
       "package": "src",
       "path": "manuals/tools/manifests/module-inventory/entries-src.json"
@@ -603,7 +603,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared.json"
     },
     {
-      "content_sha256_lf": "21ef7651e310b456c4640a30edad3ff26e4c664064b4daed1fd1659ee46311fe",
+      "content_sha256_lf": "05798e0ffdf0c19919ebd95406ca0fb95a02bf6f82ef11ac0105255289c02ec4",
       "entry_count": 11,
       "package": "src/shared/python",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python.json"
@@ -705,7 +705,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-logging-pkg.json"
     },
     {
-      "content_sha256_lf": "b21e4d9b3a83db5a4896882a990ce0175bbab0049331c1f6c6a13fdbad9b161c",
+      "content_sha256_lf": "48715e931b766f7ff4011174ea5032b968dcd7ba1f766dcb165b7c5e0d63cf2d",
       "entry_count": 62,
       "package": "src/shared/python/model_generation",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-model-generation.json"
