@@ -34,8 +34,8 @@
   var CLEAR_RADII = 2.0, MAX_STEP_ND = 0.05, MAX_STEPS = 400000, MAX_SAMPLES = 1000000;
   var BISECT_ITERS = 80, MIN_FACTOR = 0.2, MAX_FACTOR = 5.0, SAFETY = 0.9;
   const ERROR_ORDER = 0.2, MAX_BRANCHES = 2;
-  var EVENT_KINDS = ["turnaround", "hand_clearance", "slack"];
-  var DIRECTION = { turnaround: 1, hand_clearance: -1, slack: -1 };
+  var EVENT_KINDS = ["turnaround", "slack"];
+  var DIRECTION = { turnaround: 1, slack: -1 };
 
   function positive(name, value) {
     if (typeof value !== "number" || !isFinite(value) || value <= 0) {
@@ -143,6 +143,7 @@
   // extra bit because log2 can round up just below a power of two.
   const UNIT_BITS = 1074n, PRECISION_BITS = 53n;
   function unitsOf(value) {
+    if (value === 0) return 0n;
     const [fraction, power] = binaryParts(Math.abs(value));
     return BigInt(fraction * 2 ** Number(PRECISION_BITS)) <<
       (BigInt(power) + UNIT_BITS - PRECISION_BITS);
@@ -292,7 +293,6 @@
 
   function eventValue(kind, nd, g) {
     if (kind === "turnaround") return nd[0] - 1;
-    if (kind === "hand_clearance") return nd[0] - CLEAR_RADII * g.aNd;
     return g.tensionScale * nd[0] * nd[2] * nd[2] + g.epsT;
   }
 
@@ -317,11 +317,9 @@
     return 0.5 * (lo + hi);
   }
 
-  function firstEvent(step, g, departingClearance) {
+  function firstEvent(step, g) {
     var best = null;
     EVENT_KINDS.forEach(function (kind) {
-      // Every zero of the nonstationary payout speed is a strict minimum.
-      if (departingClearance && kind === "hand_clearance") return;
       // An inward step can round both endpoint lengths to full extension.
       // A turnaround requires outward motion, even at the length limit.
       if (kind === "turnaround" && step.k1[0] <= 0) return;
@@ -393,13 +391,56 @@
     return start === horizon ? 0 : positive("solver span", (horizon - start) / scale);
   }
 
+  // Nonnegative doubles sort in unsigned bit order. Return the first
+  // representable time at or past the root, including the closed horizon.
+  function firstReached(start, stop, reached) {
+    const origin = unitsOf(start);
+    if (!reached(unitsOf(stop) - origin)) return null;
+    const times = new Float64Array([start || 0, stop]);
+    const bits = new BigUint64Array(times.buffer);
+    let lower = bits[0], upper = bits[1];
+    while (upper - lower > 1n) {
+      bits[0] = (lower + upper) / 2n;
+      if (reached(unitsOf(times[0]) - origin)) upper = bits[0];
+      else lower = bits[0];
+    }
+    bits[0] = upper;
+    return times[0];
+  }
+
+  // As in _clearance.py, (l²)'' = 2C. The jump preserves the discriminant
+  // D = (l l')² - C (l² - 4a²). A tangency has no descending crossing.
+  function inboundClearance(cfg, start, length) {
+    const signed = value => value < 0 ? -unitsOf(value) : unitsOf(value);
+    const [initial, arm, mass, moment, spin, rate] = [
+      cfg.initialLength, cfg.axleRadius, cfg.mu, cfg.inertia, cfg.spin, cfg.rate
+    ].map(signed);
+    // In units u = 2^-1074, inertia is in u³. Keep its factor in the
+    // numerators of C and D to retain the sign at adjacent launch rates.
+    const inertia = (moment << (2n * UNIT_BITS)) + mass * arm ** 2n;
+    const curvature = arm ** 2n * (inertia * spin ** 2n + mass * (initial * rate) ** 2n);
+    const limit = unitsOf(cfg.handClearance) ** 2n;
+    const discriminant = inertia * (initial * arm * (spin - rate)) ** 2n -
+      curvature * (initial ** 2n - limit);
+    if (discriminant <= 0n) return null;
+    // q <= C t² + 2 sqrt(D) t stays true after both roots. Align q
+    // with C t² (u² versus u⁶) before squaring the positive remainder.
+    const shift = 4n * UNIT_BITS;
+    const gap = (unitsOf(length) ** 2n - limit) * inertia << shift;
+    const factor = 4n * discriminant * inertia << shift;
+    return firstReached(start, cfg.duration, elapsed => {
+      const squared = elapsed ** 2n;
+      const remaining = gap - curvature * squared;
+      return remaining <= 0n || remaining ** 2n <= factor * squared;
+    });
+  }
+
   // Integrate one smooth taut branch to its first terminal event, then resample
   // it on a uniform grid through cubic Hermite dense output.
   function integrateBranch(cfg, g, tStart, start, side) {
     if (cfg.rate === 0) return neutralBranch(cfg, tStart, start, side);
-    const atClearance = start[0] === cfg.handClearance;
     const inbound = inboundAtClearance(cfg, start, side);
-    let span;
+    let span, clearance = null;
     if (inbound) {
       finite("solver span", cfg.duration);
       span = solverSpan(tStart, tStart, g.time);
@@ -409,6 +450,10 @@
       }
     } else {
       span = solverSpan(tStart, cfg.duration, g.time);
+      if (side * start[3] > side * start[2]) {
+        clearance = inboundClearance(cfg, tStart, start[0]);
+        if (clearance !== null) span = solverSpan(tStart, clearance, g.time);
+      }
     }
     const steps = [];
     let nd = toNd(cfg, g, start);
@@ -425,7 +470,7 @@
         continue;
       }
       attempt.t0 = local;
-      hit = firstEvent(attempt, g, atClearance);
+      hit = firstEvent(attempt, g);
       if (!hit) {
         steps.push(attempt);
         nd = attempt.next;
@@ -445,12 +490,17 @@
     // remaining rewind interval, even if conversion loses one ULP in SI.
     const stop = reason === "horizon"
       ? cfg.duration : Math.min(cfg.duration, tStart + local * g.time);
-    const end = !inbound && reason !== "slack" && stop / g.time >= cfg.duration / g.time
+    let end = !inbound && reason !== "slack" && stop / g.time >= cfg.duration / g.time
       ? cfg.duration : stop;
+    if (reason === "horizon" && clearance !== null) {
+      reason = "hand_clearance";
+      end = clearance;
+    }
     // Preserve the SI boundary state, including an immediate clearance stop.
     const states = resampleStates(cfg.samples, steps, { end: local, final: nd }, { side, g })
       .map((sample, index) => index === 0 || !steps.length
         ? start.slice() : toDimensional(cfg, g, sample));
+    if (reason === "hand_clearance") states[states.length - 1][0] = cfg.handClearance;
     const slackTime = reason === "slack" ? end : null;
     return { times: uniformGrid(cfg, tStart, end), states, end, reason, slackTime };
   }
