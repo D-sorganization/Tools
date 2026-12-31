@@ -3,10 +3,10 @@
   "entries": [
     {
       "authority_status": "provisional",
-      "bytes_lf": 15004,
+      "bytes_lf": 15456,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "b06e8372eafdeb8ca7c0e5ee66569292a7573ba33edc76d57e79d471843392f5",
+      "content_sha256_lf": "16839042f85b572c457857ce7523ff5b9397bad558c806271e60772b3c8f6f4d",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-ASTRONAUT-YOYO-AXLE-EVENTS-PY-A0C84D0CADCA",
       "language": "python",
@@ -97,7 +97,7 @@
           {
             "kind": "function",
             "name": "neutral_branch",
-            "signature": "interval: tuple[float, float], state: np.ndarray, motion: tuple[float, float], samples: int"
+            "signature": "interval: tuple[float, float], state: np.ndarray, motion: tuple[Fraction, float, float], samples: int"
           },
           {
             "kind": "function",
@@ -240,10 +240,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 35119,
+      "bytes_lf": 35800,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "c377aa1973c8cab4eb1368fae5b1be707ad5b61c4c91b9f200291429dcf749eb",
+      "content_sha256_lf": "1adb33e987783454aebe4f19bd7e5fae142e3775edb73002b194ee2079cf4fb6",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-ASTRONAUT-YOYO-WEB-YOYO-LAB-JS-A8B0BFF50564",
       "language": "javascript",
@@ -327,10 +327,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 21076,
+      "bytes_lf": 21153,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "e9d6b23f22ee5b24264cbdc7f6aafcd1712e766247a6079a3e960d5459e6faaf",
+      "content_sha256_lf": "33dbe2e09292230246071ffd3e8c66e835f4d679b3b29003463c65bf05decde6",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-ASTRONAUT-YOYO-YOYO-LAB-MODEL-PY-E0F5BBE07180",
       "language": "python",

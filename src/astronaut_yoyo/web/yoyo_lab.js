@@ -175,6 +175,11 @@
     const [inertia, total, radius] = [cfg.inertia, cfg.total, cfg.axleRadius].map(unitsOf);
     const numerator = inertia << (3n * UNIT_BITS);
     const denominator = total * radius ** 2n;
+    return roundUnits(numerator, denominator);
+  }
+
+  // Round a nonnegative ratio expressed in units of the smallest subnormal.
+  function roundUnits(numerator, denominator) {
     const bits = BigInt((numerator / denominator).toString(2).length);
     const shift = bits > PRECISION_BITS ? bits - PRECISION_BITS : 0n;
     return roundRatio(numerator, denominator << shift, shift - UNIT_BITS);
@@ -354,21 +359,30 @@
     MAX_STEP_ND);
   }
 
-  // With zero tangent rate the tension vanishes. The initial spin is
-  // constant, even across the wrap change. Compare times in SI units.
+  // With zero tangent rate the line speed is constant in magnitude.
+  // Count all travel from launch, including payout on the rewind branch.
   function neutralBranch(cfg, tStart, start, side) {
     const [length, angle] = start;
-    const speed = -side * cfg.axleRadius * cfg.spin;
-    const boundary = speed > 0 ? cfg.maxLength : cfg.handClearance;
-    if (speed === 0 || (boundary - length) * speed < 0) {
+    const outward = -side * cfg.spin > 0;
+    const boundary = outward ? cfg.maxLength : cfg.handClearance;
+    const speed = unitsOf(cfg.axleRadius) * unitsOf(cfg.spin);
+    const gap = outward ? unitsOf(boundary) - unitsOf(length) :
+      unitsOf(length) - unitsOf(boundary);
+    if (speed === 0n || gap < 0n || length < cfg.initialLength) {
       throw new RangeError("neutral motion must approach its boundary");
     }
-    const arrival = tStart + (boundary - length) / speed;
-    const end = Math.min(arrival, cfg.duration);
-    const reachedLimit = arrival <= cfg.duration;
-    const reason = reachedLimit ? (speed > 0 ? "turnaround" : "hand_clearance") : "horizon";
-    // A rounded arrival time must not shift the physical endpoint.
-    const last = reachedLimit ? boundary : length + speed * (end - tStart);
+    // a * |omega| * t is in units of u³. Match the distance to that scale.
+    const shift = 2n * UNIT_BITS;
+    const distance = (unitsOf(length) - unitsOf(cfg.initialLength) + gap) << shift;
+    const arrival = firstReached(0, cfg.duration, time => speed * time >= distance);
+    const end = arrival ?? cfg.duration;
+    const reason = arrival === null ? "horizon" : (outward ? "turnaround" : "hand_clearance");
+    let last = boundary;
+    if (arrival === null) {
+      const remaining = distance - speed * unitsOf(end);
+      const position = (unitsOf(boundary) << shift) + (outward ? -remaining : remaining);
+      last = tStart === end ? length : roundUnits(position, 1n << shift);
+    }
     const times = uniformGrid(cfg, tStart, end);
     const states = uniformGrid(cfg, length, last).map(value => [value, angle, 0, cfg.spin]);
     return { times, states, end, reason, slackTime: null };
@@ -394,6 +408,7 @@
   // Nonnegative doubles sort in unsigned bit order. Return the first
   // representable time at or past the root, including the closed horizon.
   function firstReached(start, stop, reached) {
+    if (reached(0n)) return start;
     const origin = unitsOf(start);
     if (!reached(unitsOf(stop) - origin)) return null;
     const times = new Float64Array([start || 0, stop]);
