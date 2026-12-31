@@ -1678,7 +1678,7 @@
         "public_surfaces": "mapped",
         "publication": "blocked",
         "routes": "not-applicable",
-        "tests": "not-applicable",
+        "tests": "mapped",
         "units": "not-applicable",
         "validation": "not-applicable"
       },
@@ -1714,7 +1714,9 @@
             "signature": "text: str"
           }
         ],
-        "test_paths": [],
+        "test_paths": [
+          "src/shared/python/swing_sim/ground/tests/test_wire_schema_edges.py"
+        ],
         "unit_mentions": [],
         "validation_paths": []
       }
@@ -2658,7 +2660,6 @@
         "public-api",
         "scientific-review-required",
         "source-provenance-unmapped",
-        "test-evidence-unmapped",
         "unit-contract-review"
       ],
       "states": {
@@ -2670,7 +2671,7 @@
         "public_surfaces": "mapped",
         "publication": "blocked",
         "routes": "not-applicable",
-        "tests": "unavailable",
+        "tests": "mapped",
         "units": "mapped",
         "validation": "unavailable"
       },
@@ -2791,7 +2792,9 @@
             "signature": "parameters: Iterable[Any]"
           }
         ],
-        "test_paths": [],
+        "test_paths": [
+          "src/shared/python/swing_sim/ground/tests/test_study_profile_wire_edges.py"
+        ],
         "unit_mentions": [
           "Pa",
           "g",
@@ -4445,6 +4448,7 @@
           }
         ],
         "test_paths": [
+          "src/shared/python/swing_sim/ground/tests/test_study_profile_wire_edges.py",
           "src/shared/python/swing_sim/ground/tests/test_study_projection.py",
           "src/shared/python/swing_sim/ground/tests/test_study_result_adapter.py",
           "src/shared/python/swing_sim/ground/tests/test_study_state.py",
@@ -4508,6 +4512,7 @@
           }
         ],
         "test_paths": [
+          "src/shared/python/swing_sim/ground/tests/test_study_profile_wire_edges.py",
           "src/shared/python/swing_sim/ground/tests/test_study_projection.py",
           "src/shared/python/swing_sim/ground/tests/test_study_result_adapter.py",
           "src/shared/python/swing_sim/ground/tests/test_study_state.py",
@@ -4738,6 +4743,7 @@
           }
         ],
         "test_paths": [
+          "src/shared/python/swing_sim/ground/tests/test_study_profile_wire_edges.py",
           "src/shared/python/swing_sim/impact_studies/tests/test_study_wire.py"
         ],
         "unit_mentions": [],
