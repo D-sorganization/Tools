@@ -312,6 +312,7 @@
           "tests/shared/python/data_processing/test_processor.py",
           "tests/shared/python/golf_club/test_contracts.py",
           "tests/shared/python/golf_club/test_shaft_serialization.py",
+          "tests/shared/python/model_generation/test_builder_results.py",
           "tests/shared/python/process_calculators/test_scrubber_calculator.py",
           "tests/shared/python/process_calculators/test_scrubber_tools_5805.py",
           "tests/shared/python/process_calculators/test_syngas_water_calculator_edge_cases.py",
