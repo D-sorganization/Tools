@@ -391,12 +391,12 @@ def _integrate_branch(
     span = events.solver_span(t0, p.max_duration_s, t_sc)
     dl0, _, dtd0, dw0 = (float(x) for x in rhs(span[0], u0))
     d2l0 = -wrap * (dw0 - a_nd * dtd0)
-    clearance = None
+    clearance = last_length = None
     if wrap * st0[3] > wrap * st0[2]:
-        clearance = inbound_clearance(p, mu, t0, float(st0[0]))
+        clearance, last_length = inbound_clearance(p, mu, t0, float(st0[0]))
     launch = t0 == 0 and wrap == _wrap(p.wrap_side, p.initial_spin_radps)
-    extension = last_length = None
-    if launch and clearance is None:
+    extension = None
+    if launch and clearance is None and last_length is None:
         extension, last_length = launch_extension(p, mu, wrap)
     if (arrival := clearance or extension) is not None:
         span = events.solver_span(t0, arrival, t_sc)

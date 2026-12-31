@@ -48,16 +48,17 @@ def _launch_terms(
     return length, length * radius * (spin - rate), curvature
 
 
-def _nearest_length(squared: Fraction, maximum: float) -> float:
-    """Round a positive bounded square root without rounding its square first."""
-    upper = _first_reached((0.0, maximum), lambda value: value**2 >= squared)
-    if upper is None or squared <= 0:
-        raise YoyoLabError("invalid squared length at the launch horizon")
+def _nearest_length(compare: Callable[[Fraction], Fraction], maximum: float) -> float:
+    """Round by comparing trial squares with the exact squared length."""
+    upper = _first_reached((0.0, maximum), lambda value: compare(value**2) >= 0)
+    if upper is None or compare(Fraction(0)) >= 0:
+        raise YoyoLabError("invalid squared length at the horizon")
     lower = math.nextafter(upper, 0.0)
     midpoint = (Fraction(lower) + Fraction(upper)) / 2
-    if squared == midpoint**2:
+    difference = compare(midpoint**2)
+    if difference == 0:
         return float(midpoint)
-    return lower if squared < midpoint**2 else upper
+    return lower if difference > 0 else upper
 
 
 def launch_extension(
@@ -85,21 +86,13 @@ def launch_extension(
     )
     if arrival is not None:
         return arrival, params.max_length_m
-    return None, _nearest_length(squared(Fraction(horizon)), params.max_length_m)
+    final = squared(Fraction(horizon))
+    return None, _nearest_length(lambda trial: trial - final, params.max_length_m)
 
 
-def inbound_clearance(
+def _validate_inbound(
     params: AxleYoyoParams, reduced_mass: float, start_s: float, length_m: float
-) -> float | None:
-    """Find the first descending crossing on a validated, inward loaded branch.
-
-    The no-slip equations give (l²)'' = 2C with C = 2Ea²/(I + μa²).
-    D = (l l')² - C (l² - 4a²) survives the elastic jump. Use launch
-    invariants even after the flip so solver drift cannot decide its sign.
-
-    Returns:
-        The closed-interval arrival in seconds, or None without a crossing.
-    """
+) -> None:
     values = reduced_mass, start_s, length_m
     if (
         not all(
@@ -110,18 +103,50 @@ def inbound_clearance(
         or not CLEAR_RADII * params.axle_radius_m < length_m <= params.max_length_m
     ):
         raise YoyoLabError("invalid mass, clock or length for inbound branch")
+
+
+def inbound_clearance(
+    params: AxleYoyoParams, reduced_mass: float, start_s: float, length_m: float
+) -> tuple[float | None, float | None]:
+    """Find the first descending crossing on a validated, inward loaded branch.
+
+    The no-slip equations give (l²)'' = 2C with C = 2Ea²/(I + μa²).
+    D = (l l')² - C (l² - 4a²) survives the elastic jump. Use launch
+    invariants even after the flip so solver drift cannot decide its sign.
+
+    Returns:
+        Arrival and pre-clearance horizon length, each None if inapplicable.
+        A positive start denotes the return from L after an outward launch.
+    """
+    _validate_inbound(params, reduced_mass, start_s, length_m)
     length, radial, curvature = _launch_terms(params, reduced_mass)
     limit = Fraction(CLEAR_RADII * params.axle_radius_m) ** 2
     discriminant = radial**2 - curvature * (length**2 - limit)
     if discriminant <= 0:
-        return None
-    gap = Fraction(length_m) ** 2 - limit
+        return None, None
+    # D(z) = (l l')² at length z. On direct descent l l' = Ct - |b|.
+    # After payout it is Ct + |b| - 2√D(L), with |b| = |l0 l0'|.
+    # A launch initially moving inward with D(2a)>0 stops before any flip.
+    offset = abs(radial) if start_s else Fraction(0)
+    peak = (
+        4 * (discriminant + curvature * (Fraction(length_m) ** 2 - limit))
+        if start_s
+        else radial**2
+    )
 
-    def reached(elapsed: Fraction) -> bool:
-        # At the first root q = C t² + 2 sqrt(D) t. This predicate stays
-        # true past the second root and never needs a rounded square root.
-        elapsed_sq = elapsed**2
-        remaining = gap - curvature * elapsed_sq
-        return remaining <= 0 or remaining**2 <= 4 * discriminant * elapsed_sq
+    def compare(clock_sq: Fraction, trial: Fraction) -> Fraction:
+        # D(trial length) >= (√peak - clock)², without rounding √peak.
+        target = discriminant + curvature * (trial - limit)
+        remainder = peak + clock_sq - target
+        return -remainder if remainder < 0 else 4 * peak * clock_sq - remainder**2
 
-    return _first_reached((start_s, params.max_duration_s), reached)
+    def reached(time: Fraction) -> bool:
+        clock_sq = (curvature * time + offset) ** 2
+        return clock_sq >= peak or compare(clock_sq, limit) >= 0
+
+    horizon = params.max_duration_s
+    arrival = _first_reached((0.0, horizon), reached)
+    if arrival is not None:
+        return arrival, None
+    clock_sq = (curvature * Fraction(horizon) + offset) ** 2
+    return None, _nearest_length(lambda trial: compare(clock_sq, trial), length_m)

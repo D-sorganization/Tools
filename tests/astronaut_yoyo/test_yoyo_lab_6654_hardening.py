@@ -193,7 +193,7 @@ def test_python_near_horizon_snap_rebuilds_interior_grid(
     inward = event_kind == "hand_clearance"
     t_events = [empty if inward else np.array([end_nd]), empty]
     if inward:
-        monkeypatch.setattr(model, "inbound_clearance", lambda *_args: horizon)
+        monkeypatch.setattr(model, "inbound_clearance", lambda *_args: (horizon, None))
     monkeypatch.setattr(
         model,
         "solve_ivp",
