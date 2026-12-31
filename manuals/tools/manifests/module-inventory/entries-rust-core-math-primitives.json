@@ -217,8 +217,10 @@
           "tests/shared/python/golf_club/_friction_sliding_reference.py",
           "tests/shared/python/golf_club/test_iron_cad.py",
           "tests/shared/python/golf_club/test_oblique_contact_mechanics.py",
+          "tests/shared/python/humanoid/test_mesh_processor.py",
           "tests/shared/python/model_generation/inertia/test_calculator.py",
           "tests/shared/python/model_generation/test_editor_clipboard_snapshots.py",
+          "tests/shared/python/model_generation/test_editor_modifications.py",
           "tests/shared/python/model_generation/test_manual_builder_workflows.py",
           "tests/shared/python/model_generation/test_urdf_parser.py",
           "tests/test_asteroid_jumper/test_physics.py"
@@ -992,6 +994,7 @@
           "tests/shared/python/golf_club/test_pre_impact_frames_modal.py",
           "tests/shared/python/golf_club/test_shaft_trajectory_rotation.py",
           "tests/shared/python/model_generation/inertia/test_spatial.py",
+          "tests/shared/python/model_generation/test_editor_modifications.py",
           "tests/shared/python/rotation_transforms/test_rotation_transforms.py",
           "tests/shared/python/sidekick/lab/mocap/test_calibration_numerics.py",
           "tests/shared/python/sidekick/lab/mocap/test_cli_service_contracts.py",
