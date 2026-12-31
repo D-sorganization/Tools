@@ -259,24 +259,23 @@ def branch_events(
     guard: float | None,
     tension_scale: float,
     slack_threshold: float,
+    launch: bool,
 ) -> list[Callable[..., float]]:
-    """Return terminal events within the clearance-limited solver span."""
+    """On the launch branch the exact quadratic already limits extension."""
     start = (guard, -_START_GUARD) if guard is not None else None
-    return [
-        _ev(lambda _t, u: float(u[0] - 1.0), 1.0, start),
-        _ev(
-            lambda _t, u: float(tension_scale * u[0] * u[2] ** 2 + slack_threshold),
-            -1.0,
-        ),
-    ]
+    slack = _ev(
+        lambda _t, u: float(tension_scale * u[0] * u[2] ** 2 + slack_threshold), -1.0
+    )
+    if launch:
+        return [slack]
+    return [_ev(lambda _t, u: float(u[0] - 1.0), 1.0, start), slack]
 
 
 def resolve_event(times: list[np.ndarray]) -> str:
     """Classify the first terminal root in the order returned by branch_events."""
-    extension, slack = times
-    if slack.size:
+    if times[-1].size:
         return "slack"
-    if extension.size:
+    if len(times) == 2 and times[0].size:
         return "turnaround"
     return "horizon"
 

@@ -28,7 +28,7 @@ from scipy.integrate import DOP853, solve_ivp
 
 from . import _axle_events as events
 from ._axle_events import YoyoLabError as YoyoLabError
-from ._clearance import inbound_clearance
+from ._clearance import inbound_clearance, launch_extension
 
 
 def _positive(name: str, value: float) -> float:
@@ -394,10 +394,14 @@ def _integrate_branch(
     clearance = None
     if wrap * st0[3] > wrap * st0[2]:
         clearance = inbound_clearance(p, mu, t0, float(st0[0]))
-        if clearance is not None:
-            span = events.solver_span(t0, clearance, t_sc)
+    launch = t0 == 0 and wrap == _wrap(p.wrap_side, p.initial_spin_radps)
+    extension = last_length = None
+    if launch and clearance is None:
+        extension, last_length = launch_extension(p, mu, wrap)
+    if (arrival := clearance or extension) is not None:
+        span = events.solver_span(t0, arrival, t_sc)
     guard = span[0] if u0[0] >= 1.0 and dl0 < 0.0 else None
-    evs = events.branch_events(guard, tc, eps_t)
+    evs = events.branch_events(guard, tc, eps_t, launch)
     h_e = min(0.5 * (-dl0 / d2l0), _MAX_STEP_ND) if d2l0 > 0.0 and dl0 < 0.0 else 0.0
     lo, hi = _MIN_STEP_SCALE * max(1.0, abs(span[0])), span[1] - span[0]
     h0 = h_e if 1.0 - float(u0[0]) <= _NEAR_MAX_ND and lo < h_e < hi else None
@@ -421,6 +425,9 @@ def _integrate_branch(
     stop = _branch_stop(reason, (t0, p.max_duration_s), (end, span[1], t_sc), slt)
     if reason == "horizon" and clearance is not None:
         reason, stop = "hand_clearance", clearance
+    elif reason == "horizon" and extension is not None:
+        reason = "turnaround"
+        stop = stop if stop / t_sc == span[1] else extension
     times, t_nd = events.branch_clock((t0, end), t_sc, p.samples_per_segment, stop)
     ue = sol.sol(t_nd).T
     if not np.all(np.isfinite(ue)):
@@ -433,6 +440,8 @@ def _integrate_branch(
     # Keep the supplied SI boundary state through solver-scale round trips.
     if reason == "hand_clearance":
         states[-1, 0] = events.CLEAR_RADII * a
+    elif last_length is not None and reason != "slack":
+        states[-1, 0] = last_length
     states[0] = st0
     return times, states, reason, slt
 

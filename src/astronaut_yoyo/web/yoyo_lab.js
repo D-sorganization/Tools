@@ -325,9 +325,9 @@
   function firstEvent(step, g) {
     var best = null;
     EVENT_KINDS.forEach(function (kind) {
-      // An inward step can round both endpoint lengths to full extension.
-      // A turnaround requires outward motion, even at the length limit.
-      if (kind === "turnaround" && step.k1[0] <= 0) return;
+      // Launch ends at the analytic root. On rewind, rounded lengths
+      // alone cannot distinguish departure from outward return.
+      if (kind === "turnaround" && (g.launch || step.k1[0] <= 0)) return;
       if (!crossed(kind, eventValue(kind, step.start, g), eventValue(kind, step.next, g))) {
         return;
       }
@@ -423,9 +423,7 @@
     return times[0];
   }
 
-  // As in _clearance.py, (l²)'' = 2C. The jump preserves the discriminant
-  // D = (l l')² - C (l² - 4a²). A tangency has no descending crossing.
-  function inboundClearance(cfg, start, length) {
+  function launchTerms(cfg) {
     const signed = value => value < 0 ? -unitsOf(value) : unitsOf(value);
     const [initial, arm, mass, moment, spin, rate] = [
       cfg.initialLength, cfg.axleRadius, cfg.mu, cfg.inertia, cfg.spin, cfg.rate
@@ -434,8 +432,46 @@
     // numerators of C and D to retain the sign at adjacent launch rates.
     const inertia = (moment << (2n * UNIT_BITS)) + mass * arm ** 2n;
     const curvature = arm ** 2n * (inertia * spin ** 2n + mass * (initial * rate) ** 2n);
+    return { initial, radial: initial * arm * (spin - rate), inertia, curvature };
+  }
+
+  // Select the nearer adjacent binary64 length by comparing the exact
+  // square of their midpoint. Even a finite length can have an infinite square.
+  function nearestLength(squared, scale, maximum) {
+    const upper = firstReached(0, maximum, value => value ** 2n * scale >= squared);
+    if (upper === null || squared <= 0n) {
+      throw new RangeError("invalid squared length at the launch horizon");
+    }
+    const value = new Float64Array([upper]);
+    const bits = new BigUint64Array(value.buffer);
+    bits[0] -= 1n;
+    const lower = value[0];
+    const midpoint = (unitsOf(lower) + unitsOf(upper)) ** 2n * scale;
+    const difference = 4n * squared - midpoint;
+    return difference < 0n || (difference === 0n && bits[0] % 2n === 0n) ? lower : upper;
+  }
+
+  function launchExtension(cfg) {
+    const { initial, radial, inertia, curvature } = launchTerms(cfg);
+    // Align l0², 2 l0 l0' t and C t² in units of u⁹ including inertia.
+    const scale = inertia << (4n * UNIT_BITS);
+    const constant = initial ** 2n * scale;
+    const linear = -2n * BigInt(cfg.side) * radial * inertia << (2n * UNIT_BITS);
+    const squared = time => constant + time * (linear + curvature * time);
+    const limit = unitsOf(cfg.maxLength) ** 2n * scale;
+    // An inward launch at L must ignore the root at zero.
+    const arrival = firstReached(0, cfg.duration, time => time > 0n && squared(time) >= limit);
+    const length = arrival === null
+      ? nearestLength(squared(unitsOf(cfg.duration)), scale, cfg.maxLength) : cfg.maxLength;
+    return { arrival, length };
+  }
+
+  // As in _clearance.py, (l²)'' = 2C. The jump preserves the discriminant
+  // D = (l l')² - C (l² - 4a²). A tangency has no descending crossing.
+  function inboundClearance(cfg, start, length) {
+    const { initial, radial, inertia, curvature } = launchTerms(cfg);
     const limit = unitsOf(cfg.handClearance) ** 2n;
-    const discriminant = inertia * (initial * arm * (spin - rate)) ** 2n -
+    const discriminant = inertia * radial ** 2n -
       curvature * (initial ** 2n - limit);
     if (discriminant <= 0n) return null;
     // q <= C t² + 2 sqrt(D) t stays true after both roots. Align q
@@ -455,7 +491,8 @@
   function integrateBranch(cfg, g, tStart, start, side) {
     if (cfg.rate === 0) return neutralBranch(cfg, tStart, start, side);
     const inbound = inboundAtClearance(cfg, start, side);
-    let span, clearance = null;
+    const launch = tStart === 0 && side === cfg.side;
+    let span, clearance = null, extension = null;
     if (inbound) {
       finite("solver span", cfg.duration);
       span = solverSpan(tStart, tStart, g.time);
@@ -469,7 +506,12 @@
         clearance = inboundClearance(cfg, tStart, start[0]);
         if (clearance !== null) span = solverSpan(tStart, clearance, g.time);
       }
+      if (launch && clearance === null) {
+        extension = launchExtension(cfg);
+        if (extension.arrival !== null) span = solverSpan(tStart, extension.arrival, g.time);
+      }
     }
+    g = { ...g, launch };
     const steps = [];
     let nd = toNd(cfg, g, start);
     let local = 0, h = Math.min(0.01, span / 100, MAX_STEP_ND);
@@ -510,12 +552,16 @@
     if (reason === "horizon" && clearance !== null) {
       reason = "hand_clearance";
       end = clearance;
+    } else if (reason === "horizon" && extension && extension.arrival !== null) {
+      reason = "turnaround";
+      if (extension.arrival / g.time !== cfg.duration / g.time) end = extension.arrival;
     }
     // Preserve the SI boundary state, including an immediate clearance stop.
     const states = resampleStates(cfg.samples, steps, { end: local, final: nd }, { side, g })
       .map((sample, index) => index === 0 || !steps.length
         ? start.slice() : toDimensional(cfg, g, sample));
     if (reason === "hand_clearance") states[states.length - 1][0] = cfg.handClearance;
+    if (extension && reason !== "slack") states[states.length - 1][0] = extension.length;
     const slackTime = reason === "slack" ? end : null;
     return { times: uniformGrid(cfg, tStart, end), states, end, reason, slackTime };
   }
