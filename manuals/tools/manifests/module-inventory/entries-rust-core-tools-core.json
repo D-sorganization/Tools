@@ -2643,6 +2643,7 @@
           "src/shared/python/swing_sim/ground/tests/test_skid_roll_dynamics.py",
           "src/shared/python/swing_sim/ground/tests/test_skid_roll_passivity.py",
           "src/shared/python/swing_sim/ground/tests/test_skid_roll_simulation.py",
+          "src/shared/python/swing_sim/ground/tests/test_study_profile_wire_edges.py",
           "src/shared/python/swing_sim/ground/tests/test_study_projection.py",
           "src/shared/python/swing_sim/ground/tests/test_study_state.py",
           "src/shared/python/swing_sim/ground/tests/test_study_validation.py",
