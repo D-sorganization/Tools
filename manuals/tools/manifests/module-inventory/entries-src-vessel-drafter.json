@@ -1544,6 +1544,7 @@
           "src/vessel_drafter/tests/test_vessel_drafter_gui.py",
           "src/vessel_drafter/tests/test_vessel_drafter_metrics.py",
           "src/vessel_drafter/tests/test_vessel_drafter_preview.py",
+          "src/vessel_drafter/tests/test_vessel_drafter_profiles.py",
           "tests/vessel_drafter/test_dbc_lod.py"
         ],
         "unit_mentions": [],
@@ -1575,7 +1576,7 @@
         "public_surfaces": "mapped",
         "publication": "blocked",
         "routes": "not-applicable",
-        "tests": "not-applicable",
+        "tests": "mapped",
         "units": "not-applicable",
         "validation": "not-applicable"
       },
@@ -1606,7 +1607,9 @@
             "signature": null
           }
         ],
-        "test_paths": [],
+        "test_paths": [
+          "src/vessel_drafter/tests/test_vessel_materials.py"
+        ],
         "unit_mentions": [],
         "validation_paths": []
       }
@@ -2150,7 +2153,6 @@
         "public-api",
         "scientific-review-required",
         "source-provenance-unmapped",
-        "test-evidence-unmapped",
         "unit-contract-review"
       ],
       "states": {
@@ -2162,7 +2164,7 @@
         "public_surfaces": "mapped",
         "publication": "blocked",
         "routes": "not-applicable",
-        "tests": "unavailable",
+        "tests": "mapped",
         "units": "unavailable",
         "validation": "unavailable"
       },
@@ -2238,7 +2240,9 @@
             "signature": "layout: VesselDrafterLayout=DEFAULT_VESSEL_DRAFTER_LAYOUT, offset_in: float=0.0, sample_count: int=HEAD_SAMPLE_COUNT"
           }
         ],
-        "test_paths": [],
+        "test_paths": [
+          "src/vessel_drafter/tests/test_vessel_drafter_profiles.py"
+        ],
         "unit_mentions": [],
         "validation_paths": []
       }
