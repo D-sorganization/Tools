@@ -1088,7 +1088,6 @@
         "public-api",
         "scientific-review-required",
         "source-provenance-unmapped",
-        "test-evidence-unmapped",
         "unit-contract-review"
       ],
       "states": {
@@ -1100,7 +1099,7 @@
         "public_surfaces": "mapped",
         "publication": "blocked",
         "routes": "not-applicable",
-        "tests": "unavailable",
+        "tests": "mapped",
         "units": "mapped",
         "validation": "unavailable"
       },
@@ -1126,7 +1125,10 @@
             "signature": null
           }
         ],
-        "test_paths": [],
+        "test_paths": [
+          "tests/shared/python/model_generation/test_builder_results.py",
+          "tests/shared/python/model_generation/test_manual_builder_workflows.py"
+        ],
         "unit_mentions": [
           "g"
         ],
@@ -1996,6 +1998,7 @@
         ],
         "test_paths": [
           "src/shared/python/model_generation/tests/test_urdf_roundtrip.py",
+          "tests/shared/python/model_generation/test_builder_results.py",
           "tests/shared/python/model_generation/test_gh1694_xml_security.py",
           "tests/shared/python/model_generation/test_split_generation_dispatch.py",
           "tests/shared/python/model_generation/test_unified_loader_edges.py",
@@ -2712,7 +2715,9 @@
           "src/shared/python/model_generation/tests/test_unified_loader.py",
           "src/shared/python/model_generation/tests/test_urdf_roundtrip.py",
           "tests/shared/python/model_generation/inertia/test_calculator.py",
+          "tests/shared/python/model_generation/test_builder_results.py",
           "tests/shared/python/model_generation/test_inertia_principal_triangle.py",
+          "tests/shared/python/model_generation/test_manual_builder_workflows.py",
           "tests/shared/python/model_generation/test_split_generation_dispatch.py",
           "tests/shared/python/model_generation/test_types.py",
           "tests/shared/python/model_generation/test_urdf_parser.py",
