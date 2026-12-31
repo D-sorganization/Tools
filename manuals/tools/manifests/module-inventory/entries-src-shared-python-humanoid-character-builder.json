@@ -689,6 +689,8 @@
           "src/shared/python/humanoid_character_builder/tests/test_body_parameters.py",
           "src/shared/python/humanoid_character_builder/tests/test_urdf_contracts_integration.py",
           "src/shared/python/humanoid_character_builder/tests/test_urdf_generator.py",
+          "tests/shared/python/humanoid/test_generator_synthetic_primitives.py",
+          "tests/shared/python/humanoid/test_generator_synthetic_segments.py",
           "tests/shared/python/humanoid/test_mesh_generator_submodules.py",
           "tests/test_body_parameters_non_finite.py",
           "tests/test_body_parameters_override_serialization.py",
@@ -901,7 +903,8 @@
           }
         ],
         "test_paths": [
-          "src/shared/python/humanoid_character_builder/tests/test_urdf_contracts_integration.py"
+          "src/shared/python/humanoid_character_builder/tests/test_urdf_contracts_integration.py",
+          "tests/shared/python/humanoid/test_generator_synthetic_primitives.py"
         ],
         "unit_mentions": [
           "N*m",

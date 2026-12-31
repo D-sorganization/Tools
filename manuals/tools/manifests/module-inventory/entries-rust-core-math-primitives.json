@@ -1241,6 +1241,8 @@
           "tests/shared/python/golf_club/test_friction_trajectory_invariants.py",
           "tests/shared/python/golf_club/test_normal_contact_events.py",
           "tests/shared/python/gui_launcher/test_launcher_factories.py",
+          "tests/shared/python/humanoid/test_generator_synthetic_primitives.py",
+          "tests/shared/python/humanoid/test_generator_synthetic_segments.py",
           "tests/shared/python/humanoid/test_mesh_generator_submodules.py",
           "tests/shared/python/model_generation/test_cli_main.py",
           "tests/shared/python/model_generation/test_mesh_upload_hardening.py",
