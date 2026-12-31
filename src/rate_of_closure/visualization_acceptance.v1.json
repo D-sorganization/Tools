@@ -243,7 +243,7 @@
       "tab_id": "putting",
       "context": {
         "frame": "Ball-green frame declared by the putting result contract; delivery angles are right-positive off the target line and strike offsets are toe-positive and high-positive on the face.",
-        "units": "Declared distance, speed, angle, time, and slope units.",
+        "units": "Switching between yards and metres updates the path axes and both apex distances for the accepted shot. Capture margin and effective radius stay in millimetres. Speed, angle, time and slope retain their declared units.",
         "provenance": "Canonical putting wire version, solver, surface, and seed identities, with the putter-head source kind and the green surface origin named beside the displayed result.",
         "limitations": "Synthetic putting outcomes do not establish player or green performance; the hole-capture model is the named published one, not a measured capture rate.",
         "keyboard_path": "Primary tabs and named controls reach putt setup, stroke delivery, green surface, result, playback, and dispersion views.",
