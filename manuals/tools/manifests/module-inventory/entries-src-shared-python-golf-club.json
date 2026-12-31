@@ -1561,7 +1561,6 @@
         "public-api",
         "scientific-review-required",
         "source-provenance-unmapped",
-        "test-evidence-unmapped",
         "unit-contract-review"
       ],
       "states": {
@@ -1573,7 +1572,7 @@
         "public_surfaces": "mapped",
         "publication": "blocked",
         "routes": "not-applicable",
-        "tests": "unavailable",
+        "tests": "mapped",
         "units": "unavailable",
         "validation": "unavailable"
       },
@@ -1694,7 +1693,9 @@
             "signature": null
           }
         ],
-        "test_paths": [],
+        "test_paths": [
+          "tests/shared/python/golf_club/test_pre_impact_wire_limits.py"
+        ],
         "unit_mentions": [],
         "validation_paths": []
       }
@@ -5182,6 +5183,7 @@
         "test_paths": [
           "src/shared/python/swing_sim/model_interchange/tests/test_model_interchange.py",
           "tests/shared/python/golf_club/test_coupled_impact_audit.py",
+          "tests/shared/python/golf_club/test_coupled_impact_exact_modes.py",
           "tests/shared/python/golf_club/test_fitting_fixtures_parity.py",
           "tests/shared/python/golf_club/test_impact_coupling.py",
           "tests/shared/python/golf_club/test_measured_grip_impedance.py"
@@ -5258,7 +5260,8 @@
           }
         ],
         "test_paths": [
-          "tests/shared/python/golf_club/test_coupled_impact_audit.py"
+          "tests/shared/python/golf_club/test_coupled_impact_audit.py",
+          "tests/shared/python/golf_club/test_coupled_impact_exact_modes.py"
         ],
         "unit_mentions": [],
         "validation_paths": []
@@ -6127,7 +6130,8 @@
         ],
         "test_paths": [
           "tests/shared/python/golf_club/test_pre_impact_bundle.py",
-          "tests/shared/python/golf_club/test_pre_impact_frames_modal.py"
+          "tests/shared/python/golf_club/test_pre_impact_frames_modal.py",
+          "tests/shared/python/golf_club/test_pre_impact_wire_limits.py"
         ],
         "unit_mentions": [],
         "validation_paths": []
