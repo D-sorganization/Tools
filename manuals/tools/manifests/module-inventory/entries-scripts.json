@@ -7708,10 +7708,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 10861,
+      "bytes_lf": 11305,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "7abd2f98c2d83bcca01051569d02c58864999731244a9e19460f56474561ccbe",
+      "content_sha256_lf": "2c6c1e6b835cc9adac81643588a1e447029b300dd1e2734cc2a042722d7a6be6",
       "family": "repository-tooling-non-calculation",
       "id": "TOOLS-MODULE-SCRIPTS-GENERATE-ASSESSMENT-SUMMARY-PY-4F4DCA3F3B36",
       "language": "python",
