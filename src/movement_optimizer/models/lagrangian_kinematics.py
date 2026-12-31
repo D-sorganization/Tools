@@ -292,7 +292,8 @@ class LagrangianKinematicsMixin:
         """Return 4x4 SE(3) pose of clubhead/distal segment in swing frame."""
         pose = np.eye(4, dtype=float)
         fk = self.forward_kinematics(q)
-        tip_pos = fk.get("shoulder", np.zeros(2))
+        tip_name = self.joint_names[-1] if self.joint_names else "shoulder"
+        tip_pos = fk.get(tip_name, fk.get("shoulder", np.zeros(2)))
         q2 = float(q[2]) if len(q) >= 3 else 0.0
         c2 = math.cos(q2)
         s2 = math.sin(q2)

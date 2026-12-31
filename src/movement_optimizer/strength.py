@@ -44,8 +44,8 @@ class HillTorqueModel:
             raise ValueError("angle_width must be a finite positive number")
         if not math.isfinite(v_max) or v_max <= 0:
             raise ValueError("v_max must be a finite positive number")
-        if not math.isfinite(k_shape):
-            raise ValueError("k_shape must be a finite number")
+        if not math.isfinite(k_shape) or k_shape <= 0:
+            raise ValueError("k_shape must be a finite positive number")
         if not math.isfinite(ecc_factor):
             raise ValueError("ecc_factor must be a finite number")
         if not math.isfinite(max_ecc_ratio):
@@ -66,9 +66,7 @@ class HillTorqueModel:
             raise ValueError("q must not contain NaN values")
         return np.exp(-(((q_arr - self.q_optimal) / self.angle_width) ** 2))
 
-    def torque_velocity_factor(
-        self, qd: float | NDArray, torque_sign: float = -1.0
-    ) -> NDArray:
+    def torque_velocity_factor(self, qd: float | NDArray, torque_sign: float = -1.0) -> NDArray:
         """Hill-type force-velocity scaling factor.
 
         Branch selection is based on whether the muscle is shortening
@@ -182,9 +180,7 @@ class JointTorqueSet:
             )
         return result
 
-    def torque_utilization(
-        self, q: NDArray, qd: NDArray, required_torques: NDArray
-    ) -> NDArray:
+    def torque_utilization(self, q: NDArray, qd: NDArray, required_torques: NDArray) -> NDArray:
         """Ratio of required torque to available torque.
 
         The contraction mode follows the direction of the required torque: the
@@ -283,7 +279,8 @@ def compute_max_load(
         return peak_utilization <= 1.0, time_index, joint_name, peak_utilization
 
     best_time_index, best_joint, best_utilization = 0, "", 0.0
-    last_feasible_load = lo
+    # Sentinel until a feasible load is proven; never report the untested bound.
+    last_feasible_load = 0.0
 
     while hi - lo > tol:
         mid = (lo + hi) / 2.0
