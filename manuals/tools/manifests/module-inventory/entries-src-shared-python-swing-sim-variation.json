@@ -2254,6 +2254,7 @@
         "test_paths": [
           "src/shared/python/swing_sim/variation/tests/noise_response_test_support.py",
           "src/shared/python/swing_sim/variation/tests/test_execution_metadata.py",
+          "src/shared/python/swing_sim/variation/tests/test_sampling_response_invariants.py",
           "tests/rate_of_closure/test_regional_ground_variation_batch.py",
           "tests/rate_of_closure/test_workspace_document.py"
         ],
