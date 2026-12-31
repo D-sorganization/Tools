@@ -707,10 +707,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 31225,
+      "bytes_lf": 31653,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "d500529a03374c34c87e778da89c44ece65f8919752511bb0cfffee345d88723",
+      "content_sha256_lf": "e8efa3c9ba2101b16b9e739fed51a6ef26572f5a24491061daafcbfac8b0c06b",
       "family": "rate-of-closure-non-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-E2E-VISUALIZATION-TAB-VISIBILITY-SPEC-TS-9730C4E18FC5",
       "language": "typescript",
@@ -747,6 +747,7 @@
         "test_paths": [],
         "unit_mentions": [
           "bar",
+          "deg",
           "m/s",
           "mm",
           "ms",

@@ -580,6 +580,13 @@ for (const width of [1280, 390]) {
     await expect(axes).toContainText("up: [0.50, 0.87, 0.00]");
     await expect(axes).toContainText("right: [0.00, 0.00, 1.00]");
     await expect(page.getByRole("link", { name: "Open setup" })).toHaveAttribute("href", /&fwd=30&/);
+    const forward = page.getByLabel("Plane Forward Tilt deg");
+    await forward.fill("0");
+    await forward.blur();
+    await expect(page.getByRole("link", { name: "Open setup" })).toHaveAttribute("href", /&fwd=0&/);
+    await expect(axes).toContainText("target: [0.87, -0.50, 0.00]");
+    await page.getByRole("button", { name: "Run Simulation" }).click();
+    await expect(axes).toContainText("target: [1.00, 0.00, 0.00]");
   });
 }
 

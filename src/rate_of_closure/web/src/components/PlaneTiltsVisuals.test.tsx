@@ -4,6 +4,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { useAppWorkspace } from "../hooks/useAppWorkspace";
 import { DEFAULT_PRIMARY_VIEW_STATE, PRIMARY_VIEW_STORAGE_KEY } from "../model/viewPreferences";
 import { traceBallisticFlight } from "../model/planeTiltsAutoCenter";
+import { runSimulation } from "../model/simulation";
 import { decodePlaneTiltsUrlV1, encodePlaneTiltsUrlV1, DEFAULT_PLANE_TILTS_STATE } from "../model/planeTiltsShare";
 import { installSimulationPanelTestEnvironment, renderSimulationPanel } from "./simulationPanelTestSupport";
 import * as scene from "./swingSceneDraw";
@@ -77,6 +78,37 @@ describe("Plane Tilts flight links", () => {
         draw.mockRestore();
       }
     });
+
+  it("keeps the guide with the last successful swing through edits and failed runs", () => {
+    const execute = vi.fn(runSimulation);
+    const draw = vi.spyOn(scene, "drawSwingScene");
+    try {
+      history.replaceState(null, "", `/?${query}#plane-tilts`);
+      renderSimulationPanel(null, undefined, execute);
+      const axes = screen.getByLabelText("Plane axis directions");
+      const readout = axes.textContent;
+      const accepted = draw.mock.lastCall!;
+      const edit = screen.getByLabelText("Plane Forward Tilt deg");
+      fireEvent.change(edit, { target: { value: "30" } });
+      fireEvent.blur(edit);
+      const link = screen.getByRole<HTMLAnchorElement>("link", { name: "Open setup" });
+      expect(decodePlaneTiltsUrlV1(link.href).state.forwardTiltDeg).toBe(30);
+      expect.soft(axes.textContent).toBe(readout);
+      execute.mockImplementationOnce(() => { throw new Error("test rejection"); });
+      const run = screen.getByRole("button", { name: "Run Simulation" });
+      fireEvent.click(run);
+      expect(screen.getByText(/prior accepted scene retained/)).toBeInTheDocument();
+      const retained = draw.mock.lastCall!;
+      expect(retained[1]).toBe(accepted[1]);
+      expect.soft(retained[2].planeAxisGuide).toEqual(accepted[2].planeAxisGuide);
+      expect.soft(axes.textContent).toBe(readout);
+      fireEvent.click(run);
+      expect(draw.mock.lastCall![1]).not.toBe(accepted[1]);
+      expect(axes.textContent).not.toBe(readout);
+    } finally {
+      draw.mockRestore();
+    }
+  });
 
   it("opens Simulation for a shared setup and leaves unrelated queries alone", () => {
     history.replaceState(null, "", "/?v=1");

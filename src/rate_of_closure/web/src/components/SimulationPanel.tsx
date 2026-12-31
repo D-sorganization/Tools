@@ -111,8 +111,10 @@ export function SimulationPanel({
     forward: shared?.state.forwardTiltDeg ?? 0,
   });
   const [tauMs, setTauMs] = useState<number | null>(null);
-  const [run, setRun] = useState<SimulationRunTs | null>(null);
-  const [lastRunSignature, setLastRunSignature] = useState<string | null>(null);
+  const [accepted, setAccepted] = useState<{
+    run: SimulationRunTs; input: SimulationInput; signature: string;
+  } | null>(null);
+  const run = accepted?.run ?? null;
   const [runError, setRunError] = useState<string | null>(null);
   const effectiveLoftDeg = clubSpec?.loftDeg ?? loftDeg;
 
@@ -169,8 +171,8 @@ export function SimulationPanel({
   const executeCandidate = (candidateInput: SimulationInput) => {
     try {
       const result = executeSimulation(candidateInput);
-      setRun(result);
-      setLastRunSignature(JSON.stringify(candidateInput));
+      // Keep the scene and its frame together when a later edit or run fails.
+      setAccepted({ run: result, input: candidateInput, signature: JSON.stringify(candidateInput) });
       setRunError(null);
     } catch (error) {
       setRunError(
@@ -186,7 +188,7 @@ export function SimulationPanel({
       impactTimeS: valueMs === null ? null : valueMs / 1000,
     });
   };
-  const runIsStale = run !== null && lastRunSignature !== inputSignature;
+  const runIsStale = accepted !== null && accepted.signature !== inputSignature;
   const completedStatus = run?.impactOutcome.status === "miss"
     ? "Completed — no club–ball impact"
     : "Completed — impact and flight available";
@@ -383,7 +385,7 @@ export function SimulationPanel({
 
       <SimulationDisplay
         run={run}
-        input={input}
+        input={accepted?.input ?? input}
         scenario={scenario}
         effectiveLoftDeg={effectiveLoftDeg}
         clubSpec={clubSpec}

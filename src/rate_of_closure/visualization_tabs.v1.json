@@ -70,7 +70,7 @@
     {
       "surface": "react",
       "tab_id": "simulation",
-      "purpose": "Scrub simulated hand and clubhead traces to the nearest recorded pose. Explore the tilted-plane guide, Screw Axis Lab rotation, translation and rest, and the Universal-Joint Pendulum Lab.",
+      "purpose": "Scrub hand and clubhead traces by recorded pose. The guide follows the last successful swing. Explore Screw Axis Lab rotation, translation and rest, and the Universal-Joint Pendulum Lab.",
       "data_prerequisites": [
         "Mechanism geometry and bounded motion parameters."
       ],
