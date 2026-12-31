@@ -68,9 +68,13 @@ class LagrangianKinematicsMixin:
         Complexity:
             O(N) time and O(N) memory for ``N`` trajectory samples.
         """
-        is_squat = exercise_type in ("squat", "full_squat")
+        # Gait dynamics carry the arms inside the third segment mass
+        # (``m_squat``), so the Rust path must not add ``m_arms`` again:
+        # route gait through the squat branch, with no bar offset.
+        is_gait = exercise_type == "gait"
+        is_squat = is_gait or exercise_type in ("squat", "full_squat")
         try:
-            from movement_optimizer_core import com_x_batch_rs  # type: ignore[import-not-found]  # noqa: I001
+            from movement_optimizer_core import com_x_batch_rs  # type: ignore[import-not-found]
 
             b = self.body
             return com_x_batch_rs(
@@ -90,8 +94,8 @@ class LagrangianKinematicsMixin:
                 float(b.body_mass),
                 is_squat,
                 float(b.m_arms),
-                float(getattr(b, "squat_bar_height", 0.0)),
-                float(getattr(b, "squat_bar_depth", 0.0)),
+                0.0 if is_gait else float(getattr(b, "squat_bar_height", 0.0)),
+                0.0 if is_gait else float(getattr(b, "squat_bar_depth", 0.0)),
             )
         except ImportError:
             # The Rust accelerator is optional, but on a host where it *should*
@@ -144,7 +148,10 @@ class LagrangianKinematicsMixin:
                 bar_x = shoulder_x
             numerator += bar_mass * bar_x
         else:
-            numerator += b.m_arms * shoulder_x + bar_mass * shoulder_x
+            # Gait segment masses already include the arms (``m_squat``);
+            # adding ``m_arms`` here would count them twice.
+            arm_mass = 0.0 if exercise_type == "gait" else b.m_arms
+            numerator += arm_mass * shoulder_x + bar_mass * shoulder_x
 
         return numerator / total_mass
 
@@ -283,8 +290,11 @@ class LagrangianKinematicsMixin:
             arm_vec_y = bar_pos[1] - shoulder_y
             arm_com_x = shoulder_x + COM_FRAC["arm"] * arm_vec_x
             arm_com_y = shoulder_y + COM_FRAC["arm"] * arm_vec_y
-            num_x += b.m_arms * arm_com_x + bar_mass * bar_pos[0]
-            num_y += b.m_arms * arm_com_y + bar_mass * bar_pos[1]
+            # Gait segment masses already include the arms (``m_squat``);
+            # adding ``m_arms`` here would count them twice.
+            arm_mass = 0.0 if exercise_type == "gait" else b.m_arms
+            num_x += arm_mass * arm_com_x + bar_mass * bar_pos[0]
+            num_y += arm_mass * arm_com_y + bar_mass * bar_pos[1]
 
         return np.array([num_x / total_mass, num_y / total_mass])
 

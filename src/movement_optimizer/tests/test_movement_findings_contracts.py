@@ -55,9 +55,17 @@ def test_gait_com_matches_independent_first_moment() -> None:
     """Gait COM must not add arm mass already carried by the third segment."""
     body = BodyModel(60.0, 1.6)
     gait = make_gait_config(body)[0]
-    q = np.array([0.25, 0.0, 0.0])
-    moment = body.m_feet * body.foot_com_x + np.sin(q[0]) * (
-        body.m_squat[0] * body.d[0] + (body.m_squat[1] + body.m_squat[2]) * body.L[0]
+    q = np.array([0.25, 0.3, 0.4])
+    knee_x = body.L_eff[0] * np.sin(q[0])
+    hip_x = knee_x + body.L_eff[1] * np.sin(q[1])
+    c1x = body.d_eff[0] * np.sin(q[0])
+    c2x = knee_x + body.d_eff[1] * np.sin(q[1])
+    c3x = hip_x + body.d_eff[2] * np.sin(q[2])
+    moment = (
+        body.m_feet * body.foot_com_x
+        + body.m_squat[0] * c1x
+        + body.m_squat[1] * c2x
+        + body.m_squat[2] * c3x
     )
     expected = moment / body.body_mass
     assert gait.com_position(q, "gait")[0] == pytest.approx(expected)
@@ -104,19 +112,29 @@ def test_progress_tracker_zero_previous_cost_does_not_divide() -> None:
     assert reports[-1].improvement_pct == 0.0
 
 
-def test_gait_dynamics_retain_arm_mass_as_tip_load() -> None:
-    """Gait torques keep arm mass (deadlift pattern), not dropped with m_deadlift."""
+def test_gait_dynamics_retain_arm_mass_in_torso_segment() -> None:
+    """Gait torques keep arm mass in segment 3 (m_squat), with no tip load.
+
+    Expected values are the independent static gravity torques
+    ``tau_i = g_i * sin(q_i)`` built from ``m_squat`` first moments, so the
+    arms (already inside ``m_squat[2]``) contribute once, at the torso COM
+    distance -- not at the chain tip via ``m_load``.
+    """
     body = BodyModel(60.0, 1.6)
     gait = make_gait_config(body)[0]
-    reference = LagrangianDynamics(
-        body, body.m_deadlift.copy(), body.I_deadlift.copy(), body.m_arms
-    )
+    assert gait.m_load == 0.0
+    assert gait.m == pytest.approx(body.m_squat)
+    m, lengths, dists, g = body.m_squat, body.L, body.d, body.g
     q = np.array([0.25, 0.3, 0.4])
-    zero = np.zeros(3)
-    assert gait.inverse_dynamics(q, zero, zero) == pytest.approx(
-        reference.inverse_dynamics(q, zero, zero)
+    expected = np.array(
+        [
+            g * (m[0] * dists[0] + (m[1] + m[2]) * lengths[0]) * np.sin(q[0]),
+            g * (m[1] * dists[1] + m[2] * lengths[1]) * np.sin(q[1]),
+            g * (m[2] * dists[2]) * np.sin(q[2]),
+        ]
     )
-    assert gait.com_position(q, "gait")[0] == pytest.approx(reference.com_position(q, "gait")[0])
+    zero = np.zeros(3)
+    assert gait.inverse_dynamics(q, zero, zero) == pytest.approx(expected)
 
 
 def _max_load_with_limit(
