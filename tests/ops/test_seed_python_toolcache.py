@@ -140,7 +140,8 @@ def test_seed_consumers_are_the_reviewed_ones() -> None:
     """Every lane that seeds is listed here, so the rollout stays deliberate.
 
     #6476 landed the seed on the collate lane alone; #6482 adds the heavy lane
-    (wiring pinned in ``test_heavy_tool_cache_seed.py``). Another consumer needs
+    (wiring pinned in ``test_heavy_tool_cache_seed.py``), and #6728 the benchmark
+    lane (``test_benchmark_suite_workflow.py``). Another consumer needs
     its own change and its own runner evidence.
     """
     consumers = [
@@ -149,7 +150,11 @@ def test_seed_consumers_are_the_reviewed_ones() -> None:
         if "seed-python-toolcache" in path.read_text(encoding="utf-8")
     ]
 
-    assert consumers == [COLLATE_WORKFLOW.name, HEAVY_WORKFLOW.name]
+    assert consumers == [
+        "benchmark-suite.yml",
+        COLLATE_WORKFLOW.name,
+        HEAVY_WORKFLOW.name,
+    ]
 
 
 def test_script_copies_content_privately_and_never_links() -> None:

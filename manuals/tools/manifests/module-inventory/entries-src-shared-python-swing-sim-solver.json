@@ -643,6 +643,7 @@
           }
         ],
         "test_paths": [
+          "src/shared/python/swing_sim/ground/tests/test_study_profile_wire_edges.py",
           "src/shared/python/swing_sim/ground/tests/test_study_projection.py",
           "src/shared/python/swing_sim/ground/tests/test_study_result_adapter.py",
           "src/shared/python/swing_sim/ground/tests/test_study_state.py",
