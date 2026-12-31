@@ -256,11 +256,6 @@
             "signature": null
           },
           {
-            "kind": "constant",
-            "name": "_DLL_FAILURE_MARKER",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "import_ezc3d",
             "signature": "importer: Callable[[str], ModuleType]=importlib.import_module"

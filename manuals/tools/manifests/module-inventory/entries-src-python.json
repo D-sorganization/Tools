@@ -548,11 +548,6 @@
             "signature": null
           },
           {
-            "kind": "constant",
-            "name": "_HEADER_MAP",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "create_help_menu_actions",
             "signature": "parent: QWidget, help_manager: HelpManager"
@@ -1599,11 +1594,6 @@
         "public_routes": [],
         "public_surfaces": [
           {
-            "kind": "constant",
-            "name": "_REPO_ROOT_FALLBACK",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "find_env_file",
             "signature": "filename: str='.env', start_path: Path | str | None=None, search_locations: list[Path | str] | None=None"
@@ -2257,11 +2247,6 @@
         "public_routes": [],
         "public_surfaces": [
           {
-            "kind": "constant",
-            "name": "_DEPRECATION_MSG",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "add_utils_to_path",
             "signature": ""
@@ -2461,16 +2446,6 @@
           {
             "kind": "class",
             "name": "SecretFinding",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_IGNORE_PATTERNS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SECRET_PATTERNS",
             "signature": null
           },
           {

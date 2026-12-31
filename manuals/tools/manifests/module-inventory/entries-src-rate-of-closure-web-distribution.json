@@ -148,41 +148,6 @@
             "signature": null
           },
           {
-            "kind": "constant",
-            "name": "_ASSET_FIELDS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_COMMIT",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_HEX_64",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_MEDIA_TYPES",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_PORTABLE_COMPONENT",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_ROOT_FIELDS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_WINDOWS_RESERVED",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "parse_web_asset_manifest",
             "signature": "source: bytes"
@@ -246,11 +211,6 @@
           {
             "kind": "class",
             "name": "ResolvedWebBundle",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_REPARSE_POINT",
             "signature": null
           },
           {
@@ -394,21 +354,6 @@
           {
             "kind": "constant",
             "name": "WEB_RUNTIME_SCHEMA",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_COMMIT",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_COMPANION_FIELDS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_STATIC_FIELDS",
             "signature": null
           },
           {

@@ -143,26 +143,6 @@
         "public_routes": [],
         "public_surfaces": [
           {
-            "kind": "constant",
-            "name": "_CSP",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_JSON_MEDIA_TYPE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_MAX_DECLARED_BODY_BYTES",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SECURITY_HEADERS",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "create_companion_app",
             "signature": "*, bundle: CompanionWebBundle, transport: RegionalGroundAuthorityTransport, expected_host: str"
@@ -218,16 +198,6 @@
           {
             "kind": "class",
             "name": "CompanionWebBundle",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SCRIPT_END",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SCRIPT_START",
             "signature": null
           },
           {
@@ -365,46 +335,6 @@
             "signature": null
           },
           {
-            "kind": "constant",
-            "name": "_CANCEL_PATH",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_FORBIDDEN_HEADERS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_MAX_ERROR_BYTES",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_MAX_RAW_PATH_BYTES",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_PORTABLE_ASSET",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_RESULT_PATH",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_STABLE_ID",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_STATUS_PATH",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "classify_companion_request",
             "signature": "request: CompanionRequest, *, expected_host: str"
@@ -535,26 +465,6 @@
           {
             "kind": "class",
             "name": "CompanionRuntime",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_COMMIT",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_REQUEST_TIMEOUT_S",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SHUTDOWN_TIMEOUT_S",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_STARTUP_TIMEOUT_S",
             "signature": null
           },
           {

@@ -336,7 +336,7 @@ def fix_csv_patterns(content: str) -> tuple[str, int]:
     def replace1(match: re.Match) -> str:
         nonlocal fixes
         if _inside_generated_fallback(content, match.start(), "def safe_read_csv("):
-            return match.group(0)
+            return str(match.group(0))
         fixes += 1
         var_name = match.group(1)
         file_path = match.group(2).strip()
@@ -355,7 +355,7 @@ def fix_csv_patterns(content: str) -> tuple[str, int]:
     def replace2(match: re.Match) -> str:
         nonlocal fixes
         if _inside_generated_fallback(content, match.start(), "def safe_write_csv("):
-            return match.group(0)
+            return str(match.group(0))
         fixes += 1
         df_var = match.group(1)
         file_path = match.group(2).strip()

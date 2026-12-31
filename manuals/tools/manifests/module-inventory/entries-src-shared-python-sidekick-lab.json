@@ -2576,11 +2576,6 @@
             "signature": null
           },
           {
-            "kind": "constant",
-            "name": "_SHA256",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "make_experiment_cache_key",
             "signature": "bundle: ExperimentReplayBundle"
@@ -3107,21 +3102,6 @@
             "signature": null
           },
           {
-            "kind": "constant",
-            "name": "_OPAQUE_TOKEN",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SHA256",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_VIDEO_TYPES",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "build_preview_root",
             "signature": "environment: Mapping[str, str], *, desktop_directory: Path | None=None"
@@ -3623,16 +3603,6 @@
         "equation_refs": [],
         "public_routes": [],
         "public_surfaces": [
-          {
-            "kind": "constant",
-            "name": "_MAX_CAMERAS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_MAX_PLACEMENTS",
-            "signature": null
-          },
           {
             "kind": "function",
             "name": "measure_placements",

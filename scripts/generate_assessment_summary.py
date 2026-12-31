@@ -37,10 +37,12 @@ def extract_score_from_report(report_path: Path) -> float:
     try:
         content = safe_read_text(report_path, default="")
 
-        # Look for score patterns like "Overall: 8.5" or "Score: 8.5/10"
+        # Labelled scores like "Overall Grade: 8.5" or "Score: 8.5/10".
+        # The colon is required so status lines ("Overall status for 2026")
+        # are not mistaken for scores while label words are allowed.
         patterns = [
-            r"Overall\W*?(-?\d+\.?\d*)",
-            r"Score\W*?(-?\d+\.?\d*)",
+            r"Overall\b[^:\n]*:\s*\*{0,2}\s*(-?\d+\.?\d*)",
+            r"Score\b[^:\n]*:\s*\*{0,2}\s*(-?\d+\.?\d*)",
             r"\*\*(-?\d+\.?\d*)\*\*.*?/10",
         ]
 

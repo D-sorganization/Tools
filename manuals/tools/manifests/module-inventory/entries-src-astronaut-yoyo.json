@@ -60,16 +60,6 @@
             "signature": null
           },
           {
-            "kind": "constant",
-            "name": "_SCAN_INTERVALS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_START_GUARD",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "angular_momentum",
             "signature": "states: np.ndarray, radius: float, reduced_mass: float, inertia: float"
@@ -393,11 +383,6 @@
           {
             "kind": "class",
             "name": "TurnaroundEvent",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_MAX_ANGLE_STEP",
             "signature": null
           },
           {

@@ -1912,31 +1912,6 @@
             "signature": null
           },
           {
-            "kind": "constant",
-            "name": "_ANNOTATION_LEVEL",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_CLOSES_LINK_CODES",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_CLOSES_LINK_MESSAGES",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_CLOSING",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SKIP_LABELS",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "emit",
             "signature": "report: LintReport"
@@ -2132,41 +2107,6 @@
           {
             "kind": "constant",
             "name": "PR_KEYED_SINCE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_DATE_RE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_HEADING_RE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_ISSUE_REF_RE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_KEY_RE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_PROSE_ENTRY_RE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SEMVER_RE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SEPARATOR_RE",
             "signature": null
           },
           {

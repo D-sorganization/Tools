@@ -344,26 +344,6 @@
             "signature": null
           },
           {
-            "kind": "constant",
-            "name": "_ALIGN_CENTER",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SCROLLBAR_ALWAYS_OFF",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SIZE_EXPANDING",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SIZE_FIXED",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "main",
             "signature": ""

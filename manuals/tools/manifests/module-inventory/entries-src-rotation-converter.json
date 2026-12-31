@@ -914,16 +914,6 @@
         "public_routes": [],
         "public_surfaces": [
           {
-            "kind": "constant",
-            "name": "_AXIS_INDEX",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_VALID_CONVENTIONS",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "axis_angle_to_quaternion",
             "signature": "axis: Any, angle: float"
@@ -1134,7 +1124,6 @@
       "purpose": "Launch the Rotation Converter React web application.",
       "review_status": "review-required",
       "risk_tags": [
-        "public-api",
         "scientific-review-required",
         "source-provenance-unmapped",
         "test-evidence-unmapped",
@@ -1146,7 +1135,7 @@
         "chapters": "unmapped-pending-TOOLS-D4",
         "citations": "unavailable",
         "equation_pathway": "unmapped-pending-TOOLS-D4",
-        "public_surfaces": "mapped",
+        "public_surfaces": "unavailable",
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "unavailable",
@@ -1155,21 +1144,14 @@
       },
       "traceability": {
         "adr_paths": [
-          "docs/adr/ADR-002-shared-library-module-structure.md",
-          "docs/adr/ADR-003-api-stability-policy.md"
+          "docs/adr/ADR-002-shared-library-module-structure.md"
         ],
         "artifact_sha256": [],
         "chapter_paths": [],
         "citation_refs": [],
         "equation_refs": [],
         "public_routes": [],
-        "public_surfaces": [
-          {
-            "kind": "constant",
-            "name": "_REPO_ROOT",
-            "signature": null
-          }
-        ],
+        "public_surfaces": [],
         "test_paths": [],
         "unit_mentions": [],
         "validation_paths": []
@@ -2373,11 +2355,6 @@
         "public_routes": [],
         "public_surfaces": [
           {
-            "kind": "constant",
-            "name": "_GRAVITY",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "football_spiral",
             "signature": "n_frames: int=60, speed: float=20.0, spin_rate: float=10.0, launch_angle_deg: float=35.0"
@@ -2588,11 +2565,6 @@
           {
             "kind": "class",
             "name": "ScrewAxisAnimator",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_BODY_AXIS_LENGTH",
             "signature": null
           },
           {
@@ -3094,36 +3066,6 @@
             "signature": null
           },
           {
-            "kind": "constant",
-            "name": "_AXIS_COLORS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_DARK_ACCENT",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_DARK_BG",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_DARK_FG",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_DARK_SURFACE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_THEME_AVAILABLE",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "fmt_mat",
             "signature": "M: np.ndarray, decimals: int=6"
@@ -3203,11 +3145,6 @@
           {
             "kind": "class",
             "name": "ReferenceFrameTab",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_OPS",
             "signature": null
           }
         ],

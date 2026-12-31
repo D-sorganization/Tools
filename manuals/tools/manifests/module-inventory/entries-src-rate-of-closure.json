@@ -431,11 +431,6 @@
             "signature": null
           },
           {
-            "kind": "constant",
-            "name": "_HERE",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "build",
             "signature": "one_file: bool=False"
@@ -622,16 +617,6 @@
           {
             "kind": "constant",
             "name": "IMPORT_NORMALIZATION_REVISION",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_MAX_SOURCE_NAME_CHARS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_UNSAFE_NAME",
             "signature": null
           },
           {
@@ -2746,16 +2731,6 @@
             "signature": null
           },
           {
-            "kind": "constant",
-            "name": "_CLASSIFICATIONS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_ROW_KEYS",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "create_workspace_bundle",
             "signature": "output_directory: str | Path, project: Mapping[str, Any], backing_rows: Any=(), authorization: WorkspaceExportAuthorization | None=None"
@@ -2865,11 +2840,6 @@
         "equation_refs": [],
         "public_routes": [],
         "public_surfaces": [
-          {
-            "kind": "constant",
-            "name": "_REPO_ROOT",
-            "signature": null
-          },
           {
             "kind": "function",
             "name": "main",
@@ -3966,26 +3936,6 @@
           {
             "kind": "constant",
             "name": "REFERENCE_LABEL",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_DIRECTED_KINDS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_LIFT_EXPONENT",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_PATH_KINDS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_TARGET_SPIN_EXPONENT",
             "signature": null
           },
           {

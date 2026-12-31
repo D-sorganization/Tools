@@ -304,16 +304,14 @@
       "path": "src/document_processing/pdf_renamer/launch_pyqt6.py",
       "purpose": "Launcher script for PDF Renamer GUI.",
       "review_status": "inventory-baseline",
-      "risk_tags": [
-        "public-api"
-      ],
+      "risk_tags": [],
       "states": {
         "adrs": "mapped",
         "artifacts": "not-applicable",
         "chapters": "unmapped-pending-TOOLS-D4",
         "citations": "not-applicable",
         "equation_pathway": "not-applicable",
-        "public_surfaces": "mapped",
+        "public_surfaces": "unavailable",
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
@@ -322,21 +320,14 @@
       },
       "traceability": {
         "adr_paths": [
-          "docs/adr/ADR-002-shared-library-module-structure.md",
-          "docs/adr/ADR-003-api-stability-policy.md"
+          "docs/adr/ADR-002-shared-library-module-structure.md"
         ],
         "artifact_sha256": [],
         "chapter_paths": [],
         "citation_refs": [],
         "equation_refs": [],
         "public_routes": [],
-        "public_surfaces": [
-          {
-            "kind": "constant",
-            "name": "_REPO_ROOT",
-            "signature": null
-          }
-        ],
+        "public_surfaces": [],
         "test_paths": [
           "tests/folder_tool/test_launch_pyqt6.py"
         ],
@@ -489,11 +480,6 @@
         "equation_refs": [],
         "public_routes": [],
         "public_surfaces": [
-          {
-            "kind": "constant",
-            "name": "_REPO_ROOT",
-            "signature": null
-          },
           {
             "kind": "function",
             "name": "main",
@@ -793,11 +779,6 @@
           {
             "kind": "constant",
             "name": "KEYRING_USERNAME",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_REPO_ROOT",
             "signature": null
           },
           {

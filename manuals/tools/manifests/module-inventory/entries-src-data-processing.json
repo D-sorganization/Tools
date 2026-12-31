@@ -14,16 +14,14 @@
       "path": "src/data_processing/__init__.py",
       "purpose": "Data processing tools namespace package.",
       "review_status": "inventory-baseline",
-      "risk_tags": [
-        "public-api"
-      ],
+      "risk_tags": [],
       "states": {
         "adrs": "mapped",
         "artifacts": "not-applicable",
         "chapters": "unmapped-pending-TOOLS-D4",
         "citations": "not-applicable",
         "equation_pathway": "not-applicable",
-        "public_surfaces": "mapped",
+        "public_surfaces": "unavailable",
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "not-applicable",
@@ -32,21 +30,14 @@
       },
       "traceability": {
         "adr_paths": [
-          "docs/adr/ADR-002-shared-library-module-structure.md",
-          "docs/adr/ADR-003-api-stability-policy.md"
+          "docs/adr/ADR-002-shared-library-module-structure.md"
         ],
         "artifact_sha256": [],
         "chapter_paths": [],
         "citation_refs": [],
         "equation_refs": [],
         "public_routes": [],
-        "public_surfaces": [
-          {
-            "kind": "constant",
-            "name": "_SHARED_DATA_PROCESSING",
-            "signature": null
-          }
-        ],
+        "public_surfaces": [],
         "test_paths": [],
         "unit_mentions": [],
         "validation_paths": []
@@ -210,16 +201,14 @@
       "path": "src/data_processing/data_processor/launch_web.py",
       "purpose": "Launch the Data Processor React web application.",
       "review_status": "inventory-baseline",
-      "risk_tags": [
-        "public-api"
-      ],
+      "risk_tags": [],
       "states": {
         "adrs": "mapped",
         "artifacts": "not-applicable",
         "chapters": "unmapped-pending-TOOLS-D4",
         "citations": "not-applicable",
         "equation_pathway": "not-applicable",
-        "public_surfaces": "mapped",
+        "public_surfaces": "unavailable",
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "not-applicable",
@@ -228,21 +217,14 @@
       },
       "traceability": {
         "adr_paths": [
-          "docs/adr/ADR-002-shared-library-module-structure.md",
-          "docs/adr/ADR-003-api-stability-policy.md"
+          "docs/adr/ADR-002-shared-library-module-structure.md"
         ],
         "artifact_sha256": [],
         "chapter_paths": [],
         "citation_refs": [],
         "equation_refs": [],
         "public_routes": [],
-        "public_surfaces": [
-          {
-            "kind": "constant",
-            "name": "_REPO_ROOT",
-            "signature": null
-          }
-        ],
+        "public_surfaces": [],
         "test_paths": [],
         "unit_mentions": [],
         "validation_paths": []
@@ -2124,11 +2106,6 @@
           {
             "kind": "class",
             "name": "DataLoader",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_ALLOWED_SAVE_FORMATS",
             "signature": null
           },
           {
@@ -5889,26 +5866,6 @@
             "kind": "class",
             "name": "PipelineConfig",
             "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_ALLOWED_FILTERS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_FLOAT_PARAMETERS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_INT_PARAMETERS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_STRING_PARAMETERS",
-            "signature": null
           }
         ],
         "test_paths": [
@@ -6094,16 +6051,6 @@
           {
             "kind": "class",
             "name": "RustBulkDataEngine",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SUPPORTED_INPUT_SUFFIXES",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SUPPORTED_OUTPUT_FORMATS",
             "signature": null
           }
         ],
@@ -6670,11 +6617,6 @@
           {
             "kind": "class",
             "name": "HelpTabMixin",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_HELP_TEXT",
             "signature": null
           }
         ],

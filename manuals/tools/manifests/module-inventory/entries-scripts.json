@@ -158,10 +158,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 13480,
+      "bytes_lf": 14008,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "237d217d49fa4d4dffee5241f602dd0a82dd83cf5fe7f9832706ede487156e22",
+      "content_sha256_lf": "75208e8761bc8b643edba11a6b2611111eb533144f73d4ae2967265b1e2ba5af",
       "family": "repository-tooling-non-calculation",
       "id": "TOOLS-MODULE-SCRIPTS-ANALYZE-COMPLETIST-DATA-PY-73495F507CD6",
       "language": "python",
@@ -323,16 +323,6 @@
         "equation_refs": [],
         "public_routes": [],
         "public_surfaces": [
-          {
-            "kind": "constant",
-            "name": "_FEATURE_CLAIM_RE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_IMPL_PREFIXES",
-            "signature": null
-          },
           {
             "kind": "function",
             "name": "check_rule_1",
@@ -642,21 +632,6 @@
             "signature": null
           },
           {
-            "kind": "constant",
-            "name": "_OBSOLETE_NAME_RE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_PY_SYMBOL_RE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_TS_SYMBOL_RE",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "audit_missing_files",
             "signature": "shell: Shell, base: str, ref: str, paths: list[str]"
@@ -914,36 +889,6 @@
           {
             "kind": "constant",
             "name": "USER_TOKEN_PREFIXES",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_BLOCKED_SECTION",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_CHECK_RUN_JQ",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_CLOSE_DISARM_WINDOW_SECONDS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_DISARM_TIMELINE_JQ",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_IDENTITY_WARNINGS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_REVIEW_JQ",
             "signature": null
           },
           {
@@ -1610,16 +1555,6 @@
           {
             "kind": "constant",
             "name": "CONSUMER_REPOS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_PR_BODY_TEMPLATE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_PR_TITLE_TEMPLATE",
             "signature": null
           },
           {
@@ -2471,21 +2406,6 @@
             "signature": null
           },
           {
-            "kind": "constant",
-            "name": "_ADR_README",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_ADR_README_ERROR",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_ADR_TEMPLATE",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "adr_readme_error",
             "signature": "changed: list[str], *, index_is_fresh: bool"
@@ -3043,11 +2963,6 @@
             "signature": null
           },
           {
-            "kind": "constant",
-            "name": "_NOT_REGISTRY",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "main",
             "signature": "argv: Sequence[str] | None=None"
@@ -3225,16 +3140,6 @@
           {
             "kind": "constant",
             "name": "EXIT_FRESH",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_RECORDED_SHA_RE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SHA_RE",
             "signature": null
           },
           {
@@ -3652,16 +3557,6 @@
             "signature": null
           },
           {
-            "kind": "constant",
-            "name": "_NAME_BY_CANONICAL",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_PYQT_DISTRIBUTIONS",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "collect_violations",
             "signature": "root: Path, *, policy_path: Path | None=None"
@@ -3736,11 +3631,6 @@
           {
             "kind": "constant",
             "name": "REQUIRED_DISTRIBUTIONS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_FONT_STACK_PACKAGES",
             "signature": null
           },
           {
@@ -3848,26 +3738,6 @@
             "signature": null
           },
           {
-            "kind": "constant",
-            "name": "_EXEMPTION_PATTERN",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_PAINT_SYMBOLS_PATTERN",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_PYQT_PATTERNS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_REACT_PATTERNS",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "extract_exemption_reason",
             "signature": "text: str"
@@ -3934,16 +3804,6 @@
         "equation_refs": [],
         "public_routes": [],
         "public_surfaces": [
-          {
-            "kind": "constant",
-            "name": "_FORBIDDEN_TEXT",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_PREFIX",
-            "signature": null
-          },
           {
             "kind": "function",
             "name": "main",
@@ -4320,36 +4180,6 @@
           {
             "kind": "constant",
             "name": "VENDORED_PATH",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_COMMIT",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_MODULE_LINE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_NOTES_LINE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_PENDING_CLAUSE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_RULING_LINE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SSOT_CLAUSE",
             "signature": null
           },
           {
@@ -5060,16 +4890,6 @@
         "public_routes": [],
         "public_surfaces": [
           {
-            "kind": "constant",
-            "name": "_ALLOWED_INDEX_STATES",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_LF_ATTRIBUTE",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "main",
             "signature": ""
@@ -5581,11 +5401,6 @@
             "signature": null
           },
           {
-            "kind": "constant",
-            "name": "_SHA256_RE",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "extract_complete_evidence_digests",
             "signature": "payload: Mapping[str, object], *, policy: MatrixPolicy"
@@ -5829,41 +5644,6 @@
             "signature": null
           },
           {
-            "kind": "constant",
-            "name": "_HOSTED_PATTERN",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_LABEL_TOKEN_SPLIT",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_LINUX_MARKERS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_MACOS_PLATFORM",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_MATLAB_PATTERN",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_REFUSED_RUNNER_TOKENS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_RUNNER_LABEL_SHAPE",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "evaluate_retention_snapshot",
             "signature": "payload: Mapping[str, Any], *, now_utc: dt.datetime, policy: RetentionPolicy | None=None"
@@ -6042,16 +5822,6 @@
           {
             "kind": "constant",
             "name": "UNPINNED_SPECS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_DEPENDENCY_SECTIONS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_DESCRIPTION",
             "signature": null
           },
           {
@@ -6237,31 +6007,6 @@
           {
             "kind": "constant",
             "name": "STALE_MODULE_RESOLVED",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_KINDS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_PROBE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_READ_CHUNK",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_RUNNERS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_STAGE_MARK",
             "signature": null
           },
           {
@@ -6498,126 +6243,6 @@
             "signature": null
           },
           {
-            "kind": "constant",
-            "name": "_ALL_OS_TOKENS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_BINARY",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_CONTAINER_TYPES",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_E",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_GLIBC_MINORS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_HOST_ID_RE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_LABEL_SHAPE_RE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_LABEL_SPLIT_RE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_LINUX_RE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_MACOS_RE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_MANIFEST_LINE_RE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_MIN_HMAC_KEY_BYTES",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_MIN_LABEL_TOKENS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_NON_NATIVE_LABEL_SUBSTRINGS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_NON_NATIVE_LABEL_TOKENS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_OS_LABEL_TOKENS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_RUNNER_ARCH",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_RUNNER_OS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SHA_RE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_TRAILING_DIGITS_RE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_V",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_W",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_WHEEL_RE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_WIN_PLATS",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "canonical_receipt_payload",
             "signature": "receipt: Mapping[str, object]"
@@ -6769,41 +6394,6 @@
             "signature": null
           },
           {
-            "kind": "constant",
-            "name": "_DESCRIPTION",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_EXPECT_OPEN_RE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_LITERAL_ATOM_RE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_MODIFIER_CHAIN_RE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_OPERATOR_ONLY_RE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_QUOTES",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_REGEX_PRECEDING_KEYWORDS",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "main",
             "signature": "argv: Sequence[str] | None=None"
@@ -6871,26 +6461,6 @@
         "public_routes": [],
         "public_surfaces": [
           {
-            "kind": "constant",
-            "name": "_CHECKOUT",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_CHECKOUT_ROOTS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_ESCAPES",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SHARED",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "import_lines",
             "signature": "source: bytes | str"
@@ -6947,31 +6517,6 @@
         "equation_refs": [],
         "public_routes": [],
         "public_surfaces": [
-          {
-            "kind": "constant",
-            "name": "_EVENTS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_P95",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_PERCENT",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_STEP",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SUMMARY",
-            "signature": null
-          },
           {
             "kind": "function",
             "name": "summarize",
@@ -7057,11 +6602,6 @@
           {
             "kind": "constant",
             "name": "LOCK_FILES",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SIGNAL_GUARD_SIGNALS",
             "signature": null
           },
           {
@@ -7172,11 +6712,6 @@
           {
             "kind": "constant",
             "name": "TRANSIENT_NETWORK_PATTERNS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_TRANSIENT_REGEXES",
             "signature": null
           },
           {
@@ -7379,26 +6914,6 @@
             "signature": null
           },
           {
-            "kind": "constant",
-            "name": "_NOT_TEST_MODULES",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SKIP_DIRS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SRC_OWNED_ELSEWHERE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_TESTS_OWNED_ELSEWHERE",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "check_partition",
             "signature": "repo_root: Path=REPO_ROOT"
@@ -7512,10 +7027,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 9777,
+      "bytes_lf": 9912,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "08989fd1033991be6d06bad017e005c113b7ae92b9388edf33ceb2e6df5d74f2",
+      "content_sha256_lf": "ab736b28f91703f18c85c3b347e32021c63f0b56eea3ae025c6662098c39ed93",
       "family": "repository-tooling-non-calculation",
       "id": "TOOLS-MODULE-SCRIPTS-CREATE-ISSUES-FROM-ASSESSMENT-PY-50A9801B8105",
       "language": "python",
@@ -7546,7 +7061,7 @@
         "artifact_sha256": [],
         "chapter_paths": [],
         "citation_refs": [
-          "https://github.com/D-sorganization/Gasification_Model/actions/workflows/Jules-Assessment-AutoFix.yml"
+          "https://github.com/D-sorganization/Tools/actions/workflows/Jules-Assessment-AutoFix.yml"
         ],
         "equation_refs": [],
         "public_routes": [],
@@ -7689,10 +7204,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 15773,
+      "bytes_lf": 16921,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "3777bea31a1f639abb2e395616beb50dd7decb036dfe165cc2e6871220d1aeaa",
+      "content_sha256_lf": "205a691ddcd79f17003304360a54574676fa1ff9a621c63e41149ee9977bd4a8",
       "family": "repository-tooling-non-calculation",
       "id": "TOOLS-MODULE-SCRIPTS-ENHANCED-BATCH-FIX-DRY-PY-9DECCA0C1D00",
       "language": "python",
@@ -8037,11 +7552,6 @@
             "signature": null
           },
           {
-            "kind": "constant",
-            "name": "_BRACKET_PROPERTY",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "dotted",
             "signature": "text: str"
@@ -8198,10 +7708,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 10709,
+      "bytes_lf": 10861,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "33677b038d783f6461c0862bdec1216ed2ad3f44a1357181798d85361dcac990",
+      "content_sha256_lf": "7abd2f98c2d83bcca01051569d02c58864999731244a9e19460f56474561ccbe",
       "family": "repository-tooling-non-calculation",
       "id": "TOOLS-MODULE-SCRIPTS-GENERATE-ASSESSMENT-SUMMARY-PY-4F4DCA3F3B36",
       "language": "python",
@@ -8558,11 +8068,6 @@
         "public_routes": [],
         "public_surfaces": [
           {
-            "kind": "constant",
-            "name": "_REPO_ROOT",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "generate_screenshots",
             "signature": "output_dir: Path | None=None"
@@ -8724,26 +8229,6 @@
           {
             "kind": "constant",
             "name": "README_START",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_MIN_COLUMN_WIDTH",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SEPARATOR_CELL",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SKIP_DIRS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_TABLE_CELL_SPLIT",
             "signature": null
           },
           {
@@ -8909,11 +8394,6 @@
         "public_routes": [],
         "public_surfaces": [
           {
-            "kind": "constant",
-            "name": "_REGEN_MODULE",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "main",
             "signature": "argv: list[str]"
@@ -8971,11 +8451,6 @@
         "public_routes": [],
         "public_surfaces": [
           {
-            "kind": "constant",
-            "name": "_REGEN_MODULE",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "fixup",
             "signature": "root: Path"
@@ -9030,11 +8505,6 @@
         "equation_refs": [],
         "public_routes": [],
         "public_surfaces": [
-          {
-            "kind": "constant",
-            "name": "_DPKG_LOCK_MARKERS",
-            "signature": null
-          },
           {
             "kind": "function",
             "name": "run_with_lock_retries",
@@ -9704,11 +9174,6 @@
             "signature": null
           },
           {
-            "kind": "constant",
-            "name": "_REPO_ROOT",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "find_csv_files",
             "signature": "root: Path"
@@ -9778,26 +9243,6 @@
           {
             "kind": "constant",
             "name": "REPO_ROOT",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_REQUIRED_CAPABILITIES",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_REQUIRED_LAUNCHER_FIELDS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_REQUIRED_MODEL_FIELDS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_REQUIRED_TOP_LEVEL_FIELDS",
             "signature": null
           },
           {
@@ -9974,21 +9419,6 @@
             "signature": null
           },
           {
-            "kind": "constant",
-            "name": "_REQUIRED_LAUNCHER_FIELDS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_REQUIRED_MODEL_FIELDS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_REQUIRED_TOP_LEVEL_FIELDS",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "load_pendulum_provider_manifest",
             "signature": "path: Path=PENDULUM_PROVIDER_MANIFEST"
@@ -10048,51 +9478,6 @@
           {
             "kind": "class",
             "name": "ClosesLinkVerdict",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_BOT_AUTHORS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_CLOSING",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_EXEMPT",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_GATED",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_MAX_ISSUE_NUMBER",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_PREFIX",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_REFS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SEP",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_WAIVER_LABEL",
             "signature": null
           },
           {
@@ -10157,11 +9542,6 @@
           {
             "kind": "constant",
             "name": "PRINCIPLES",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_REPO_ROOT",
             "signature": null
           },
           {
@@ -10287,11 +9667,6 @@
           {
             "kind": "constant",
             "name": "RUFF_EXCLUDE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_CONFLICT_MARKER",
             "signature": null
           },
           {
@@ -10463,81 +9838,6 @@
             "signature": null
           },
           {
-            "kind": "constant",
-            "name": "_ARCH_FAMILIES",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_ARCH_TOKENS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_ARTIFACT_HANDLE_RE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_CASED_MACHINE_NAMES",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_DISTRIBUTION_SEPARATORS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_IDENTITY_PROBE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_INTERPRETER_NAME_RE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_PROJECT_TABLE_RE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_PROJECT_VERSION_RE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_RELEASE_PREFIX_RE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_RELEASE_RE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SUMMARY_ROWS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_VERSION_PROBE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_WINDOWS_DRIVE_RE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_WINDOWS_EXECUTABLE_SUFFIX",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "arch_names_describe_one_family",
             "signature": "runner_arch: Any, machine: Any"
@@ -10699,11 +9999,6 @@
         "equation_refs": [],
         "public_routes": [],
         "public_surfaces": [
-          {
-            "kind": "constant",
-            "name": "_REPO_ROOT",
-            "signature": null
-          },
           {
             "kind": "function",
             "name": "main",
@@ -10924,16 +10219,6 @@
         "equation_refs": [],
         "public_routes": [],
         "public_surfaces": [
-          {
-            "kind": "constant",
-            "name": "_DEFAULT_EVIDENCE_ID",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_FORBIDDEN_PATTERNS",
-            "signature": null
-          },
           {
             "kind": "function",
             "name": "check_companion_and_playwright",
@@ -11162,31 +10447,6 @@
           {
             "kind": "constant",
             "name": "DEFAULT_LIMIT",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_ALREADY_QUEUED",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_OPEN_ARMED_JQ",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_QUEUE_EVENTS_JQ",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_REPO_SLUG",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SCRIPT_DIR",
             "signature": null
           },
           {
@@ -11539,41 +10799,6 @@
           {
             "kind": "constant",
             "name": "REPO_ROOT",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_PROFILE_RUNTIME_TESTS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SIDEKICK_PROCESS_CALCULATOR_TESTS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SIDEKICK_SOURCE_TESTS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_STANDALONE_TESTS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_TOP_LEVEL_SOURCE_TESTS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_VENDORED_SOURCE_PREFIXES",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_VESSEL_DRAFTER_SOURCE_TESTS",
             "signature": null
           },
           {
@@ -13267,10 +12492,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 10174,
+      "bytes_lf": 10720,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "c2add3c75cb1ba3233b17be51bb20a971cb856dad1c3543cbdb6d6ab2c05ca5d",
+      "content_sha256_lf": "b646e1abed63c93387d42295ba17e72ef091e3a96c149c59a8313b5d03314f65",
       "family": "repository-tooling-non-calculation",
       "id": "TOOLS-MODULE-SCRIPTS-TOOLS-MODULE-INVENTORY-EXTRACTORS-PY-1C45FA000A36",
       "language": "python",
@@ -13435,11 +12660,6 @@
         "public_routes": [],
         "public_surfaces": [
           {
-            "kind": "constant",
-            "name": "_SCIENTIFIC_ROOTS",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "python_scientific_import",
             "signature": "path: Path, text: str"
@@ -13552,11 +12772,6 @@
           {
             "kind": "constant",
             "name": "SHARD_SCHEMA_VERSION",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SLUG_PATTERN",
             "signature": null
           },
           {
@@ -14264,16 +13479,6 @@
             "signature": null
           },
           {
-            "kind": "constant",
-            "name": "_FORBIDDEN_RUNNER_RE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_WHEEL_FILENAME_RE",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "main",
             "signature": "argv: Sequence[str] | None=None"
@@ -14539,26 +13744,6 @@
             "signature": null
           },
           {
-            "kind": "constant",
-            "name": "_FORBIDDEN_NETWORK_REGEXES",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_OVERHEAD_PRESET_NAME",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SHA256_RE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SIDE_VIEW_PRESET_NAMES",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "main",
             "signature": "argv: list[str] | None=None"
@@ -14649,31 +13834,6 @@
           {
             "kind": "constant",
             "name": "METRIC_KEYS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_JS_FIXED_MAX_EXPONENT",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_JS_FIXED_MIN_EXPONENT",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_PIN_KEYS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_UPPER_BOUND_KEYS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_VECTOR_KEYS",
             "signature": null
           },
           {
@@ -14810,11 +13970,6 @@
           {
             "kind": "constant",
             "name": "ZVCF_DEFINITION_TAG",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_MODES",
             "signature": null
           },
           {

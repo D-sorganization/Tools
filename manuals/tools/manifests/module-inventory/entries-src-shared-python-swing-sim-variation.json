@@ -1011,41 +1011,6 @@
             "kind": "constant",
             "name": "VARIABLE_REGISTRY_SCHEMA_VERSION",
             "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_DOCUMENT_FIELDS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_IMPLEMENTATION_FIELDS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_METADATA_FIELDS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_PLAN_FIELDS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_RNG_FIELDS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SHA256",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_VARIABLE_FIELDS",
-            "signature": null
           }
         ],
         "test_paths": [],
@@ -3355,11 +3320,6 @@
         "public_routes": [],
         "public_surfaces": [
           {
-            "kind": "constant",
-            "name": "_COUNT_STATES",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "attribution_contract_fingerprint",
             "signature": "contract: PairedAttributionContract"
@@ -4459,21 +4419,6 @@
           {
             "kind": "constant",
             "name": "SOBOL_REPORT_SCHEMA_VERSION",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_CONSTANT_TOLERANCE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_MIN_ADEQUATE_BASE_SAMPLES",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_MIN_MARGINAL_BASE_SAMPLES",
             "signature": null
           },
           {

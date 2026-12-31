@@ -481,21 +481,6 @@
             "signature": null
           },
           {
-            "kind": "constant",
-            "name": "_FEMALE_SEGMENTS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_MALE_SEGMENTS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SEGMENT_NAME_MAP",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "estimate_segment_dimensions",
             "signature": "total_height_m: float, gender_factor: float=0.5"
@@ -659,16 +644,6 @@
             "signature": null
           },
           {
-            "kind": "constant",
-            "name": "_BODY_SCALAR_FIELDS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SEGMENT_FIELDS",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "create_athletic_body",
             "signature": "height_m: float=1.8, mass_kg: float=80.0"
@@ -768,11 +743,6 @@
           {
             "kind": "class",
             "name": "SupportPolygon",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_DEGENERATE_SUPPORT_AREA_RTOL",
             "signature": null
           }
         ],
@@ -1031,11 +1001,6 @@
           {
             "kind": "class",
             "name": "MakeHumanMeshGenerator",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_MAKEHUMAN_MODIFIER_RE",
             "signature": null
           }
         ],
@@ -2397,11 +2362,6 @@
           {
             "kind": "constant",
             "name": "PRESET_NAMES",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_BUILTIN_PRESETS",
             "signature": null
           },
           {

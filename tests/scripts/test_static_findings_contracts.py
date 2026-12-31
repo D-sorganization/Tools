@@ -69,6 +69,36 @@ def test_score_extraction_skips_status_year_and_keeps_sign(tmp_path: Path) -> No
     assert summary.extract_score_from_report(negative) == -1.5
 
 
+def test_score_extraction_allows_label_words_before_colon(tmp_path: Path) -> None:
+    """Words between Overall and the number still label the score."""
+    assert (
+        summary.extract_score_from_report(_report(tmp_path, "Overall Grade: 8.5\n"))
+        == 8.5
+    )
+    assert (
+        summary.extract_score_from_report(
+            _report(tmp_path, "Overall (weighted): 6.0\n")
+        )
+        == 6.0
+    )
+    assert (
+        summary.extract_score_from_report(
+            _report(tmp_path, "Overall completeness: 8.0/10\n")
+        )
+        == 8.0
+    )
+
+
+def test_csv_fixer_is_idempotent_on_rerun() -> None:
+    """Re-running the CSV fixer over its own fallback changes nothing."""
+    source = "import pandas as pd\ndf = pd.read_csv(path)\nrows.to_csv(dest)\n"
+    once, first_fixes = batch.fix_csv_patterns(source)
+    assert first_fixes == 2
+    twice, second_fixes = batch.fix_csv_patterns(once)
+    assert second_fixes == 0
+    assert twice == once
+
+
 def test_severity_extraction_uses_word_boundaries(tmp_path: Path) -> None:
     """Bare severity lines stay on their line; NONCRITICAL is not CRITICAL."""
     report = _report(
