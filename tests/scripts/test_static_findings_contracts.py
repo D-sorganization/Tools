@@ -89,6 +89,52 @@ def test_score_extraction_allows_label_words_before_colon(tmp_path: Path) -> Non
     )
 
 
+def test_score_extraction_accepts_pipe_separator_in_table_rows(
+    tmp_path: Path,
+) -> None:
+    """Table-row scores use ``|`` rather than ``:`` as the label separator."""
+    assert (
+        summary.extract_score_from_report(
+            _report(tmp_path, "| **Overall**  | **6.0**      | - |\n")
+        )
+        == 6.0
+    )
+    assert (
+        summary.extract_score_from_report(
+            _report(tmp_path, "| **Overall Grade**   | **6.4/10** |\n")
+        )
+        == 6.4
+    )
+    assert (
+        summary.extract_score_from_report(
+            _report(tmp_path, "| **Overall**    | **7.1** | **6.8** |\n")
+        )
+        == 7.1
+    )
+
+
+def test_score_extraction_accepts_slash10_heading_without_separator(
+    tmp_path: Path,
+) -> None:
+    """A colon-less ``N/10`` heading still labels the overall score."""
+    assert (
+        summary.extract_score_from_report(_report(tmp_path, "## Overall 8.5/10\n"))
+        == 8.5
+    )
+
+
+def test_score_extraction_still_skips_years_without_separator(tmp_path: Path) -> None:
+    """Years are not scores in table rows or ``/10`` headings either."""
+    report = _report(tmp_path, "## Overall status for 2026\nScore: 8.5/10\n")
+    assert summary.extract_score_from_report(report) == 8.5
+    assert (
+        summary.extract_score_from_report(
+            _report(tmp_path, "## Overall 2026\nScore: 8.5/10\n")
+        )
+        == 8.5
+    )
+
+
 def test_csv_fixer_is_idempotent_on_rerun() -> None:
     """Re-running the CSV fixer over its own fallback changes nothing."""
     source = "import pandas as pd\ndf = pd.read_csv(path)\nrows.to_csv(dest)\n"

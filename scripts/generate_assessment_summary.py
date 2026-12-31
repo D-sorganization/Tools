@@ -37,12 +37,18 @@ def extract_score_from_report(report_path: Path) -> float:
     try:
         content = safe_read_text(report_path, default="")
 
-        # Labelled scores like "Overall Grade: 8.5" or "Score: 8.5/10".
-        # The colon is required so status lines ("Overall status for 2026")
-        # are not mistaken for scores while label words are allowed.
+        # Labelled scores like "Overall Grade: 8.5", "Score: 8.5/10", or a
+        # table row "| **Overall** | **6.0** |". The label separator is ":"
+        # or "|" so status lines ("Overall status for 2026") are not mistaken
+        # for scores while label words are allowed. A separator-less "N/10"
+        # heading ("## Overall 8.5/10") is also accepted. The number form
+        # rejects bare four-digit years.
+        score_number = r"(?<![\d.])(-?\d+\.\d+|-?\d{1,3})(?!\d)"
         patterns = [
-            r"Overall\b[^:\n]*:\s*\*{0,2}\s*(-?\d+\.?\d*)",
-            r"Score\b[^:\n]*:\s*\*{0,2}\s*(-?\d+\.?\d*)",
+            rf"Overall\b[^:\n|]*[:|]\s*\*{{0,2}}\s*{score_number}",
+            rf"Score\b[^:\n|]*[:|]\s*\*{{0,2}}\s*{score_number}",
+            rf"Overall\b[^:\n|]*?(?<![\d.])\s*\*{{0,2}}\s*{score_number}\s*/10",
+            rf"Score\b[^:\n|]*?(?<![\d.])\s*\*{{0,2}}\s*{score_number}\s*/10",
             r"\*\*(-?\d+\.?\d*)\*\*.*?/10",
         ]
 
