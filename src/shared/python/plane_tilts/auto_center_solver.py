@@ -16,6 +16,7 @@ from __future__ import annotations
 import math
 from collections.abc import Callable
 from dataclasses import dataclass, replace
+from fractions import Fraction
 
 import numpy as np
 
@@ -136,14 +137,14 @@ def _sign(value: float) -> int:
 
 
 def _secant_tilt(low: _Sample, high: _Sample) -> float:
-    """Scale both weights by the same power of two before taking their secant."""
+    """Round the bracketed secant once, after dividing by the weight span."""
     if not (math.isfinite(low.residual) and math.isfinite(high.residual)):
         raise AutoCenterError("BAD_LANDING_VALUE", "non-finite landing residual")
-    # Products of finite values can overflow even when the root is zero.
-    _, exponent = math.frexp(max(abs(low.residual), abs(high.residual)))
-    left = math.ldexp(low.residual, -exponent)
-    right = math.ldexp(high.residual, -exponent)
-    tilt = (low.tilt * right - high.tilt * left) / (right - left)
+    # A pair of rounded products can miss an exactly representable tilt.
+    # Convert the measured binary64 weights, including any Illinois halving.
+    left, right = Fraction(low.residual), Fraction(high.residual)
+    numerator = Fraction(low.tilt) * right - Fraction(high.tilt) * left
+    tilt = float(numerator / (right - left))
     if not low.tilt <= tilt <= high.tilt:
         raise AutoCenterError("AUTO_CENTER_NOT_CONVERGED", "secant left the bracket")
     return tilt

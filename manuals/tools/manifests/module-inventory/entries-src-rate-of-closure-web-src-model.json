@@ -4402,10 +4402,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 3917,
+      "bytes_lf": 5073,
       "classification": "calculation",
       "classification_basis": "path-marker:geometry",
-      "content_sha256_lf": "8c27a3e820887608750b847fc7da83b9d5189f7d8c996619a6ad5650a89732e7",
+      "content_sha256_lf": "764c6c4cc633b0062e3e6374eae3a5b8407d0c972211c066c9da74f56abb780d",
       "family": "rate-of-closure-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-COMPENSATEDGEOMETRY-TS-EFAC3C120AF2",
       "language": "typescript",
@@ -4467,6 +4467,11 @@
           {
             "kind": "export",
             "name": "roundedProduct",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "roundedUnitRatio",
             "signature": null
           }
         ],
@@ -16175,10 +16180,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 10652,
+      "bytes_lf": 10518,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "26cc376b17ee8aa09167a1d2164dd3ce0b2fd95149318eb9577667145e64d42b",
+      "content_sha256_lf": "cb9e3086ff4943c1ce3d18d890334b149e2dd18921f41acbce2e320e27145641",
       "family": "rate-of-closure-non-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-PLANETILTSAUTOCENTER-TS-2A808A834247",
       "language": "typescript",
@@ -16414,6 +16419,48 @@
             "signature": null
           }
         ],
+        "test_paths": [],
+        "unit_mentions": [],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "not-applicable",
+      "bytes_lf": 2042,
+      "classification": "non-calculation",
+      "classification_basis": "no-conservative-calculation-signal",
+      "content_sha256_lf": "c15e07fc11ee037a3a055fe508bbf7a426033c321aa23d6f44ac4e3e53347450",
+      "family": "rate-of-closure-non-calculation",
+      "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-PLANETILTSSECANT-TEST-TS-15CC8748A5C7",
+      "language": "typescript",
+      "maintainer": "Rate of Closure maintainers",
+      "path": "src/rate_of_closure/web/src/model/planeTiltsSecant.test.ts",
+      "purpose": null,
+      "review_status": "inventory-baseline",
+      "risk_tags": [],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "not-applicable",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "not-applicable",
+        "equation_pathway": "not-applicable",
+        "public_surfaces": "unavailable",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "not-applicable",
+        "units": "not-applicable",
+        "validation": "not-applicable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [],
         "test_paths": [],
         "unit_mentions": [],
         "validation_paths": []
