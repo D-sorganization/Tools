@@ -10917,6 +10917,7 @@
           "tests/rate_of_closure/pyqt_simulation_scrub_probe.py",
           "tests/rate_of_closure/pyqt_variation_visual_state_probe.py",
           "tests/rate_of_closure/pyqt_visualization_tab_probe.py",
+          "tests/rate_of_closure/test_pyqt_visualization_tab_visibility.py",
           "tests/rate_of_closure/test_visualization_tab_audit.py"
         ],
         "unit_mentions": [],
