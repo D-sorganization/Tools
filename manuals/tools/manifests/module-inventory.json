@@ -1017,7 +1017,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-verification.json"
     },
     {
-      "content_sha256_lf": "6273e2a3aa3aa1914eeb4f8c71619894fa0e835f571c962482f6f0344c301c6d",
+      "content_sha256_lf": "399504f5eb8a200ee52a2a8712e74e39ce7a9063cf172f1f4b1d03fcdf4953b9",
       "entry_count": 33,
       "package": "src/vessel_drafter",
       "path": "manuals/tools/manifests/module-inventory/entries-src-vessel-drafter.json"
