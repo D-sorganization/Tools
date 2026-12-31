@@ -218,6 +218,8 @@
           "tests/shared/python/golf_club/test_iron_cad.py",
           "tests/shared/python/golf_club/test_oblique_contact_mechanics.py",
           "tests/shared/python/model_generation/inertia/test_calculator.py",
+          "tests/shared/python/model_generation/test_editor_clipboard_snapshots.py",
+          "tests/shared/python/model_generation/test_manual_builder_workflows.py",
           "tests/shared/python/model_generation/test_urdf_parser.py",
           "tests/test_asteroid_jumper/test_physics.py"
         ],
