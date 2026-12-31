@@ -29,6 +29,7 @@ only. Distances are SI (metres) end to end through the single
 from __future__ import annotations
 
 import logging
+from typing import TYPE_CHECKING
 
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtWidgets import (
@@ -73,6 +74,9 @@ from shared.python.swing_sim.putting import (
     simulate_putt_on_surface,
 )
 
+if TYPE_CHECKING:
+    from shared.python.golf_club.putter_head import PutterTwist
+
 logger = logging.getLogger(__name__)
 
 __all__ = ["PuttingTab"]
@@ -114,6 +118,7 @@ class PuttingTab(QWidget):
         self._accepted_plan: PuttingSamplePlan | None = None
         self._accepted_generation: object | None = None
         self._accepted_document: PuttingResultDocument | None = None
+        self._accepted_twist: PutterTwist | None = None
 
         self._stroke_controls = PuttingStrokeControls()
         self._green_controls = PuttingGreenControls()
@@ -234,14 +239,18 @@ class PuttingTab(QWidget):
         """Re-render rows and axes in the distance display unit (H6)."""
         if self._result is None:
             return
-        self._update_rows(self._result)
         if (
             self._accepted_context is None
             or self._accepted_plan is None
             or self._accepted_generation is None
+            or self._accepted_document is None
+            or self._accepted_twist is None
         ):
             raise RuntimeError("accepted putting display bundle is unavailable")
         context = self._accepted_context
+        row_values = self._row_values(
+            self._result, self._accepted_document, self._accepted_twist
+        )
         self._plot_view.set_result(
             self._result,
             self._accepted_plan,
@@ -250,7 +259,9 @@ class PuttingTab(QWidget):
             grade=context.grade_percent,
             aspect=context.aspect_deg,
             context_text=context.label(),
+            document=self._accepted_document,
         )
+        self._publish_rows(row_values)
 
     def _recompute(self) -> None:
         from shared.python.golf_club.putter_head import strike_with_head
@@ -304,10 +315,7 @@ class PuttingTab(QWidget):
             )
             plan = plan_putting_samples(PuttingSampleSeries.from_result(result))
             validate_putting_result_summary(result, plan)
-            row_values = putting_result_values(result, self._format_m)
-            row_values.update(
-                putting_document_values(document, solved.twist, self._format_m)
-            )
+            row_values = self._row_values(result, document, solved.twist)
             generation = object()
             self._playback.set_putt(
                 result, green.surface, hole_distance_m=green.hole_distance_m
@@ -337,11 +345,16 @@ class PuttingTab(QWidget):
         self._accepted_context = context
         self._accepted_generation = generation
         self._accepted_document = document
+        self._accepted_twist = solved.twist
         self._publish_rows(row_values)
 
     def _publish_rows(self, values: dict[str, str]) -> None:
         for field, text in values.items():
             self._rows[field].value_label.setText(text)
 
-    def _update_rows(self, result: PuttResult) -> None:
-        self._publish_rows(putting_result_values(result, self._format_m))
+    def _row_values(
+        self, result: PuttResult, document: PuttingResultDocument, twist: PutterTwist
+    ) -> dict[str, str]:
+        values = putting_result_values(result, self._format_m)
+        values.update(putting_document_values(document, twist, self._format_m))
+        return values

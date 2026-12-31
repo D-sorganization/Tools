@@ -164,12 +164,28 @@ export const PUTTING_RESULT_ROWS: readonly PuttingResultRow[] = [
   },
 ];
 
+/** The record is right-positive. As in Qt, name the side only once. */
+function formatDirection(angleDeg: number): string {
+  if (angleDeg === 0) return "0.00° (on the target line)";
+  const side = angleDeg > 0 ? "right" : "left";
+  return `${Math.abs(angleDeg).toFixed(2)}° ${side}`;
+}
+
+function formatTwist(openDeg: number): string {
+  if (openDeg === 0) return "0.000° (centred strike)";
+  const side = openDeg > 0 ? "open" : "closed";
+  return `${Math.abs(openDeg).toFixed(3)}° ${side}`;
+}
+
 /** Build every fallible scalar label before visual publication. */
 export function puttingResultValues(
   document: PuttingResultDocument,
   twist: PutterTwist,
   formatM: (value: number) => string,
 ): Record<string, string> {
+  // Keep rim-scale quantities in millimetres even when the session uses yards.
+  const marginMm = 1000 * document.captureMarginM;
+  const radiusMm = 1000 * document.effectiveHoleRadiusM;
   return {
     puttRolloutM: formatM(document.totalDistanceM),
     puttSkidM: formatM(document.skidDistanceM),
@@ -179,19 +195,18 @@ export function puttingResultValues(
     ).toFixed(1)} %`,
     puttTimeS: `${document.timeS.toFixed(2)} s`,
     puttBallSpeedMps: `${document.ballSpeedMps.toFixed(2)} m/s`,
-    puttStartAzimuthDeg: `${document.startAzimuthDeg.toFixed(2)} ° ${
-      document.startAzimuthDeg >= 0 ? "right" : "left"
-    }`,
+    puttStartAzimuthDeg: formatDirection(document.startAzimuthDeg),
     puttSidespinRadS: `${document.sidespinRadS.toFixed(1)} rad/s`,
-    puttFaceTwistDeg: `${twist.faceTwistOpenDeg.toFixed(3)} ° open`,
+    puttFaceTwistDeg: formatTwist(twist.faceTwistOpenDeg),
     puttBreakM: formatM(document.finalBreakM),
     puttApexBreakM: `${formatM(document.apexBreakM)} at ${formatM(
       document.apexBreakAtM,
     )}`,
-    puttEntryAzimuthDeg: `${document.entryAzimuthDeg.toFixed(2)} °`,
+    puttEntryAzimuthDeg: formatDirection(document.entryAzimuthDeg),
     puttClosestApproachM: formatM(document.closestApproachM),
-    puttCaptureMarginM: `${(1000 * document.captureMarginM).toFixed(0)} mm ` +
-      `(radius ${(1000 * document.effectiveHoleRadiusM).toFixed(0)} mm)`,
+    puttCaptureMarginM:
+      `${marginMm >= 0 ? "+" : ""}${marginMm.toFixed(1)} mm of ` +
+      `${radiusMm.toFixed(1)} mm effective radius`,
     puttSpeedAtHoleMps:
       document.speedAtHoleMps !== null
         ? `${document.speedAtHoleMps.toFixed(2)} m/s`
