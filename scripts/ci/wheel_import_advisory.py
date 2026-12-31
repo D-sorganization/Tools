@@ -15,6 +15,17 @@ from typing import TextIO
 
 _SHARED = Path("src/shared/python")
 _CHECKOUT = "src"
+# Alongside src, include only the four checkout shims verified against
+# the wheel and the production imports corrected in Tools #3497.
+_CHECKOUT_ROOTS = frozenset(
+    {
+        _CHECKOUT,
+        "humanoid_character_builder",
+        "model_generation",
+        "programmatic_pid",
+        "rotation_transforms",
+    }
+)
 _ESCAPES = {"%": "%25", "\r": "%0D", "\n": "%0A", ":": "%3A", ",": "%2C"}
 
 
@@ -24,7 +35,12 @@ def import_lines(source: bytes | str) -> list[int]:
     Raises:
         SyntaxError: The source is not a valid Python module.
     """
-    lines = []
+    return [line for line, _ in _checkout_imports(source)]
+
+
+def _checkout_imports(source: bytes | str) -> list[tuple[int, str]]:
+    """Group offending roots by statement so aliases cannot inflate the count."""
+    findings = []
     for statement in ast.parse(source).body:
         if isinstance(statement, ast.Import):
             modules = [alias.name for alias in statement.names]
@@ -32,9 +48,12 @@ def import_lines(source: bytes | str) -> list[int]:
             modules = [statement.module or ""]
         else:
             continue
-        if any(name.partition(".")[0] == _CHECKOUT for name in modules):
-            lines.append(statement.lineno)
-    return lines
+        missing = _CHECKOUT_ROOTS.intersection(
+            name.partition(".")[0] for name in modules
+        )
+        if missing:
+            findings.append((statement.lineno, ", ".join(sorted(missing))))
+    return findings
 
 
 def _in_scope(path: Path) -> bool:
@@ -56,6 +75,18 @@ def _annotation_path(path: Path) -> str:
     return value
 
 
+def _warning(names: str) -> str:
+    if names == _CHECKOUT:
+        return (
+            "The ud-tools wheel does not ship the src namespace. "
+            "Use an installed package or a relative import."
+        )
+    return (
+        f"The ud-tools wheel does not ship {names} at the top level. "
+        "Import from shared.python or use a relative import."
+    )
+
+
 def report(root: Path, paths: Iterable[Path], output: TextIO) -> int:
     """Report scoped imports under root, returning zero during shadow rollout.
 
@@ -70,17 +101,16 @@ def report(root: Path, paths: Iterable[Path], output: TextIO) -> int:
             if target.resolve() != target.absolute() or not target.is_file():
                 skipped += 1
                 continue
-            lines = import_lines(target.read_bytes())
+            findings = _checkout_imports(target.read_bytes())
         except (OSError, SyntaxError, ValueError, RuntimeError):
             skipped += 1
             continue
         scanned += 1
-        for line in lines:
+        for line, names in findings:
             warnings += 1
             output.write(
                 f"::warning file={_annotation_path(path)},line={line}::"
-                "The ud-tools wheel does not ship the src namespace. "
-                "Use an installed package or a relative import. See Tools #6555.\n"
+                f"{_warning(names)} See Tools #6555.\n"
             )
     elapsed = time.monotonic() - start
     output.write(
