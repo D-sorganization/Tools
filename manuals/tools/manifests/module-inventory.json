@@ -117,7 +117,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-root.json"
     },
     {
-      "content_sha256_lf": "0842ebbffe3b23c9d003e4a447cb2704752edadb6eb34732fc4602d27bd76218",
+      "content_sha256_lf": "260e6550d12d714d782a3054d34581340ae874ffc6b1d1dfc4f72d4f42c59812",
       "entry_count": 8,
       "package": "rust_core/ai_backend",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-ai-backend.json"
@@ -135,7 +135,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-file-watcher.json"
     },
     {
-      "content_sha256_lf": "cda450445eefefec867e3daf5cda4464d389ef3ce83d65ef6b1813399d9a5b32",
+      "content_sha256_lf": "3694f4410e1f1b6ca5f98acc531f84635c2e396599f98c71957921701e1d6194",
       "entry_count": 9,
       "package": "rust_core/math-primitives",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-math-primitives.json"
@@ -147,7 +147,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-swing-core.json"
     },
     {
-      "content_sha256_lf": "01b507e6c8a90c314864cebee3f1eb06b67bda855eed289e7c4c3df5fa9d810e",
+      "content_sha256_lf": "500547c0707abf51be21444350f6ec04d95acea01a10ba629c8aefa9f8bef85a",
       "entry_count": 38,
       "package": "rust_core/tools-core",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-tools-core.json"
@@ -687,7 +687,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-gui-launcher.json"
     },
     {
-      "content_sha256_lf": "4aee5f0c3b0eb9b29ae8f087039ee6878b1fc42256c8e3c0f33dc3d7d407393a",
+      "content_sha256_lf": "8c6007d5ff9a85155c49924f27534256e4a724b55a01706d685ab58fe9cd42ad",
       "entry_count": 31,
       "package": "src/shared/python/humanoid_character_builder",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-humanoid-character-builder.json"
@@ -705,7 +705,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-logging-pkg.json"
     },
     {
-      "content_sha256_lf": "48715e931b766f7ff4011174ea5032b968dcd7ba1f766dcb165b7c5e0d63cf2d",
+      "content_sha256_lf": "5a4bec5871606b2573a3bdceb3b053fdeb949eb4eb8f62c2dd5a6a6c945450e6",
       "entry_count": 62,
       "package": "src/shared/python/model_generation",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-model-generation.json"
