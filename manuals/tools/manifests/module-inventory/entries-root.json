@@ -602,6 +602,7 @@
           "tests/rate_of_closure/test_rate_launch_web_authority.py",
           "tests/rate_of_closure/test_regional_ground_authority_jobs.py",
           "tests/rate_of_closure/test_regional_ground_execution_qualification.py",
+          "tests/rate_of_closure/test_regional_ground_variation_batch.py",
           "tests/rate_of_closure/test_regional_ground_variation_persistence.py",
           "tests/rate_of_closure/test_regional_ground_variation_request_io.py",
           "tests/rate_of_closure/test_simulation.py",
@@ -769,6 +770,7 @@
           "src/web_applications/urdf_viewer/tests/test_urdf_viewer.py",
           "tests/ci/test_wave1_cache_policy_6632.py",
           "tests/data_processor_io/test_rust_engine_contract.py",
+          "tests/ops/test_benchmark_suite_workflow.py",
           "tests/ops/test_ci_retry_transient_network.py",
           "tests/ops/test_full_suite_nightly_workflow.py",
           "tests/ops/test_heavy_integration_workflows.py",
@@ -791,6 +793,7 @@
           "tests/rate_of_closure/test_morris_pyqt_workspace.py",
           "tests/rate_of_closure/test_morris_workspace.py",
           "tests/rate_of_closure/test_visualization_tab_manifest.py",
+          "tests/rate_of_closure/test_workspace_session_contract.py",
           "tests/scientific_modeling/test_star_wars_rrt_perf.py",
           "tests/scripts/test_assessment_issue_text.py",
           "tests/shared/python/ai/test_onnx_preflight.py",
@@ -813,6 +816,7 @@
         "unit_mentions": [],
         "validation_paths": [
           "tests/data_processor_io/test_rust_engine_contract.py",
+          "tests/rate_of_closure/test_workspace_session_contract.py",
           "tests/scientific_modeling/test_star_wars_rrt_perf.py"
         ]
       }

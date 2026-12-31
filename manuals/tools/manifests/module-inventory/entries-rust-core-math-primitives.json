@@ -168,6 +168,7 @@
           }
         ],
         "test_paths": [
+          "src/movement_optimizer/tests/test_movement_findings_contracts.py",
           "src/movement_optimizer/tests/test_swing_frame.py",
           "src/pendulum_simulator/pendulum-web/tests/forceSourceStudy.test.ts",
           "src/putting_launch_monitor/tests/test_geometry.py",
@@ -212,13 +213,16 @@
           "tests/rate_of_closure/test_variation_noise_response.py",
           "tests/rate_of_closure/test_variation_streaming_ensemble_geometry.py",
           "tests/rate_of_closure/test_visualization_tab_audit.py",
+          "tests/rate_of_closure/test_workspace_session_contract.py",
           "tests/rotation_converter/test_screw_visualization.py",
           "tests/shared/python/golf_club/_friction_entry_reference.py",
           "tests/shared/python/golf_club/_friction_sliding_reference.py",
           "tests/shared/python/golf_club/test_iron_cad.py",
           "tests/shared/python/golf_club/test_oblique_contact_mechanics.py",
+          "tests/shared/python/humanoid/test_mesh_processor.py",
           "tests/shared/python/model_generation/inertia/test_calculator.py",
           "tests/shared/python/model_generation/test_editor_clipboard_snapshots.py",
+          "tests/shared/python/model_generation/test_editor_modifications.py",
           "tests/shared/python/model_generation/test_manual_builder_workflows.py",
           "tests/shared/python/model_generation/test_urdf_parser.py",
           "tests/test_asteroid_jumper/test_physics.py"
@@ -227,10 +231,12 @@
           "s"
         ],
         "validation_paths": [
+          "src/movement_optimizer/tests/test_movement_findings_contracts.py",
           "src/shared/python/model_generation/tests/test_physics_validation.py",
           "src/shared/python/model_generation/tests/test_physics_validation_input_contract.py",
           "tests/architecture/test_tools_manual_qa_contract.py",
-          "tests/heavy_integration/test_tools_contracts.py"
+          "tests/heavy_integration/test_tools_contracts.py",
+          "tests/rate_of_closure/test_workspace_session_contract.py"
         ]
       }
     },
@@ -710,6 +716,7 @@
           "tests/rate_of_closure/test_screw_axis_lab_replay_6393.py",
           "tests/rate_of_closure/test_units.py",
           "tests/rate_of_closure/test_wedge_ground_clearance.py",
+          "tests/rate_of_closure/test_workspace_session_contract.py",
           "tests/rotation_converter/test_converter.py",
           "tests/rotation_converter/test_modern_robotics.py",
           "tests/rotation_converter/test_modern_robotics_public_surface_3689.py",
@@ -769,6 +776,7 @@
         ],
         "validation_paths": [
           "tests/rate_of_closure/test_screw_axis_accuracy_contract_6393.py",
+          "tests/rate_of_closure/test_workspace_session_contract.py",
           "tests/shared/python/golf_club/test_contracts.py",
           "tests/shared/python/golf_club/test_public_validation.py"
         ]
@@ -992,6 +1000,7 @@
           "tests/shared/python/golf_club/test_pre_impact_frames_modal.py",
           "tests/shared/python/golf_club/test_shaft_trajectory_rotation.py",
           "tests/shared/python/model_generation/inertia/test_spatial.py",
+          "tests/shared/python/model_generation/test_editor_modifications.py",
           "tests/shared/python/rotation_transforms/test_rotation_transforms.py",
           "tests/shared/python/sidekick/lab/mocap/test_calibration_numerics.py",
           "tests/shared/python/sidekick/lab/mocap/test_cli_service_contracts.py",
@@ -1124,6 +1133,7 @@
           "src/movement_optimizer/tests/test_issue_6132_feasibility_finiteness.py",
           "src/movement_optimizer/tests/test_issue_6187_nonfinite.py",
           "src/movement_optimizer/tests/test_main_window.py",
+          "src/movement_optimizer/tests/test_movement_findings_contracts.py",
           "src/movement_optimizer/tests/test_progress_reports.py",
           "src/movement_optimizer/tests/test_strength_limits.py",
           "src/multi_param_analysis/tests/test_multi_param_analysis_gui.py",
@@ -1315,6 +1325,7 @@
         "validation_paths": [
           "src/data_processing/data_processor/python/tests/test_vectorized_filter_engine_contracts.py",
           "src/financial_calculator/tests/test_financial_calculator_gui_contracts.py",
+          "src/movement_optimizer/tests/test_movement_findings_contracts.py",
           "src/p1am_control_system/backend/tests/test_validation_guards_3745.py",
           "src/putting_launch_monitor/tests/test_validate.py",
           "src/shared/python/model_generation/tests/test_physics_validation_input_contract.py",

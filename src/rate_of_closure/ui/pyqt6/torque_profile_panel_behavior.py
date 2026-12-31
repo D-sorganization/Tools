@@ -348,6 +348,13 @@ class TorqueProfilePanelBehaviorMixin:
             profile = self._library.active_profile()
             if profile is not None:
                 self._display_profile(profile)
+            else:
+                # An empty library has no assignments to show; clear the
+                # retained profile fields and coefficient rows with it.
+                self._profile_id_edit.setText("")
+                self._name_edit.setText("")
+                self._description_edit.setText("")
+                self._rebuild_assignment_rows()
 
     def _import_profile(self) -> None:
         selected, _ = QFileDialog.getOpenFileName(

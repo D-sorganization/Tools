@@ -1033,10 +1033,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 5183,
+      "bytes_lf": 5490,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "764401c87a95a74b09d9c95994acccf0207742c6167f982d8727873649da9b9f",
+      "content_sha256_lf": "6ba9bd37cbd1f5b9d2caca897328a0f52a7ef128325ee7ce3d332f5cf417e9c2",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-MOVEMENT-OPTIMIZER-EXERCISES-GAIT-PY-56BA9E670AE8",
       "language": "python",
@@ -4922,10 +4922,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 4301,
+      "bytes_lf": 4479,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "c8f4c6088a1102f9ec55933f0f4a54fe49f31b02266235d5e38db7360df40f06",
+      "content_sha256_lf": "ea4b9fbc233008452ce7017db491e3d8c02dba80916b1f12f3d52749d2435827",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-MOVEMENT-OPTIMIZER-MODELS-LAGRANGIAN-BALANCE-PY-6904CB81DD39",
       "language": "python",
@@ -5050,10 +5050,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 16825,
+      "bytes_lf": 17026,
       "classification": "calculation",
       "classification_basis": "path-marker:dynamics",
-      "content_sha256_lf": "b2c8579ccc909aae61a0d6399f8c4d7c0037075aa141e9dfdf880e0a87a0899e",
+      "content_sha256_lf": "e5d778a2f847a2440817e8b5dcb6df7b278f6e5abd81b4bc799f5c11beffb4ca",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-MOVEMENT-OPTIMIZER-MODELS-LAGRANGIAN-DYNAMICS-PY-3242E32091D6",
       "language": "python",
@@ -5122,10 +5122,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 11372,
+      "bytes_lf": 12160,
       "classification": "calculation",
       "classification_basis": "path-marker:kinematic",
-      "content_sha256_lf": "04df40d8a5f6f51adf98aa3199a7630f2ae668b494ee0e4b7075327f9a01e785",
+      "content_sha256_lf": "494dff8252e74a511b8c7cde6c10ac0f6a464348d5bedd211b982b3a6042df26",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-MOVEMENT-OPTIMIZER-MODELS-LAGRANGIAN-KINEMATICS-PY-42F0471EC1F5",
       "language": "python",
@@ -6103,10 +6103,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 11211,
+      "bytes_lf": 11678,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "64f0832e8e97868e5a906573c5ae62a3877e7790f849e40e1fdebda96039cae3",
+      "content_sha256_lf": "282756aa96631394110616464e6fc2de486a1d7cef162b57007edb77f19b80ef",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-MOVEMENT-OPTIMIZER-STRENGTH-PY-91E6805C6FA9",
       "language": "python",
@@ -6131,7 +6131,7 @@
         "routes": "not-applicable",
         "tests": "mapped",
         "units": "mapped",
-        "validation": "unavailable"
+        "validation": "mapped"
       },
       "traceability": {
         "adr_paths": [
@@ -6171,13 +6171,16 @@
           }
         ],
         "test_paths": [
+          "src/movement_optimizer/tests/test_movement_findings_contracts.py",
           "src/movement_optimizer/tests/test_strength_limits.py"
         ],
         "unit_mentions": [
           "N",
           "rad/s"
         ],
-        "validation_paths": []
+        "validation_paths": [
+          "src/movement_optimizer/tests/test_movement_findings_contracts.py"
+        ]
       }
     },
     {
@@ -7082,10 +7085,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 4777,
+      "bytes_lf": 4926,
       "classification": "calculation",
       "classification_basis": "path-marker:trajectory",
-      "content_sha256_lf": "deee76244cac9348f3713134359c793a409fcf7283d2a7b1f959a8039674aaaf",
+      "content_sha256_lf": "9028a965466a9e434b7f89908880210945ec0bfb42a6dbbaf82e669c651efb2b",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-MOVEMENT-OPTIMIZER-TRAJECTORY-OPTIMIZER-PROGRESS-PY-98E51676A373",
       "language": "python",

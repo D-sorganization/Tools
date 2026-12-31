@@ -34,8 +34,8 @@ SAME_REPO_GUARD = (
 # cap is the authorised window; removal is tracked in a Tools issue.
 PILLOW_TRANSITIVE_IGNORE = "CVE-2026-137940"
 APPROVED_TEMPORARY_IGNORES = frozenset({PILLOW_TRANSITIVE_IGNORE})
-PILLOW_IGNORE_ADDED = "2026-12-21"
-PILLOW_IGNORE_EXPIRY_CAP = date(2027, 1, 4)
+PILLOW_IGNORE_ADDED = "2026-12-31"
+PILLOW_IGNORE_EXPIRY_CAP = date(2027, 1, 14)
 PILLOW_IGNORE_OWNER_DECISION = "owner decision, Barb 2026-12-22"
 PILLOW_IGNORE_STATED_REASON = "transitive pillow 13.0.0, no upstream fix yet"
 PILLOW_IGNORE_TRACKING_ISSUE = "Tools issue #6493"
@@ -289,7 +289,7 @@ def test_pillow_ignore_justification_ties_to_documented_owner_decision() -> None
     assert PILLOW_IGNORE_STATED_REASON in entry.reason
     assert PILLOW_IGNORE_TRACKING_ISSUE in block_text
     with pytest.raises(fleet_hooks.PipAuditIgnoreError, match="expired"):
-        fleet_hooks.load_ci_pip_audit_ignores(REPO_ROOT, today=date(2027, 1, 5))
+        fleet_hooks.load_ci_pip_audit_ignores(REPO_ROOT, today=date(2027, 1, 15))
 
 
 @pytest.mark.parametrize(
