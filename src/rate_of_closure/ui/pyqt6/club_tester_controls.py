@@ -375,6 +375,10 @@ class ClubTesterControlsPanel(QWidget):
             with open(file_path, encoding="utf-8") as f:
                 text = f.read()
             chain = import_golfer_model(text, file_path)
+            # Imported values are not the selected preset; say so in state().
+            if self._golfer_combo.findText("Custom import") < 0:
+                self._golfer_combo.addItem("Custom import")
+            self._golfer_combo.setCurrentText("Custom import")
             # Default hand reduction on first leaf body
             last_body = chain.bodies[-1]
             self._hand_mass_spin.setValue(last_body.mass_kg)

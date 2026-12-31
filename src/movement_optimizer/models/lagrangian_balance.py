@@ -68,6 +68,9 @@ def balance_pose(
     """
     from scipy.optimize import brentq
 
+    # Copies below must not retain an integer dtype, or root assignment
+    # truncates the correction back to the starting pose.
+    q_init = np.array(q_init, dtype=float, copy=True)
     body = dyn.body
     target_x = body.inner_center  # type: ignore[union-attr]  # body is typed as object in Protocol; inner_center is guaranteed by LagrangianDynamics
     # Use actual joint limits from JOINT_LIMITS for the bracket bounds
@@ -111,9 +114,7 @@ def balance_pose(
     return q
 
 
-def _standing_balanced(
-    dyn: _DynamicsWithBody, bar_mass: float, exercise_type: str
-) -> NDArray:
+def _standing_balanced(dyn: _DynamicsWithBody, bar_mass: float, exercise_type: str) -> NDArray:
     """Find a near-standing pose with COM at inner BOS center.
 
     Adjusts shin angle (joint 0) to shift COM forward over mid-foot.

@@ -46,9 +46,19 @@ jobs:
         with:
           fetch-depth: 0 # Full history for comparison
 
+      # setup-python has no Debian 12 download, so it must find the runner's own
+      # build in a job-local copy. Not `_tool_cache`: a runner hook may link that
+      # path to the shared cache, which the seed refuses to write to (#6728).
+      - name: Seed job-local Python tool cache
+        env:
+          SEEDED_TOOL_CACHE: ${{ runner.temp }}/_seeded_tool_cache
+        run: |
+          bash .github/scripts/seed-python-toolcache.sh \
+            "$RUNNER_TOOL_CACHE" "$SEEDED_TOOL_CACHE" "3.11" "$RUNNER_ARCH"
+
       - name: Set up Python
         env:
-          AGENT_TOOLSDIRECTORY: ${{ runner.temp }}/_tool_cache
+          AGENT_TOOLSDIRECTORY: ${{ runner.temp }}/_seeded_tool_cache
         uses: actions/setup-python@v6
         with:
           python-version: "3.11"

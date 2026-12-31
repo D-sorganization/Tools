@@ -31,6 +31,7 @@ class ProgressTracker:
         self._iter: int = 0
         self._cost_history: list[float] = []
         self._best_cost: float = float("inf")
+        self._last_report_cost: float | None = None
         self._start_time: float = 0.0
         self._progress_lock = threading.Lock()
 
@@ -70,6 +71,7 @@ class ProgressTracker:
         self._iter = 0
         self._cost_history = []
         self._best_cost = float("inf")
+        self._last_report_cost = None
         self._start_time = time.monotonic()
 
     def record(self, cost: float) -> None:
@@ -93,14 +95,14 @@ class ProgressTracker:
     def emit(self, current_cost: float) -> None:
         """Build and dispatch a ProgressReport to the callback."""
         elapsed = time.monotonic() - self._start_time
-        if len(self._cost_history) >= 40:
-            prev = self._cost_history[-40]
-            improvement = (prev - current_cost) / abs(prev) * 100 if prev != 0 else 0.0
+        if self._last_report_cost is not None and self._last_report_cost != 0:
+            prev = self._last_report_cost
+            improvement = (prev - current_cost) / abs(prev) * 100
         else:
             improvement = 0.0
 
         is_stalled, stall_reason = detect_stall(self._cost_history)
-        recent_history = self._cost_history[-200:]
+        recent_history = list(self._cost_history)
 
         report = ProgressReport(
             iteration=self._iter,
@@ -112,6 +114,7 @@ class ProgressTracker:
             is_stalled=is_stalled,
             stall_reason=stall_reason,
         )
+        self._last_report_cost = current_cost
         if self.progress_cb:
             self.progress_cb(report)
 
