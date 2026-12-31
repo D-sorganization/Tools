@@ -794,6 +794,7 @@
           "tests/rate_of_closure/test_visualization_tab_manifest.py",
           "tests/rate_of_closure/test_workspace_session_contract.py",
           "tests/scientific_modeling/test_star_wars_rrt_perf.py",
+          "tests/scripts/test_assessment_issue_text.py",
           "tests/shared/python/ai/test_onnx_preflight.py",
           "tests/shared/python/process_calculators/test_acid_gas_dewpoint_edge_cases.py",
           "tests/shared/python/process_calculators/test_financial_calculator_edge_cases.py",
