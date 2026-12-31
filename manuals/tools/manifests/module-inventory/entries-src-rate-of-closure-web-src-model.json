@@ -4402,10 +4402,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 3917,
+      "bytes_lf": 5073,
       "classification": "calculation",
       "classification_basis": "path-marker:geometry",
-      "content_sha256_lf": "8c27a3e820887608750b847fc7da83b9d5189f7d8c996619a6ad5650a89732e7",
+      "content_sha256_lf": "764c6c4cc633b0062e3e6374eae3a5b8407d0c972211c066c9da74f56abb780d",
       "family": "rate-of-closure-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-COMPENSATEDGEOMETRY-TS-EFAC3C120AF2",
       "language": "typescript",
@@ -4467,6 +4467,11 @@
           {
             "kind": "export",
             "name": "roundedProduct",
+            "signature": null
+          },
+          {
+            "kind": "export",
+            "name": "roundedUnitRatio",
             "signature": null
           }
         ],
@@ -16175,10 +16180,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 10652,
+      "bytes_lf": 10518,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "26cc376b17ee8aa09167a1d2164dd3ce0b2fd95149318eb9577667145e64d42b",
+      "content_sha256_lf": "cb9e3086ff4943c1ce3d18d890334b149e2dd18921f41acbce2e320e27145641",
       "family": "rate-of-closure-non-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-WEB-SRC-MODEL-PLANETILTSAUTOCENTER-TS-2A808A834247",
       "language": "typescript",

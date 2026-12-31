@@ -94,3 +94,24 @@ export function roundedProduct(product: bigint, factors: 2 | 3, quantity: string
   if (!Number.isFinite(value)) throw new RangeError(`${quantity} must be finite`);
   return product < 0n ? -value : value;
 }
+
+/** Round a rational count of Number.MIN_VALUE units once, ties to even. */
+export function roundedUnitRatio(numerator: bigint, denominator: bigint): number {
+  if (denominator === 0n) throw new RangeError("zero denominator in binary unit ratio");
+  const magnitude = numerator < 0n ? -numerator : numerator;
+  const divisor = denominator < 0n ? -denominator : denominator;
+  // The whole part determines the spacing, including the subnormal plateau.
+  // Keep the fractional remainder until the final rounding decision.
+  const bits = (magnitude / divisor).toString(2).length;
+  const shift = Math.max(0, bits - (FRACTION_BITS + 1));
+  const quantum = divisor << BigInt(shift);
+  let significand = magnitude / quantum;
+  const twiceRemainder = 2n * (magnitude % quantum);
+  if (twiceRemainder > quantum || (twiceRemainder === quantum && significand % 2n !== 0n)) {
+    significand += 1n;
+  }
+  if (significand === 0n) return 0;
+  const value = Number(significand) * 2 ** (UNIT_EXPONENT + shift);
+  if (!Number.isFinite(value)) throw new RangeError("binary unit ratio must be finite");
+  return (numerator < 0n) !== (denominator < 0n) ? -value : value;
+}
