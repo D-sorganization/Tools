@@ -958,10 +958,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 9990,
+      "bytes_lf": 10343,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "8c317e0b4a359dcba89f8cdf877cc5d4546813efe9709192c1cc4e057bf4d75e",
+      "content_sha256_lf": "8f62c84b91a2b4842ce41abfe992263415890a8479dea7c30f5a3da9cb455960",
       "family": "rate-of-closure-non-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-UI-PYQT6-CLUB-TESTER-MODELS-PY-E8440A5A8E02",
       "language": "python",

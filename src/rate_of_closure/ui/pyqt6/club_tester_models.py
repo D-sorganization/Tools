@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
+from xml.etree import ElementTree  # nosec B405
 
 from shared.python.golf_club import (
     ClubAssembly,
@@ -273,16 +274,25 @@ def execute_heavy_hit_sweep(state: ClubTesterState) -> str:
     return str(res)
 
 
+_ROOT_KIND: dict[str, str] = {
+    "mujoco": "mjcf",
+    "robot": "urdf",
+    "OpenSimDocument": "osim",
+}
+
+
 def _sniff_model_kind(text: str) -> str | None:
-    """Identify a model document by its root element, ignoring file names."""
-    head = text[:2048].lower()
-    if "<mujoco" in head:
-        return "mjcf"
-    if "<robot" in head:
-        return "urdf"
-    if "opensimdocument" in head:
-        return "osim"
-    return None
+    """Identify a model document by its parsed root tag, ignoring file names.
+
+    Extension blocks and comments mentioning another format never decide
+    the parser, because only the root element is inspected.
+    """
+    try:
+        # Local caller-supplied model text; stdlib ET expands no entities.
+        root = ElementTree.fromstring(text)  # nosec B314
+    except ElementTree.ParseError:
+        return None
+    return _ROOT_KIND.get(root.tag.rsplit("}", 1)[-1])
 
 
 def import_golfer_model(text: str, format_kind: str) -> BodyChain:

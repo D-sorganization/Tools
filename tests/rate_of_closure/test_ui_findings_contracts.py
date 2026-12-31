@@ -35,6 +35,19 @@ _MJCF = (
     "</body></worldbody></mujoco>"
 )
 
+_URDF_WITH_MUJOCO_EXTENSION = _URDF.replace(
+    '<robot name="fixture">',
+    '<robot name="fixture">\n  <mujoco><compiler/></mujoco>',
+)
+_URDF_COMMENT_MENTIONS_MUJOCO = f"<!-- converted from <mujoco> source -->\n{_URDF}"
+_URDF_LONG_LICENCE = f"<!-- {'license text ' * 300} -->\n{_URDF}"
+
+_OSIM = (
+    '<OpenSimDocument><Model name="fixture"><BodySet><objects>'
+    '<Body name="hand"><mass>4.75</mass><inertia>1 1 1 0 0 0</inertia></Body>'
+    "</objects></BodySet></Model></OpenSimDocument>"
+)
+
 
 @pytest.fixture
 def controls(qtbot: QtBot) -> ClubTesterControlsPanel:
@@ -65,6 +78,41 @@ def test_xml_import_reads_model_content(tmp_path: Path) -> None:
     plain.parent.mkdir()
     plain.write_text(_MJCF, encoding="utf-8")
     chain = import_golfer_model(_MJCF, str(plain))
+    assert chain.bodies[-1].mass_kg == 4.75
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        _URDF_WITH_MUJOCO_EXTENSION,
+        _URDF_COMMENT_MENTIONS_MUJOCO,
+        _URDF_LONG_LICENCE,
+        _URDF,
+        _OSIM,
+    ],
+    ids=["urdf-mujoco-extension", "urdf-comment", "urdf-long-licence", "urdf", "osim"],
+)
+def test_xml_import_dispatches_on_parsed_root_tag(tmp_path: Path, text: str) -> None:
+    """Plain .xml names dispatch on the parsed root element, not substrings."""
+    plain = tmp_path / "hand.xml"
+    plain.write_text(text, encoding="utf-8")
+    chain = import_golfer_model(text, str(plain))
+    assert chain.bodies[-1].mass_kg == 4.75
+
+
+@pytest.mark.parametrize(
+    ("directory", "text"),
+    [("mjcf", _URDF), ("urdf", _MJCF), ("osim", _URDF)],
+    ids=["urdf-in-mjcf-dir", "mjcf-in-urdf-dir", "urdf-in-osim-dir"],
+)
+def test_xml_import_ignores_parser_name_in_directory(
+    tmp_path: Path, directory: str, text: str
+) -> None:
+    """A parser name in a directory component must never decide the parser."""
+    path = tmp_path / directory / "hand.xml"
+    path.parent.mkdir()
+    path.write_text(text, encoding="utf-8")
+    chain = import_golfer_model(text, str(path))
     assert chain.bodies[-1].mass_kg == 4.75
 
 
