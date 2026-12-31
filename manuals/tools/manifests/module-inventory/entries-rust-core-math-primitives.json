@@ -210,6 +210,7 @@
           "tests/rate_of_closure/test_variation_noise_response.py",
           "tests/rate_of_closure/test_variation_streaming_ensemble_geometry.py",
           "tests/rate_of_closure/test_visualization_tab_audit.py",
+          "tests/rate_of_closure/test_workspace_session_contract.py",
           "tests/rotation_converter/test_screw_visualization.py",
           "tests/shared/python/golf_club/_friction_entry_reference.py",
           "tests/shared/python/golf_club/_friction_sliding_reference.py",
@@ -226,7 +227,8 @@
           "src/shared/python/model_generation/tests/test_physics_validation.py",
           "src/shared/python/model_generation/tests/test_physics_validation_input_contract.py",
           "tests/architecture/test_tools_manual_qa_contract.py",
-          "tests/heavy_integration/test_tools_contracts.py"
+          "tests/heavy_integration/test_tools_contracts.py",
+          "tests/rate_of_closure/test_workspace_session_contract.py"
         ]
       }
     },
@@ -705,6 +707,7 @@
           "tests/rate_of_closure/test_screw_axis_lab_replay_6393.py",
           "tests/rate_of_closure/test_units.py",
           "tests/rate_of_closure/test_wedge_ground_clearance.py",
+          "tests/rate_of_closure/test_workspace_session_contract.py",
           "tests/rotation_converter/test_converter.py",
           "tests/rotation_converter/test_modern_robotics.py",
           "tests/rotation_converter/test_modern_robotics_public_surface_3689.py",
@@ -764,6 +767,7 @@
         ],
         "validation_paths": [
           "tests/rate_of_closure/test_screw_axis_accuracy_contract_6393.py",
+          "tests/rate_of_closure/test_workspace_session_contract.py",
           "tests/shared/python/golf_club/test_contracts.py",
           "tests/shared/python/golf_club/test_public_validation.py"
         ]

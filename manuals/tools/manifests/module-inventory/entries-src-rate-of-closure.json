@@ -3125,7 +3125,8 @@
           "tests/rate_of_closure/test_variation_visualization_widgets.py",
           "tests/rate_of_closure/test_viewers_gui.py",
           "tests/rate_of_closure/test_wedge_ground_clearance.py",
-          "tests/rate_of_closure/test_wedge_ground_clearance_gui.py"
+          "tests/rate_of_closure/test_wedge_ground_clearance_gui.py",
+          "tests/rate_of_closure/test_workspace_session_contract.py"
         ],
         "unit_mentions": [
           "deg",
@@ -3136,7 +3137,8 @@
         ],
         "validation_paths": [
           "tests/rate_of_closure/test_contracts.py",
-          "tests/rate_of_closure/test_morris_ui_contract.py"
+          "tests/rate_of_closure/test_morris_ui_contract.py",
+          "tests/rate_of_closure/test_workspace_session_contract.py"
         ]
       }
     },
@@ -4558,7 +4560,7 @@
         "routes": "not-applicable",
         "tests": "mapped",
         "units": "unavailable",
-        "validation": "unavailable"
+        "validation": "mapped"
       },
       "traceability": {
         "adr_paths": [
@@ -4630,10 +4632,13 @@
         "test_paths": [
           "tests/rate_of_closure/test_view_compositor_gui.py",
           "tests/rate_of_closure/test_view_workspace.py",
-          "tests/rate_of_closure/test_workspace_document.py"
+          "tests/rate_of_closure/test_workspace_document.py",
+          "tests/rate_of_closure/test_workspace_session_contract.py"
         ],
         "unit_mentions": [],
-        "validation_paths": []
+        "validation_paths": [
+          "tests/rate_of_closure/test_workspace_session_contract.py"
+        ]
       }
     },
     {

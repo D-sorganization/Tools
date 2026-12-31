@@ -3456,6 +3456,7 @@
           "tests/rate_of_closure/regional_ground_target_support.py",
           "tests/rate_of_closure/test_regional_ground_execution_qualification.py",
           "tests/rate_of_closure/test_regional_ground_study_adapter.py",
+          "tests/rate_of_closure/test_regional_ground_variation_batch.py",
           "tests/rate_of_closure/test_regional_surface_plan_io.py"
         ],
         "unit_mentions": [],

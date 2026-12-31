@@ -288,6 +288,7 @@
           "tests/rate_of_closure/test_regional_ground_execution_controller.py",
           "tests/rate_of_closure/test_regional_ground_execution_files.py",
           "tests/rate_of_closure/test_regional_ground_loopback_submitter.py",
+          "tests/rate_of_closure/test_regional_ground_variation_batch.py",
           "tests/rate_of_closure/test_regional_ground_variation_persistence.py",
           "tests/rate_of_closure/test_screw_analysis.py",
           "tests/rate_of_closure/test_screw_analysis_contracts_6391.py",
