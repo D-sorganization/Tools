@@ -2757,6 +2757,7 @@
           "tests/rotation_converter/test_twist_screw.py",
           "tests/rust_bindings/test_math_primitives_bindings.py",
           "tests/rust_bindings/test_rust_bindings.py",
+          "tests/scripts/test_dry_pattern_text.py",
           "tests/scripts/test_static_findings_contracts.py",
           "tests/shared/python/ai/knowledge/test_hybrid_ranking.py",
           "tests/shared/python/calculators/conversion/test_core.py",

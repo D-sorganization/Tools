@@ -111,7 +111,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-matlab.json"
     },
     {
-      "content_sha256_lf": "b77e7f264325a117a33ff73de9c9c974843de9ce83b6aa85c546df44700af4f2",
+      "content_sha256_lf": "209c7edddc5d951f840c9a6725a3709f060bd3097d11e82e37004c2b7f19d254",
       "entry_count": 13,
       "package": "root",
       "path": "manuals/tools/manifests/module-inventory/entries-root.json"
@@ -147,7 +147,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-swing-core.json"
     },
     {
-      "content_sha256_lf": "c6125bf4b2d4a59c788233400d50afd08a38a2460cb32e587a117996297802dd",
+      "content_sha256_lf": "8fb9beac8fd70a658c54dae8f99fc5698438b4c497d14ef959a56e11ba3d4834",
       "entry_count": 38,
       "package": "rust_core/tools-core",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-tools-core.json"
@@ -159,7 +159,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-schemas.json"
     },
     {
-      "content_sha256_lf": "e577e94c0cb81c71996ac5f725a71253d7241626af0d4e667964740c3d4b257b",
+      "content_sha256_lf": "151778d42621a35fc3ba64b28df9e3258710fe5277b3debb27170afde138ccb8",
       "entry_count": 150,
       "package": "scripts",
       "path": "manuals/tools/manifests/module-inventory/entries-scripts.json"
@@ -591,7 +591,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-rotation-transforms.json"
     },
     {
-      "content_sha256_lf": "91750b0d2f199c7272d31710007a0a73ffc4668113a10968f1d38a8ff8c1ef01",
+      "content_sha256_lf": "1bc534a5d988564727580e9e618a87e7aadf2cffe92c12bd2b9002a8b5fc220f",
       "entry_count": 26,
       "package": "src/rrt_path_planner",
       "path": "manuals/tools/manifests/module-inventory/entries-src-rrt-path-planner.json"

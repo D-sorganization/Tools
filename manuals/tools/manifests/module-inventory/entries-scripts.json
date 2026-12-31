@@ -11368,7 +11368,8 @@
           }
         ],
         "test_paths": [
-          "tests/architecture/test_tools_calculation_freshness_contract.py"
+          "tests/architecture/test_tools_calculation_freshness_contract.py",
+          "tests/scripts/test_calculation_manifest_payload.py"
         ],
         "unit_mentions": [
           "s"
