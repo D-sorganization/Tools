@@ -111,7 +111,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-matlab.json"
     },
     {
-      "content_sha256_lf": "dcad6d6e665557e8768355542662fbefaf2bb59558bdf484e9f99a30c66afded",
+      "content_sha256_lf": "27fc4c69790ed066a85fdb0081aec0333715c0895e7b56a4e4811e4a728db4e4",
       "entry_count": 13,
       "package": "root",
       "path": "manuals/tools/manifests/module-inventory/entries-root.json"
@@ -147,7 +147,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-swing-core.json"
     },
     {
-      "content_sha256_lf": "2def63ad820306c67aad436e0bddce13e2e1066497420abe4f9019ee3bda07aa",
+      "content_sha256_lf": "9afbca586d94eb0046faf186e16f379f3cdf871cde406db9bed2680df373f12d",
       "entry_count": 38,
       "package": "rust_core/tools-core",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-tools-core.json"
@@ -591,7 +591,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-rotation-transforms.json"
     },
     {
-      "content_sha256_lf": "89f40bdd1c6dce528fb1762b76d4d6ac0a07d190d2964f42e47c5b98c9a5251d",
+      "content_sha256_lf": "582e5d14bbe297f2c044de474ec1f4177e45841a81d0938719615a548e798312",
       "entry_count": 26,
       "package": "src/rrt_path_planner",
       "path": "manuals/tools/manifests/module-inventory/entries-src-rrt-path-planner.json"
@@ -879,7 +879,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-swing-sim-flight-interchange.json"
     },
     {
-      "content_sha256_lf": "3043e0b9f30120fd6b51103d86ba1bb1350da8007920bc207fe6c04555731dbf",
+      "content_sha256_lf": "4978ae0bc1e009c1f87b399e352dc85762229101fd13b3b8842216b0eefb30d3",
       "entry_count": 60,
       "package": "src/shared/python/swing_sim/ground",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-swing-sim-ground.json"
@@ -921,7 +921,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-swing-sim-rotating-base.json"
     },
     {
-      "content_sha256_lf": "a9334f234cee62658413c93c892f96ad9362687a7b16c304713da405529fc19d",
+      "content_sha256_lf": "4bf523a1356f6bae3ef619dab652414415083aed26c10588071aec576d5e07d2",
       "entry_count": 9,
       "package": "src/shared/python/swing_sim/solver",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-swing-sim-solver.json"
