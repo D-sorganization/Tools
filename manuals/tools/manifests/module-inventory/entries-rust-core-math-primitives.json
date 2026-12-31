@@ -168,6 +168,7 @@
           }
         ],
         "test_paths": [
+          "src/movement_optimizer/tests/test_movement_findings_contracts.py",
           "src/pendulum_simulator/pendulum-web/tests/forceSourceStudy.test.ts",
           "src/putting_launch_monitor/tests/test_geometry.py",
           "src/putting_launch_monitor/tests/test_pipeline.py",
@@ -229,6 +230,7 @@
           "s"
         ],
         "validation_paths": [
+          "src/movement_optimizer/tests/test_movement_findings_contracts.py",
           "src/shared/python/model_generation/tests/test_physics_validation.py",
           "src/shared/python/model_generation/tests/test_physics_validation_input_contract.py",
           "tests/architecture/test_tools_manual_qa_contract.py",
@@ -1129,6 +1131,7 @@
           "src/movement_optimizer/tests/test_issue_6132_feasibility_finiteness.py",
           "src/movement_optimizer/tests/test_issue_6187_nonfinite.py",
           "src/movement_optimizer/tests/test_main_window.py",
+          "src/movement_optimizer/tests/test_movement_findings_contracts.py",
           "src/multi_param_analysis/tests/test_multi_param_analysis_gui.py",
           "src/p1am_control_system/backend/tests/test_data_explorer_stats.py",
           "src/p1am_control_system/backend/tests/test_estop_write_seams.py",
@@ -1318,6 +1321,7 @@
         "validation_paths": [
           "src/data_processing/data_processor/python/tests/test_vectorized_filter_engine_contracts.py",
           "src/financial_calculator/tests/test_financial_calculator_gui_contracts.py",
+          "src/movement_optimizer/tests/test_movement_findings_contracts.py",
           "src/p1am_control_system/backend/tests/test_validation_guards_3745.py",
           "src/putting_launch_monitor/tests/test_validate.py",
           "src/shared/python/model_generation/tests/test_physics_validation_input_contract.py",
