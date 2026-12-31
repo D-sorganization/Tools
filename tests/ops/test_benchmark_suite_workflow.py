@@ -68,3 +68,22 @@ def test_benchmark_suite_pip_bootstrap_reinstalls_pip_cleanly() -> None:
         'python -m pip install --upgrade "pip<26.1" "setuptools>=61.0,<82" wheel'
         in workflow_text
     )
+
+
+def test_benchmark_suite_seeds_python_before_setup_python() -> None:
+    """Debian 12 runners have no downloadable build, so the seed is the source."""
+    workflow = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
+    steps = workflow["jobs"]["benchmark-foundation"]["steps"]
+    setup_index = next(
+        index
+        for index, step in enumerate(steps)
+        if str(step.get("uses", "")).startswith("actions/setup-python@")
+    )
+    seed = steps[setup_index - 1]
+    setup = steps[setup_index]
+
+    assert "bash .github/scripts/seed-python-toolcache.sh" in seed["run"]
+    assert f'"{setup["with"]["python-version"]}" "$RUNNER_ARCH"' in seed["run"]
+    assert "if" not in seed
+    assert "continue-on-error" not in seed
+    assert setup["env"]["AGENT_TOOLSDIRECTORY"] == seed["env"]["SEEDED_TOOL_CACHE"]
