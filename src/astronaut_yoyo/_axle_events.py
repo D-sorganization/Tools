@@ -249,37 +249,27 @@ def _ev(
 
 def branch_events(
     guard: float | None,
-    lower: float | None,
     tension_scale: float,
     slack_threshold: float,
 ) -> list[Callable[..., float]]:
-    """Return terminal events in extension, slack, optional clearance order.
-
-    At every nonstationary zero of the payout speed, its derivative is
-    positive. A departing branch cannot return to clearance before the jump.
-    """
+    """Return terminal events within the clearance-limited solver span."""
     start = (guard, -_START_GUARD) if guard is not None else None
-    events = [
+    return [
         _ev(lambda _t, u: float(u[0] - 1.0), 1.0, start),
         _ev(
             lambda _t, u: float(tension_scale * u[0] * u[2] ** 2 + slack_threshold),
             -1.0,
         ),
     ]
-    if lower is not None:
-        events.append(_ev(lambda _t, u: float(u[0] - lower), -1.0))
-    return events
 
 
 def resolve_event(times: list[np.ndarray]) -> str:
     """Classify the first terminal root in the order returned by branch_events."""
-    extension, slack, *clearance = times
+    extension, slack = times
     if slack.size:
         return "slack"
     if extension.size:
         return "turnaround"
-    if clearance and clearance[0].size:
-        return "hand_clearance"
     return "horizon"
 
 

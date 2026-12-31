@@ -3,10 +3,10 @@
   "entries": [
     {
       "authority_status": "provisional",
-      "bytes_lf": 15386,
+      "bytes_lf": 15004,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "91765b6cfe563e984ba9e84b11d773419cbd07abf62b25937474ac1422481631",
+      "content_sha256_lf": "b06e8372eafdeb8ca7c0e5ee66569292a7573ba33edc76d57e79d471843392f5",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-ASTRONAUT-YOYO-AXLE-EVENTS-PY-A0C84D0CADCA",
       "language": "python",
@@ -82,7 +82,7 @@
           {
             "kind": "function",
             "name": "branch_events",
-            "signature": "guard: float | None, lower: float | None, tension_scale: float, slack_threshold: float"
+            "signature": "guard: float | None, tension_scale: float, slack_threshold: float"
           },
           {
             "kind": "function",
@@ -136,6 +136,62 @@
       }
     },
     {
+      "authority_status": "provisional",
+      "bytes_lf": 3209,
+      "classification": "calculation",
+      "classification_basis": "scientific-library-import",
+      "content_sha256_lf": "a277eeea63f1b9a6f572b90a22a88c474487be1a7af26e6b75826f2f4bfdbb4d",
+      "family": "shared-tools-calculation",
+      "id": "TOOLS-MODULE-SRC-ASTRONAUT-YOYO-CLEARANCE-PY-F7C4CBA5876E",
+      "language": "python",
+      "maintainer": "Tools module maintainers",
+      "path": "src/astronaut_yoyo/_clearance.py",
+      "purpose": "Directional hand clearance from the exact quadratic for squared length.",
+      "review_status": "review-required",
+      "risk_tags": [
+        "public-api",
+        "scientific-review-required",
+        "source-provenance-unmapped",
+        "unit-contract-review"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "unmapped-pending-TOOLS-D7",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "unavailable",
+        "equation_pathway": "unmapped-pending-TOOLS-D4",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "mapped",
+        "units": "unavailable",
+        "validation": "unavailable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-002-shared-library-module-structure.md",
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "function",
+            "name": "inbound_clearance",
+            "signature": "params: AxleYoyoParams, reduced_mass: float, start_s: float, length_m: float"
+          }
+        ],
+        "test_paths": [
+          "tests/astronaut_yoyo/test_yoyo_lab_inbound_clearance.py"
+        ],
+        "unit_mentions": [],
+        "validation_paths": []
+      }
+    },
+    {
       "authority_status": "not-applicable",
       "bytes_lf": 6838,
       "classification": "non-calculation",
@@ -184,10 +240,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 32889,
+      "bytes_lf": 35119,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "f7799bb136348babd0e153eed408389099ab66c05c535f90d4943a00c97eee14",
+      "content_sha256_lf": "c377aa1973c8cab4eb1368fae5b1be707ad5b61c4c91b9f200291429dcf749eb",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-ASTRONAUT-YOYO-WEB-YOYO-LAB-JS-A8B0BFF50564",
       "language": "javascript",
@@ -271,10 +327,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 20269,
+      "bytes_lf": 20609,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "5c4f13ac12c305a7b86eaeff9f3e4fad86e116383c8634c8efecb10e2d20ede7",
+      "content_sha256_lf": "7e63d62d3ba003b5b72050e2014b9ece3fca850cb317e7f1d87f066318b7d275",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-ASTRONAUT-YOYO-YOYO-LAB-MODEL-PY-E0F5BBE07180",
       "language": "python",
@@ -359,6 +415,7 @@
           "tests/astronaut_yoyo/test_yoyo_lab_6558_web.py",
           "tests/astronaut_yoyo/test_yoyo_lab_6571.py",
           "tests/astronaut_yoyo/test_yoyo_lab_6654_hardening.py",
+          "tests/astronaut_yoyo/test_yoyo_lab_inbound_clearance.py",
           "tests/astronaut_yoyo/test_yoyo_lab_launch_options.py",
           "tests/astronaut_yoyo/test_yoyo_lab_spin_verdict.py"
         ],

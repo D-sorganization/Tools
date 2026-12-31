@@ -2675,6 +2675,7 @@
           "tests/astronaut_yoyo/test_yoyo_lab_6558_web.py",
           "tests/astronaut_yoyo/test_yoyo_lab_6654_hardening.py",
           "tests/astronaut_yoyo/test_yoyo_lab_angular_momentum.py",
+          "tests/astronaut_yoyo/test_yoyo_lab_inbound_clearance.py",
           "tests/astronaut_yoyo/test_yoyo_lab_loaded_clock.py",
           "tests/astronaut_yoyo/test_yoyo_lab_mass_scales.py",
           "tests/astronaut_yoyo/test_yoyo_lab_neutral_horizon.py",

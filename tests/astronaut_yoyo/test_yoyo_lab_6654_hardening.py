@@ -154,7 +154,7 @@ def test_js_clearance_snaps_to_horizon_within_rounding() -> None:
     """JS integrateBranch snaps hand_clearance within 1 ULP of horizon like Python."""
     script = (
         _JS_EXPOSE_BRANCH + "const patched = expose(src)"
-        "  .replace('hit = firstEvent(attempt, g, atClearance);',"
+        "  .replace('hit = firstEvent(attempt, g);',"
         "    'hit = {kind: \"hand_clearance\", tau: 0.5};')"
         "  .replace('landed = landOnEvent(nd, h, side, g, hit.kind);',"
         "    'landed = Object.assign({}, attempt, {h: span});');"
@@ -190,11 +190,10 @@ def test_python_near_horizon_snap_rebuilds_interior_grid(
     params = _params(horizon=horizon, samples=9)
     u0 = np.array([0.25 / 1.2, 0.0, 0.8 * time_scale, 25.0 * 0.03], dtype=float)
     empty = np.array([])
-    t_events = (
-        [np.array([end_nd]), empty, empty]
-        if event_kind == "turnaround"
-        else [empty, empty, np.array([end_nd])]
-    )
+    inward = event_kind == "hand_clearance"
+    t_events = [empty if inward else np.array([end_nd]), empty]
+    if inward:
+        monkeypatch.setattr(model, "inbound_clearance", lambda *_args: horizon)
     monkeypatch.setattr(
         model,
         "solve_ivp",
@@ -203,7 +202,7 @@ def test_python_near_horizon_snap_rebuilds_interior_grid(
         ),
     )
     times, _states, reason, slt = model._integrate_branch(
-        params, (0.0, _ST0, -1), (1.0, time_scale, 1e-10)
+        params, (0.0, _ST0, 1 if inward else -1), (1.0, time_scale, 1e-10)
     )
     assert reason == event_kind and slt is None
     np.testing.assert_array_equal(
@@ -280,7 +279,7 @@ def test_horizon_snap_division_ignores_numpy_underflow(
         "solve_ivp",
         _fake_ivp(
             end_nd,
-            [np.array([end_nd]), np.array([]), np.array([])],
+            [np.array([end_nd]), np.array([])],
             lambda t: np.repeat(u0[:, None], np.size(t), axis=1),
         ),
     )
@@ -305,7 +304,7 @@ def test_integrate_branch_rejects_nonfinite_dense_output(
     monkeypatch.setattr(
         model,
         "solve_ivp",
-        _fake_ivp(0.01, [np.array([]), np.array([]), np.array([])], bad_dense),
+        _fake_ivp(0.01, [np.array([]), np.array([])], bad_dense),
     )
     with pytest.raises(YoyoLabError, match="nonfinite"):
         model._integrate_branch(_params(), (0.0, _ST0, -1), (1.0, 1.0, 1e-10))
@@ -334,7 +333,7 @@ def test_integrate_branch_rejects_dimensional_scaling_overflow(
         "solve_ivp",
         _fake_ivp(
             end_nd,
-            [np.array([]), np.array([]), np.array([])],
+            [np.array([]), np.array([])],
             lambda t: np.repeat(col, np.size(t), axis=1),
         ),
     )
