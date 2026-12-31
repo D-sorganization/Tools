@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from pathlib import Path
 
 from shared.python.golf_club import (
     ClubAssembly,
@@ -272,13 +273,39 @@ def execute_heavy_hit_sweep(state: ClubTesterState) -> str:
     return str(res)
 
 
+def _sniff_model_kind(text: str) -> str | None:
+    """Identify a model document by its root element, ignoring file names."""
+    head = text[:2048].lower()
+    if "<mujoco" in head:
+        return "mjcf"
+    if "<robot" in head:
+        return "urdf"
+    if "opensimdocument" in head:
+        return "osim"
+    return None
+
+
 def import_golfer_model(text: str, format_kind: str) -> BodyChain:
-    """Parse a golfer model from raw XML/JSON text."""
-    kind = format_kind.lower()
-    if "mjcf" in kind:
+    """Parse a golfer model from raw XML/JSON text.
+
+    The format comes from the file name when it carries one, and otherwise
+    from the document root element. Directory names in *format_kind* never
+    decide the parser, so identical content loads identically anywhere.
+    """
+    name = Path(format_kind).name.lower()
+    kind: str | None = None
+    if "mjcf" in name:
+        kind = "mjcf"
+    elif "urdf" in name:
+        kind = "urdf"
+    elif "osim" in name:
+        kind = "osim"
+    elif name.endswith((".xml", ".json")):
+        kind = _sniff_model_kind(text)
+    if kind == "mjcf":
         return chain_from_mjcf(text)
-    if "urdf" in kind:
+    if kind == "urdf":
         return chain_from_urdf(text)
-    if "osim" in kind:
+    if kind == "osim":
         return chain_from_osim(text)
     raise ValueError(f"Unsupported golfer model format: {format_kind}")
