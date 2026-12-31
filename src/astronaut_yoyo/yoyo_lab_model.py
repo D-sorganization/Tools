@@ -28,7 +28,7 @@ from scipy.integrate import DOP853, solve_ivp
 
 from . import _axle_events as events
 from ._axle_events import YoyoLabError as YoyoLabError
-from ._clearance import inbound_clearance, launch_extension
+from ._clearance import inbound_clearance, launch_extension, rewind_extension
 
 
 def _positive(name: str, value: float) -> float:
@@ -394,14 +394,19 @@ def _integrate_branch(
     clearance = last_length = None
     if wrap * st0[3] > wrap * st0[2]:
         clearance, last_length = inbound_clearance(p, mu, t0, float(st0[0]))
-    launch = t0 == 0 and wrap == _wrap(p.wrap_side, p.initial_spin_radps)
+    launch_wrap = _wrap(p.wrap_side, p.initial_spin_radps)
+    launch = t0 == 0 and wrap == launch_wrap
+    returning = not launch and st0[0] == lm
     extension = None
-    if launch and clearance is None and last_length is None:
-        extension, last_length = launch_extension(p, mu, wrap)
+    if clearance is None and last_length is None and (launch or returning):
+        extension_at = launch_extension if launch else rewind_extension
+        extension, last_length = extension_at(p, mu, launch_wrap)
+        if returning and extension is not None and extension <= t0:
+            raise YoyoLabError("cannot resolve consecutive extension times")
     if (arrival := clearance or extension) is not None:
         span = events.solver_span(t0, arrival, t_sc)
     guard = span[0] if u0[0] >= 1.0 and dl0 < 0.0 else None
-    evs = events.branch_events(guard, tc, eps_t, launch)
+    evs = events.branch_events(guard, tc, eps_t, launch or returning)
     h_e = min(0.5 * (-dl0 / d2l0), _MAX_STEP_ND) if d2l0 > 0.0 and dl0 < 0.0 else 0.0
     lo, hi = _MIN_STEP_SCALE * max(1.0, abs(span[0])), span[1] - span[0]
     h0 = h_e if 1.0 - float(u0[0]) <= _NEAR_MAX_ND and lo < h_e < hi else None
@@ -427,7 +432,7 @@ def _integrate_branch(
         reason, stop = "hand_clearance", clearance
     elif reason == "horizon" and extension is not None:
         reason = "turnaround"
-        stop = stop if stop / t_sc == span[1] else extension
+        stop = stop if launch and stop / t_sc == span[1] else extension
     times, t_nd = events.branch_clock((t0, end), t_sc, p.samples_per_segment, stop)
     ue = sol.sol(t_nd).T
     if not np.all(np.isfinite(ue)):

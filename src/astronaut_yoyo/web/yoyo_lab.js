@@ -325,9 +325,8 @@
   function firstEvent(step, g) {
     var best = null;
     EVENT_KINDS.forEach(function (kind) {
-      // Launch ends at the analytic root. On rewind, rounded lengths
-      // alone cannot distinguish departure from outward return.
-      if (kind === "turnaround" && (g.launch || step.k1[0] <= 0)) return;
+      // A short rewind can round to full length for the entire excursion.
+      if (kind === "turnaround" && (g.analyticExtension || step.k1[0] <= 0)) return;
       if (!crossed(kind, eventValue(kind, step.start, g), eventValue(kind, step.next, g))) {
         return;
       }
@@ -451,19 +450,50 @@
     return difference > 0n || (difference === 0n && bits[0] % 2n === 0n) ? lower : upper;
   }
 
-  function launchExtension(cfg) {
+  function extensionTerms(cfg) {
     const { initial, radial, inertia, curvature } = launchTerms(cfg);
     // Align l0², 2 l0 l0' t and C t² in units of u⁹ including inertia.
     const scale = inertia << (4n * UNIT_BITS);
     const constant = initial ** 2n * scale;
-    const linear = -2n * BigInt(cfg.side) * radial * inertia << (2n * UNIT_BITS);
-    const squared = time => constant + time * (linear + curvature * time);
+    const offset = -BigInt(cfg.side) * radial * inertia << (2n * UNIT_BITS);
     const limit = unitsOf(cfg.maxLength) ** 2n * scale;
+    return { constant, offset, curvature, limit, scale };
+  }
+
+  function launchExtension(cfg) {
+    const { constant, offset, curvature, limit, scale } = extensionTerms(cfg);
+    const linear = 2n * offset;
+    const squared = time => constant + time * (linear + curvature * time);
     // An inward launch at L must ignore the root at zero.
     const arrival = firstReached(0, cfg.duration, time => time > 0n && squared(time) >= limit);
     if (arrival !== null) return { arrival, length: cfg.maxLength };
     const final = 4n * squared(unitsOf(cfg.duration));
     return { arrival, length: nearestLength(trial => trial * scale - final, cfg.maxLength) };
+  }
+
+  // Sign of target - 4(√peak - √clockSq)². Square only when the
+  // remainder and 8 clock √peak have the same sign.
+  function compareSquare(peak, clockSq, target) {
+    const remainder = 4n * (peak + clockSq) - target;
+    return remainder < 0n ? -remainder : 64n * peak * clockSq - remainder ** 2n;
+  }
+
+  function rewindExtension(cfg) {
+    const { constant, offset, curvature, limit, scale } = extensionTerms(cfg);
+    const discriminant = offset ** 2n + curvature * (limit - constant);
+    // The jump subtracts 2√D from l l'. The second outward crossing
+    // therefore occurs at Ct + offset = 3√D on the original launch clock.
+    const arrival = firstReached(0, cfg.duration, time => {
+      const clock = curvature * time + offset;
+      return clock >= 0n && clock ** 2n >= 9n * discriminant;
+    });
+    if (arrival !== null) return { arrival, length: cfg.maxLength };
+    const clockSq = (curvature * unitsOf(cfg.duration) + offset) ** 2n;
+    const length = nearestLength(trial => {
+      const target = 4n * discriminant + curvature * (trial * scale - 4n * limit);
+      return compareSquare(4n * discriminant, clockSq, target);
+    }, cfg.maxLength);
+    return { arrival, length };
   }
 
   // As in _clearance.py, (l²)'' = 2C. The jump preserves the discriminant
@@ -484,10 +514,7 @@
       4n * (discriminant + curvature * (unitsOf(length) ** 2n - limit)));
     function compare(clockSq, trial) {
       const target = (4n * discriminant + curvature * (trial - 4n * limit)) * scale;
-      // Compare 4 D(z) with 4 (√peak - clock)². Square only when
-      // the remainder and 8 clock √peak have the same sign.
-      const remainder = 4n * (peak + clockSq) - target;
-      return remainder < 0n ? -remainder : 64n * peak * clockSq - remainder ** 2n;
+      return compareSquare(peak, clockSq, target);
     }
     const arrival = firstReached(0, cfg.duration, time => {
       const clockSq = (curvature * time + offset) ** 2n;
@@ -504,6 +531,7 @@
     if (cfg.rate === 0) return neutralBranch(cfg, tStart, start, side);
     const inbound = inboundAtClearance(cfg, start, side);
     const launch = tStart === 0 && side === cfg.side;
+    const returning = !launch && start[0] === cfg.maxLength;
     let span, clearance = null, extension = null, lastLength = null;
     if (inbound) {
       finite("solver span", cfg.duration);
@@ -518,13 +546,16 @@
         ({ arrival: clearance, length: lastLength } = inboundClearance(cfg, tStart, start[0]));
         if (clearance !== null) span = solverSpan(tStart, clearance, g.time);
       }
-      if (launch && clearance === null && lastLength === null) {
-        extension = launchExtension(cfg);
+      if ((launch || returning) && clearance === null && lastLength === null) {
+        extension = launch ? launchExtension(cfg) : rewindExtension(cfg);
+        if (returning && extension.arrival !== null && extension.arrival <= tStart) {
+          throw new RangeError("cannot resolve consecutive extension times");
+        }
         lastLength = extension.length;
         if (extension.arrival !== null) span = solverSpan(tStart, extension.arrival, g.time);
       }
     }
-    g = { ...g, launch };
+    g = { ...g, analyticExtension: launch || returning };
     const steps = [];
     let nd = toNd(cfg, g, start);
     let local = 0, h = Math.min(0.01, span / 100, MAX_STEP_ND);
@@ -567,7 +598,7 @@
       end = clearance;
     } else if (reason === "horizon" && extension && extension.arrival !== null) {
       reason = "turnaround";
-      if (extension.arrival / g.time !== cfg.duration / g.time) end = extension.arrival;
+      if (returning || extension.arrival / g.time !== cfg.duration / g.time) end = extension.arrival;
     }
     // Preserve the SI boundary state, including an immediate clearance stop.
     const states = resampleStates(cfg.samples, steps, { end: local, final: nd }, { side, g })

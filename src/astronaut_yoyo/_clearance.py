@@ -61,6 +61,16 @@ def _nearest_length(compare: Callable[[Fraction], Fraction], maximum: float) -> 
     return lower if difference > 0 else upper
 
 
+def _extension_terms(
+    params: AxleYoyoParams, reduced_mass: float, wrap: int
+) -> tuple[Fraction, Fraction, Fraction, Fraction]:
+    """Return l₀², L², signed l₀ l₀' and C for either extension event."""
+    if wrap not in (-1, 1) or not math.isfinite(reduced_mass) or reduced_mass <= 0:
+        raise YoyoLabError("invalid wrap or reduced mass at launch")
+    length, radial, curvature = _launch_terms(params, reduced_mass)
+    return length**2, Fraction(params.max_length_m) ** 2, -wrap * radial, curvature
+
+
 def launch_extension(
     params: AxleYoyoParams, reduced_mass: float, wrap: int
 ) -> tuple[float | None, float]:
@@ -70,12 +80,8 @@ def launch_extension(
         First representable arrival and L, or None and the length at the horizon.
         For a launch at L moving inward, only the positive root is eligible.
     """
-    if wrap not in (-1, 1) or not math.isfinite(reduced_mass) or reduced_mass <= 0:
-        raise YoyoLabError("invalid wrap or reduced mass at launch")
-    length, radial, curvature = _launch_terms(params, reduced_mass)
-    initial = length**2
-    maximum = Fraction(params.max_length_m) ** 2
-    linear = -2 * wrap * radial
+    initial, maximum, offset, curvature = _extension_terms(params, reduced_mass, wrap)
+    linear = 2 * offset
 
     def squared(time: Fraction) -> Fraction:
         return initial + time * (linear + curvature * time)
@@ -103,6 +109,45 @@ def _validate_inbound(
         or not CLEAR_RADII * params.axle_radius_m < length_m <= params.max_length_m
     ):
         raise YoyoLabError("invalid mass, clock or length for inbound branch")
+
+
+def _compare_square(peak: Fraction, clock_sq: Fraction, target: Fraction) -> Fraction:
+    """Return the sign of target minus (√peak - √clock_sq)² without roots."""
+    remainder = peak + clock_sq - target
+    return -remainder if remainder < 0 else 4 * peak * clock_sq - remainder**2
+
+
+def rewind_extension(
+    params: AxleYoyoParams, reduced_mass: float, launch_wrap: int
+) -> tuple[float | None, float]:
+    """Locate the next outward extension after a jump with no prior clearance.
+
+    Returns:
+        The first representable arrival and L, or None and the horizon length.
+        The clock starts at launch, including when the first jump is immediate.
+    """
+    initial, maximum, offset, curvature = _extension_terms(
+        params, reduced_mass, launch_wrap
+    )
+    # At the first jump l l' changes from √D to -√D. Thereafter
+    # l l' = Ct + offset - 2√D, reaching +√D again at Ct + offset = 3√D.
+    discriminant = offset**2 + curvature * (maximum - initial)
+
+    def reached(time: Fraction) -> bool:
+        clock = curvature * time + offset
+        return clock >= 0 and clock**2 >= 9 * discriminant
+
+    horizon = params.max_duration_s
+    arrival = _first_reached((0.0, horizon), reached)
+    if arrival is not None:
+        return arrival, params.max_length_m
+    clock_sq = (curvature * Fraction(horizon) + offset) ** 2
+
+    def compare(trial: Fraction) -> Fraction:
+        target = discriminant + curvature * (trial - maximum)
+        return _compare_square(4 * discriminant, clock_sq, target)
+
+    return None, _nearest_length(compare, params.max_length_m)
 
 
 def inbound_clearance(
@@ -137,8 +182,7 @@ def inbound_clearance(
     def compare(clock_sq: Fraction, trial: Fraction) -> Fraction:
         # D(trial length) >= (√peak - clock)², without rounding √peak.
         target = discriminant + curvature * (trial - limit)
-        remainder = peak + clock_sq - target
-        return -remainder if remainder < 0 else 4 * peak * clock_sq - remainder**2
+        return _compare_square(peak, clock_sq, target)
 
     def reached(time: Fraction) -> bool:
         clock_sq = (curvature * time + offset) ** 2

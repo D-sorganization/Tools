@@ -3,10 +3,10 @@
   "entries": [
     {
       "authority_status": "provisional",
-      "bytes_lf": 15482,
+      "bytes_lf": 15513,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "6f5eec7247dc0b9d1dbd825fd62fbe2313d9a5e1b686cee2b4283ff5592dde97",
+      "content_sha256_lf": "d08aff34bc88b92e71c24733c9064ccf742ccb203551459d1443e3349a4314bb",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-ASTRONAUT-YOYO-AXLE-EVENTS-PY-A0C84D0CADCA",
       "language": "python",
@@ -82,7 +82,7 @@
           {
             "kind": "function",
             "name": "branch_events",
-            "signature": "guard: float | None, tension_scale: float, slack_threshold: float, launch: bool"
+            "signature": "guard: float | None, tension_scale: float, slack_threshold: float, analytic_extension: bool"
           },
           {
             "kind": "function",
@@ -137,10 +137,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 6243,
+      "bytes_lf": 8077,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "3f2810190586eddb76e68fcc1e6594f301fb16825ee63d407287f58e4ebe4efb",
+      "content_sha256_lf": "13b2e83f74e2b3e2eb0594806e248fca97fc75fab3588c93ce42e7657d3c5cf0",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-ASTRONAUT-YOYO-CLEARANCE-PY-F7C4CBA5876E",
       "language": "python",
@@ -187,6 +187,11 @@
             "kind": "function",
             "name": "launch_extension",
             "signature": "params: AxleYoyoParams, reduced_mass: float, wrap: int"
+          },
+          {
+            "kind": "function",
+            "name": "rewind_extension",
+            "signature": "params: AxleYoyoParams, reduced_mass: float, launch_wrap: int"
           }
         ],
         "test_paths": [
@@ -247,10 +252,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 39149,
+      "bytes_lf": 40626,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "ce0433eb9638e2ed70cf7b0f448450c65cdfd3f59517a35943b2119102f027f3",
+      "content_sha256_lf": "0d8f88fd49dae1e705246178165ccd15c896296501bdd489ee78ab086e6564c3",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-ASTRONAUT-YOYO-WEB-YOYO-LAB-JS-A8B0BFF50564",
       "language": "javascript",
@@ -334,10 +339,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 21680,
+      "bytes_lf": 22031,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "f206164ddc1e30b9a71f27f71f4391fb649a9600ae8c3706406f11c92b1e028d",
+      "content_sha256_lf": "75310eb26938e0bea56c59b7292bf1127d90f1d8f927920d488ceffa62c4a89a",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-ASTRONAUT-YOYO-YOYO-LAB-MODEL-PY-E0F5BBE07180",
       "language": "python",

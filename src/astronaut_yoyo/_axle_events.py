@@ -259,14 +259,14 @@ def branch_events(
     guard: float | None,
     tension_scale: float,
     slack_threshold: float,
-    launch: bool,
+    analytic_extension: bool,
 ) -> list[Callable[..., float]]:
-    """On the launch branch the exact quadratic already limits extension."""
+    """Ignore rounded length crossings when the exact quadratic limits the span."""
     start = (guard, -_START_GUARD) if guard is not None else None
     slack = _ev(
         lambda _t, u: float(tension_scale * u[0] * u[2] ** 2 + slack_threshold), -1.0
     )
-    if launch:
+    if analytic_extension:
         return [slack]
     return [_ev(lambda _t, u: float(u[0] - 1.0), 1.0, start), slack]
 

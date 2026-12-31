@@ -78,3 +78,86 @@ def test_loaded_irrational_extension(engine: str, side: int) -> None:
     upper = Fraction(moment)
     assert lower**2 - 2 * side * lower < 10 <= upper**2 - 2 * side * upper
     assert run["conservation"]["within_tolerances"]
+
+
+@pytest.mark.parametrize("engine", ["python", "javascript"])
+@pytest.mark.parametrize("sign", [-1, 1])
+@pytest.mark.parametrize("inward", [False, True])
+@pytest.mark.parametrize("phase", ["minimum", "before", "at", "after"])
+def test_second_extension_uses_the_launch_clock(
+    engine: str, sign: int, inward: bool, phase: str
+) -> None:
+    """Resolve the outward return even when the last solver step misses it."""
+    # l² = 1 ± t/4 + t²/8 until extension. After the flip at t1,
+    # l² = 4 - 5u/4 + u²/8, u = t - t1. Its minimum 7/8 is above (2a)².
+    first = 6.0 if inward else 4.0
+    second = first + 10.0
+    horizon = {
+        "minimum": first + 5.0,
+        "before": math.nextafter(second, 0.0),
+        "at": second,
+        "after": second + 1.0,
+    }[phase]
+    params = AxleYoyoParams(
+        1.0,
+        2.0,
+        0.25,
+        3 / 16,
+        2.0,
+        2.0,
+        float(sign),
+        sign / 2,
+        wrap_side=sign if inward else -sign,
+        max_duration_s=horizon,
+        samples_per_segment=9,
+    )
+    run = simulate(params, engine)
+    assert run["turnaround"]["time_s"] == first
+    assert run["termination_reason"] == (
+        "horizon" if horizon < second else "turnaround"
+    )
+    assert run["time_s"][-1] == min(horizon, second)
+    assert run["hand_clearance_time_s"] is None
+    assert max(run["length_m"]) <= params.max_length_m
+    if phase == "minimum":
+        assert run["length_m"][-1] == math.sqrt(7 / 8)
+    elif phase == "before":
+        assert run["length_m"][-1] < params.max_length_m
+    else:
+        assert run["length_m"][-1] == params.max_length_m
+    assert run["conservation"]["within_tolerances"]
+
+
+@pytest.mark.parametrize("engine", ["python", "javascript"])
+@pytest.mark.parametrize("sign", [-1, 1])
+@pytest.mark.parametrize("arrived", [False, True])
+def test_rewind_smaller_than_half_a_length_ulp(
+    engine: str, sign: int, arrived: bool
+) -> None:
+    """All sampled lengths round to L, but only an outward return ends the run."""
+    delta = 2.0**-30
+    rate = 1.0 - delta
+    # After an immediate jump, l² - 1 = -δt/2 + (1 + 4r²)t²/16.
+    root = 8 * Fraction(delta) / (1 + 4 * Fraction(rate) ** 2)
+    arrival = float(root)
+    if arrival < root:
+        arrival = math.nextafter(arrival, math.inf)
+    horizon = 2 * delta if arrived else delta
+    params = AxleYoyoParams(
+        1.0,
+        1.0,
+        0.25,
+        3 / 16,
+        2.0,
+        2.0,
+        float(sign),
+        sign * rate,
+        max_duration_s=horizon,
+        samples_per_segment=9,
+    )
+    run = simulate(params, engine)
+    assert run["turnaround"]["time_s"] == 0.0
+    assert run["termination_reason"] == ("turnaround" if arrived else "horizon")
+    assert run["time_s"][-1] == (arrival if arrived else horizon)
+    assert set(run["length_m"]) == {1.0}
+    assert run["conservation"]["within_tolerances"]
