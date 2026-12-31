@@ -175,7 +175,9 @@
           "src/movement_optimizer/tests/test_issue_5515_ud_upstream.py",
           "src/movement_optimizer/tests/test_joint_limits.py",
           "src/movement_optimizer/tests/test_motion_tabs.py",
+          "src/movement_optimizer/tests/test_movement_findings_contracts.py",
           "src/movement_optimizer/tests/test_rust_parity.py",
+          "src/movement_optimizer/tests/test_strength_limits.py",
           "src/movement_optimizer/tests/test_swingset_chain_models.py",
           "src/movement_optimizer/tests/test_swingset_forces.py",
           "src/movement_optimizer/tests/test_trajectory_optimization.py",
@@ -360,6 +362,7 @@
           "s"
         ],
         "validation_paths": [
+          "src/movement_optimizer/tests/test_movement_findings_contracts.py",
           "src/p1am_control_system/backend/tests/test_interlock_defaults_contract.py",
           "src/p1am_control_system/backend/tests/test_validation_guards_3745.py",
           "tests/architecture/test_design_manual_governance_contract.py",
