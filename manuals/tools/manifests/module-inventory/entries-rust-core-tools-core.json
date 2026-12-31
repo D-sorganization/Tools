@@ -2679,6 +2679,7 @@
           "tests/astronaut_yoyo/test_yoyo_lab_loaded_clock.py",
           "tests/astronaut_yoyo/test_yoyo_lab_mass_scales.py",
           "tests/astronaut_yoyo/test_yoyo_lab_neutral_horizon.py",
+          "tests/astronaut_yoyo/test_yoyo_lab_spin_energy.py",
           "tests/astronaut_yoyo/test_yoyo_lab_tangent_impact.py",
           "tests/calc_backend/temperature_conversion_mcp_probe.py",
           "tests/calc_backend/test_acid_gas_dewpoint_nonfinite_6206.py",
