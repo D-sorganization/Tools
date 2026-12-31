@@ -11,14 +11,21 @@ from pathlib import Path
 from typing import Any, cast
 
 import pytest
+from matplotlib.collections import PathCollection
+from matplotlib.patches import Circle
+from numpy.testing import assert_array_equal
+from pytestqt.qtbot import QtBot
 
 from rate_of_closure.ui.pyqt6.flight_explorer_tab import FlightExplorerTab
 from rate_of_closure.ui.pyqt6.morris_tab import MorrisScreeningTab
 from rate_of_closure.ui.pyqt6.putting_tab import PuttingTab
 from rate_of_closure.ui.pyqt6.variation_tab import VariationTab
+from rate_of_closure.ui.pyqt6.visualization_tab_audit import visible_intersection
+from rate_of_closure.units import set_display_distance_unit
 from rate_of_closure.visualization_performance_manifest import (
     load_visualization_performance_manifest,
 )
+from rate_of_closure.visualization_tab_manifest import load_visualization_tab_manifest
 
 pytest.importorskip("PyQt6")
 pytestmark = [
@@ -28,7 +35,9 @@ pytestmark = [
 ]
 
 
-def test_initial_morris_result_selectors_are_visible_and_fail_closed(qtbot) -> None:
+def test_initial_morris_result_selectors_are_visible_and_fail_closed(
+    qtbot: QtBot,
+) -> None:
     """Do not present a fabricated target or source before a completed report."""
 
     tab = MorrisScreeningTab(None)
@@ -45,7 +54,9 @@ def test_initial_morris_result_selectors_are_visible_and_fail_closed(qtbot) -> N
     assert tab._target_detail.text() == "Run a study to choose a target."
 
 
-def test_initial_variation_execution_policy_is_visible_and_bounded(qtbot) -> None:
+def test_initial_variation_execution_policy_is_visible_and_bounded(
+    qtbot: QtBot,
+) -> None:
     """Expose the governed computation policy without changing the saved plan."""
 
     tab = VariationTab(None)
@@ -69,8 +80,8 @@ def test_initial_variation_execution_policy_is_visible_and_bounded(qtbot) -> Non
 
 
 def test_initial_putting_delivery_and_green_controls_are_visible_and_named(
-    qtbot,
-) -> None:  # type: ignore[no-untyped-def]
+    qtbot: QtBot,
+) -> None:
     """Expose the whole #4800 P6/P8 delivery in the first viewport.
 
     The widened Putting surface must not push its own controls out of
@@ -134,9 +145,47 @@ def test_initial_putting_delivery_and_green_controls_are_visible_and_named(
     assert transport.time_label.accessibleName() == "Putt Playback Time"
 
 
+def test_putting_overlays_stay_visible_on_distance_unit_change(qtbot: QtBot) -> None:
+    """Keep the accepted shot's geometry in the first viewport after a redraw."""
+    entries = load_visualization_tab_manifest().for_surface("pyqt")
+    putting = next(entry for entry in entries if entry.tab_id == "putting")
+    tab = PuttingTab()
+    qtbot.addWidget(tab)
+    tab.resize(1440, 860)
+    tab.show()
+    stroke, green = tab.stroke_controls(), tab.green_controls()
+    stroke.speed_spin.setValue(1.55)
+    green.grade_spin.setValue(2.0)
+    green.aspect_spin.setValue(-90.0)
+    document = tab.document()
+    assert document is not None and document.effective_hole_radius_m > 0
+
+    plot = tab._plot_view
+    for unit in ("m", "yd"):
+        set_display_distance_unit(unit)
+        tab.refresh_units()
+        assert tab.document() is document
+        visible = visible_intersection(plot.canvas(), tab)
+        assert visible.height() >= putting.minimum_visible_height_px
+        axes = plot.path_axes()
+        assert f"[{unit}]" in axes.get_ylabel()
+        artists = {
+            item.get_label(): item for item in axes.get_children() if item.get_visible()
+        }
+        assert "Start line" in artists
+        apex = artists["Apex break"]
+        assert isinstance(apex, PathCollection)
+        assert_array_equal(
+            apex.get_offsets(), [[document.apex_break_at_m, document.apex_break_m]]
+        )
+        rim = artists["Effective rim at arrival speed"]
+        assert isinstance(rim, Circle)
+        assert rim.get_radius() == document.effective_hole_radius_m
+
+
 def test_initial_flight_explorer_import_control_is_visible_and_named(
-    qtbot,
-) -> None:  # type: ignore[no-untyped-def]
+    qtbot: QtBot,
+) -> None:
     """ADR-0047 H4: the imported-record control is not hidden in a disclosure.
 
     The Flight Explorer tab's existing #4800 P8 playback surface gains
