@@ -135,7 +135,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-file-watcher.json"
     },
     {
-      "content_sha256_lf": "6ab98df7cb77b4fafa45944a046e6b77e895e2fcc7267536fb6647dde28200bd",
+      "content_sha256_lf": "658d101a5e341206b9e833dcebd055659aaaf2fb0ef9b0e3e7d8c9d35985a769",
       "entry_count": 9,
       "package": "rust_core/math-primitives",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-math-primitives.json"
@@ -147,7 +147,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-swing-core.json"
     },
     {
-      "content_sha256_lf": "509f1b8d1d9d1d5d27cc112d24d3491035ca6fc431390295e3f0d91e5a206c53",
+      "content_sha256_lf": "c6125bf4b2d4a59c788233400d50afd08a38a2460cb32e587a117996297802dd",
       "entry_count": 38,
       "package": "rust_core/tools-core",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-tools-core.json"
@@ -159,7 +159,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-schemas.json"
     },
     {
-      "content_sha256_lf": "2fa07d95ebce4bcff1a381de723d1647d593784a2c3be09a71a3e1339b8ac85c",
+      "content_sha256_lf": "e577e94c0cb81c71996ac5f725a71253d7241626af0d4e667964740c3d4b257b",
       "entry_count": 150,
       "package": "scripts",
       "path": "manuals/tools/manifests/module-inventory/entries-scripts.json"
@@ -171,7 +171,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-shared-scripts.json"
     },
     {
-      "content_sha256_lf": "85cfac78de271593fda5b75084f651e6e6c4840b212b697294afface0b4fe751",
+      "content_sha256_lf": "c255710f966734ad821f130f622dfd858040aec3bf77728f805228989836d467",
       "entry_count": 1,
       "package": "src",
       "path": "manuals/tools/manifests/module-inventory/entries-src.json"
@@ -603,7 +603,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared.json"
     },
     {
-      "content_sha256_lf": "fdd6673189f409bed3c1785a9f12e1c2255a2f280bd89efd85642ad618a82bc7",
+      "content_sha256_lf": "247cf9b05996bc8482f4ff070970ac227e9eea4df2621223e3559f90feffcdaf",
       "entry_count": 11,
       "package": "src/shared/python",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python.json"
@@ -705,7 +705,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-logging-pkg.json"
     },
     {
-      "content_sha256_lf": "2dae930065676e9678d5aeed2c2797a6819ff88feb6c26c0a6930b70bf1989da",
+      "content_sha256_lf": "690c182385e41982b7c039ba76798b2e06945184d7f43c3524bb80ce7d783f83",
       "entry_count": 62,
       "package": "src/shared/python/model_generation",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-model-generation.json"
