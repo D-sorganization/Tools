@@ -1468,7 +1468,8 @@
           }
         ],
         "test_paths": [
-          "tests/rate_of_closure/test_gui.py"
+          "tests/rate_of_closure/test_gui.py",
+          "tests/rate_of_closure/test_putting_unit_refresh.py"
         ],
         "unit_mentions": [
           "deg",
@@ -6320,10 +6321,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 13912,
+      "bytes_lf": 14430,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "0a8c8aae0300e6e9c0ec39f8df2ff2de52e25353fd64a5906a48a403bcaecf83",
+      "content_sha256_lf": "b60f24c65fa09cdde7398ceef07ede9e551a2b0048664aae1ce3782f21ed0ede",
       "family": "rate-of-closure-non-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-UI-PYQT6-PUTTING-TAB-PY-DCE45086C755",
       "language": "python",
@@ -6367,6 +6368,7 @@
         "test_paths": [
           "tests/rate_of_closure/pyqt_putting_sample_inspector_probe.py",
           "tests/rate_of_closure/test_putting_gui.py",
+          "tests/rate_of_closure/test_putting_unit_refresh.py",
           "tests/rate_of_closure/test_pyqt_visualization_tab_visibility.py"
         ],
         "unit_mentions": [],
@@ -10924,6 +10926,7 @@
           "tests/rate_of_closure/pyqt_simulation_scrub_probe.py",
           "tests/rate_of_closure/pyqt_variation_visual_state_probe.py",
           "tests/rate_of_closure/pyqt_visualization_tab_probe.py",
+          "tests/rate_of_closure/test_pyqt_visualization_tab_visibility.py",
           "tests/rate_of_closure/test_visualization_tab_audit.py"
         ],
         "unit_mentions": [],
