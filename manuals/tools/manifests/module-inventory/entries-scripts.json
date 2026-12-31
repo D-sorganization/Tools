@@ -6833,10 +6833,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 3160,
+      "bytes_lf": 4082,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "4d699e394f6cef381564848db4fcaa2831c7eb9e2de7e2bbf333f718ef5363a7",
+      "content_sha256_lf": "a6f340015af96233877f8f0ec4469ad34df1a2fb147436178fb0291457e17b0d",
       "family": "repository-tooling-non-calculation",
       "id": "TOOLS-MODULE-SCRIPTS-CI-WHEEL-IMPORT-ADVISORY-PY-8773D9DF8085",
       "language": "python",
@@ -6877,6 +6877,11 @@
           },
           {
             "kind": "constant",
+            "name": "_CHECKOUT_ROOTS",
+            "signature": null
+          },
+          {
+            "kind": "constant",
             "name": "_ESCAPES",
             "signature": null
           },
@@ -6898,6 +6903,83 @@
         ],
         "test_paths": [
           "tests/scripts/test_wheel_import_advisory_6555.py"
+        ],
+        "unit_mentions": [],
+        "validation_paths": []
+      }
+    },
+    {
+      "authority_status": "not-applicable",
+      "bytes_lf": 5182,
+      "classification": "non-calculation",
+      "classification_basis": "no-conservative-calculation-signal",
+      "content_sha256_lf": "6e3f5e709eb4c68048039e3b70ef08f3c83e9bac3b6d47ddab20c6fa456a5847",
+      "family": "repository-tooling-non-calculation",
+      "id": "TOOLS-MODULE-SCRIPTS-CI-WHEEL-OBSERVATIONS-PY-2EF32FDEAC8F",
+      "language": "python",
+      "maintainer": "Repository tooling maintainers",
+      "path": "scripts/ci/wheel_observations.py",
+      "purpose": "Summarize exported CI Standard wheel advisory observations (#6555).",
+      "review_status": "inventory-baseline",
+      "risk_tags": [
+        "public-api"
+      ],
+      "states": {
+        "adrs": "mapped",
+        "artifacts": "not-applicable",
+        "chapters": "unmapped-pending-TOOLS-D4",
+        "citations": "not-applicable",
+        "equation_pathway": "not-applicable",
+        "public_surfaces": "mapped",
+        "publication": "blocked",
+        "routes": "not-applicable",
+        "tests": "mapped",
+        "units": "not-applicable",
+        "validation": "not-applicable"
+      },
+      "traceability": {
+        "adr_paths": [
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
+        "artifact_sha256": [],
+        "chapter_paths": [],
+        "citation_refs": [],
+        "equation_refs": [],
+        "public_routes": [],
+        "public_surfaces": [
+          {
+            "kind": "constant",
+            "name": "_EVENTS",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_P95",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_PERCENT",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_STEP",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_SUMMARY",
+            "signature": null
+          },
+          {
+            "kind": "function",
+            "name": "summarize",
+            "signature": "rows: Iterable[_Record]"
+          }
+        ],
+        "test_paths": [
+          "tests/scripts/test_wheel_observations_6555.py"
         ],
         "unit_mentions": [],
         "validation_paths": []
