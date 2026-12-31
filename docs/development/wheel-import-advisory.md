@@ -25,6 +25,19 @@ It checks direct module-body imports in changed production Python files under
 `src/shared/python`. Guarded, nested, dynamic and relative imports are outside
 its scope. Clean-install tests remain necessary.
 
+The next advisory covers one more pattern in the same files. The checkout
+provides top-level shims for `humanoid_character_builder`, `model_generation`,
+`programmatic_pid` and `rotation_transforms`. The wheel ships those packages
+under `shared.python`. Use that prefix or a relative import in shared code.
+Imports in checkout tests are outside this rule.
+
+[The fix in #3497](https://github.com/D-sorganization/Tools/commit/25c842e5e0421576e4f4a7c4d31ce04e956229b6)
+replaced 197 such import statements across 74 production files. Replaying
+those files at `d049eb3c3` and at the fix gave 197 and zero warnings
+respectively, with zero skips. Each statement counts once, even if it
+imports several of these roots. When comparing runs, separate the original
+`src`-only scans from runs that also checked shims using the run's head SHA.
+
 ## Replay and rollout
 
 Run the production scan without importing candidate modules.

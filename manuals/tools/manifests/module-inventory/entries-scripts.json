@@ -6833,10 +6833,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 3160,
+      "bytes_lf": 4082,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "4d699e394f6cef381564848db4fcaa2831c7eb9e2de7e2bbf333f718ef5363a7",
+      "content_sha256_lf": "a6f340015af96233877f8f0ec4469ad34df1a2fb147436178fb0291457e17b0d",
       "family": "repository-tooling-non-calculation",
       "id": "TOOLS-MODULE-SCRIPTS-CI-WHEEL-IMPORT-ADVISORY-PY-8773D9DF8085",
       "language": "python",
@@ -6873,6 +6873,11 @@
           {
             "kind": "constant",
             "name": "_CHECKOUT",
+            "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_CHECKOUT_ROOTS",
             "signature": null
           },
           {
