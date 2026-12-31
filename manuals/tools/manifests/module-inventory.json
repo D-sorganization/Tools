@@ -135,7 +135,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-file-watcher.json"
     },
     {
-      "content_sha256_lf": "658d101a5e341206b9e833dcebd055659aaaf2fb0ef9b0e3e7d8c9d35985a769",
+      "content_sha256_lf": "6be74a9c022af6fe4c2d8c1fc768df56595dabe287d8f0da482b91e727376fef",
       "entry_count": 9,
       "package": "rust_core/math-primitives",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-math-primitives.json"
@@ -171,7 +171,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-shared-scripts.json"
     },
     {
-      "content_sha256_lf": "c255710f966734ad821f130f622dfd858040aec3bf77728f805228989836d467",
+      "content_sha256_lf": "d8c329f970cd863a0cfbf31453493b49ca8f421220a25556727d772f09a77449",
       "entry_count": 1,
       "package": "src",
       "path": "manuals/tools/manifests/module-inventory/entries-src.json"
@@ -603,7 +603,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared.json"
     },
     {
-      "content_sha256_lf": "247cf9b05996bc8482f4ff070970ac227e9eea4df2621223e3559f90feffcdaf",
+      "content_sha256_lf": "d45c364301cbd817f551a6683b52b9b9dc916ca2652e7391b55f22c249103d5e",
       "entry_count": 11,
       "package": "src/shared/python",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python.json"
@@ -687,7 +687,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-gui-launcher.json"
     },
     {
-      "content_sha256_lf": "e2a73478afa1ce87f1e9c9a51ce1186d853bee3d18666f51553c19ac3cdc4a1a",
+      "content_sha256_lf": "26b8421e17048a3e77323daca14779a0a68baa8abb9d0aa3426c1e66944974f5",
       "entry_count": 31,
       "package": "src/shared/python/humanoid_character_builder",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-humanoid-character-builder.json"
