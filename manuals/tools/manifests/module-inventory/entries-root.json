@@ -540,6 +540,7 @@
           "src/putting_launch_monitor/tests/test_gui.py",
           "src/putting_launch_monitor/tests/test_validate.py",
           "src/python/tests/test_app_launch.py",
+          "src/rate_of_closure/web/src/test/planeTiltsSecant.test.ts",
           "src/rrt_path_planner/python/tests/test_star_wars_rrt.py",
           "src/shared/python/sidekick/tests/process_calculators/test_psa_gui.py",
           "src/shared/python/swing_sim/flight/tests/_regional_ground_pipeline_support.py",

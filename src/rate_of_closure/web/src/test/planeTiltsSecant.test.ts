@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 
-import { binaryUnits, roundedUnitRatio } from "./compensatedGeometry";
-import { solveAutoCenterTilt, traceBallisticFlight } from "./planeTiltsAutoCenter";
+import { binaryUnits, roundedUnitRatio } from "../model/compensatedGeometry";
+import { solveAutoCenterTilt, traceBallisticFlight } from "../model/planeTiltsAutoCenter";
 
 const launch = {
   ballSpeedMps: 65, launchAngleRad: 0.22, azimuthRad: 0, spinRadS: 260, stepS: 0.01,

@@ -111,7 +111,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-matlab.json"
     },
     {
-      "content_sha256_lf": "8fea2f41ddc2de50ee3bf49336313169d8a52f8a1e97a0f9e650f75788ca367d",
+      "content_sha256_lf": "3a1472329869cbd122fe5a7d72b70a1fde65411ee647f779646861f171bb4454",
       "entry_count": 13,
       "package": "root",
       "path": "manuals/tools/manifests/module-inventory/entries-root.json"
@@ -543,8 +543,8 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-rate-of-closure-web-src-hooks.json"
     },
     {
-      "content_sha256_lf": "a44fcb61e6fa7f8b0eb925d6d4fd015b28bf17298f3735b8c0501ce55fc5527c",
-      "entry_count": 452,
+      "content_sha256_lf": "0e9be3f8f897a55b7a895bfad3da6bb7581adb93cc0466faed6a0e8bac94afa6",
+      "entry_count": 451,
       "package": "src/rate_of_closure/web/src/model",
       "path": "manuals/tools/manifests/module-inventory/entries-src-rate-of-closure-web-src-model.json"
     },
