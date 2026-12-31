@@ -3,8 +3,26 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from math import isfinite
 
 from vessel_drafter.contracts import require_nonnegative, require_positive
+
+_NUMERIC_FIELDS = (
+    "density_lb_per_ft3",
+    "thermal_conductivity_w_per_mk",
+    "thermal_expansion_um_per_m_c",
+    "preview_alpha",
+)
+
+
+def _require_finite_number(field: str, value: float) -> None:
+    """Reject booleans and non-finite numbers that JSON cannot round-trip."""
+    try:
+        finite = isfinite(value)
+    except (TypeError, OverflowError, ValueError):
+        finite = False
+    if isinstance(value, bool) or not finite:
+        raise ValueError(f"{field} must be a finite number, got {value!r}")
 
 
 @dataclass(frozen=True)
@@ -19,6 +37,8 @@ class MaterialProperties:
     preview_alpha: float
 
     def __post_init__(self) -> None:
+        for field in _NUMERIC_FIELDS:
+            _require_finite_number(field, getattr(self, field))
         require_positive(self.density_lb_per_ft3, "density_lb_per_ft3")
         require_positive(
             self.thermal_conductivity_w_per_mk,

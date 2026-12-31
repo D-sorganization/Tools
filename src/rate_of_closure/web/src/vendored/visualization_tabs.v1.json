@@ -376,11 +376,12 @@
     {
       "surface": "pyqt",
       "tab_id": "putting",
-      "purpose": "Inspect model-conditional putt path, speed, synchronized sample state, and orbitable 3-D timeline playback of the retained trajectory samples.",
+      "purpose": "Inspect the modelled putt path, speed, synchronized samples and orbitable 3-D playback. Keep the start line, break apex and effective rim on the same shot when switching distance units.",
       "data_prerequisites": [
         "Putt initial conditions, surface parameters, and putting-model identity.",
         "A complete delivered stroke: putter-head identity with its provenance kind, resolved pace, and the aim, face, path, attack, and strike-location parameters the impact solve declares.",
         "A green surface with a declared provenance — planar grade and aspect, or an imported heightfield read through its own declared wire — together with the hole distance and the named hole-capture model.",
+        "The accepted putting result supplies the launch direction, break apex and effective hole radius. Draw the effective rim only for a positive radius.",
         "The retained integrator samples the playback timeline replays, lifted onto the same green surface the putt was solved on."
       ],
       "counterpart_tab_id": "putting",
