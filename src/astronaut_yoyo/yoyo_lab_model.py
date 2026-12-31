@@ -21,6 +21,7 @@ from __future__ import annotations
 import math
 from collections.abc import Callable
 from dataclasses import dataclass
+from fractions import Fraction
 
 import numpy as np
 from scipy.integrate import DOP853, solve_ivp
@@ -167,9 +168,14 @@ def slack_threshold_n(params: AxleYoyoParams, v_scale_mps: float) -> float:
     """Strict compression threshold eps_T = 1e-10 * max(mu*V^2/L, mu*a*w0^2)."""
     _, mu = _masses(params)
     speed = _positive("v_scale_mps", v_scale_mps)
-    t_orb = mu * speed**2 / params.max_length_m
-    t_sp = mu * params.axle_radius_m * params.initial_spin_radps**2
-    return _SLACK_SCALE * max(t_orb, t_sp)
+    # Neither squared rate has to fit in binary64. Compare the two
+    # accelerations exactly and round only the final SI force at launch.
+    orbital = Fraction(speed) ** 2 / Fraction(params.max_length_m)
+    spin = Fraction(params.axle_radius_m) * Fraction(params.initial_spin_radps) ** 2
+    try:
+        return float(Fraction(_SLACK_SCALE) * Fraction(mu) * max(orbital, spin))
+    except OverflowError as exc:
+        raise YoyoLabError("slack threshold outside the representable range") from exc
 
 
 def _scaled_slack_threshold(params: AxleYoyoParams, speed: float) -> float:
@@ -264,7 +270,9 @@ def _build_run(
     p_lin = p.mass_hand_kg * vh + p.mass_axle_kg * va
     rv, iner = vh - va, p.axle_inertia_kgm2
     h_com = events.angular_momentum(st, p.axle_radius_m, mu, iner)
-    ke = 0.5 * (mu * np.sum(rv**2, axis=1) + iner * st[:, 3] ** 2)
+    # As at launch, form spin momentum before multiplying by spin again.
+    spin = st[:, 3]
+    ke = 0.5 * (mu * np.sum(rv**2, axis=1) + iner * spin * spin)
     jump, e0 = max(turn.jump_disp_m) if turn else 0.0, float(ke[0])
     pe = he = ee = 0.0
     if e0 > 0.0:
@@ -437,7 +445,7 @@ def simulate_axle_yoyo(params: AxleYoyoParams) -> AxleYoyoRun:
     a, iner = float(params.axle_radius_m), float(params.axle_inertia_kgm2)
     mt, mu = map(float, _masses(params))
     try:
-        e0 = 0.5 * (mu * ((a * w0) ** 2 + (l0 * td0) ** 2) + iner * w0**2)
+        e0 = 0.5 * (mu * ((a * w0) ** 2 + (l0 * td0) ** 2) + iner * w0 * w0)
     except OverflowError as exc:
         raise YoyoLabError("launch energy outside the representable range") from exc
     if not (stationary := w0 == td0 == 0.0):
