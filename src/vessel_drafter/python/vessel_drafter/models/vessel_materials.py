@@ -18,8 +18,8 @@ _NUMERIC_FIELDS = (
 def _require_finite_number(field: str, value: float) -> None:
     """Reject booleans and non-finite numbers that JSON cannot round-trip."""
     try:
-        finite = isfinite(value)  # type: ignore[arg-type]
-    except TypeError:
+        finite = isfinite(value)
+    except (TypeError, OverflowError, ValueError):
         finite = False
     if isinstance(value, bool) or not finite:
         raise ValueError(f"{field} must be a finite number, got {value!r}")

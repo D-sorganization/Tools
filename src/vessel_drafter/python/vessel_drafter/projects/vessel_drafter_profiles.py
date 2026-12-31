@@ -16,7 +16,11 @@ HEAD_SAMPLE_COUNT = 48
 
 def _require_sample_count(sample_count: int) -> None:
     """Require at least one sample interval before dividing by the count."""
-    if isinstance(sample_count, bool) or sample_count < 1:
+    if (
+        isinstance(sample_count, bool)
+        or not isinstance(sample_count, int)
+        or sample_count < 1
+    ):
         raise ValueError(
             f"sample_count must be a positive integer, got {sample_count!r}"
         )

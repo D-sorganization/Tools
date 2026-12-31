@@ -42,8 +42,16 @@ def test_material_rejects_bool_and_nonfinite_numeric_fields(
         MaterialProperties(**row)
 
 
-@pytest.mark.parametrize("sample_count", [0, -1, -48])
-def test_head_curves_reject_nonpositive_sample_count(sample_count: int) -> None:
+@pytest.mark.parametrize("field", _NUMERIC_FIELDS)
+def test_material_rejects_overflowing_int(field: str) -> None:
+    """A huge int overflows isfinite; surface it as ValueError."""
+    row = {**_ROW, field: 10**400}
+    with pytest.raises(ValueError, match=field):
+        MaterialProperties(**row)
+
+
+@pytest.mark.parametrize("sample_count", [0, -1, -48, True, 1.5, "2"])
+def test_head_curves_reject_nonpositive_sample_count(sample_count: object) -> None:
     """A curve needs at least one sample interval; never divide by the count."""
     with pytest.raises(ValueError, match="sample_count"):
         build_top_head_curve(DEFAULT_VESSEL_DRAFTER_LAYOUT, sample_count=sample_count)
