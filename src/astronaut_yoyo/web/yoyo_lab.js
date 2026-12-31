@@ -437,18 +437,18 @@
 
   // Select the nearer adjacent binary64 length by comparing the exact
   // square of their midpoint. Even a finite length can have an infinite square.
-  function nearestLength(squared, scale, maximum) {
-    const upper = firstReached(0, maximum, value => value ** 2n * scale >= squared);
-    if (upper === null || squared <= 0n) {
-      throw new RangeError("invalid squared length at the launch horizon");
+  // Compare four times each trial square so half-unit midpoints stay integral.
+  function nearestLength(compare, maximum) {
+    const upper = firstReached(0, maximum, value => compare(4n * value ** 2n) >= 0n);
+    if (upper === null || upper === 0) {
+      throw new RangeError("invalid squared length at the horizon");
     }
     const value = new Float64Array([upper]);
     const bits = new BigUint64Array(value.buffer);
     bits[0] -= 1n;
     const lower = value[0];
-    const midpoint = (unitsOf(lower) + unitsOf(upper)) ** 2n * scale;
-    const difference = 4n * squared - midpoint;
-    return difference < 0n || (difference === 0n && bits[0] % 2n === 0n) ? lower : upper;
+    const difference = compare((unitsOf(lower) + unitsOf(upper)) ** 2n);
+    return difference > 0n || (difference === 0n && bits[0] % 2n === 0n) ? lower : upper;
   }
 
   function launchExtension(cfg) {
@@ -461,9 +461,9 @@
     const limit = unitsOf(cfg.maxLength) ** 2n * scale;
     // An inward launch at L must ignore the root at zero.
     const arrival = firstReached(0, cfg.duration, time => time > 0n && squared(time) >= limit);
-    const length = arrival === null
-      ? nearestLength(squared(unitsOf(cfg.duration)), scale, cfg.maxLength) : cfg.maxLength;
-    return { arrival, length };
+    if (arrival !== null) return { arrival, length: cfg.maxLength };
+    const final = 4n * squared(unitsOf(cfg.duration));
+    return { arrival, length: nearestLength(trial => trial * scale - final, cfg.maxLength) };
   }
 
   // As in _clearance.py, (l²)'' = 2C. The jump preserves the discriminant
@@ -473,17 +473,29 @@
     const limit = unitsOf(cfg.handClearance) ** 2n;
     const discriminant = inertia * radial ** 2n -
       curvature * (initial ** 2n - limit);
-    if (discriminant <= 0n) return null;
-    // q <= C t² + 2 sqrt(D) t stays true after both roots. Align q
-    // with C t² (u² versus u⁶) before squaring the positive remainder.
-    const shift = 4n * UNIT_BITS;
-    const gap = (unitsOf(length) ** 2n - limit) * inertia << shift;
-    const factor = 4n * discriminant * inertia << shift;
-    return firstReached(start, cfg.duration, elapsed => {
-      const squared = elapsed ** 2n;
-      const remaining = gap - curvature * squared;
-      return remaining <= 0n || remaining ** 2n <= factor * squared;
+    if (discriminant <= 0n) return { arrival: null, length: null };
+    // On descent l l' = clock - √peak. After a payout the clock includes
+    // |l0 l0'| and peak = 4 D(L). Never start from rounded turnaround time.
+    // Clock includes inertia in units u^8, so align D with clock² in u^16.
+    const scale = inertia << (4n * UNIT_BITS);
+    const offset = start === 0 ? 0n :
+      (radial < 0n ? -radial : radial) * inertia << (2n * UNIT_BITS);
+    const peak = scale * (start === 0 ? inertia * radial ** 2n :
+      4n * (discriminant + curvature * (unitsOf(length) ** 2n - limit)));
+    function compare(clockSq, trial) {
+      const target = (4n * discriminant + curvature * (trial - 4n * limit)) * scale;
+      // Compare 4 D(z) with 4 (√peak - clock)². Square only when
+      // the remainder and 8 clock √peak have the same sign.
+      const remainder = 4n * (peak + clockSq) - target;
+      return remainder < 0n ? -remainder : 64n * peak * clockSq - remainder ** 2n;
+    }
+    const arrival = firstReached(0, cfg.duration, time => {
+      const clockSq = (curvature * time + offset) ** 2n;
+      return clockSq >= peak || compare(clockSq, 4n * limit) >= 0n;
     });
+    if (arrival !== null) return { arrival, length: null };
+    const clockSq = (curvature * unitsOf(cfg.duration) + offset) ** 2n;
+    return { arrival, length: nearestLength(trial => compare(clockSq, trial), length) };
   }
 
   // Integrate one smooth taut branch to its first terminal event, then resample
@@ -492,7 +504,7 @@
     if (cfg.rate === 0) return neutralBranch(cfg, tStart, start, side);
     const inbound = inboundAtClearance(cfg, start, side);
     const launch = tStart === 0 && side === cfg.side;
-    let span, clearance = null, extension = null;
+    let span, clearance = null, extension = null, lastLength = null;
     if (inbound) {
       finite("solver span", cfg.duration);
       span = solverSpan(tStart, tStart, g.time);
@@ -503,11 +515,12 @@
     } else {
       span = solverSpan(tStart, cfg.duration, g.time);
       if (side * start[3] > side * start[2]) {
-        clearance = inboundClearance(cfg, tStart, start[0]);
+        ({ arrival: clearance, length: lastLength } = inboundClearance(cfg, tStart, start[0]));
         if (clearance !== null) span = solverSpan(tStart, clearance, g.time);
       }
-      if (launch && clearance === null) {
+      if (launch && clearance === null && lastLength === null) {
         extension = launchExtension(cfg);
+        lastLength = extension.length;
         if (extension.arrival !== null) span = solverSpan(tStart, extension.arrival, g.time);
       }
     }
@@ -561,7 +574,7 @@
       .map((sample, index) => index === 0 || !steps.length
         ? start.slice() : toDimensional(cfg, g, sample));
     if (reason === "hand_clearance") states[states.length - 1][0] = cfg.handClearance;
-    if (extension && reason !== "slack") states[states.length - 1][0] = extension.length;
+    if (lastLength !== null && reason !== "slack") states[states.length - 1][0] = lastLength;
     const slackTime = reason === "slack" ? end : null;
     return { times: uniformGrid(cfg, tStart, end), states, end, reason, slackTime };
   }
