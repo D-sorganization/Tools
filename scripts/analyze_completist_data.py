@@ -62,18 +62,29 @@ def is_excluded(filepath: str) -> bool:
     if fp.startswith("./"):
         fp = fp[2:]
 
+    parts = fp.split("/")
     for excl in EXCLUDED_PATHS:
-        if fp.startswith(excl) or excl in fp:
+        if excl.endswith("/"):
+            if excl[:-1] in parts:
+                return True
+        elif fp == excl or fp.endswith("/" + excl) or excl in parts:
             return True
     return False
 
 
+_GREP_LINE_PATTERN = re.compile(r"^((?:[A-Za-z]:)?[^:]+):(\d+):(.*)$")
+
+
 def _parse_grep_line(line: str) -> tuple[str | None, str | None, str | None]:
-    """Parse a standard 'file:line:content' grep output line."""
-    parts = line.split(":", 2)
-    if len(parts) < 3:
+    """Parse a standard 'file:line:content' grep output line.
+
+    A leading drive letter (``D:\\...``) is part of the path, not a field
+    separator, and the line-number field must be numeric.
+    """
+    match = _GREP_LINE_PATTERN.match(line)
+    if match is None:
         return None, None, None
-    return parts[0], parts[1], parts[2].strip()
+    return match.group(1), match.group(2), match.group(3).strip()
 
 
 def _scan_completist_file(
@@ -285,10 +296,13 @@ def generate_mermaid_charts(
     # Let's do a simple count by top-level dir
     counts: dict[str, int] = {}
     for item in criticals + todos + fixmes:
-        path_parts = item["file"].split("/")
+        normalized = item["file"].replace("\\", "/")
+        while normalized.startswith("./"):
+            normalized = normalized[2:]
+        path_parts = [part for part in normalized.split("/") if part]
         root = path_parts[0] if path_parts else "unknown"
-        if root in [".", "src"]:
-            root = path_parts[1] if len(path_parts) > 1 else root
+        if root == "src" and len(path_parts) > 1:
+            root = path_parts[1]
         counts[root] = counts.get(root, 0) + 1
 
     sorted_mods = sorted(counts.items(), key=lambda x: x[1], reverse=True)[:5]

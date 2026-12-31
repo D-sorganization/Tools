@@ -6,6 +6,7 @@ This script systematically fixes common DRY violations across the codebase
 with better pattern matching and import management.
 """
 
+import ast
 import logging
 import re
 import sys
@@ -19,42 +20,61 @@ TOTAL_FIXES = 0
 
 
 def ensure_import(content: str, import_line: str, fallback: str = "") -> str:
-    """Ensure an import exists, adding it after existing imports."""
+    """Ensure an import exists, adding it after the last top-level import.
+
+    Placement is derived from the syntax tree so parenthesized imports are
+    inserted after their closing line and function-local imports are never
+    mistaken for top-level anchors.
+    """
     if import_line in content:
         return content
 
-    # Find the last import statement
-    import_pattern = r"^(import |from .* import )"
-    lines = content.split("\n")
-    last_import_idx = -1
-
-    for i, line in enumerate(lines):
-        if re.match(import_pattern, line.strip()):
-            last_import_idx = i
-
-    if last_import_idx >= 0:
-        # Add after last import
-        insert_idx = last_import_idx + 1
-        # Skip blank lines after imports
-        while insert_idx < len(lines) and not lines[insert_idx].strip():
-            insert_idx += 1
-
-        if fallback:
-            new_lines = (
-                lines[:insert_idx]
-                + [""]
-                + [import_line]
-                + [fallback]
-                + lines[insert_idx:]
-            )
-        else:
-            new_lines = lines[:insert_idx] + [""] + [import_line] + lines[insert_idx:]
-        return "\n".join(new_lines)
-
-    # No imports found, add at top
+    insertion = import_line.split("\n")
     if fallback:
-        return f"{import_line}\n{fallback}\n{content}"
-    return f"{import_line}\n{content}"
+        insertion += fallback.split("\n")
+
+    try:
+        tree = ast.parse(content)
+    except SyntaxError:
+        return import_line + "\n" + content
+
+    lines = content.split("\n")
+    last_import_end = 0
+    for node in tree.body:
+        if isinstance(node, (ast.Import, ast.ImportFrom)):
+            last_import_end = max(last_import_end, node.end_lineno or node.lineno)
+
+    if last_import_end:
+        return "\n".join(
+            lines[:last_import_end] + [""] + insertion + lines[last_import_end:]
+        )
+
+    # No imports: keep a module docstring first when one is present.
+    first = tree.body[0] if tree.body else None
+    if (
+        isinstance(first, ast.Expr)
+        and isinstance(first.value, ast.Constant)
+        and isinstance(first.value.value, str)
+    ):
+        at = first.end_lineno or 1
+        return "\n".join(lines[:at] + [""] + insertion + lines[at:])
+    return "\n".join(insertion + lines)
+
+
+def _inside_generated_fallback(content: str, pos: int, marker: str) -> bool:
+    """Whether *pos* lies inside a fallback function this script generated.
+
+    Re-running the fixer must be a fixed point: the fallback bodies call the
+    very patterns being replaced (``pd.read_csv``, ``df.to_csv``), so matches
+    inside them are left alone.
+    """
+    start = content.rfind(marker, 0, pos)
+    if start < 0:
+        return False
+    for line in content[start:pos].splitlines()[1:]:
+        if line.strip() and not line[0].isspace():
+            return False
+    return True
 
 
 def fix_json_load_patterns(content: str) -> tuple[str, int]:
@@ -141,7 +161,7 @@ def fix_json_dump_patterns(content: str) -> tuple[str, int]:
     if fixes > 0:
         content = ensure_import(
             content,
-            "try:\n    from utils.file_utils import safe_write_json\nexcept ImportError:\n    import json\n    def safe_write_json(path, data, indent=2, create_parents=True):\n        Path(path).parent.mkdir(parents=True, exist_ok=True)\n        with open(path, 'w', encoding='utf-8') as f:\n            json.dump(data, f, indent=indent)",
+            "try:\n    from utils.file_utils import safe_write_json\nexcept ImportError:\n    import json\n    from pathlib import Path\n    def safe_write_json(path, data, indent=2, create_parents=True):\n        Path(path).parent.mkdir(parents=True, exist_ok=True)\n        with open(path, 'w', encoding='utf-8') as f:\n            json.dump(data, f, indent=indent)",
         )
 
     return content, fixes
@@ -156,7 +176,6 @@ def fix_path_join_patterns(content: str) -> tuple[str, int]:
 
     def replace(match: re.Match) -> str:
         nonlocal fixes
-        fixes += 1
         args = match.group(1)
         # Split by comma, handling strings carefully
         parts = []
@@ -186,10 +205,12 @@ def fix_path_join_patterns(content: str) -> tuple[str, int]:
         if not parts:
             return str(match.group(0))
 
-        # Build Path expression
+        fixes += 1
+        # Build Path expression, parenthesizing later parts so an inner
+        # operator (e.g. name + suffix) keeps its grouping under "/".
         result = f"Path({parts[0]})"
         for part in parts[1:]:
-            result += f" / {part}"
+            result += f" / ({part})"
 
         return result
 
@@ -314,6 +335,8 @@ def fix_csv_patterns(content: str) -> tuple[str, int]:
 
     def replace1(match: re.Match) -> str:
         nonlocal fixes
+        if _inside_generated_fallback(content, match.start(), "def safe_read_csv("):
+            return match.group(0)
         fixes += 1
         var_name = match.group(1)
         file_path = match.group(2).strip()
@@ -331,6 +354,8 @@ def fix_csv_patterns(content: str) -> tuple[str, int]:
 
     def replace2(match: re.Match) -> str:
         nonlocal fixes
+        if _inside_generated_fallback(content, match.start(), "def safe_write_csv("):
+            return match.group(0)
         fixes += 1
         df_var = match.group(1)
         file_path = match.group(2).strip()
@@ -345,7 +370,7 @@ def fix_csv_patterns(content: str) -> tuple[str, int]:
     if fixes > 0:
         content = ensure_import(
             content,
-            "try:\n    from utils.csv_utils import safe_read_csv, safe_write_csv\nexcept ImportError:\n    import pandas as pd\n    from pathlib import Path\n    def safe_read_csv(path, default=None, **kwargs):\n        try:\n            return pd.read_csv(path, **kwargs)\n        except Exception as e:\n            return default if default is not None else pd.DataFrame()\n    def safe_write_csv(df, path, create_parents=True, **kwargs):\n        Path(path).parent.mkdir(parents=True, exist_ok=True)\n        safe_write_csv(df, path, **kwargs)",
+            "try:\n    from utils.csv_utils import safe_read_csv, safe_write_csv\nexcept ImportError:\n    import pandas as pd\n    from pathlib import Path\n    def safe_read_csv(path, default=None, **kwargs):\n        try:\n            return pd.read_csv(path, **kwargs)\n        except Exception as e:\n            return default if default is not None else pd.DataFrame()\n    def safe_write_csv(df, path, create_parents=True, **kwargs):\n        Path(path).parent.mkdir(parents=True, exist_ok=True)\n        df.to_csv(path, **kwargs)",
         )
 
     return content, fixes

@@ -39,9 +39,9 @@ def extract_score_from_report(report_path: Path) -> float:
 
         # Look for score patterns like "Overall: 8.5" or "Score: 8.5/10"
         patterns = [
-            r"Overall.*?(\d+\.?\d*)",
-            r"Score.*?(\d+\.?\d*)",
-            r"\*\*(\d+\.?\d*)\*\*.*?/10",
+            r"Overall\W*?(-?\d+\.?\d*)",
+            r"Score\W*?(-?\d+\.?\d*)",
+            r"\*\*(-?\d+\.?\d*)\*\*.*?/10",
         ]
 
         for pattern in patterns:
@@ -66,10 +66,8 @@ def extract_issues_from_report(report_path: Path) -> list[dict[str, Any]]:
 
         # Look for severity markers
         severity_patterns = {
-            "BLOCKER": r"BLOCKER:?\s*(.+)",
-            "CRITICAL": r"CRITICAL:?\s*(.+)",
-            "MAJOR": r"MAJOR:?\s*(.+)",
-            "MINOR": r"MINOR:?\s*(.+)",
+            severity: rf"(?<![A-Za-z]){severity}:?[ \t]*(.*)"
+            for severity in ("BLOCKER", "CRITICAL", "MAJOR", "MINOR")
         }
 
         for severity, pattern in severity_patterns.items():
