@@ -281,6 +281,16 @@ def compute_max_load(
     best_time_index, best_joint, best_utilization = 0, "", 0.0
     # Sentinel until a feasible load is proven; never report the untested bound.
     last_feasible_load = 0.0
+    # The lower bound itself may be the feasible answer (narrow range or
+    # limit just above lo); prove it before bisecting.
+    lo_feasible, lo_time, lo_joint, lo_utilization = is_feasible(lo)
+    if lo_feasible:
+        last_feasible_load = lo
+        best_time_index, best_joint, best_utilization = (
+            lo_time,
+            lo_joint,
+            lo_utilization,
+        )
 
     while hi - lo > tol:
         mid = (lo + hi) / 2.0

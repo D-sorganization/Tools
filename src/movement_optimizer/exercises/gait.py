@@ -84,10 +84,10 @@ def make_gait_config(
 
     via_points = _gait_via_points()
 
-    # No external load during walking
-    # Deadlift masses exclude the arms, which the non-squat COM path adds
-    # separately at the shoulder; m_squat would count them twice.
-    dyn = LagrangianDynamics(body, body.m_deadlift.copy(), body.I_deadlift.copy(), 0.0)
+    # Deadlift masses exclude the arms; carry them as the tip load (the
+    # deadlift/clean/snatch pattern) so dynamics retain arm mass without
+    # the non-squat COM path counting it twice.
+    dyn = LagrangianDynamics(body, body.m_deadlift.copy(), body.I_deadlift.copy(), body.m_arms)
 
     q_start = np.array([via_points[0][1], via_points[0][2], via_points[0][3]])
     q_end = np.array([via_points[-1][1], via_points[-1][2], via_points[-1][3]])

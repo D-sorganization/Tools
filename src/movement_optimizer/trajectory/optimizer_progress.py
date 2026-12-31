@@ -95,7 +95,7 @@ class ProgressTracker:
     def emit(self, current_cost: float) -> None:
         """Build and dispatch a ProgressReport to the callback."""
         elapsed = time.monotonic() - self._start_time
-        if self._last_report_cost is not None:
+        if self._last_report_cost is not None and self._last_report_cost != 0:
             prev = self._last_report_cost
             improvement = (prev - current_cost) / abs(prev) * 100
         else:

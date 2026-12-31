@@ -94,6 +94,54 @@ def test_hill_model_rejects_nonpositive_k_shape(k_shape: float) -> None:
         HillTorqueModel(10.0, 0.0, k_shape=k_shape)
 
 
+def test_progress_tracker_zero_previous_cost_does_not_divide() -> None:
+    """emit with previous report cost 0 must not raise ZeroDivisionError."""
+    reports: list[trajectory.ProgressReport] = []
+    tracker = trajectory.ProgressTracker(reports.append)
+    tracker.reset()
+    tracker.emit(0.0)
+    tracker.emit(0.0)
+    assert reports[-1].improvement_pct == 0.0
+
+
+def test_gait_dynamics_retain_arm_mass_as_tip_load() -> None:
+    """Gait torques keep arm mass (deadlift pattern), not dropped with m_deadlift."""
+    body = BodyModel(60.0, 1.6)
+    gait = make_gait_config(body)[0]
+    reference = LagrangianDynamics(
+        body, body.m_deadlift.copy(), body.I_deadlift.copy(), body.m_arms
+    )
+    q = np.array([0.25, 0.3, 0.4])
+    zero = np.zeros(3)
+    assert gait.inverse_dynamics(q, zero, zero) == pytest.approx(
+        reference.inverse_dynamics(q, zero, zero)
+    )
+    assert gait.com_position(q, "gait")[0] == pytest.approx(reference.com_position(q, "gait")[0])
+
+
+def _max_load_with_limit(
+    limit: float, load_range: tuple[float, float], tol: float
+) -> tuple[float, int, str, float]:
+    body = BodyModel(60.0, 1.6)
+    joints = JointTorqueSet(("wrist",), {"wrist": limit}, {"wrist": 0.0})
+    zeros = np.zeros((1, 1))
+    with patch.object(trajectory, "TrajectoryOptimizer", autospec=True) as fake:
+
+        def config(subject: object, load: float) -> tuple[object, object, object, object]:
+            fake.return_value.optimize.return_value = SimpleNamespace(
+                success=True, q=zeros, qd=zeros, torques=np.array([[load]])
+            )
+            return object(), zeros[0], zeros[0], np.array([[-1.0, 1.0]])
+
+        return compute_max_load(config, body, joints, "synthetic", load_range=load_range, tol=tol)
+
+
+def test_max_load_lower_bound_feasible_is_reported() -> None:
+    """If lo itself is feasible, report it instead of the zero sentinel."""
+    assert _max_load_with_limit(5.01, (5.0, 6.0), 0.125)[0] == pytest.approx(5.0)
+    assert _max_load_with_limit(100.0, (5.0, 5.4), 0.5)[0] == pytest.approx(5.0)
+
+
 def test_max_load_infeasible_returns_zero_sentinel() -> None:
     """When no load in range is feasible, never report the untested lower bound."""
     body = BodyModel(60.0, 1.6)
