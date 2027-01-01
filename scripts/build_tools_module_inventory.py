@@ -31,6 +31,7 @@ from scripts.tools_module_inventory_extractors import (
 )
 from scripts.tools_module_inventory_imports import python_scientific_import
 from scripts.tools_module_inventory_storage import (
+    build_aggregate_from_shards,
     check_projection,
     project_shards,
     write_projection,
@@ -519,7 +520,7 @@ def build_inventory(root: Path = ROOT) -> dict[str, object]:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    """Write or check the deterministic registry."""
+    """Write, check, or aggregate the deterministic registry."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--check", action="store_true", help="fail if the registry is missing or stale"
@@ -527,9 +528,22 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument(
         "--strict",
         action="store_true",
-        help="require checked-in index to match byte-for-byte without check-time derivation",
+        help="require the aggregate to match byte-for-byte without check-time derivation",
+    )
+    parser.add_argument(
+        "--build-aggregate",
+        action="store_true",
+        help=(
+            "build the untracked aggregate manifest from the committed shards only "
+            "(Tools #6730); does not scan the source tree"
+        ),
     )
     args = parser.parse_args(argv)
+    if args.build_aggregate:
+        if args.check or args.strict:
+            parser.error("--build-aggregate cannot be combined with --check/--strict")
+        build_aggregate_from_shards(ROOT, OUTPUT_PATH)
+        return 0
     index, shards = project_shards(build_inventory(ROOT))
     if args.check:
         diagnostic = check_projection(

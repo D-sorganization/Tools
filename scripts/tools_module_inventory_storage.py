@@ -1,22 +1,24 @@
 """Package-sharded storage and verified reassembly for the Tools module inventory.
 
-Layout (Tools #4818 / #4915)
-----------------------------
-``manuals/tools/manifests/module-inventory.json`` is a *thin index*: envelope
-metadata plus one descriptor per shard. Shards live under
-``manuals/tools/manifests/module-inventory/entries-<package>.json`` and are cut
+Layout (Tools #4818 / #4915 / #6730)
+------------------------------------
+``manuals/tools/manifests/module-inventory.json`` is an *untracked build
+output* (gitignored) holding the thin index: envelope metadata plus one
+descriptor per shard. The committed source is the set of shards under
+``manuals/tools/manifests/module-inventory/entries-<package>.json``, cut
 **by top-level package** (``src/<pkg>``, ``src/shared/python/<pkg>``,
-``rust_core/<crate>``, ``scripts``, ``config``, ...), never by entry count, so a
-PR that touches one package rewrites exactly one shard and one descriptor line
-group in the index. The all-pairs conflict of the previous layout came from the
-index carrying whole-tree values (``source_tree_sha256``, ``summary``,
-``families``) that every regeneration changed; those are now *derived at load
-time* from the shards and are not stored, so two PRs touching different
-packages produce disjoint index hunks and merge cleanly.
+``rust_core/<crate>``, ``scripts``, ``config``, ...), never by entry count, so
+a PR that touches one package rewrites exactly one shard. The index is built
+from the shards by :func:`build_aggregate_from_shards` (also
+``python -m scripts.build_tools_module_inventory --build-aggregate``) and its
+whole-tree values (``source_tree_sha256``, ``summary``, ``families``) are
+*derived at load time* from the shards, never stored, so two PRs touching
+different packages touch disjoint tracked files and merge cleanly.
 
 The assembled consumer payload returned by :func:`read_inventory` is unchanged
 (``tools-module-inventory/1.0.0``: it still carries ``entries``, ``families``,
-``summary`` and ``source_tree_sha256``); only the on-disk projection changed.
+``summary`` and ``source_tree_sha256``); the aggregate index is a disposable
+cache that is rebuilt from the authoritative shards when missing or stale.
 """
 
 from __future__ import annotations
@@ -333,6 +335,45 @@ def derive_index_from_shards(root: Path) -> dict[str, object]:
     }
 
 
+def build_aggregate_from_shards(root: Path, output_path: Path) -> dict[str, object]:
+    """Build the aggregate index from on-disk shards and write it for consumers.
+
+    Preconditions: ``root`` holds a complete, self-consistent shard set under
+    ``SHARD_RELATIVE_ROOT``. Postconditions: ``output_path`` holds the
+    serialized index derived only from those shards; the returned index equals
+    :func:`derive_index_from_shards` for ``root``. No source tree is scanned.
+    """
+    index = derive_index_from_shards(root)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    output_path.write_text(_serialized(index), encoding="utf-8", newline="\n")
+    return index
+
+
+def _index_is_stale(root: Path, descriptors: list[object]) -> bool:
+    """True when the index descriptor set disagrees with the shards on disk."""
+    shard_root = root / SHARD_RELATIVE_ROOT
+    on_disk = {
+        path.relative_to(root).as_posix()
+        for path in (shard_root.glob("*.json") if shard_root.is_dir() else ())
+    }
+    declared: set[str] = set()
+    for descriptor_value in descriptors:
+        descriptor = _object(
+            descriptor_value, "shard descriptor", SHARD_DESCRIPTOR_FIELDS
+        )
+        relative = _safe_path(descriptor["path"], "shard path")
+        absolute = root.joinpath(*relative.parts)
+        if not absolute.is_file():
+            return True
+        if (
+            hashlib.sha256(_normalized_bytes(absolute)).hexdigest()
+            != descriptor["content_sha256_lf"]
+        ):
+            return True
+        declared.add(relative.as_posix())
+    return declared != on_disk
+
+
 def check_projection(
     root: Path,
     output_path: Path,
@@ -365,48 +406,46 @@ def _read_json(path: Path) -> object:
 
 
 def read_inventory(root: Path, index_path: Path | None = None) -> dict[str, object]:
-    """Load, verify, and assemble a sharded inventory as one consumer payload."""
-    index_path_specified = index_path is not None
+    """Load, verify, and assemble a sharded inventory as one consumer payload.
+
+    The aggregate index is a disposable cache (Tools #6730): when it is
+    missing, malformed, or stale relative to the authoritative shards -- even
+    when ``index_path`` was passed explicitly -- the index is re-derived from
+    the shards instead of failing the consumer.
+    """
     if index_path is None:
         index_path = root / "manuals" / "tools" / "manifests" / "module-inventory.json"
 
+    index: dict[str, object] | None = None
     if index_path.is_file():
-        index = _object(_read_json(index_path), "module inventory index", INDEX_FIELDS)
-        if index["schema_version"] != MODULE_INVENTORY_SCHEMA_VERSION:
-            raise ToolsModuleInventoryError(
-                "module inventory schema version is unsupported"
+        try:
+            candidate = _object(
+                _read_json(index_path), "module inventory index", INDEX_FIELDS
             )
-        if index["authority"] != AUTHORITY or index["release_status"] != RELEASE_STATUS:
-            raise ToolsModuleInventoryError(
-                "module inventory index authority is unsupported"
-            )
-        descriptors = _array(index["shards"], "shards")
-        if not descriptors:
-            raise ToolsModuleInventoryError("module inventory index requires shards")
-        if not index_path_specified:
-            # When index_path was omitted, re-derive from shards if the on-disk cache is stale
-            stale = False
-            for descriptor_value in descriptors:
-                d = _object(
-                    descriptor_value, "shard descriptor", SHARD_DESCRIPTOR_FIELDS
+            if candidate["schema_version"] != MODULE_INVENTORY_SCHEMA_VERSION:
+                raise ToolsModuleInventoryError(
+                    "module inventory schema version is unsupported"
                 )
-                rel = _safe_path(d["path"], "shard path")
-                abs_path = root.joinpath(*rel.parts)
-                if not abs_path.is_file():
-                    stale = True
-                    break
-                if (
-                    hashlib.sha256(_normalized_bytes(abs_path)).hexdigest()
-                    != d["content_sha256_lf"]
-                ):
-                    stale = True
-                    break
-            if stale:
-                index = derive_index_from_shards(root)
-                descriptors = _array(index["shards"], "shards")
-    else:
+            if (
+                candidate["authority"] != AUTHORITY
+                or candidate["release_status"] != RELEASE_STATUS
+            ):
+                raise ToolsModuleInventoryError(
+                    "module inventory index authority is unsupported"
+                )
+            candidate_descriptors = _array(candidate["shards"], "shards")
+            if not candidate_descriptors:
+                raise ToolsModuleInventoryError(
+                    "module inventory index requires shards"
+                )
+            if not _index_is_stale(root, candidate_descriptors):
+                index = candidate
+        except (ToolsModuleInventoryError, OSError, ValueError):
+            index = None
+
+    if index is None:
         index = derive_index_from_shards(root)
-        descriptors = _array(index["shards"], "shards")
+    descriptors = _array(index["shards"], "shards")
     entries: list[dict[str, object]] = []
     declared_paths: list[str] = []
     declared_packages: list[str] = []

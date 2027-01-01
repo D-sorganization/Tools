@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import cast
 
+from scripts.tools_module_inventory_storage import derive_index_from_shards
 from scripts.tools_textbook_chapter_contract import (
     TextbookChapterError,
     load_chapter_contract,
@@ -336,20 +337,8 @@ def _calculation_ids(value: object) -> tuple[str, ...]:
 
 
 def _module_ids(root: Path) -> set[str]:
-    manifest = _object(
-        _load(root.joinpath(*MODULE_MANIFEST_PATH.parts)),
-        "module manifest",
-        {
-            "authority",
-            "blockers",
-            "hash_contract",
-            "producer",
-            "release_status",
-            "schema_version",
-            "scope",
-            "shards",
-        },
-    )
+    """Return module IDs from the committed shards, never the build-only aggregate."""
+    manifest = derive_index_from_shards(root)
     identifiers: set[str] = set()
     for shard in _array(manifest["shards"], "module shards"):
         item = cast(dict[str, object], shard)
