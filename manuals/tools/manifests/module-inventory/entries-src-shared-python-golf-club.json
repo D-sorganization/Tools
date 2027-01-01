@@ -989,7 +989,6 @@
       "review_status": "review-required",
       "risk_tags": [
         "downstream-consumer-risk",
-        "public-api",
         "scientific-review-required",
         "source-provenance-unmapped",
         "test-evidence-unmapped",
@@ -1001,7 +1000,7 @@
         "chapters": "unmapped-pending-TOOLS-D4",
         "citations": "unavailable",
         "equation_pathway": "unmapped-pending-TOOLS-D4",
-        "public_surfaces": "mapped",
+        "public_surfaces": "unavailable",
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "unavailable",
@@ -1010,31 +1009,14 @@
       },
       "traceability": {
         "adr_paths": [
-          "docs/adr/ADR-002-shared-library-module-structure.md",
-          "docs/adr/ADR-003-api-stability-policy.md"
+          "docs/adr/ADR-002-shared-library-module-structure.md"
         ],
         "artifact_sha256": [],
         "chapter_paths": [],
         "citation_refs": [],
         "equation_refs": [],
         "public_routes": [],
-        "public_surfaces": [
-          {
-            "kind": "constant",
-            "name": "_ABSOLUTE_TOLERANCE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_MAX_RATE_STEP",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_RELATIVE_TOLERANCE",
-            "signature": null
-          }
-        ],
+        "public_surfaces": [],
         "test_paths": [],
         "unit_mentions": [
           "s"
@@ -1416,21 +1398,6 @@
           {
             "kind": "constant",
             "name": "MM_PER_M",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_BORE_OVERRUN_FACTOR",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_FIXED_STEP_TIMESTAMP",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_PLANAR_ALIGNMENT_TOLERANCE",
             "signature": null
           },
           {
@@ -4053,31 +4020,6 @@
         "equation_refs": [],
         "public_routes": [],
         "public_surfaces": [
-          {
-            "kind": "constant",
-            "name": "_ROD_GRADIENT",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_ROD_MASS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_X_BENDING",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_Y_BENDING",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_Y_SIGNS",
-            "signature": null
-          },
           {
             "kind": "function",
             "name": "spatial_element",

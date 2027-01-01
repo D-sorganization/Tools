@@ -165,31 +165,6 @@
         "public_routes": [],
         "public_surfaces": [
           {
-            "kind": "constant",
-            "name": "_NUM_SIGNALS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_REPEATS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_REPO_ROOT",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SCALES",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SEED",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "bench_csv_full_load",
             "signature": "csv_paths: dict[int, Path], loader: DataLoader"

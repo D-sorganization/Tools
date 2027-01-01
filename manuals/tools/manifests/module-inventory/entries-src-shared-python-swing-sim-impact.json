@@ -1429,16 +1429,6 @@
             "signature": null
           },
           {
-            "kind": "constant",
-            "name": "_MAX_ANGLE_DEG",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_MM_TO_M",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "derive_delivery",
             "signature": "params: DeliveryParameters, clubhead_angular_velocity: np.ndarray | None=None"
@@ -1531,11 +1521,6 @@
             "signature": null
           },
           {
-            "kind": "constant",
-            "name": "_EPSILON",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "analyze_dplane",
             "signature": "travel_vector: object, face_normal: object, *, target: object=(1.0, 0.0, 0.0), up: object=(0.0, 1.0, 0.0), frame_id: str='app_frame:x_target,y_up,z_right'"
@@ -1604,11 +1589,6 @@
           {
             "kind": "class",
             "name": "GearEffectResult",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_CONTACT_RAMP_FACTOR",
             "signature": null
           },
           {
@@ -1703,16 +1683,6 @@
           {
             "kind": "constant",
             "name": "SPHERE_ROLLING_CAP_FACTOR",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_DEFAULT_REFERENCE_UP",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_FALLBACK_REFERENCE_UP",
             "signature": null
           },
           {
@@ -1885,11 +1855,6 @@
           {
             "kind": "class",
             "name": "PreImpactState",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_IMPACT_PARAMETER_FIELDS",
             "signature": null
           }
         ],

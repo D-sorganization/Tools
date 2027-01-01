@@ -269,16 +269,6 @@
             "signature": null
           },
           {
-            "kind": "constant",
-            "name": "_HEX_COLOR_RE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_NOTE_ID_RE",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "normalize_color",
             "signature": "value: str, *, field_name: str='color'"

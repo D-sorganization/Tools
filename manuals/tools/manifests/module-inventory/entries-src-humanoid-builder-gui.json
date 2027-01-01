@@ -333,41 +333,6 @@
             "signature": null
           },
           {
-            "kind": "constant",
-            "name": "_ALIGN_CENTER",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_HORIZONTAL",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_POLICY_EXPANDING",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_POLICY_FIXED",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_RESIZE_MODE_RESIZE_TO_CONTENTS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_RESIZE_MODE_STRETCH",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SCROLL_BAR_ALWAYS_OFF",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "main",
             "signature": ""

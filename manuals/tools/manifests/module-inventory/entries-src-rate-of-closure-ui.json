@@ -425,21 +425,6 @@
             "kind": "class",
             "name": "ToolstripHost",
             "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_COMPOSITOR_DISABLED_REASON",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_MODULE_ID_ROLE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_PROJECT_DISABLED_REASON",
-            "signature": null
           }
         ],
         "test_paths": [
@@ -1392,16 +1377,6 @@
           {
             "kind": "constant",
             "name": "VIEW_MODES",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_LIGHT_DIR",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_MESH_BASE_RGB",
             "signature": null
           },
           {
@@ -3226,31 +3201,6 @@
             "kind": "class",
             "name": "ImpactLayerControls",
             "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_DEFAULT_LAYERS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_LAYER_DEFINITIONS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SETTINGS_APP",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SETTINGS_KEY",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SETTINGS_ORG",
-            "signature": null
           }
         ],
         "test_paths": [],
@@ -4606,16 +4556,14 @@
       "path": "src/rate_of_closure/ui/pyqt6/main_window_contracts.py",
       "purpose": "Immutable presentation tables used by the PyQt main window.",
       "review_status": "inventory-baseline",
-      "risk_tags": [
-        "public-api"
-      ],
+      "risk_tags": [],
       "states": {
         "adrs": "mapped",
         "artifacts": "not-applicable",
         "chapters": "unmapped-pending-TOOLS-D4",
         "citations": "not-applicable",
         "equation_pathway": "not-applicable",
-        "public_surfaces": "mapped",
+        "public_surfaces": "unavailable",
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "not-applicable",
@@ -4624,41 +4572,14 @@
       },
       "traceability": {
         "adr_paths": [
-          "docs/adr/ADR-002-shared-library-module-structure.md",
-          "docs/adr/ADR-003-api-stability-policy.md"
+          "docs/adr/ADR-002-shared-library-module-structure.md"
         ],
         "artifact_sha256": [],
         "chapter_paths": [],
         "citation_refs": [],
         "equation_refs": [],
         "public_routes": [],
-        "public_surfaces": [
-          {
-            "kind": "constant",
-            "name": "_METRIC_ROWS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_QUANTITY_ROWS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_RESULT_ROWS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_TAB_HELP_KEYS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_UNITS",
-            "signature": null
-          }
-        ],
+        "public_surfaces": [],
         "test_paths": [],
         "unit_mentions": [
           "ms"
@@ -7759,11 +7680,6 @@
           {
             "kind": "constant",
             "name": "SCRUB_STEPS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SHAFT_DATUM_LABELS",
             "signature": null
           }
         ],
@@ -11461,16 +11377,6 @@
           {
             "kind": "class",
             "name": "WorkspaceNavigationMixin",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_NAVIGATION_STATE_VERSION",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_REQUIRED_TAB_IDS",
             "signature": null
           },
           {

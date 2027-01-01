@@ -665,11 +665,6 @@
         "public_routes": [],
         "public_surfaces": [
           {
-            "kind": "constant",
-            "name": "_SUPPORTED_FORMATS",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "export_vessel",
             "signature": "layout: VesselDrafterLayout=DEFAULT_VESSEL_DRAFTER_LAYOUT, output_dir: os.PathLike | str='.', stem: str='vessel_drafter', formats: Sequence[str]=('step',)"
@@ -1413,31 +1408,6 @@
         "public_routes": [],
         "public_surfaces": [
           {
-            "kind": "constant",
-            "name": "_BACKEND_ENV",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_DEFAULT_BACKEND",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_REQUESTED_BACKEND",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_RUST_AVAILABLE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_VALID_BACKENDS",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "build_default_electrode_advisor_layout",
             "signature": ""
@@ -1610,16 +1580,6 @@
           {
             "kind": "constant",
             "name": "DEFAULT_VESSEL_MATERIALS_BY_NAME",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_NUMERIC_FIELDS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_POSITIVE_FIELDS",
             "signature": null
           }
         ],

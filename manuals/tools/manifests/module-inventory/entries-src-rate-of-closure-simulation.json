@@ -896,11 +896,6 @@
         "public_routes": [],
         "public_surfaces": [
           {
-            "kind": "constant",
-            "name": "_MAX_DELIVERY_ANGLE_DEG",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "delivery_at",
             "signature": "source: SwingSource, tau: float, scenario: ImpactScenario, club: ClubSpec"
@@ -2265,26 +2260,6 @@
           {
             "kind": "constant",
             "name": "PITCH_UNIT",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_DEFAULT_EPS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_F",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_MAX_STEPS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_PRESETS",
             "signature": null
           },
           {

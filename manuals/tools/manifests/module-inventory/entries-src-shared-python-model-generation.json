@@ -127,11 +127,6 @@
         ],
         "public_surfaces": [
           {
-            "kind": "constant",
-            "name": "_PRESETS",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "quick_build",
             "signature": "height_m: float=DEFAULT_HEIGHT_M, mass_kg: float=DEFAULT_MASS_KG, preset: str | None=None, output_path: str | None=None"
@@ -4566,11 +4561,6 @@
             "kind": "class",
             "name": "ImportResult",
             "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_ALLOWED_GITHUB_HOSTS",
-            "signature": null
           }
         ],
         "test_paths": [
@@ -4732,11 +4722,6 @@
             "kind": "class",
             "name": "RepositoryModel",
             "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_ALLOWED_GITHUB_HOSTS",
-            "signature": null
           }
         ],
         "test_paths": [
@@ -4821,16 +4806,6 @@
           {
             "kind": "class",
             "name": "UserPreferences",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_EXTENSION_MAP",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_LOAD_MJCF_ERRORS",
             "signature": null
           },
           {

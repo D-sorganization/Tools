@@ -611,18 +611,19 @@
       "purpose": null,
       "review_status": "review-required",
       "risk_tags": [
+        "public-api",
         "scientific-review-required",
         "source-provenance-unmapped",
         "test-evidence-unmapped",
         "unit-contract-review"
       ],
       "states": {
-        "adrs": "unavailable",
+        "adrs": "mapped",
         "artifacts": "unmapped-pending-TOOLS-D7",
         "chapters": "unmapped-pending-TOOLS-D4",
         "citations": "unavailable",
         "equation_pathway": "unmapped-pending-TOOLS-D4",
-        "public_surfaces": "unavailable",
+        "public_surfaces": "mapped",
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "unavailable",
@@ -630,13 +631,21 @@
         "validation": "unavailable"
       },
       "traceability": {
-        "adr_paths": [],
+        "adr_paths": [
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
         "artifact_sha256": [],
         "chapter_paths": [],
         "citation_refs": [],
         "equation_refs": [],
         "public_routes": [],
-        "public_surfaces": [],
+        "public_surfaces": [
+          {
+            "kind": "function",
+            "name": "AxisAng3",
+            "signature": null
+          }
+        ],
         "test_paths": [],
         "unit_mentions": [],
         "validation_paths": []
@@ -656,18 +665,19 @@
       "purpose": null,
       "review_status": "review-required",
       "risk_tags": [
+        "public-api",
         "scientific-review-required",
         "source-provenance-unmapped",
         "test-evidence-unmapped",
         "unit-contract-review"
       ],
       "states": {
-        "adrs": "unavailable",
+        "adrs": "mapped",
         "artifacts": "unmapped-pending-TOOLS-D7",
         "chapters": "unmapped-pending-TOOLS-D4",
         "citations": "unavailable",
         "equation_pathway": "unmapped-pending-TOOLS-D4",
-        "public_surfaces": "unavailable",
+        "public_surfaces": "mapped",
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "unavailable",
@@ -675,13 +685,21 @@
         "validation": "unavailable"
       },
       "traceability": {
-        "adr_paths": [],
+        "adr_paths": [
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
         "artifact_sha256": [],
         "chapter_paths": [],
         "citation_refs": [],
         "equation_refs": [],
         "public_routes": [],
-        "public_surfaces": [],
+        "public_surfaces": [
+          {
+            "kind": "function",
+            "name": "AxisAng6",
+            "signature": null
+          }
+        ],
         "test_paths": [],
         "unit_mentions": [],
         "validation_paths": []
@@ -1040,18 +1058,19 @@
       "purpose": null,
       "review_status": "review-required",
       "risk_tags": [
+        "public-api",
         "scientific-review-required",
         "source-provenance-unmapped",
         "test-evidence-unmapped",
         "unit-contract-review"
       ],
       "states": {
-        "adrs": "unavailable",
+        "adrs": "mapped",
         "artifacts": "unmapped-pending-TOOLS-D7",
         "chapters": "unmapped-pending-TOOLS-D4",
         "citations": "unavailable",
         "equation_pathway": "unmapped-pending-TOOLS-D4",
-        "public_surfaces": "unavailable",
+        "public_surfaces": "mapped",
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "unavailable",
@@ -1059,13 +1078,21 @@
         "validation": "unavailable"
       },
       "traceability": {
-        "adr_paths": [],
+        "adr_paths": [
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
         "artifact_sha256": [],
         "chapter_paths": [],
         "citation_refs": [],
         "equation_refs": [],
         "public_routes": [],
-        "public_surfaces": [],
+        "public_surfaces": [
+          {
+            "kind": "function",
+            "name": "IKinBody",
+            "signature": null
+          }
+        ],
         "test_paths": [],
         "unit_mentions": [
           "rad"
@@ -1087,18 +1114,19 @@
       "purpose": null,
       "review_status": "review-required",
       "risk_tags": [
+        "public-api",
         "scientific-review-required",
         "source-provenance-unmapped",
         "test-evidence-unmapped",
         "unit-contract-review"
       ],
       "states": {
-        "adrs": "unavailable",
+        "adrs": "mapped",
         "artifacts": "unmapped-pending-TOOLS-D7",
         "chapters": "unmapped-pending-TOOLS-D4",
         "citations": "unavailable",
         "equation_pathway": "unmapped-pending-TOOLS-D4",
-        "public_surfaces": "unavailable",
+        "public_surfaces": "mapped",
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "unavailable",
@@ -1106,13 +1134,21 @@
         "validation": "unavailable"
       },
       "traceability": {
-        "adr_paths": [],
+        "adr_paths": [
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
         "artifact_sha256": [],
         "chapter_paths": [],
         "citation_refs": [],
         "equation_refs": [],
         "public_routes": [],
-        "public_surfaces": [],
+        "public_surfaces": [
+          {
+            "kind": "function",
+            "name": "IKinSpace",
+            "signature": null
+          }
+        ],
         "test_paths": [],
         "unit_mentions": [
           "J",
@@ -1677,7 +1713,27 @@
           },
           {
             "kind": "function",
+            "name": "as_axis_angle_translation",
+            "signature": null
+          },
+          {
+            "kind": "function",
+            "name": "as_euler_translation",
+            "signature": null
+          },
+          {
+            "kind": "function",
             "name": "as_matrix",
+            "signature": null
+          },
+          {
+            "kind": "function",
+            "name": "as_quaternion_translation",
+            "signature": null
+          },
+          {
+            "kind": "function",
+            "name": "as_rodrigues_translation",
             "signature": null
           },
           {
@@ -1687,7 +1743,17 @@
           },
           {
             "kind": "function",
+            "name": "as_rotation_translation",
+            "signature": null
+          },
+          {
+            "kind": "function",
             "name": "as_screw",
+            "signature": null
+          },
+          {
+            "kind": "function",
+            "name": "as_twist",
             "signature": null
           },
           {
@@ -1936,6 +2002,16 @@
           {
             "kind": "function",
             "name": "Rotation",
+            "signature": null
+          },
+          {
+            "kind": "function",
+            "name": "as_axis_angle",
+            "signature": null
+          },
+          {
+            "kind": "function",
+            "name": "as_euler",
             "signature": null
           },
           {
@@ -2352,18 +2428,19 @@
       "purpose": null,
       "review_status": "review-required",
       "risk_tags": [
+        "public-api",
         "scientific-review-required",
         "source-provenance-unmapped",
         "test-evidence-unmapped",
         "unit-contract-review"
       ],
       "states": {
-        "adrs": "unavailable",
+        "adrs": "mapped",
         "artifacts": "unmapped-pending-TOOLS-D7",
         "chapters": "unmapped-pending-TOOLS-D4",
         "citations": "unavailable",
         "equation_pathway": "unmapped-pending-TOOLS-D4",
-        "public_surfaces": "unavailable",
+        "public_surfaces": "mapped",
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "unavailable",
@@ -2371,13 +2448,21 @@
         "validation": "unavailable"
       },
       "traceability": {
-        "adr_paths": [],
+        "adr_paths": [
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
         "artifact_sha256": [],
         "chapter_paths": [],
         "citation_refs": [],
         "equation_refs": [],
         "public_routes": [],
-        "public_surfaces": [],
+        "public_surfaces": [
+          {
+            "kind": "function",
+            "name": "TransToRp",
+            "signature": null
+          }
+        ],
         "test_paths": [],
         "unit_mentions": [],
         "validation_paths": []
@@ -3391,18 +3476,19 @@
       "purpose": null,
       "review_status": "review-required",
       "risk_tags": [
+        "public-api",
         "scientific-review-required",
         "source-provenance-unmapped",
         "test-evidence-unmapped",
         "unit-contract-review"
       ],
       "states": {
-        "adrs": "unavailable",
+        "adrs": "mapped",
         "artifacts": "unmapped-pending-TOOLS-D7",
         "chapters": "unmapped-pending-TOOLS-D4",
         "citations": "unavailable",
         "equation_pathway": "unmapped-pending-TOOLS-D4",
-        "public_surfaces": "unavailable",
+        "public_surfaces": "mapped",
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "unavailable",
@@ -3410,13 +3496,21 @@
         "validation": "unavailable"
       },
       "traceability": {
-        "adr_paths": [],
+        "adr_paths": [
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
         "artifact_sha256": [],
         "chapter_paths": [],
         "citation_refs": [],
         "equation_refs": [],
         "public_routes": [],
-        "public_surfaces": [],
+        "public_surfaces": [
+          {
+            "kind": "function",
+            "name": "homogeneous_to_twist_angle",
+            "signature": null
+          }
+        ],
         "test_paths": [],
         "unit_mentions": [],
         "validation_paths": []
@@ -3598,18 +3692,19 @@
       "purpose": null,
       "review_status": "review-required",
       "risk_tags": [
+        "public-api",
         "scientific-review-required",
         "source-provenance-unmapped",
         "test-evidence-unmapped",
         "unit-contract-review"
       ],
       "states": {
-        "adrs": "unavailable",
+        "adrs": "mapped",
         "artifacts": "unmapped-pending-TOOLS-D7",
         "chapters": "unmapped-pending-TOOLS-D4",
         "citations": "unavailable",
         "equation_pathway": "unmapped-pending-TOOLS-D4",
-        "public_surfaces": "unavailable",
+        "public_surfaces": "mapped",
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "unavailable",
@@ -3617,13 +3712,21 @@
         "validation": "unavailable"
       },
       "traceability": {
-        "adr_paths": [],
+        "adr_paths": [
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
         "artifact_sha256": [],
         "chapter_paths": [],
         "citation_refs": [],
         "equation_refs": [],
         "public_routes": [],
-        "public_surfaces": [],
+        "public_surfaces": [
+          {
+            "kind": "function",
+            "name": "quaternion_to_axis_angle",
+            "signature": null
+          }
+        ],
         "test_paths": [],
         "unit_mentions": [],
         "validation_paths": []
@@ -3643,18 +3746,19 @@
       "purpose": null,
       "review_status": "review-required",
       "risk_tags": [
+        "public-api",
         "scientific-review-required",
         "source-provenance-unmapped",
         "test-evidence-unmapped",
         "unit-contract-review"
       ],
       "states": {
-        "adrs": "unavailable",
+        "adrs": "mapped",
         "artifacts": "unmapped-pending-TOOLS-D7",
         "chapters": "unmapped-pending-TOOLS-D4",
         "citations": "unavailable",
         "equation_pathway": "unmapped-pending-TOOLS-D4",
-        "public_surfaces": "unavailable",
+        "public_surfaces": "mapped",
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "unavailable",
@@ -3662,13 +3766,21 @@
         "validation": "unavailable"
       },
       "traceability": {
-        "adr_paths": [],
+        "adr_paths": [
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
         "artifact_sha256": [],
         "chapter_paths": [],
         "citation_refs": [],
         "equation_refs": [],
         "public_routes": [],
-        "public_surfaces": [],
+        "public_surfaces": [
+          {
+            "kind": "function",
+            "name": "quaternion_to_euler",
+            "signature": null
+          }
+        ],
         "test_paths": [],
         "unit_mentions": [],
         "validation_paths": []
@@ -3929,18 +4041,19 @@
       "purpose": null,
       "review_status": "review-required",
       "risk_tags": [
+        "public-api",
         "scientific-review-required",
         "source-provenance-unmapped",
         "test-evidence-unmapped",
         "unit-contract-review"
       ],
       "states": {
-        "adrs": "unavailable",
+        "adrs": "mapped",
         "artifacts": "unmapped-pending-TOOLS-D7",
         "chapters": "unmapped-pending-TOOLS-D4",
         "citations": "unavailable",
         "equation_pathway": "unmapped-pending-TOOLS-D4",
-        "public_surfaces": "unavailable",
+        "public_surfaces": "mapped",
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "unavailable",
@@ -3948,13 +4061,21 @@
         "validation": "unavailable"
       },
       "traceability": {
-        "adr_paths": [],
+        "adr_paths": [
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
         "artifact_sha256": [],
         "chapter_paths": [],
         "citation_refs": [],
         "equation_refs": [],
         "public_routes": [],
-        "public_surfaces": [],
+        "public_surfaces": [
+          {
+            "kind": "function",
+            "name": "rotation_matrix_to_axis_angle",
+            "signature": null
+          }
+        ],
         "test_paths": [],
         "unit_mentions": [],
         "validation_paths": []
@@ -3974,18 +4095,19 @@
       "purpose": null,
       "review_status": "review-required",
       "risk_tags": [
+        "public-api",
         "scientific-review-required",
         "source-provenance-unmapped",
         "test-evidence-unmapped",
         "unit-contract-review"
       ],
       "states": {
-        "adrs": "unavailable",
+        "adrs": "mapped",
         "artifacts": "unmapped-pending-TOOLS-D7",
         "chapters": "unmapped-pending-TOOLS-D4",
         "citations": "unavailable",
         "equation_pathway": "unmapped-pending-TOOLS-D4",
-        "public_surfaces": "unavailable",
+        "public_surfaces": "mapped",
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "unavailable",
@@ -3993,13 +4115,21 @@
         "validation": "unavailable"
       },
       "traceability": {
-        "adr_paths": [],
+        "adr_paths": [
+          "docs/adr/ADR-003-api-stability-policy.md"
+        ],
         "artifact_sha256": [],
         "chapter_paths": [],
         "citation_refs": [],
         "equation_refs": [],
         "public_routes": [],
-        "public_surfaces": [],
+        "public_surfaces": [
+          {
+            "kind": "function",
+            "name": "rotation_matrix_to_euler",
+            "signature": null
+          }
+        ],
         "test_paths": [],
         "unit_mentions": [],
         "validation_paths": []
