@@ -1544,6 +1544,7 @@
           "src/vessel_drafter/tests/test_vessel_drafter_gui.py",
           "src/vessel_drafter/tests/test_vessel_drafter_metrics.py",
           "src/vessel_drafter/tests/test_vessel_drafter_preview.py",
+          "src/vessel_drafter/tests/test_vessel_drafter_profiles.py",
           "src/vessel_drafter/tests/test_vessel_input_contracts.py",
           "tests/vessel_drafter/test_dbc_lod.py"
         ],
@@ -1555,10 +1556,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 3649,
+      "bytes_lf": 3730,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "58ecc8e0f0c9e37dffe02bc885a10f3496155ecfe39dbbd6f75215a056a5937b",
+      "content_sha256_lf": "0e1351ccec15effaec8f0be59f722587eef1b69bffd5f23d98be9c29df195a04",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-VESSEL-DRAFTER-PYTHON-VESSEL-DRAFTER-MODELS-VESSEL-MATERIALS-PY-3F90CB727438",
       "language": "python",
@@ -1615,10 +1616,16 @@
             "kind": "constant",
             "name": "_NUMERIC_FIELDS",
             "signature": null
+          },
+          {
+            "kind": "constant",
+            "name": "_POSITIVE_FIELDS",
+            "signature": null
           }
         ],
         "test_paths": [
-          "src/vessel_drafter/tests/test_vessel_input_contracts.py"
+          "src/vessel_drafter/tests/test_vessel_input_contracts.py",
+          "src/vessel_drafter/tests/test_vessel_materials.py"
         ],
         "unit_mentions": [],
         "validation_paths": [
@@ -2253,6 +2260,7 @@
           }
         ],
         "test_paths": [
+          "src/vessel_drafter/tests/test_vessel_drafter_profiles.py",
           "src/vessel_drafter/tests/test_vessel_input_contracts.py"
         ],
         "unit_mentions": [],
