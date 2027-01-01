@@ -395,6 +395,7 @@
           "tests/rate_of_closure/test_regional_ground_execution_presentation.py",
           "tests/rate_of_closure/test_regional_ground_loopback_submitter.py",
           "tests/rate_of_closure/test_regional_ground_real_loopback.py",
+          "tests/rate_of_closure/test_regional_workspace_state.py",
           "tests/rate_of_closure/test_web_companion_app.py"
         ],
         "unit_mentions": [],

@@ -428,7 +428,8 @@
           }
         ],
         "test_paths": [
-          "tests/rate_of_closure/test_app_toolstrip.py"
+          "tests/rate_of_closure/test_app_toolstrip.py",
+          "tests/rate_of_closure/test_toolstrip_delegation.py"
         ],
         "unit_mentions": [],
         "validation_paths": []
@@ -926,6 +927,7 @@
           }
         ],
         "test_paths": [
+          "tests/rate_of_closure/test_club_control_state.py",
           "tests/rate_of_closure/test_ui_findings_contracts.py"
         ],
         "unit_mentions": [
@@ -1023,6 +1025,7 @@
           }
         ],
         "test_paths": [
+          "tests/rate_of_closure/test_club_control_state.py",
           "tests/rate_of_closure/test_club_tester_tab.py",
           "tests/rate_of_closure/test_ui_findings_contracts.py"
         ],
@@ -2968,7 +2971,7 @@
         "public_surfaces": "mapped",
         "publication": "blocked",
         "routes": "not-applicable",
-        "tests": "not-applicable",
+        "tests": "mapped",
         "units": "mapped",
         "validation": "not-applicable"
       },
@@ -2989,7 +2992,9 @@
             "signature": null
           }
         ],
-        "test_paths": [],
+        "test_paths": [
+          "tests/rate_of_closure/test_ground_transport_state.py"
+        ],
         "unit_mentions": [
           "s"
         ],
@@ -6662,7 +6667,7 @@
         "public_surfaces": "mapped",
         "publication": "blocked",
         "routes": "not-applicable",
-        "tests": "not-applicable",
+        "tests": "mapped",
         "units": "mapped",
         "validation": "not-applicable"
       },
@@ -6688,7 +6693,9 @@
             "signature": null
           }
         ],
-        "test_paths": [],
+        "test_paths": [
+          "tests/rate_of_closure/test_regional_workspace_state.py"
+        ],
         "unit_mentions": [
           "g",
           "m/s",
@@ -9052,6 +9059,7 @@
           }
         ],
         "test_paths": [
+          "tests/rate_of_closure/test_torque_library_actions.py",
           "tests/rate_of_closure/test_torque_profile_ui.py",
           "tests/rate_of_closure/test_ui_findings_contracts.py"
         ],
@@ -11354,7 +11362,7 @@
         "public_surfaces": "mapped",
         "publication": "blocked",
         "routes": "not-applicable",
-        "tests": "not-applicable",
+        "tests": "mapped",
         "units": "mapped",
         "validation": "not-applicable"
       },
@@ -11385,7 +11393,9 @@
             "signature": null
           }
         ],
-        "test_paths": [],
+        "test_paths": [
+          "tests/rate_of_closure/test_toolstrip_delegation.py"
+        ],
         "unit_mentions": [
           "bar"
         ],

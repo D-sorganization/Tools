@@ -4499,6 +4499,7 @@
           }
         ],
         "test_paths": [
+          "tests/rate_of_closure/test_impact_readout_units.py",
           "tests/shared/python/golf_club/test_wedge_delivery_metrics.py"
         ],
         "unit_mentions": [
