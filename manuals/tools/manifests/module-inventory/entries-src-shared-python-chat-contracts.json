@@ -215,11 +215,6 @@
             "kind": "constant",
             "name": "SUPPORTED_PROVIDERS",
             "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_ENV_KEY_MAP",
-            "signature": null
           }
         ],
         "test_paths": [
@@ -289,11 +284,6 @@
           {
             "kind": "constant",
             "name": "RESPONSE_STYLE_PROMPTS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_VALID_THINKING_NAMES",
             "signature": null
           },
           {

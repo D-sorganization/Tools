@@ -765,11 +765,6 @@
             "signature": null
           },
           {
-            "kind": "constant",
-            "name": "_DEFAULT_GIT_TIMEOUT_S",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "dependency_state",
             "signature": "catalog: Catalog"

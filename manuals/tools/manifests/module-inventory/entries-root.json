@@ -41,11 +41,6 @@
         "public_routes": [],
         "public_surfaces": [
           {
-            "kind": "constant",
-            "name": "_REPO_ROOT",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "main",
             "signature": ""
@@ -159,16 +154,6 @@
             "kind": "class",
             "name": "RateWebBuildPy",
             "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_COMMIT",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_STATUS_ENTRY_LIMIT",
-            "signature": null
           }
         ],
         "test_paths": [
@@ -225,11 +210,6 @@
           {
             "kind": "constant",
             "name": "REPO_ROOT",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_REQUIRES_PYTHON_RE",
             "signature": null
           },
           {
@@ -491,16 +471,6 @@
         "public_routes": [],
         "public_surfaces": [
           {
-            "kind": "constant",
-            "name": "_REPO_ROOT",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SHARED_PYTHON",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "discover_all_tools",
             "signature": ""
@@ -687,11 +657,6 @@
           {
             "kind": "class",
             "name": "SignalToolkitLauncher",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_DARK_STYLESHEET",
             "signature": null
           },
           {

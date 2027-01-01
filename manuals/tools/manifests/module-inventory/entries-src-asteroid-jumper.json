@@ -417,11 +417,6 @@
             "signature": null
           },
           {
-            "kind": "constant",
-            "name": "_MAX_MASS_RATIO",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "free_body_control",
             "signature": "mass_ratio: float, impulse_ns: float, lever_arm_m: float, ref_mass_kg: float, ref_radii_m: tuple[float, float, float]"
@@ -852,11 +847,6 @@
           {
             "kind": "constant",
             "name": "VIEWPORT_SCALE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_P",
             "signature": null
           }
         ],

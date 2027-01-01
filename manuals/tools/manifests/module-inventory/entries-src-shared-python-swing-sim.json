@@ -355,11 +355,6 @@
         "public_routes": [],
         "public_surfaces": [
           {
-            "kind": "constant",
-            "name": "_MISSING_WHEEL_MESSAGE",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "in_plane_gravity_rust",
             "signature": "yaw: float, side_tilt: float, fwd_tilt: float, g: float"
@@ -1718,56 +1713,6 @@
           {
             "kind": "constant",
             "name": "DEFAULT_GRAVITY_M_S2",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_ARM_COM_RATIO",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_ARM_INERTIA_SCALING",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_ARM_LENGTH_M",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_ARM_MASS_KG",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_CLUBHEAD_MASS_KG",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_DAMPING_SHOULDER",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_DAMPING_WRIST",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SHAFT_COM_RATIO",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SHAFT_LENGTH_M",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SHAFT_MASS_KG",
             "signature": null
           }
         ],

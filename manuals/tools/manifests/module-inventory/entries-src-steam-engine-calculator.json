@@ -256,7 +256,6 @@
       "purpose": "Launch the steam_engine_calculator React web application (Vite dev server).",
       "review_status": "review-required",
       "risk_tags": [
-        "public-api",
         "scientific-review-required",
         "source-provenance-unmapped",
         "test-evidence-unmapped",
@@ -268,7 +267,7 @@
         "chapters": "unmapped-pending-TOOLS-D4",
         "citations": "unavailable",
         "equation_pathway": "unmapped-pending-TOOLS-D4",
-        "public_surfaces": "mapped",
+        "public_surfaces": "unavailable",
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "unavailable",
@@ -277,21 +276,14 @@
       },
       "traceability": {
         "adr_paths": [
-          "docs/adr/ADR-002-shared-library-module-structure.md",
-          "docs/adr/ADR-003-api-stability-policy.md"
+          "docs/adr/ADR-002-shared-library-module-structure.md"
         ],
         "artifact_sha256": [],
         "chapter_paths": [],
         "citation_refs": [],
         "equation_refs": [],
         "public_routes": [],
-        "public_surfaces": [
-          {
-            "kind": "constant",
-            "name": "_REPO_ROOT",
-            "signature": null
-          }
-        ],
+        "public_surfaces": [],
         "test_paths": [],
         "unit_mentions": [],
         "validation_paths": []
@@ -403,16 +395,6 @@
           {
             "kind": "class",
             "name": "SteamResponse",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_MODES_REQUIRING_PRESSURE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_MODES_REQUIRING_TEMPERATURE",
             "signature": null
           },
           {
@@ -585,26 +567,6 @@
           {
             "kind": "class",
             "name": "SteamEngineCalculatorWindow",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_ALIGN_CENTER",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_FONT_WEIGHT_BOLD",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_FRAME_STYLED_PANEL",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SCROLL_BAR_AS_NEEDED",
             "signature": null
           },
           {

@@ -1625,21 +1625,6 @@
             "kind": "constant",
             "name": "UNIT_SYSTEM_SI",
             "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_MIN_CANONICAL_POSITIVE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_TEXT_EDGE_WHITESPACE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_UNIT_TOLERANCE",
-            "signature": null
           }
         ],
         "test_paths": [

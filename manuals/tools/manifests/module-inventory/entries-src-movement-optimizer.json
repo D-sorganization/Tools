@@ -336,11 +336,6 @@
             "signature": null
           },
           {
-            "kind": "constant",
-            "name": "_STATE_DIR_ENV",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "load_app_paths",
             "signature": ""
@@ -990,16 +985,6 @@
             "signature": null
           },
           {
-            "kind": "constant",
-            "name": "_ANKLE_BOUNDS_DEG",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_DIP_TRUNK_DEG",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "clean_and_jerk_bar_path",
             "signature": "dyn: LagrangianDynamics, q: NDArray, t_frac: NDArray"
@@ -1272,11 +1257,6 @@
           {
             "kind": "constant",
             "name": "SNATCH_PHASES",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_ANKLE_BOUNDS_DEG",
             "signature": null
           },
           {
@@ -1712,51 +1692,6 @@
         "equation_refs": [],
         "public_routes": [],
         "public_surfaces": [
-          {
-            "kind": "constant",
-            "name": "_BENCH_HEAD_X",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_BENCH_HEIGHT",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_BENCH_HIP_X",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_BENCH_NECK_X",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_BENCH_SHOULDER_X",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_BENCH_WOOD",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_HAND_GREY",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_HEAD_EDGE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SKIN_TONE",
-            "signature": null
-          },
           {
             "kind": "function",
             "name": "draw_anim_frame",
@@ -2688,11 +2623,6 @@
             "signature": null
           },
           {
-            "kind": "constant",
-            "name": "_MOTION_COLORS",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "create_swingset_tab",
             "signature": ""
@@ -3050,11 +2980,6 @@
         "public_routes": [],
         "public_surfaces": [
           {
-            "kind": "constant",
-            "name": "_JOINT_COLORS",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "plot_angles",
             "signature": "ax: Any, r: OptimizationResult, labels: tuple=Palette.SEG_LABELS"
@@ -3246,11 +3171,6 @@
           {
             "kind": "constant",
             "name": "TRACE_SCORE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_TRACE_COLORS",
             "signature": null
           },
           {
@@ -3523,11 +3443,6 @@
         "public_routes": [],
         "public_surfaces": [
           {
-            "kind": "constant",
-            "name": "_CANCEL_HOVER",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "build_qss",
             "signature": ""
@@ -3659,16 +3574,6 @@
           {
             "kind": "class",
             "name": "VectorStyle",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_ARROWHEAD_ANGLE_RAD",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_MIN_SHAFT_PX",
             "signature": null
           },
           {
@@ -5463,11 +5368,6 @@
             "signature": null
           },
           {
-            "kind": "constant",
-            "name": "_OPTIMIZER_POPSIZE",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "build_swingset_snapshot",
             "signature": "config: SwingSetConfig, pose: SwingPose"
@@ -5588,11 +5488,6 @@
           {
             "kind": "class",
             "name": "SwingForceHistory",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_JOINT_POINT_KEYS",
             "signature": null
           },
           {
@@ -5739,26 +5634,6 @@
             "signature": null
           },
           {
-            "kind": "constant",
-            "name": "_ARRAY_FIELDS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_KNOWN_EXERCISE_TYPES",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_METADATA_FIELDS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SLIDER_RANGES",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "load_app_state",
             "signature": "*, state_dir: str | Path | None=None"
@@ -5856,16 +5731,6 @@
           {
             "kind": "constant",
             "name": "NECK_LENGTH_FRAC",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_FALLBACK_GREEN",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_FALLBACK_RED",
             "signature": null
           },
           {

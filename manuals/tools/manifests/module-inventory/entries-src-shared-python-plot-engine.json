@@ -228,16 +228,6 @@
             "kind": "class",
             "name": "MatplotlibRenderer",
             "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_LINESTYLE_MAP",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_MARKER_MAP",
-            "signature": null
           }
         ],
         "test_paths": [
@@ -297,16 +287,6 @@
           {
             "kind": "class",
             "name": "PlotlyConverter",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_DASH_MAP",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SYMBOL_MAP",
             "signature": null
           }
         ],

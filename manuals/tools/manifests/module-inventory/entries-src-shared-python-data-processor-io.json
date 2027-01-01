@@ -244,16 +244,6 @@
             "signature": null
           },
           {
-            "kind": "constant",
-            "name": "_DISABLE_NATIVE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_RUST_AVAILABLE",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "cancel",
             "signature": ""

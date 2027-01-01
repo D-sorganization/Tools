@@ -89,16 +89,6 @@
             "signature": null
           },
           {
-            "kind": "constant",
-            "name": "_PACKAGING_DIR",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_REPO_ROOT",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "build_frozen_artifact",
             "signature": "dist_path: Path | None=None, *, clean: bool=False"

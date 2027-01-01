@@ -438,26 +438,6 @@
             "signature": null
           },
           {
-            "kind": "constant",
-            "name": "_HEADER_WRAP_THRESHOLD",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_IDS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_TOOL_STATES",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_WIRE_VERSION",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "render_tool_frame",
             "signature": "dock: Any, frame: dict[str, Any]"
@@ -740,16 +720,6 @@
           {
             "kind": "constant",
             "name": "MAX_ATTACHMENT_BYTES",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SCROLL_DEFER_MS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SCROLL_TIMER_NAME",
             "signature": null
           },
           {
@@ -1394,11 +1364,6 @@
             "kind": "class",
             "name": "ThemeProviderProtocol",
             "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_DEFAULT_DARK_COLORS",
-            "signature": null
           }
         ],
         "test_paths": [],
@@ -1703,11 +1668,6 @@
             "signature": null
           },
           {
-            "kind": "constant",
-            "name": "_REDOCK_BUTTON_OBJECT_NAME",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "make_chat_popout_window",
             "signature": "chat_widget: Any, *, session_id: str, redock_callback: Callable[[], None], title: str='Chat', parent: Any=None"
@@ -1764,11 +1724,6 @@
           {
             "kind": "class",
             "name": "CliProviderEntry",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_CLI_AGENT_DESCRIPTORS",
             "signature": null
           },
           {
@@ -1991,11 +1946,6 @@
           {
             "kind": "class",
             "name": "CondensationResult",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_VALID_STRATEGIES",
             "signature": null
           }
         ],
@@ -3261,11 +3211,6 @@
             "kind": "class",
             "name": "TerminalShellInfo",
             "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_ID_PATTERN",
-            "signature": null
           }
         ],
         "test_paths": [
@@ -3319,36 +3264,6 @@
         "equation_refs": [],
         "public_routes": [],
         "public_surfaces": [
-          {
-            "kind": "constant",
-            "name": "_PROVIDER_DEFINITIONS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_REDACTED_VALUE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SENSITIVE_KEY_PARTS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SENSITIVE_OPTION_NAMES",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SHELL_DEFINITIONS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SUPPORTED_SHELL_IDS",
-            "signature": null
-          },
           {
             "kind": "function",
             "name": "build_default_terminal_provider_registry",
@@ -3442,26 +3357,6 @@
           {
             "kind": "class",
             "name": "TerminalSessionRuntime",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_BASH_IDS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_POWERSHELL_IDS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SESSION_ENV_ALLOWLIST",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SESSION_ENV_SENSITIVE_PATTERNS",
             "signature": null
           }
         ],
