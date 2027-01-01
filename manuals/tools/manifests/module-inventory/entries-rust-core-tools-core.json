@@ -2774,6 +2774,7 @@
           "tests/shared/python/falling_chain/test_finite_run_6559.py",
           "tests/shared/python/falling_chain/test_rattle_chain_model_6559.py",
           "tests/shared/python/golf_club/test_coupled_impact_audit.py",
+          "tests/shared/python/golf_club/test_coupled_impact_exact_modes.py",
           "tests/shared/python/golf_club/test_friction_entry_reference.py",
           "tests/shared/python/golf_club/test_measured_grip_impedance.py",
           "tests/shared/python/golf_club/test_pre_impact_bundle.py",

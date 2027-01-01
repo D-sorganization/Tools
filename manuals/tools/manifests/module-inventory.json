@@ -117,7 +117,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-root.json"
     },
     {
-      "content_sha256_lf": "dfbb8feb1faa7254d6f231630d4c5bbf4c8fec9d15b57531b36cdf49583edcce",
+      "content_sha256_lf": "d70a21bed68f30dce1711cee2e52685307b2e4303c46d9ddfc2b8492f783d85e",
       "entry_count": 8,
       "package": "rust_core/ai_backend",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-ai-backend.json"
@@ -135,7 +135,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-file-watcher.json"
     },
     {
-      "content_sha256_lf": "5c0bf2c32a0463f244d169efe9f2356519d168dc3c5db9e8bee7b381c0864d8c",
+      "content_sha256_lf": "1e8324582f8533937053e800f15725a6d3351721f71e1d2b3f2a7f6df6cdaaf7",
       "entry_count": 9,
       "package": "rust_core/math-primitives",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-math-primitives.json"
@@ -147,7 +147,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-swing-core.json"
     },
     {
-      "content_sha256_lf": "6a6168027c3da31e8194018b4f9009aa948de783fb63501c4e5407ba715125b5",
+      "content_sha256_lf": "e0b9562e07e4f9187e9c863f289c5fb9fb09891ac584e3d872746d0af89c7951",
       "entry_count": 38,
       "package": "rust_core/tools-core",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-tools-core.json"
@@ -675,7 +675,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-file-watcher.json"
     },
     {
-      "content_sha256_lf": "dea909b931cb6c46b673b4b4e9a9e5a710e5afbcd56e04214d777c308e3a1efc",
+      "content_sha256_lf": "833b4781f8ed09442d1442b00ef3e6800d7610e6830777eddaee49da874dcd1c",
       "entry_count": 117,
       "package": "src/shared/python/golf_club",
       "path": "manuals/tools/manifests/module-inventory/entries-src-shared-python-golf-club.json"
