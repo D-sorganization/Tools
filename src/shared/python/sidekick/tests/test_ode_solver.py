@@ -79,16 +79,6 @@ class TestODESolver:
     def test_plot_calls_plt_show(self):
         solver = self._make_solver()
         sol = solver.solve((0.0, 5.0), [300.0], t_eval=np.linspace(0, 5, 20))
-        # Mock every pyplot call plot() makes, not just show(): leaving
-        # plot/xlabel/legend/tight_layout real forces a backend load, which
-        # fails when an earlier test in this xdist worker left rcParams
-        # pointing at QtAgg while a headless backend is already running.
-        with (
-            patch("matplotlib.pyplot.plot"),
-            patch("matplotlib.pyplot.xlabel"),
-            patch("matplotlib.pyplot.legend"),
-            patch("matplotlib.pyplot.tight_layout"),
-            patch("matplotlib.pyplot.show") as mock_show,
-        ):
+        with patch("matplotlib.pyplot.show") as mock_show:
             solver.plot(sol)
         mock_show.assert_called_once()

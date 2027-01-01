@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import importlib
 import re
+from collections.abc import Iterator
 import sys
 import types
 from pathlib import Path
@@ -97,6 +98,46 @@ _setup_global_stubs(REPO_ROOT)
 def repo_root() -> Path:
     """Return the repository root for tests that inspect source files."""
     return REPO_ROOT
+
+
+# --------------------------------------------------------------------------- #
+# Matplotlib backend isolation                                                #
+#                                                                             #
+# Some modules switch the process-global backend at import time (e.g.         #
+# Sidekick's psa_gui runs ``matplotlib.use("QtAgg")``). In an xdist worker    #
+# that pollution leaks into unrelated tests: a later pyplot call tries to     #
+# load QtAgg while a headless backend is already running and fails with       #
+# ``ImportError: Cannot load backend 'QtAgg' ... as 'headless' is currently   #
+# running`` (seen in test_ode_solver.py::test_plot_calls_plt_show). Snapshot  #
+# the backend at session start -- before collection imports anything -- and   #
+# restore it around every test so no test module can leak its backend choice  #
+# into the next test that happens to share the worker.                        #
+# --------------------------------------------------------------------------- #
+
+_matplotlib_backend_snapshot: str | None = None
+
+
+def pytest_sessionstart(session: pytest.Session) -> None:
+    global _matplotlib_backend_snapshot
+    try:
+        import matplotlib
+    except ImportError:
+        return
+    backend = str(matplotlib.rcParams.get("backend", ""))
+    _matplotlib_backend_snapshot = backend or None
+
+
+@pytest.fixture(autouse=True)
+def _restore_matplotlib_backend() -> Iterator[None]:
+    """Reset ``rcParams["backend"]`` to the session-start value per test."""
+    if _matplotlib_backend_snapshot is None:
+        yield
+        return
+    import matplotlib
+
+    matplotlib.rcParams["backend"] = _matplotlib_backend_snapshot
+    yield
+    matplotlib.rcParams["backend"] = _matplotlib_backend_snapshot
 
 
 BRIDGED_EMBEDDED_TEST_DIRS = {
