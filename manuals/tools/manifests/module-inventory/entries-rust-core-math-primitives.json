@@ -219,6 +219,7 @@
           "tests/shared/python/golf_club/_friction_sliding_reference.py",
           "tests/shared/python/golf_club/test_iron_cad.py",
           "tests/shared/python/golf_club/test_oblique_contact_mechanics.py",
+          "tests/shared/python/golf_club/test_wedge_ground_contact_geometry.py",
           "tests/shared/python/humanoid/test_mesh_processor.py",
           "tests/shared/python/model_generation/inertia/test_calculator.py",
           "tests/shared/python/model_generation/test_editor_clipboard_snapshots.py",
