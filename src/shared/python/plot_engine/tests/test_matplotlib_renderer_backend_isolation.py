@@ -137,3 +137,46 @@ def test_renderer_test_module_import_preserves_worker_backend() -> None:
     result = _run_child(_RENDERER_TEST_MODULE_ISOLATION_SCRIPT)
 
     assert result.returncode == 0, result.stderr
+
+
+_WGS_RELOAD_SCRIPT = textwrap.dedent(
+    """
+    import importlib
+    import sys
+
+    sys.path.insert(0, "__REPO_ROOT__")
+
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    plt.figure()
+    # Mirror the root conftest per-test restore: rcParams is reset to the
+    # session-start backend while the Agg manager is already running, so
+    # the wgs module's import-time ``mpl.use("QtAgg")`` attempts a real
+    # backend switch. Simulate the CI xdist worker (run 53207530257) where
+    # that switch raised ImportError ("Cannot load backend 'QtAgg' ... as
+    # 'headless' is currently running") by making switch_backend fail.
+    matplotlib.rcParams["backend"] = "Agg"
+
+    def _fail_switch(new_backend):
+        raise ImportError(f"Cannot load backend {new_backend!r}: headless running")
+
+    plt.switch_backend = _fail_switch
+
+    from sidekick.process_calculators import wgs_reactor_calculator as wgs
+
+    importlib.reload(wgs)
+    assert hasattr(wgs, "Figure"), "Figure undefined after backend failure"
+    assert hasattr(wgs, "FigureCanvas"), "FigureCanvas undefined"
+    wgs.Figure(figsize=(1, 1))
+    """
+)
+
+
+def test_wgs_reactor_module_binds_figure_when_backend_switch_fails() -> None:
+    script = _WGS_RELOAD_SCRIPT.replace("__REPO_ROOT__", str(_REPO_ROOT))
+    result = _run_child(script)
+
+    assert result.returncode == 0, result.stderr

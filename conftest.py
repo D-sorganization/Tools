@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import importlib
 import re
-from collections.abc import Iterator
 import sys
 import types
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest

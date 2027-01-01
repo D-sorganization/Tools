@@ -165,10 +165,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 8870,
+      "bytes_lf": 10682,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "e7ee54b22280d8e59248fab6911373fddcbcd27a2e06fd69005b4d6919aa77b8",
+      "content_sha256_lf": "52cc011ab28a054df5d4698299fc13bbc1a26833fc525d9fa84e9375163a28cc",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-CONFTEST-PY-A31C7ED5D35F",
       "language": "python",
@@ -219,6 +219,11 @@
           },
           {
             "kind": "function",
+            "name": "pytest_sessionstart",
+            "signature": "session: pytest.Session"
+          },
+          {
+            "kind": "function",
             "name": "repo_root",
             "signature": ""
           }
@@ -250,6 +255,7 @@
           "src/pendulum_simulator/tests/conftest.py",
           "src/pendulum_simulator/tests/test_perturbation_panel.py",
           "src/pendulum_simulator/tests/test_swing_comparison_dialog.py",
+          "src/shared/python/plot_engine/tests/test_matplotlib_renderer_backend_isolation.py",
           "src/shared/python/sidekick/tests/conftest.py",
           "src/signal_processing_studio/tests/conftest.py",
           "src/urdf_builder_gui/tests/conftest.py",
