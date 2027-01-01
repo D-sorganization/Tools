@@ -105,41 +105,6 @@
             "signature": null
           },
           {
-            "kind": "constant",
-            "name": "_BLOCKED_BUILTINS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_BLOCKED_IMPORT_MODULES",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_CPU_HARD_LIMIT_S",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_CPU_SOFT_LIMIT_S",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_DEFAULT_MAX_EXECUTION_TIME",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_INTROSPECTION_GADGETS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_MEM_LIMIT_BYTES",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "apply_process_resource_limits",
             "signature": ""

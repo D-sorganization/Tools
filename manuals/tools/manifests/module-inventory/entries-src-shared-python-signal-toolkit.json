@@ -1328,11 +1328,6 @@
             "kind": "class",
             "name": "SignalGenerationError",
             "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_MAX_HISTORY",
-            "signature": null
           }
         ],
         "test_paths": [],

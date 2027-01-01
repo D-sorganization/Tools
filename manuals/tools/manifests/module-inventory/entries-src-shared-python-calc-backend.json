@@ -130,16 +130,6 @@
             "signature": null
           },
           {
-            "kind": "constant",
-            "name": "_JSON_SCALARS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_REGISTRY_PATH",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "build_provenance",
             "signature": "*, calculator_id: str | None=None, formula_ids: tuple[str, ...]=()"
@@ -1507,11 +1497,6 @@
             "kind": "class",
             "name": "PSAMassBalanceResponse",
             "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_REQUIRED_SPECIES",
-            "signature": null
           }
         ],
         "test_paths": [],
@@ -2043,11 +2028,6 @@
             "kind": "class",
             "name": "ThermoPropertiesResponse",
             "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_ABSOLUTE_ZERO_C",
-            "signature": null
           }
         ],
         "test_paths": [
@@ -2342,36 +2322,6 @@
         "equation_refs": [],
         "public_routes": [],
         "public_surfaces": [
-          {
-            "kind": "constant",
-            "name": "_ALLOWED_OPTIONS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_CONVERT_UNITS_ID",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_CURSOR_EXAMPLE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_CURSOR_PATTERN",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_LIST_DEFAULT_LIMIT",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_TIMEOUT_OPTION",
-            "signature": null
-          },
           {
             "kind": "function",
             "name": "main",
@@ -2918,21 +2868,6 @@
             "signature": null
           },
           {
-            "kind": "constant",
-            "name": "_BINDINGS_PATH",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_MANUAL_ROOT",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_REGISTRY_PATH",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "expected_formula_ids",
             "signature": "calculator_id: str, *, bindings_payload: dict[str, Any] | None=None, registry_payload: dict[str, Any] | None=None"
@@ -3119,41 +3054,6 @@
             "kind": "class",
             "name": "WorkedExample",
             "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_APPROX_RE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_APPROX_REL_TOL",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_EXACT_ABS_TOL",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_EXACT_REL_TOL",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_GREATER_THAN_RE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_MISSING",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_PRESENT",
-            "signature": null
           }
         ],
         "test_paths": [
@@ -3215,36 +3115,6 @@
           {
             "kind": "constant",
             "name": "CALCULATOR_REGISTRY",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_BRACKET_UNITS_RE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_BRACKET_UNIT_SYNONYMS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_DIMENSIONLESS_BRACKETS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_DIMENSIONLESS_MARKER",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_OPENAPI_SCHEMA_CACHE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_UNIT_ALTERNATIVE_SEPARATOR",
             "signature": null
           },
           {
@@ -3566,11 +3436,6 @@
         "public_routes": [],
         "public_surfaces": [
           {
-            "kind": "constant",
-            "name": "_COMPONENT_NAMES",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "calculate_acid_gas_dewpoint",
             "signature": "request: AcidGasDewpointRequest"
@@ -3795,11 +3660,6 @@
         "public_routes": [],
         "public_surfaces": [
           {
-            "kind": "constant",
-            "name": "_STRICTLY_POSITIVE_OUTPUTS",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "calculate_flare",
             "signature": "request: FlareRequest"
@@ -3857,11 +3717,6 @@
         "equation_refs": [],
         "public_routes": [],
         "public_surfaces": [
-          {
-            "kind": "constant",
-            "name": "_TABLES",
-            "signature": null
-          },
           {
             "kind": "function",
             "name": "convert_flow_rate",
@@ -3974,11 +3829,6 @@
         "equation_refs": [],
         "public_routes": [],
         "public_surfaces": [
-          {
-            "kind": "constant",
-            "name": "_EQUAL_APPROACH_RTOL",
-            "signature": null
-          },
           {
             "kind": "function",
             "name": "calculate_heat_exchanger_lmtd",
@@ -4337,21 +4187,6 @@
         "public_routes": [],
         "public_surfaces": [
           {
-            "kind": "constant",
-            "name": "_FLUX_AREA_REL_TOL",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_FLUX_AREA_SEED_M2",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_FLUX_MAX_ITERATIONS",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "calculate_scrubber",
             "signature": "request: ScrubberRequest"
@@ -4503,16 +4338,6 @@
           {
             "kind": "class",
             "name": "SyngasCompressionResponse",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_EFFICIENCY_ROUNDING_TOLERANCE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_PRESSURE_RATIO_TOLERANCE",
             "signature": null
           },
           {
@@ -4813,26 +4638,6 @@
         "public_routes": [],
         "public_surfaces": [
           {
-            "kind": "constant",
-            "name": "_CELSIUS_OFFSET",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_KPA_TO_PA",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_NUMERIC_RESULT_FIELDS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_STATE_TOLERANCE",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "calculate_thermo_properties",
             "signature": "request: ThermoPropertiesRequest"
@@ -5008,11 +4813,6 @@
         "equation_refs": [],
         "public_routes": [],
         "public_surfaces": [
-          {
-            "kind": "constant",
-            "name": "_JSON_SAFE_ENCODERS",
-            "signature": null
-          },
           {
             "kind": "function",
             "name": "build_contract_stage",

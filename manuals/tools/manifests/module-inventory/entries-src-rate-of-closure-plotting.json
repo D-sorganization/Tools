@@ -198,11 +198,6 @@
         "public_routes": [],
         "public_surfaces": [
           {
-            "kind": "constant",
-            "name": "_GROUPS",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "build_entries",
             "signature": ""

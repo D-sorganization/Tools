@@ -155,26 +155,6 @@
             "kind": "class",
             "name": "TI89Calculator",
             "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_CALC_ALLOWED_AST_NODES",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_CALC_MAX_AST_NODES",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_CALC_MAX_EXPR_LENGTH",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_CALC_MAX_STR_CONSTANT_LENGTH",
-            "signature": null
           }
         ],
         "test_paths": [
@@ -1438,11 +1418,6 @@
         "equation_refs": [],
         "public_routes": [],
         "public_surfaces": [
-          {
-            "kind": "constant",
-            "name": "_THEMES_JSON_PATH",
-            "signature": null
-          },
           {
             "kind": "function",
             "name": "all_themes_as_css",

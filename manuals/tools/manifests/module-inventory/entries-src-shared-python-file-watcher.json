@@ -103,11 +103,6 @@
             "kind": "class",
             "name": "FileWatcher",
             "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_DEFAULT_SKIP_DIRS",
-            "signature": null
           }
         ],
         "test_paths": [

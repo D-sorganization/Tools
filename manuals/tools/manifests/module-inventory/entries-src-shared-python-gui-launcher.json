@@ -165,26 +165,6 @@
         "public_routes": [],
         "public_surfaces": [
           {
-            "kind": "constant",
-            "name": "_FILE_OPEN_METHOD_CANDIDATES",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_FILE_OPEN_SIGNAL_CANDIDATES",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SIDEBAR_CLASS_CANDIDATES",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SIDEBAR_MODULE_CANDIDATES",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "add_dock_widget",
             "signature": "main_window: Any, dock: Any"
@@ -488,26 +468,6 @@
         "public_routes": [],
         "public_surfaces": [
           {
-            "kind": "constant",
-            "name": "_READINESS_POLL_INTERVAL_SECONDS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_READINESS_TIMEOUT_SECONDS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SHUTDOWN_GRACE_SECONDS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SIGINT_EXIT_CODE",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "launch_web_app",
             "signature": "tool_name: str, web_dir: Path, port: int=5173, auto_open_browser: bool=True, npm_args: list[str] | None=None, env_vars: Mapping[str, str] | None=None, process_started: Callable[[subprocess.Popen], None] | None=None"
@@ -564,11 +524,6 @@
         "equation_refs": [],
         "public_routes": [],
         "public_surfaces": [
-          {
-            "kind": "constant",
-            "name": "_DEFAULT_MANIFEST",
-            "signature": null
-          },
           {
             "kind": "function",
             "name": "load_manifest",

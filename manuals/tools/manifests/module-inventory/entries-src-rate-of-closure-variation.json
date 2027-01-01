@@ -1223,11 +1223,6 @@
         "public_routes": [],
         "public_surfaces": [
           {
-            "kind": "constant",
-            "name": "_AGREEMENT_TOLERANCE",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "validate_header",
             "signature": "request: StrategyAnalysisRequest, analysis: WindStrategyAnalysis"
@@ -3389,16 +3384,6 @@
           {
             "kind": "class",
             "name": "GroundRegionalVariationTrial",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_FIELD_NAMES",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SUPPORTED_KEYS",
             "signature": null
           },
           {

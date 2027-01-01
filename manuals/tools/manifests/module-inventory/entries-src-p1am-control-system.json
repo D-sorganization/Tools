@@ -1152,11 +1152,6 @@
             "signature": null
           },
           {
-            "kind": "constant",
-            "name": "_KNOWN_QUALITIES",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "capture_stats",
             "signature": "session: Session, *, capturing: bool=True"
@@ -2067,11 +2062,6 @@
           {
             "kind": "constant",
             "name": "DB_FILENAME",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_AUTO_VACUUM_INCREMENTAL",
             "signature": null
           },
           {
@@ -3895,21 +3885,6 @@
             "signature": null
           },
           {
-            "kind": "constant",
-            "name": "_DRIVERS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_REAL",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SIM",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "get_driver",
             "signature": "name: str"
@@ -4789,16 +4764,6 @@
             "signature": null
           },
           {
-            "kind": "constant",
-            "name": "_FALSY",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_TRUTHY",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "get_settings",
             "signature": ""
@@ -4882,11 +4847,6 @@
           {
             "kind": "constant",
             "name": "SHUTDOWN_DEADLINE_S",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_STEP_MIN_S",
             "signature": null
           },
           {
@@ -5793,16 +5753,6 @@
             "signature": null
           },
           {
-            "kind": "constant",
-            "name": "_COMMANDS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_ZERO_REQUIRED_METHODS",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "cmd_ai",
             "signature": "args: argparse.Namespace, plc: PLC"
@@ -6199,26 +6149,6 @@
             "signature": null
           },
           {
-            "kind": "constant",
-            "name": "_PBKDF2_ALGO",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_PBKDF2_DKLEN",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_PBKDF2_ITERATIONS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_PBKDF2_SALT_BYTES",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "admin_credential_configured",
             "signature": ""
@@ -6465,11 +6395,6 @@
           {
             "kind": "class",
             "name": "EventLogger",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_INSERT_SQL",
             "signature": null
           }
         ],
@@ -17531,16 +17456,14 @@
       "path": "src/p1am_control_system/launch_web.py",
       "purpose": "Launch the P1AM DCS React frontend (Vite dev server on port 3002).",
       "review_status": "inventory-baseline",
-      "risk_tags": [
-        "public-api"
-      ],
+      "risk_tags": [],
       "states": {
         "adrs": "mapped",
         "artifacts": "not-applicable",
         "chapters": "unmapped-pending-TOOLS-D4",
         "citations": "not-applicable",
         "equation_pathway": "not-applicable",
-        "public_surfaces": "mapped",
+        "public_surfaces": "unavailable",
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "not-applicable",
@@ -17549,21 +17472,14 @@
       },
       "traceability": {
         "adr_paths": [
-          "docs/adr/ADR-002-shared-library-module-structure.md",
-          "docs/adr/ADR-003-api-stability-policy.md"
+          "docs/adr/ADR-002-shared-library-module-structure.md"
         ],
         "artifact_sha256": [],
         "chapter_paths": [],
         "citation_refs": [],
         "equation_refs": [],
         "public_routes": [],
-        "public_surfaces": [
-          {
-            "kind": "constant",
-            "name": "_REPO_ROOT",
-            "signature": null
-          }
-        ],
+        "public_surfaces": [],
         "test_paths": [],
         "unit_mentions": [],
         "validation_paths": []

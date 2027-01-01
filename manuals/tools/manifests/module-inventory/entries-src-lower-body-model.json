@@ -98,16 +98,6 @@
         "public_routes": [],
         "public_surfaces": [
           {
-            "kind": "constant",
-            "name": "_PELVIS_SEMI_X",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_PELVIS_SEMI_Z",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "build_lower_body_xml",
             "signature": "thigh_mass: float=10.0, calf_mass: float=4.5, foot_mass: float=1.0, pelvis_mass: float=20.0, thigh_length: float=0.45, calf_length: float=0.45, pelvis_width: float=0.3"

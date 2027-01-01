@@ -468,11 +468,6 @@
             "kind": "class",
             "name": "SidekickActionHandler",
             "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_VALID_SIDE_EFFECTS",
-            "signature": null
           }
         ],
         "test_paths": [],
@@ -829,31 +824,6 @@
             "signature": null
           },
           {
-            "kind": "constant",
-            "name": "_LOOKALIKE_TAG_RE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_NONCE_BYTES",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_PINNED_CLI_VERSION_PREFIXES",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SENSITIVE_ENV_MARKERS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_VAULT_HANDLE_RE",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "build_app_host_tool_stubs",
             "signature": ""
@@ -1101,16 +1071,6 @@
           {
             "kind": "class",
             "name": "FeatureKind",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_NAMESPACE_PREFIX",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_VALID_KIND_VALUES",
             "signature": null
           }
         ],

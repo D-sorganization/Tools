@@ -1038,11 +1038,6 @@
             "signature": null
           },
           {
-            "kind": "constant",
-            "name": "_STYLE",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "calibration_from_state",
             "signature": "state: WizardState"
@@ -1184,16 +1179,6 @@
             "kind": "constant",
             "name": "BOUNDS",
             "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_HORIZONTAL",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_OK_CANCEL",
-            "signature": null
           }
         ],
         "test_paths": [
@@ -1257,31 +1242,6 @@
             "kind": "class",
             "name": "LiveView",
             "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_ANTIALIAS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_EXPANDING",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_LEFT_BUTTON",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_MIN_CANVAS_PX",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SMOOTH",
-            "signature": null
           }
         ],
         "test_paths": [],
@@ -1339,11 +1299,6 @@
           {
             "kind": "constant",
             "name": "SETTINGS_APP",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_DIALOG_ACCEPTED",
             "signature": null
           },
           {
@@ -1416,31 +1371,6 @@
           {
             "kind": "constant",
             "name": "TOKENS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_DASHED",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_NO_BRUSH",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_QIMAGE_BGR",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_QIMAGE_GRAY",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SOLID",
             "signature": null
           },
           {
@@ -1615,21 +1545,6 @@
           {
             "kind": "constant",
             "name": "MAX_ROI_PX",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_ALIGN_TOP",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_ANTIALIAS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_NO_BRUSH",
             "signature": null
           }
         ],
