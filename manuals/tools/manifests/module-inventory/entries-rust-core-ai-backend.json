@@ -177,6 +177,7 @@
           "src/movement_optimizer/tests/test_motion_tabs.py",
           "src/movement_optimizer/tests/test_movement_findings_contracts.py",
           "src/movement_optimizer/tests/test_rust_parity.py",
+          "src/movement_optimizer/tests/test_strength_limits.py",
           "src/movement_optimizer/tests/test_swingset_chain_models.py",
           "src/movement_optimizer/tests/test_swingset_forces.py",
           "src/movement_optimizer/tests/test_trajectory_optimization.py",

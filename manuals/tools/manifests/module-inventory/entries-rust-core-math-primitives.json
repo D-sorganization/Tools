@@ -169,6 +169,7 @@
         ],
         "test_paths": [
           "src/movement_optimizer/tests/test_movement_findings_contracts.py",
+          "src/movement_optimizer/tests/test_swing_frame.py",
           "src/pendulum_simulator/pendulum-web/tests/forceSourceStudy.test.ts",
           "src/putting_launch_monitor/tests/test_geometry.py",
           "src/putting_launch_monitor/tests/test_pipeline.py",
@@ -685,6 +686,7 @@
         "test_paths": [
           "matlab/test_rotation_converter.m",
           "src/data_processing/data_processor/python/tests/test_augmentation_types.py",
+          "src/movement_optimizer/tests/test_swing_frame.py",
           "src/pendulum_simulator/tests/test_golfer_kinematics.py",
           "src/pendulum_simulator/tests/test_hub_options.py",
           "src/pendulum_simulator/tests/test_no_scroll_widgets.py",
@@ -1134,6 +1136,8 @@
           "src/movement_optimizer/tests/test_issue_6187_nonfinite.py",
           "src/movement_optimizer/tests/test_main_window.py",
           "src/movement_optimizer/tests/test_movement_findings_contracts.py",
+          "src/movement_optimizer/tests/test_progress_reports.py",
+          "src/movement_optimizer/tests/test_strength_limits.py",
           "src/multi_param_analysis/tests/test_multi_param_analysis_gui.py",
           "src/p1am_control_system/backend/tests/test_data_explorer_stats.py",
           "src/p1am_control_system/backend/tests/test_estop_write_seams.py",
@@ -1174,6 +1178,7 @@
           "src/shared/python/swing_sim/tests/test_types.py",
           "src/solar_system_model/solar_system/tests/test_parametrized.py",
           "src/steam_engine_calculator/tests/test_steam_engine_calculator_gui.py",
+          "src/vessel_drafter/tests/test_vessel_drafter_profiles.py",
           "tests/architecture/test_shared_import_aliases_3316.py",
           "tests/architecture/test_spec_version_freshness.py",
           "tests/astronaut_yoyo/test_yoyo_lab_6654_hardening.py",
