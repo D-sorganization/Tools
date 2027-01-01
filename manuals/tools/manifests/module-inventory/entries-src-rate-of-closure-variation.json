@@ -3484,7 +3484,8 @@
           "tests/rate_of_closure/test_regional_ground_authority_store.py",
           "tests/rate_of_closure/test_regional_ground_execution_presentation.py",
           "tests/rate_of_closure/test_regional_ground_loopback_submitter.py",
-          "tests/rate_of_closure/test_regional_ground_real_loopback.py"
+          "tests/rate_of_closure/test_regional_ground_real_loopback.py",
+          "tests/rate_of_closure/test_regional_workspace_state.py"
         ],
         "unit_mentions": [],
         "validation_paths": []

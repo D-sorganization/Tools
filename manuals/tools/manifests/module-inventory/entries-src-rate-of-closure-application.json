@@ -1227,7 +1227,8 @@
           "src/movement_optimizer/tests/test_commands.py",
           "tests/rate_of_closure/test_app_toolstrip.py",
           "tests/rate_of_closure/test_application_commands.py",
-          "tests/rate_of_closure/test_main_window_file_commands.py"
+          "tests/rate_of_closure/test_main_window_file_commands.py",
+          "tests/rate_of_closure/test_toolstrip_delegation.py"
         ],
         "unit_mentions": [],
         "validation_paths": []
@@ -3909,6 +3910,7 @@
           "tests/rate_of_closure/test_regional_ground_execution_result.py",
           "tests/rate_of_closure/test_regional_ground_loopback_submitter.py",
           "tests/rate_of_closure/test_regional_ground_real_loopback.py",
+          "tests/rate_of_closure/test_regional_workspace_state.py",
           "tests/rate_of_closure/test_web_companion_runtime.py"
         ],
         "unit_mentions": [],

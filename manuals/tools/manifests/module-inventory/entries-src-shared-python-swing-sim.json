@@ -561,6 +561,7 @@
           "tests/rate_of_closure/test_ball_setup.py",
           "tests/rate_of_closure/test_ball_setup_parity.py",
           "tests/rate_of_closure/test_regional_ground_execution_qualification.py",
+          "tests/rate_of_closure/test_scene_frame_selection.py",
           "tests/rate_of_closure/test_spatial_target_persistence.py",
           "tests/rate_of_closure/test_workspace_session_contract.py"
         ],
@@ -1198,6 +1199,7 @@
           "tests/rate_of_closure/test_localized_torque_variation.py",
           "tests/rate_of_closure/test_morris_authority_contracts.py",
           "tests/rate_of_closure/test_prescribed_kinetics_presentation.py",
+          "tests/rate_of_closure/test_torque_library_actions.py",
           "tests/rate_of_closure/test_torque_profile_ui.py",
           "tests/rate_of_closure/test_torque_run_history.py",
           "tests/rate_of_closure/test_variation_complete_trial_record.py",
