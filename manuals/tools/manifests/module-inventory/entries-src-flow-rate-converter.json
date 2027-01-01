@@ -341,21 +341,6 @@
             "signature": null
           },
           {
-            "kind": "constant",
-            "name": "_ALIGN_CENTER",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_EXPANDING",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_FIXED",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "main",
             "signature": ""

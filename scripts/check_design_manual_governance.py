@@ -707,10 +707,13 @@ def verify_repository(root: Path = REPO_ROOT) -> DesignManualGovernanceSummary:
             "current_status",
         },
     )
-    for field in ("module_manifest", "module_schema", "module_shard_schema"):
+    for field in ("module_schema", "module_shard_schema"):
         governed_path = _safe_path(inventory[field], field.replace("_", " "))
         if not root.joinpath(*governed_path.parts).is_file():
             raise DesignManualGovernanceError(f"{field.replace('_', ' ')} is missing")
+    # The aggregate module manifest is an untracked build output (#6730); the
+    # committed shards are authoritative and read_inventory rebuilds from them
+    # when the aggregate is missing or stale.
     manifest_path = _safe_path(inventory["module_manifest"], "module manifest")
     read_inventory(root, root.joinpath(*manifest_path.parts))
     check_manual(root)

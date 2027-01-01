@@ -896,11 +896,6 @@
         "public_routes": [],
         "public_surfaces": [
           {
-            "kind": "constant",
-            "name": "_MAX_DELIVERY_ANGLE_DEG",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "delivery_at",
             "signature": "source: SwingSource, tau: float, scenario: ImpactScenario, club: ClubSpec"
@@ -2268,26 +2263,6 @@
             "signature": null
           },
           {
-            "kind": "constant",
-            "name": "_DEFAULT_EPS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_F",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_MAX_STEPS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_PRESETS",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "classify_endpoint_curve",
             "signature": "omega_rad_s: Sequence[float], v_cm_m_s: Sequence[float], r0_from_cm_m: Sequence[float], *, tol: float=1e-09"
@@ -2727,6 +2702,7 @@
           }
         ],
         "test_paths": [
+          "tests/rate_of_closure/test_torque_library_actions.py",
           "tests/rate_of_closure/test_turf_interaction.py"
         ],
         "unit_mentions": [

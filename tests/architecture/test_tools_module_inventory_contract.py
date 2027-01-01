@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from functools import lru_cache
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import pytest
 from jsonschema import Draft202012Validator
@@ -38,14 +38,14 @@ SHARD_SCHEMA = (
 
 @lru_cache(maxsize=1)
 def _index() -> dict[str, Any]:
-    payload = json.loads(MANIFEST.read_text(encoding="utf-8"))
+    payload = derive_index_from_shards(ROOT)
     assert isinstance(payload, dict)
     return payload
 
 
 @lru_cache(maxsize=1)
 def _payload() -> dict[str, Any]:
-    payload = read_inventory(ROOT, MANIFEST)
+    payload = read_inventory(ROOT)
     assert isinstance(payload, dict)
     return payload
 
@@ -99,8 +99,11 @@ def test_inventory_conforms_to_owned_strict_schema() -> None:
 
 
 def test_index_and_shards_stay_below_repository_file_budget() -> None:
-    paths = [MANIFEST, *[ROOT / item["path"] for item in _index()["shards"]]]
+    from scripts.tools_module_inventory_storage import _serialized
+
+    paths = [ROOT / item["path"] for item in _index()["shards"]]
     assert all(path.stat().st_size < 1_000_000 for path in paths)
+    assert len(_serialized(_index()).encode("utf-8")) < 1_000_000
     assert sum(item["entry_count"] for item in _index()["shards"]) == len(
         _payload()["entries"]
     )
@@ -417,10 +420,11 @@ def test_read_inventory_derives_index_when_omitted_or_missing(tmp_path: Path) ->
     assert payload_missing["source_tree_sha256"] == _payload()["source_tree_sha256"]
 
 
-def test_derive_index_from_shards_matches_checked_in_index() -> None:
-    derived = derive_index_from_shards(ROOT)
-    assert derived["shards"] == _index()["shards"]
-    assert derived == _index()
+def test_derive_index_from_shards_matches_projection_from_tracked_tree() -> None:
+    from scripts.tools_module_inventory_storage import project_shards
+
+    projected_index, _shards = project_shards(build_inventory(ROOT))
+    assert derive_index_from_shards(ROOT) == projected_index
 
 
 # ---------------------------------------------------------------------------
@@ -514,3 +518,186 @@ def test_changes_in_different_packages_touch_disjoint_shards_and_index_lines() -
     assert left_lines and right_lines
     # Non-adjacent hunks: git's three-way merge resolves these cleanly.
     assert min(abs(x - y) for x in left_lines for y in right_lines) > 1
+
+
+# ---------------------------------------------------------------------------
+# Aggregate built from shards (Tools #6730): the aggregate manifest is a
+# build output, never a tracked file, and PRs adding different modules merge
+# without touching a shared tracked artifact.
+# ---------------------------------------------------------------------------
+
+
+def test_aggregate_manifest_is_untracked_and_gitignored() -> None:
+    """Shards are the only tracked inventory source; the aggregate is built."""
+    import subprocess
+
+    aggregate = "manuals/tools/manifests/module-inventory.json"
+    tracked = subprocess.run(
+        ["git", "-C", str(ROOT), "ls-files", "--", aggregate],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert tracked.returncode == 0
+    assert tracked.stdout.strip() == ""
+    ignored = subprocess.run(
+        ["git", "-C", str(ROOT), "check-ignore", "-q", aggregate],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert ignored.returncode == 0, "aggregate manifest must be gitignored"
+
+
+def test_generated_aggregate_is_not_a_required_update_file() -> None:
+    """Agents no longer update the aggregate in a PR; shards carry the change."""
+    from scripts.design_manual_contract import REQUIRED_UPDATE_FILES
+
+    policy = json.loads(
+        (ROOT / "config" / "design_manual_governance.json").read_text(encoding="utf-8")
+    )
+    aggregate = "manuals/tools/manifests/module-inventory.json"
+    assert aggregate not in REQUIRED_UPDATE_FILES
+    assert aggregate not in policy["agent_context"]["required_update_files"]
+
+
+def test_build_aggregate_step_produces_aggregate_from_shards(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The build step assembles the aggregate from shards without a source scan."""
+    from scripts import build_tools_module_inventory as inventory_module
+    from scripts.tools_module_inventory_storage import (
+        build_aggregate_from_shards,
+        derive_index_from_shards,
+        project_shards,
+    )
+
+    entries = [
+        _mini_entry("src/alpha/a.py", "a" * 64),
+        _mini_entry("src/beta/b.py", "b" * 64),
+    ]
+    _projected_index, shard_texts = project_shards(_mini_payload(entries))
+    for relative, text in shard_texts.items():
+        target = tmp_path / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(text, encoding="utf-8", newline="\n")
+
+    output = tmp_path / "manuals" / "tools" / "manifests" / "module-inventory.json"
+    assert not output.exists()
+
+    built = build_aggregate_from_shards(tmp_path, output)
+    assert built == derive_index_from_shards(tmp_path)
+    assert json.loads(output.read_text(encoding="utf-8")) == built
+
+    output.unlink()
+    monkeypatch.setattr(inventory_module, "ROOT", tmp_path)
+    monkeypatch.setattr(inventory_module, "OUTPUT_PATH", output)
+    assert inventory_module.main(["--build-aggregate"]) == 0
+    assert json.loads(output.read_text(encoding="utf-8")) == built
+
+    payload = read_inventory(tmp_path, output)
+    entries = cast(list[dict[str, Any]], payload["entries"])
+    assert {entry["path"] for entry in entries} == {
+        "src/alpha/a.py",
+        "src/beta/b.py",
+    }
+
+
+def test_read_inventory_treats_stale_aggregate_as_disposable_cache(
+    tmp_path: Path,
+) -> None:
+    """A stale aggregate passed explicitly is rebuilt from authoritative shards."""
+    from scripts.tools_module_inventory_storage import project_shards
+
+    entries = [
+        _mini_entry("src/alpha/a.py", "a" * 64),
+        _mini_entry("src/beta/b.py", "b" * 64),
+    ]
+    projected_index, shard_texts = project_shards(_mini_payload(entries))
+    for relative, text in shard_texts.items():
+        target = tmp_path / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(text, encoding="utf-8", newline="\n")
+    stale_index = json.loads(json.dumps(projected_index))
+    stale_index["shards"][0]["content_sha256_lf"] = "0" * 64
+    stale = tmp_path / "stale-index.json"
+    stale.write_text(json.dumps(stale_index), encoding="utf-8")
+
+    payload = read_inventory(tmp_path, stale)
+    assert payload == read_inventory(tmp_path)
+
+    # An index generated before a new package shard existed is stale too: each
+    # descriptor it carries is current, yet it omits a shard on disk.
+    partial_index = json.loads(json.dumps(projected_index))
+    partial_index["shards"] = partial_index["shards"][:1]
+    stale.write_text(json.dumps(partial_index), encoding="utf-8")
+    assert read_inventory(tmp_path, stale) == payload
+    assert len(cast(list[object], payload["entries"])) == 2
+
+
+def test_two_prs_adding_different_modules_merge_without_conflict(
+    tmp_path: Path,
+) -> None:
+    """Two branches adding modules in different packages merge with no conflicts."""
+    import subprocess
+
+    from scripts.tools_module_inventory_storage import (
+        build_aggregate_from_shards,
+        project_shards,
+        write_projection,
+    )
+
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    aggregate = "manuals/tools/manifests/module-inventory.json"
+
+    def git(*args: str) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            ["git", "-C", str(repo), *args],
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+
+    def regenerate(entries: list[dict[str, Any]]) -> None:
+        projected_index, shard_texts = project_shards(_mini_payload(entries))
+        write_projection(repo, repo / aggregate, projected_index, shard_texts)
+
+    def commit(message: str) -> None:
+        git("add", "-A")
+        git("commit", "-q", "-m", message)
+
+    git("init", "-q", "-b", "main")
+    git("config", "user.name", "Inventory Test")
+    git("config", "user.email", "inventory-test@example.invalid")
+    (repo / ".gitignore").write_text(f"{aggregate}\n", encoding="utf-8")
+    base = [
+        _mini_entry("src/alpha/a.py", "a" * 64),
+        _mini_entry("src/beta/b.py", "b" * 64),
+    ]
+    regenerate(base)
+    commit("base")
+
+    git("checkout", "-q", "-b", "pr-left")
+    regenerate([*base, _mini_entry("src/delta/d.py", "d" * 64)])
+    commit("pr-left adds delta")
+
+    git("checkout", "-q", "main")
+    git("checkout", "-q", "-b", "pr-right")
+    regenerate([*base, _mini_entry("src/epsilon/e.py", "e" * 64)])
+    commit("pr-right adds epsilon")
+
+    git("checkout", "-q", "main")
+    git("merge", "--no-edit", "pr-left")
+    merged = git("merge", "--no-edit", "pr-right")
+
+    assert "CONFLICT" not in (merged.stdout + merged.stderr)
+    assert aggregate not in git("ls-files").stdout.splitlines()
+    derived_shards = cast(
+        list[dict[str, Any]], derive_index_from_shards(repo)["shards"]
+    )
+    packages = {item["package"] for item in derived_shards}
+    assert packages == {"src/alpha", "src/beta", "src/delta", "src/epsilon"}
+    built = build_aggregate_from_shards(repo, repo / aggregate)
+    built_shards = cast(list[dict[str, Any]], built["shards"])
+    assert packages == {item["package"] for item in built_shards}

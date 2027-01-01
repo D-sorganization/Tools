@@ -62,7 +62,6 @@
       "purpose": "Root conftest for pendulum_simulator.",
       "review_status": "review-required",
       "risk_tags": [
-        "public-api",
         "scientific-review-required",
         "source-provenance-unmapped",
         "unit-contract-review"
@@ -73,7 +72,7 @@
         "chapters": "unmapped-pending-TOOLS-D4",
         "citations": "unavailable",
         "equation_pathway": "unmapped-pending-TOOLS-D4",
-        "public_surfaces": "mapped",
+        "public_surfaces": "unavailable",
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "mapped",
@@ -82,31 +81,14 @@
       },
       "traceability": {
         "adr_paths": [
-          "docs/adr/ADR-002-shared-library-module-structure.md",
-          "docs/adr/ADR-003-api-stability-policy.md"
+          "docs/adr/ADR-002-shared-library-module-structure.md"
         ],
         "artifact_sha256": [],
         "chapter_paths": [],
         "citation_refs": [],
         "equation_refs": [],
         "public_routes": [],
-        "public_surfaces": [
-          {
-            "kind": "constant",
-            "name": "_SHARED_DIR",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SRC_DIR",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_THIS_FILE",
-            "signature": null
-          }
-        ],
+        "public_surfaces": [],
         "test_paths": [
           "src/data_processing/data_processor/python/tests/conftest.py",
           "src/document_processing/pdf_renamer/tests/conftest.py",
@@ -250,11 +232,6 @@
         "equation_refs": [],
         "public_routes": [],
         "public_surfaces": [
-          {
-            "kind": "constant",
-            "name": "_PACKAGE_SRC",
-            "signature": null
-          },
           {
             "kind": "function",
             "name": "main",
@@ -5857,21 +5834,6 @@
         "public_routes": [],
         "public_surfaces": [
           {
-            "kind": "constant",
-            "name": "_ICON_PATH",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_LOG_DIR",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_LOG_FORMAT",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "get_dockable_ui",
             "signature": "parent: object | None=None"
@@ -6211,16 +6173,6 @@
           {
             "kind": "class",
             "name": "GlossaryTerm",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_CATALOG_RESOURCE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_RUN_SCHEMA_VERSION",
             "signature": null
           },
           {
@@ -6595,11 +6547,6 @@
         "equation_refs": [],
         "public_routes": [],
         "public_surfaces": [
-          {
-            "kind": "constant",
-            "name": "_DOUBLE_SERIES",
-            "signature": null
-          },
           {
             "kind": "function",
             "name": "extract_series",
@@ -7180,11 +7127,6 @@
           {
             "kind": "constant",
             "name": "DEFAULT_BUTTON_PADDING_PX",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_B",
             "signature": null
           },
           {
@@ -7947,26 +7889,6 @@
             "signature": null
           },
           {
-            "kind": "constant",
-            "name": "_DIAG_FILE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_LOG_DIR",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_MAX_VIEWER_EVENTS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SEVERITY_COLORS",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "get_tracker",
             "signature": ""
@@ -8028,46 +7950,6 @@
           {
             "kind": "class",
             "name": "EquationTopic",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_CONSTRAINT_JACOBIAN_HTML",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_CSS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_DELTA_HTML",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_EOM_HTML",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_JACOBIAN_HTML",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_MASS_MATRIX_HTML",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_TOPICS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_ZTCF_HTML",
             "signature": null
           }
         ],
@@ -8187,31 +8069,6 @@
             "kind": "class",
             "name": "FunctionGeneratorDialog",
             "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_HAS_POLY_WIDGET",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_HAS_SIGNAL_WIDGET",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_IMPORT_ERRORS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_WIDGET_AVAILABLE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_WIDGET_IMPORT_ERROR",
-            "signature": null
           }
         ],
         "test_paths": [
@@ -8330,26 +8187,6 @@
           {
             "kind": "class",
             "name": "MainWindow",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_PLOT_THEME_AVAILABLE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SETTINGS_APP",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SETTINGS_ORG",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_THEME_AVAILABLE",
             "signature": null
           }
         ],
@@ -8718,11 +8555,6 @@
             "kind": "class",
             "name": "OptimizationWidget",
             "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_STYLE",
-            "signature": null
           }
         ],
         "test_paths": [
@@ -8781,11 +8613,6 @@
         "public_routes": [],
         "public_surfaces": [
           {
-            "kind": "constant",
-            "name": "_OVERLAY_BINDINGS",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "apply_toolstrip_overlay_state",
             "signature": "toolstrip: QWidget, pendulum: QWidget"
@@ -8839,11 +8666,6 @@
         "equation_refs": [],
         "public_routes": [],
         "public_surfaces": [
-          {
-            "kind": "constant",
-            "name": "_GOLFER_TAU_KEYS",
-            "signature": null
-          },
           {
             "kind": "function",
             "name": "build_double_panel",
@@ -8979,11 +8801,6 @@
           {
             "kind": "class",
             "name": "PerturbationPanel",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_STYLE",
             "signature": null
           }
         ],
@@ -9174,21 +8991,6 @@
             "kind": "class",
             "name": "SidePanelTabs",
             "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_QSETTINGS_APP",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_QSETTINGS_ORG",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SCROLL_STYLE",
-            "signature": null
           }
         ],
         "test_paths": [
@@ -9244,11 +9046,6 @@
           {
             "kind": "class",
             "name": "SimulationPanel",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SCROLL_STYLE",
             "signature": null
           }
         ],
@@ -9500,7 +9297,6 @@
       "purpose": "Background simulation worker and viewer protocol used by SimulationPanel.",
       "review_status": "review-required",
       "risk_tags": [
-        "public-api",
         "scientific-review-required",
         "source-provenance-unmapped",
         "test-evidence-unmapped",
@@ -9512,7 +9308,7 @@
         "chapters": "unmapped-pending-TOOLS-D4",
         "citations": "unavailable",
         "equation_pathway": "unmapped-pending-TOOLS-D4",
-        "public_surfaces": "mapped",
+        "public_surfaces": "unavailable",
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "unavailable",
@@ -9521,21 +9317,14 @@
       },
       "traceability": {
         "adr_paths": [
-          "docs/adr/ADR-002-shared-library-module-structure.md",
-          "docs/adr/ADR-003-api-stability-policy.md"
+          "docs/adr/ADR-002-shared-library-module-structure.md"
         ],
         "artifact_sha256": [],
         "chapter_paths": [],
         "citation_refs": [],
         "equation_refs": [],
         "public_routes": [],
-        "public_surfaces": [
-          {
-            "kind": "constant",
-            "name": "_SCROLL_STYLE",
-            "signature": null
-          }
-        ],
+        "public_surfaces": [],
         "test_paths": [],
         "unit_mentions": [],
         "validation_paths": []
@@ -9587,11 +9376,6 @@
           {
             "kind": "class",
             "name": "SwingComparisonDialog",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_STYLE",
             "signature": null
           }
         ],
@@ -9994,26 +9778,6 @@
             "signature": null
           },
           {
-            "kind": "constant",
-            "name": "_INITIAL_FLAG_KEY",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SETTINGS_APP",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SETTINGS_ORG",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_THEME_KEY",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "ensure_default_theme_seeded",
             "signature": ""
@@ -10072,126 +9836,6 @@
             "kind": "class",
             "name": "ToolStrip",
             "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_BTN_PLAY",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_BTN_RESET",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_BTN_RUN",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_BTN_SMALL",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_CHK_COM",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_CHK_FELL",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_CHK_FORCE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_CHK_MOB",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_CHK_MOF",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_CHK_SUM",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_CHK_TORQUE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_CHK_ZERO",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_FRAME_LBL",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_LABEL",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_OVERLAY_SECTION",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_PROGRESS_BAR",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SEP_H_STYLE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SEP_STYLE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SLIDER_FELL",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SLIDER_FORCE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SLIDER_MOB",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_STYLE_STRIP",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_TITLE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_VAL_LBL",
-            "signature": null
           }
         ],
         "test_paths": [],
@@ -10248,51 +9892,6 @@
         "equation_refs": [],
         "public_routes": [],
         "public_surfaces": [
-          {
-            "kind": "constant",
-            "name": "_CB_DRIVE_COLORS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_CB_FRICTION_COLORS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_CB_TOTAL_COLORS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_DRIVE_COLORS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_FRICTION_COLORS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_JOINT_LABELS_2",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_JOINT_LABELS_3",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_JOINT_LABELS_7",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_TOTAL_COLORS",
-            "signature": null
-          },
           {
             "kind": "function",
             "name": "get_drive_colors",
@@ -10366,26 +9965,6 @@
           {
             "kind": "class",
             "name": "TorqueHistoryWidget",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_DEFAULT_BG",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_DEFAULT_GRID",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_DEFAULT_TEXT",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_PLOT_THEME_AVAILABLE",
             "signature": null
           }
         ],
@@ -10581,66 +10160,6 @@
             "signature": null
           },
           {
-            "kind": "constant",
-            "name": "_J_PER_FTLBF",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_KG_PER_LB",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_METERS_PER_FOOT",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_METERS_PER_INCH",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_NM_PER_KGFM",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_NM_PER_LBFFT",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_NM_PER_LBFIN",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_N_PER_LBF",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_PRESETS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_RAD_PER_DEG",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_UNIT_OPTIONS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_W_PER_FTLBFS",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "from_si",
             "signature": "value: float, category: UnitCategory, prefs: UnitPreferences"
@@ -10731,11 +10250,6 @@
         "public_routes": [],
         "public_surfaces": [
           {
-            "kind": "constant",
-            "name": "_HUB_MASS_EPSILON",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "compute_system_com",
             "signature": "q: np.ndarray, p: GolferParams"
@@ -10808,11 +10322,6 @@
         "equation_refs": [],
         "public_routes": [],
         "public_surfaces": [
-          {
-            "kind": "constant",
-            "name": "_SINGULARITY_THRESHOLD",
-            "signature": null
-          },
           {
             "kind": "function",
             "name": "ellipsoid_from_jacobian",
@@ -11131,26 +10640,6 @@
         "equation_refs": [],
         "public_routes": [],
         "public_surfaces": [
-          {
-            "kind": "constant",
-            "name": "_DOUBLE_BACKEND_ENV",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_GOLFER_BACKEND_ENV",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_TRIPLE_BACKEND_ENV",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_WARNED_CALLS",
-            "signature": null
-          },
           {
             "kind": "function",
             "name": "batch_evaluate_double",
@@ -11520,11 +11009,6 @@
             "signature": null
           },
           {
-            "kind": "constant",
-            "name": "_MASS_MATRIX_COND_WARN",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "base_force",
             "signature": "state: State, qddot: np.ndarray, params: PendulumParams"
@@ -11793,11 +11277,6 @@
           {
             "kind": "constant",
             "name": "N_DOF",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_LAZY_REEXPORTS",
             "signature": null
           },
           {
@@ -12325,16 +11804,6 @@
           {
             "kind": "class",
             "name": "GolferSimulationResult",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_CONSTRAINT_ABORT_TOL",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_CONSTRAINT_WARN_TOL",
             "signature": null
           },
           {

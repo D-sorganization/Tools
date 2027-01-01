@@ -105,15 +105,18 @@ class TestMain:
         assert driver.main(["only", "two"]) == 2
 
     def test_dispatches_to_resolve_with_ancestor_and_other_ignored(self, tmp_path):
+        ancestor = tmp_path / "ancestor"
+        current = tmp_path / "current"
+        other = tmp_path / "other"
         with (
             patch.object(driver, "_repo_root", return_value=tmp_path),
             patch.object(driver, "resolve", return_value=0) as mock_resolve,
         ):
             exit_code = driver.main(
                 [
-                    "/tmp/ancestor",
-                    "/tmp/current",
-                    "/tmp/other",
+                    str(ancestor),
+                    str(current),
+                    str(other),
                     "7",
                     "manuals/tools/manifests/module-inventory.json",
                 ]
@@ -121,7 +124,7 @@ class TestMain:
 
         assert exit_code == 0
         mock_resolve.assert_called_once_with(
-            Path("/tmp/current"),
+            Path(current),
             "manuals/tools/manifests/module-inventory.json",
             tmp_path,
         )
@@ -198,6 +201,10 @@ class TestMergeFixup:
         assert "--check" in check_cmd
         assert "--check" not in regen_cmd
         assert add_cmd[:2] == ["git", "add"]
+        # The aggregate manifest is a gitignored build output now (#6730):
+        # staging it would fail, only the tracked shards may be re-staged.
+        assert "manuals/tools/manifests/module-inventory/" in add_cmd
+        assert "manuals/tools/manifests/module-inventory.json" not in add_cmd
 
     def test_regeneration_failure_blocks_the_commit(self, tmp_path):
         stale_check = subprocess.CompletedProcess(args=[], returncode=1, stdout="")

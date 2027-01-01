@@ -45,11 +45,6 @@
             "kind": "class",
             "name": "FolderProcessorApp",
             "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_REPO_ROOT",
-            "signature": null
           }
         ],
         "test_paths": [
@@ -610,11 +605,6 @@
           {
             "kind": "constant",
             "name": "PROGRESS_ZIP_PERCENT",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_CONSTANTS_METADATA",
             "signature": null
           },
           {

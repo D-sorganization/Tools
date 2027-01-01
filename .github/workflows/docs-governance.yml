@@ -137,6 +137,8 @@ jobs:
           pytest==9.0.3 jsonschema==4.24.0 pypdf==6.15.0 defusedxml==0.7.1 numpy
       - name: Validate docs governance
         run: python3 scripts/check_docs_governance.py
+      - name: Build Tools module-inventory aggregate from shards
+        run: python3 -m scripts.build_tools_module_inventory --build-aggregate
       - name: Validate engineering design-manual governance
         run: python3 -m scripts.check_design_manual_governance
       - name: Validate Tools module-inventory freshness

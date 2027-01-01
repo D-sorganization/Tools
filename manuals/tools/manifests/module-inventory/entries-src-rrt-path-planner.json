@@ -97,11 +97,6 @@
             "kind": "constant",
             "name": "REPO_ROOT",
             "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_RRT_ROOT",
-            "signature": null
           }
         ],
         "test_paths": [],
@@ -246,6 +241,11 @@
             "kind": "function",
             "name": "generateRandomGoal",
             "signature": null
+          },
+          {
+            "kind": "function",
+            "name": "pursuitSystem",
+            "signature": null
           }
         ],
         "test_paths": [],
@@ -266,14 +266,16 @@
       "path": "src/rrt_path_planner/matlab/src/core/RRT.m",
       "purpose": null,
       "review_status": "inventory-baseline",
-      "risk_tags": [],
+      "risk_tags": [
+        "public-api"
+      ],
       "states": {
         "adrs": "mapped",
         "artifacts": "not-applicable",
         "chapters": "unmapped-pending-TOOLS-D4",
         "citations": "not-applicable",
         "equation_pathway": "not-applicable",
-        "public_surfaces": "unavailable",
+        "public_surfaces": "mapped",
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "not-applicable",
@@ -282,14 +284,21 @@
       },
       "traceability": {
         "adr_paths": [
-          "docs/adr/ADR-002-shared-library-module-structure.md"
+          "docs/adr/ADR-002-shared-library-module-structure.md",
+          "docs/adr/ADR-003-api-stability-policy.md"
         ],
         "artifact_sha256": [],
         "chapter_paths": [],
         "citation_refs": [],
         "equation_refs": [],
         "public_routes": [],
-        "public_surfaces": [],
+        "public_surfaces": [
+          {
+            "kind": "function",
+            "name": "RRT",
+            "signature": null
+          }
+        ],
         "test_paths": [],
         "unit_mentions": [],
         "validation_paths": []
@@ -342,12 +351,22 @@
           },
           {
             "kind": "function",
+            "name": "callPlanner",
+            "signature": null
+          },
+          {
+            "kind": "function",
             "name": "mergeParameters",
             "signature": null
           },
           {
             "kind": "function",
             "name": "parametersWithDefaults",
+            "signature": null
+          },
+          {
+            "kind": "function",
+            "name": "plan",
             "signature": null
           },
           {
@@ -496,14 +515,16 @@
       "path": "src/rrt_path_planner/matlab/src/core/shipOrientation.m",
       "purpose": null,
       "review_status": "inventory-baseline",
-      "risk_tags": [],
+      "risk_tags": [
+        "public-api"
+      ],
       "states": {
         "adrs": "mapped",
         "artifacts": "not-applicable",
         "chapters": "unmapped-pending-TOOLS-D4",
         "citations": "not-applicable",
         "equation_pathway": "not-applicable",
-        "public_surfaces": "unavailable",
+        "public_surfaces": "mapped",
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "not-applicable",
@@ -512,14 +533,21 @@
       },
       "traceability": {
         "adr_paths": [
-          "docs/adr/ADR-002-shared-library-module-structure.md"
+          "docs/adr/ADR-002-shared-library-module-structure.md",
+          "docs/adr/ADR-003-api-stability-policy.md"
         ],
         "artifact_sha256": [],
         "chapter_paths": [],
         "citation_refs": [],
         "equation_refs": [],
         "public_routes": [],
-        "public_surfaces": [],
+        "public_surfaces": [
+          {
+            "kind": "function",
+            "name": "shipOrientation",
+            "signature": null
+          }
+        ],
         "test_paths": [],
         "unit_mentions": [],
         "validation_paths": []
@@ -538,14 +566,16 @@
       "path": "src/rrt_path_planner/matlab/src/core/stlread.m",
       "purpose": null,
       "review_status": "inventory-baseline",
-      "risk_tags": [],
+      "risk_tags": [
+        "public-api"
+      ],
       "states": {
         "adrs": "mapped",
         "artifacts": "not-applicable",
         "chapters": "unmapped-pending-TOOLS-D4",
         "citations": "not-applicable",
         "equation_pathway": "not-applicable",
-        "public_surfaces": "unavailable",
+        "public_surfaces": "mapped",
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "not-applicable",
@@ -554,14 +584,21 @@
       },
       "traceability": {
         "adr_paths": [
-          "docs/adr/ADR-002-shared-library-module-structure.md"
+          "docs/adr/ADR-002-shared-library-module-structure.md",
+          "docs/adr/ADR-003-api-stability-policy.md"
         ],
         "artifact_sha256": [],
         "chapter_paths": [],
         "citation_refs": [],
         "equation_refs": [],
         "public_routes": [],
-        "public_surfaces": [],
+        "public_surfaces": [
+          {
+            "kind": "function",
+            "name": "stlread",
+            "signature": null
+          }
+        ],
         "test_paths": [],
         "unit_mentions": [
           "s"
@@ -1759,6 +1796,7 @@
           "src/web_applications/urdf_viewer/tests/test_urdf_viewer.py",
           "tests/ci/test_wave1_cache_policy_6632.py",
           "tests/data_processor_io/test_rust_engine_contract.py",
+          "tests/ops/test_benchmark_suite_workflow.py",
           "tests/ops/test_ci_retry_transient_network.py",
           "tests/ops/test_full_suite_nightly_workflow.py",
           "tests/ops/test_heavy_integration_workflows.py",
@@ -1780,8 +1818,11 @@
           "tests/rate_of_closure/test_morris_authority_child.py",
           "tests/rate_of_closure/test_morris_pyqt_workspace.py",
           "tests/rate_of_closure/test_morris_workspace.py",
+          "tests/rate_of_closure/test_scene_frame_selection.py",
           "tests/rate_of_closure/test_visualization_tab_manifest.py",
+          "tests/rate_of_closure/test_workspace_session_contract.py",
           "tests/scientific_modeling/test_star_wars_rrt_perf.py",
+          "tests/scripts/test_assessment_issue_text.py",
           "tests/shared/python/ai/test_onnx_preflight.py",
           "tests/shared/python/process_calculators/test_acid_gas_dewpoint_edge_cases.py",
           "tests/shared/python/process_calculators/test_financial_calculator_edge_cases.py",
@@ -1802,6 +1843,7 @@
         "unit_mentions": [],
         "validation_paths": [
           "tests/data_processor_io/test_rust_engine_contract.py",
+          "tests/rate_of_closure/test_workspace_session_contract.py",
           "tests/scientific_modeling/test_star_wars_rrt_perf.py"
         ]
       }

@@ -277,11 +277,6 @@
             "signature": null
           },
           {
-            "kind": "constant",
-            "name": "_SENSITIVE_PATTERNS",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "add_file_handler",
             "signature": "logger: logging.Logger | None=None, filename: str | Path='tools.log', level: LogLevel | int=LogLevel.DEBUG, format_string: str | None=None"

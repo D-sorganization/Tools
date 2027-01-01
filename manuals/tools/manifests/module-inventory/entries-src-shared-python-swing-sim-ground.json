@@ -1625,21 +1625,6 @@
             "kind": "constant",
             "name": "UNIT_SYSTEM_SI",
             "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_MIN_CANONICAL_POSITIVE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_TEXT_EDGE_WHITESPACE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_UNIT_TOLERANCE",
-            "signature": null
           }
         ],
         "test_paths": [
@@ -1678,7 +1663,7 @@
         "public_surfaces": "mapped",
         "publication": "blocked",
         "routes": "not-applicable",
-        "tests": "not-applicable",
+        "tests": "mapped",
         "units": "not-applicable",
         "validation": "not-applicable"
       },
@@ -1714,7 +1699,9 @@
             "signature": "text: str"
           }
         ],
-        "test_paths": [],
+        "test_paths": [
+          "src/shared/python/swing_sim/ground/tests/test_wire_schema_edges.py"
+        ],
         "unit_mentions": [],
         "validation_paths": []
       }
@@ -2658,7 +2645,6 @@
         "public-api",
         "scientific-review-required",
         "source-provenance-unmapped",
-        "test-evidence-unmapped",
         "unit-contract-review"
       ],
       "states": {
@@ -2670,7 +2656,7 @@
         "public_surfaces": "mapped",
         "publication": "blocked",
         "routes": "not-applicable",
-        "tests": "unavailable",
+        "tests": "mapped",
         "units": "mapped",
         "validation": "unavailable"
       },
@@ -2791,7 +2777,9 @@
             "signature": "parameters: Iterable[Any]"
           }
         ],
-        "test_paths": [],
+        "test_paths": [
+          "src/shared/python/swing_sim/ground/tests/test_study_profile_wire_edges.py"
+        ],
         "unit_mentions": [
           "Pa",
           "g",
@@ -3456,6 +3444,7 @@
           "tests/rate_of_closure/regional_ground_target_support.py",
           "tests/rate_of_closure/test_regional_ground_execution_qualification.py",
           "tests/rate_of_closure/test_regional_ground_study_adapter.py",
+          "tests/rate_of_closure/test_regional_ground_variation_batch.py",
           "tests/rate_of_closure/test_regional_surface_plan_io.py"
         ],
         "unit_mentions": [],
@@ -4445,6 +4434,7 @@
           }
         ],
         "test_paths": [
+          "src/shared/python/swing_sim/ground/tests/test_study_profile_wire_edges.py",
           "src/shared/python/swing_sim/ground/tests/test_study_projection.py",
           "src/shared/python/swing_sim/ground/tests/test_study_result_adapter.py",
           "src/shared/python/swing_sim/ground/tests/test_study_state.py",
@@ -4508,6 +4498,7 @@
           }
         ],
         "test_paths": [
+          "src/shared/python/swing_sim/ground/tests/test_study_profile_wire_edges.py",
           "src/shared/python/swing_sim/ground/tests/test_study_projection.py",
           "src/shared/python/swing_sim/ground/tests/test_study_result_adapter.py",
           "src/shared/python/swing_sim/ground/tests/test_study_state.py",
@@ -4738,6 +4729,7 @@
           }
         ],
         "test_paths": [
+          "src/shared/python/swing_sim/ground/tests/test_study_profile_wire_edges.py",
           "src/shared/python/swing_sim/impact_studies/tests/test_study_wire.py"
         ],
         "unit_mentions": [],

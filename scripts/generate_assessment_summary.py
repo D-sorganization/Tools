@@ -37,11 +37,19 @@ def extract_score_from_report(report_path: Path) -> float:
     try:
         content = safe_read_text(report_path, default="")
 
-        # Look for score patterns like "Overall: 8.5" or "Score: 8.5/10"
+        # Labelled scores like "Overall Grade: 8.5", "Score: 8.5/10", or a
+        # table row "| **Overall** | **6.0** |". The label separator is ":"
+        # or "|" so status lines ("Overall status for 2026") are not mistaken
+        # for scores while label words are allowed. A separator-less "N/10"
+        # heading ("## Overall 8.5/10") is also accepted. The number form
+        # rejects bare four-digit years.
+        score_number = r"(?<![\d.])(-?\d+\.\d+|-?\d{1,3})(?!\d)"
         patterns = [
-            r"Overall.*?(\d+\.?\d*)",
-            r"Score.*?(\d+\.?\d*)",
-            r"\*\*(\d+\.?\d*)\*\*.*?/10",
+            rf"Overall\b[^:\n|]*[:|]\s*\*{{0,2}}\s*{score_number}",
+            rf"Score\b[^:\n|]*[:|]\s*\*{{0,2}}\s*{score_number}",
+            rf"Overall\b[^:\n|]*?(?<![\d.])\s*\*{{0,2}}\s*{score_number}\s*/10",
+            rf"Score\b[^:\n|]*?(?<![\d.])\s*\*{{0,2}}\s*{score_number}\s*/10",
+            r"\*\*(-?\d+\.?\d*)\*\*.*?/10",
         ]
 
         for pattern in patterns:
@@ -66,10 +74,8 @@ def extract_issues_from_report(report_path: Path) -> list[dict[str, Any]]:
 
         # Look for severity markers
         severity_patterns = {
-            "BLOCKER": r"BLOCKER:?\s*(.+)",
-            "CRITICAL": r"CRITICAL:?\s*(.+)",
-            "MAJOR": r"MAJOR:?\s*(.+)",
-            "MINOR": r"MINOR:?\s*(.+)",
+            severity: rf"(?<![A-Za-z]){severity}:?[ \t]*(.*)"
+            for severity in ("BLOCKER", "CRITICAL", "MAJOR", "MINOR")
         }
 
         for severity, pattern in severity_patterns.items():

@@ -336,11 +336,6 @@
             "signature": null
           },
           {
-            "kind": "constant",
-            "name": "_STATE_DIR_ENV",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "load_app_paths",
             "signature": ""
@@ -634,6 +629,7 @@
           "src/movement_optimizer/tests/test_issue_217_decompose.py",
           "src/movement_optimizer/tests/test_issue_5515_ud_upstream.py",
           "src/movement_optimizer/tests/test_joint_limits.py",
+          "src/movement_optimizer/tests/test_lagrangian_invariants.py",
           "src/movement_optimizer/tests/test_models.py",
           "src/movement_optimizer/tests/test_neck.py",
           "src/movement_optimizer/tests/test_physics_ground_truth.py",
@@ -989,16 +985,6 @@
             "signature": null
           },
           {
-            "kind": "constant",
-            "name": "_ANKLE_BOUNDS_DEG",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_DIP_TRUNK_DEG",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "clean_and_jerk_bar_path",
             "signature": "dyn: LagrangianDynamics, q: NDArray, t_frac: NDArray"
@@ -1032,10 +1018,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 5183,
+      "bytes_lf": 5490,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "764401c87a95a74b09d9c95994acccf0207742c6167f982d8727873649da9b9f",
+      "content_sha256_lf": "6ba9bd37cbd1f5b9d2caca897328a0f52a7ef128325ee7ce3d332f5cf417e9c2",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-MOVEMENT-OPTIMIZER-EXERCISES-GAIT-PY-56BA9E670AE8",
       "language": "python",
@@ -1271,11 +1257,6 @@
           {
             "kind": "constant",
             "name": "SNATCH_PHASES",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_ANKLE_BOUNDS_DEG",
             "signature": null
           },
           {
@@ -1711,51 +1692,6 @@
         "equation_refs": [],
         "public_routes": [],
         "public_surfaces": [
-          {
-            "kind": "constant",
-            "name": "_BENCH_HEAD_X",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_BENCH_HEIGHT",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_BENCH_HIP_X",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_BENCH_NECK_X",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_BENCH_SHOULDER_X",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_BENCH_WOOD",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_HAND_GREY",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_HEAD_EDGE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SKIN_TONE",
-            "signature": null
-          },
           {
             "kind": "function",
             "name": "draw_anim_frame",
@@ -2687,11 +2623,6 @@
             "signature": null
           },
           {
-            "kind": "constant",
-            "name": "_MOTION_COLORS",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "create_swingset_tab",
             "signature": ""
@@ -3049,11 +2980,6 @@
         "public_routes": [],
         "public_surfaces": [
           {
-            "kind": "constant",
-            "name": "_JOINT_COLORS",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "plot_angles",
             "signature": "ax: Any, r: OptimizationResult, labels: tuple=Palette.SEG_LABELS"
@@ -3245,11 +3171,6 @@
           {
             "kind": "constant",
             "name": "TRACE_SCORE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_TRACE_COLORS",
             "signature": null
           },
           {
@@ -3522,11 +3443,6 @@
         "public_routes": [],
         "public_surfaces": [
           {
-            "kind": "constant",
-            "name": "_CANCEL_HOVER",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "build_qss",
             "signature": ""
@@ -3658,16 +3574,6 @@
           {
             "kind": "class",
             "name": "VectorStyle",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_ARROWHEAD_ANGLE_RAD",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_MIN_SHAFT_PX",
             "signature": null
           },
           {
@@ -4921,10 +4827,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 4301,
+      "bytes_lf": 4479,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "c8f4c6088a1102f9ec55933f0f4a54fe49f31b02266235d5e38db7360df40f06",
+      "content_sha256_lf": "ea4b9fbc233008452ce7017db491e3d8c02dba80916b1f12f3d52749d2435827",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-MOVEMENT-OPTIMIZER-MODELS-LAGRANGIAN-BALANCE-PY-6904CB81DD39",
       "language": "python",
@@ -4991,7 +4897,6 @@
         "public-api",
         "scientific-review-required",
         "source-provenance-unmapped",
-        "test-evidence-unmapped",
         "unit-contract-review"
       ],
       "states": {
@@ -5003,7 +4908,7 @@
         "public_surfaces": "mapped",
         "publication": "blocked",
         "routes": "not-applicable",
-        "tests": "unavailable",
+        "tests": "mapped",
         "units": "mapped",
         "validation": "unavailable"
       },
@@ -5039,7 +4944,9 @@
             "signature": "q: NDArray, qd: NDArray, qdd: NDArray, *, M00: float, M11: float, M22: float, a01: float, a02: float, a12: float, g0: float, g1: float, g2: float, supine: bool=False"
           }
         ],
-        "test_paths": [],
+        "test_paths": [
+          "src/movement_optimizer/tests/test_lagrangian_invariants.py"
+        ],
         "unit_mentions": [
           "N"
         ],
@@ -5048,10 +4955,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 16825,
+      "bytes_lf": 17026,
       "classification": "calculation",
       "classification_basis": "path-marker:dynamics",
-      "content_sha256_lf": "b2c8579ccc909aae61a0d6399f8c4d7c0037075aa141e9dfdf880e0a87a0899e",
+      "content_sha256_lf": "e5d778a2f847a2440817e8b5dcb6df7b278f6e5abd81b4bc799f5c11beffb4ca",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-MOVEMENT-OPTIMIZER-MODELS-LAGRANGIAN-DYNAMICS-PY-3242E32091D6",
       "language": "python",
@@ -5120,10 +5027,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 11372,
+      "bytes_lf": 12160,
       "classification": "calculation",
       "classification_basis": "path-marker:kinematic",
-      "content_sha256_lf": "04df40d8a5f6f51adf98aa3199a7630f2ae668b494ee0e4b7075327f9a01e785",
+      "content_sha256_lf": "494dff8252e74a511b8c7cde6c10ac0f6a464348d5bedd211b982b3a6042df26",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-MOVEMENT-OPTIMIZER-MODELS-LAGRANGIAN-KINEMATICS-PY-42F0471EC1F5",
       "language": "python",
@@ -5461,11 +5368,6 @@
             "signature": null
           },
           {
-            "kind": "constant",
-            "name": "_OPTIMIZER_POPSIZE",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "build_swingset_snapshot",
             "signature": "config: SwingSetConfig, pose: SwingPose"
@@ -5586,11 +5488,6 @@
           {
             "kind": "class",
             "name": "SwingForceHistory",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_JOINT_POINT_KEYS",
             "signature": null
           },
           {
@@ -5737,26 +5634,6 @@
             "signature": null
           },
           {
-            "kind": "constant",
-            "name": "_ARRAY_FIELDS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_KNOWN_EXERCISE_TYPES",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_METADATA_FIELDS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SLIDER_RANGES",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "load_app_state",
             "signature": "*, state_dir: str | Path | None=None"
@@ -5854,16 +5731,6 @@
           {
             "kind": "constant",
             "name": "NECK_LENGTH_FRAC",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_FALLBACK_GREEN",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_FALLBACK_RED",
             "signature": null
           },
           {
@@ -6101,10 +5968,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 11211,
+      "bytes_lf": 11678,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "64f0832e8e97868e5a906573c5ae62a3877e7790f849e40e1fdebda96039cae3",
+      "content_sha256_lf": "282756aa96631394110616464e6fc2de486a1d7cef162b57007edb77f19b80ef",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-MOVEMENT-OPTIMIZER-STRENGTH-PY-91E6805C6FA9",
       "language": "python",
@@ -6116,7 +5983,6 @@
         "public-api",
         "scientific-review-required",
         "source-provenance-unmapped",
-        "test-evidence-unmapped",
         "unit-contract-review"
       ],
       "states": {
@@ -6128,9 +5994,9 @@
         "public_surfaces": "mapped",
         "publication": "blocked",
         "routes": "not-applicable",
-        "tests": "unavailable",
+        "tests": "mapped",
         "units": "mapped",
-        "validation": "unavailable"
+        "validation": "mapped"
       },
       "traceability": {
         "adr_paths": [
@@ -6169,12 +6035,17 @@
             "signature": ""
           }
         ],
-        "test_paths": [],
+        "test_paths": [
+          "src/movement_optimizer/tests/test_movement_findings_contracts.py",
+          "src/movement_optimizer/tests/test_strength_limits.py"
+        ],
         "unit_mentions": [
           "N",
           "rad/s"
         ],
-        "validation_paths": []
+        "validation_paths": [
+          "src/movement_optimizer/tests/test_movement_findings_contracts.py"
+        ]
       }
     },
     {
@@ -6855,7 +6726,6 @@
         "public-api",
         "scientific-review-required",
         "source-provenance-unmapped",
-        "test-evidence-unmapped",
         "unit-contract-review"
       ],
       "states": {
@@ -6867,7 +6737,7 @@
         "public_surfaces": "mapped",
         "publication": "blocked",
         "routes": "not-applicable",
-        "tests": "unavailable",
+        "tests": "mapped",
         "units": "unavailable",
         "validation": "unavailable"
       },
@@ -6903,7 +6773,9 @@
             "signature": "wp: NDArray, q_bounds: NDArray, seed: int"
           }
         ],
-        "test_paths": [],
+        "test_paths": [
+          "src/movement_optimizer/tests/test_waypoint_geometry.py"
+        ],
         "unit_mentions": [],
         "validation_paths": []
       }
@@ -7078,10 +6950,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 4777,
+      "bytes_lf": 4926,
       "classification": "calculation",
       "classification_basis": "path-marker:trajectory",
-      "content_sha256_lf": "deee76244cac9348f3713134359c793a409fcf7283d2a7b1f959a8039674aaaf",
+      "content_sha256_lf": "9028a965466a9e434b7f89908880210945ec0bfb42a6dbbaf82e669c651efb2b",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-MOVEMENT-OPTIMIZER-TRAJECTORY-OPTIMIZER-PROGRESS-PY-98E51676A373",
       "language": "python",
@@ -7403,7 +7275,6 @@
         "public-api",
         "scientific-review-required",
         "source-provenance-unmapped",
-        "test-evidence-unmapped",
         "unit-contract-review"
       ],
       "states": {
@@ -7415,7 +7286,7 @@
         "public_surfaces": "mapped",
         "publication": "blocked",
         "routes": "not-applicable",
-        "tests": "unavailable",
+        "tests": "mapped",
         "units": "unavailable",
         "validation": "unavailable"
       },
@@ -7496,7 +7367,9 @@
             "signature": null
           }
         ],
-        "test_paths": [],
+        "test_paths": [
+          "src/movement_optimizer/tests/test_progress_reports.py"
+        ],
         "unit_mentions": [],
         "validation_paths": []
       }

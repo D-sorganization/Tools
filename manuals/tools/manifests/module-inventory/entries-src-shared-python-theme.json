@@ -989,86 +989,6 @@
             "kind": "constant",
             "name": "SVG_REGISTRY",
             "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SVG_ACCESSIBILITY",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SVG_BIOMECHANICS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SVG_BUILD",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SVG_CHAT",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SVG_CLOSE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SVG_COMPUTER",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SVG_DIRECTIONS_RUN",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SVG_HELP",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SVG_HOME",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SVG_MAXIMIZE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SVG_MENU",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SVG_MINIMIZE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SVG_SEARCH",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SVG_SETTINGS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SVG_SPORTS_GOLF",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SVG_VIDEOCAM",
-            "signature": null
           }
         ],
         "test_paths": [
@@ -1806,11 +1726,6 @@
           {
             "kind": "class",
             "name": "ZoomTokenSet",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_ZOOM_IN_KEYS",
             "signature": null
           },
           {

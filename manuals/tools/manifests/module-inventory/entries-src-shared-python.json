@@ -394,6 +394,7 @@
           "tests/scripts/test_generate_tools_json.py",
           "tests/shared/python/chat/test_terminal_runtime.py",
           "tests/shared/python/golf_club/test_pre_impact_bundle.py",
+          "tests/shared/python/humanoid/test_generator_synthetic_segments.py",
           "tests/shared/python/test_compatibility.py",
           "tests/test_compatibility.py",
           "tests/test_cross_repo_import_compatibility.py",
@@ -525,11 +526,6 @@
             "signature": null
           },
           {
-            "kind": "constant",
-            "name": "_VIOLATION_CLASSES",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "check_non_negative",
             "signature": "value: float, name: str='value'"
@@ -652,6 +648,7 @@
         ],
         "test_paths": [
           "src/data_processing/data_processor/python/tests/test_advanced_analysis.py",
+          "src/movement_optimizer/tests/test_movement_findings_contracts.py",
           "src/p1am_control_system/backend/tests/test_interlock_defaults_contract.py",
           "src/p1am_control_system/backend/tests/test_units_contract.py",
           "src/pendulum_simulator/pendulum-web/tests/forceSourceProfiles.test.ts",
@@ -758,6 +755,7 @@
           "tests/rate_of_closure/test_fixed_ball_gui.py",
           "tests/rate_of_closure/test_ground_playback.py",
           "tests/rate_of_closure/test_ground_study_scalar_adapter.py",
+          "tests/rate_of_closure/test_impact_readout_units.py",
           "tests/rate_of_closure/test_impact_scene.py",
           "tests/rate_of_closure/test_launch_monitor_analysis.py",
           "tests/rate_of_closure/test_launch_monitor_conformance_golden.py",
@@ -772,16 +770,20 @@
           "tests/rate_of_closure/test_regional_ground_loopback_submitter.py",
           "tests/rate_of_closure/test_regional_ground_study_adapter.py",
           "tests/rate_of_closure/test_regional_ground_target_projection.py",
+          "tests/rate_of_closure/test_regional_ground_variation_batch.py",
           "tests/rate_of_closure/test_regional_ground_variation_persistence.py",
           "tests/rate_of_closure/test_scalar_ensemble_contract.py",
+          "tests/rate_of_closure/test_scene_frame_selection.py",
           "tests/rate_of_closure/test_screw_analysis.py",
           "tests/rate_of_closure/test_screw_analysis_contracts_6391.py",
           "tests/rate_of_closure/test_simulation_trial_outcome_scalar_contract.py",
           "tests/rate_of_closure/test_torque_profile_ui.py",
           "tests/rate_of_closure/test_torque_run_history.py",
+          "tests/rate_of_closure/test_ui_findings_contracts.py",
           "tests/rate_of_closure/test_variation_complete_trial_record.py",
           "tests/rate_of_closure/test_variation_durable_ensemble_chunks.py",
           "tests/rate_of_closure/test_variation_durable_ensemble_evidence.py",
+          "tests/rate_of_closure/test_variation_durable_record_validation.py",
           "tests/rate_of_closure/test_variation_ensemble_chunk_domains.py",
           "tests/rate_of_closure/test_variation_ensemble_chunks.py",
           "tests/rate_of_closure/test_variation_ensemble_io_reader.py",
@@ -802,6 +804,7 @@
           "tests/rotation_converter/test_modern_robotics_public_surface_3689.py",
           "tests/rotation_converter/test_rotation_core.py",
           "tests/scripts/test_check_tools_manifest_workflow.py",
+          "tests/scripts/test_static_findings_contracts.py",
           "tests/shared/python/ai/knowledge/test_pack_build_and_search.py",
           "tests/shared/python/ai/test_codex_cli_adapter.py",
           "tests/shared/python/ai/test_gemini_cli_adapter.py",
@@ -816,6 +819,7 @@
           "tests/shared/python/golf_club/test_putter_head.py",
           "tests/shared/python/golf_club/test_shaft_serialization.py",
           "tests/shared/python/gui_launcher/test_registry.py",
+          "tests/shared/python/humanoid/test_generator_synthetic_primitives.py",
           "tests/shared/python/launch_monitor/test_estimate_summary_non_finite.py",
           "tests/shared/python/model_generation/test_builder_results.py",
           "tests/shared/python/process_calculators/test_scrubber_calculator.py",
@@ -863,6 +867,7 @@
         ],
         "unit_mentions": [],
         "validation_paths": [
+          "src/movement_optimizer/tests/test_movement_findings_contracts.py",
           "src/p1am_control_system/backend/tests/test_interlock_defaults_contract.py",
           "src/p1am_control_system/backend/tests/test_units_contract.py",
           "src/putting_launch_monitor/tests/test_validate.py",
@@ -890,7 +895,10 @@
           "tests/rate_of_closure/test_scalar_ensemble_contract.py",
           "tests/rate_of_closure/test_screw_analysis_contracts_6391.py",
           "tests/rate_of_closure/test_simulation_trial_outcome_scalar_contract.py",
+          "tests/rate_of_closure/test_ui_findings_contracts.py",
+          "tests/rate_of_closure/test_variation_durable_record_validation.py",
           "tests/rate_of_closure/test_web_companion_contracts.py",
+          "tests/scripts/test_static_findings_contracts.py",
           "tests/shared/python/chat/test_terminal_contracts.py",
           "tests/shared/python/golf_club/test_contracts.py",
           "tests/shared/python/sidekick/lab/mocap/test_contracts.py",
@@ -1105,41 +1113,6 @@
           {
             "kind": "class",
             "name": "ExponentialModel",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_CURVE_FIT_MAXFEV",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_FOLD_RTOL",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_MAX_EXP_ARGUMENT",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_MAX_FOLD_EXPONENT",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_NUMPY_FIT_CONVERGE_REL",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_NUMPY_FIT_STEP_REL",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_ORIGIN_INT_LIMIT",
             "signature": null
           },
           {
@@ -1502,21 +1475,6 @@
           {
             "kind": "constant",
             "name": "MAX_POWER_EXPONENT",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_ALLOWED_NODES",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_ALLOWED_OPERATORS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_BLOCKED_PATTERNS",
             "signature": null
           },
           {

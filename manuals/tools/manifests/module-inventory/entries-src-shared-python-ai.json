@@ -89,21 +89,6 @@
         "public_routes": [],
         "public_surfaces": [
           {
-            "kind": "constant",
-            "name": "_ENV_VAR",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_RELEASES_URL",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SETUP_GUIDE",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "check_ort_loadable",
             "signature": "dylib_path: str | None=None"
@@ -717,16 +702,6 @@
             "kind": "constant",
             "name": "DEFAULT_CLAUDE_CODE_TIMEOUT",
             "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_FALLBACK_PATHS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_STATIC_MODELS",
-            "signature": null
           }
         ],
         "test_paths": [
@@ -814,31 +789,6 @@
             "signature": null
           },
           {
-            "kind": "constant",
-            "name": "_CMD_METACHARS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_FORBIDDEN_PATH_CHARS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_RESERVED_STEMS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_UNLINK_RETRIES",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_UNLINK_RETRY_DELAY_SEC",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "managed_temp_file",
             "signature": "*, dir: Path | str | None=None, prefix: str | None=None, suffix: str | None=None"
@@ -903,16 +853,6 @@
           {
             "kind": "class",
             "name": "PromptDelivery",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_WINDOWS_ARGV_PROMPT_LIMIT",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_WIN_CMD_UNSAFE_CHARS",
             "signature": null
           },
           {
@@ -1165,11 +1105,6 @@
             "signature": null
           },
           {
-            "kind": "constant",
-            "name": "_TRUNCATION_MARKER",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "ensure_executable",
             "signature": "binary_path: str"
@@ -1258,11 +1193,6 @@
             "signature": null
           },
           {
-            "kind": "constant",
-            "name": "_TASKKILL_PROCESS_NOT_FOUND",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "cli_subprocess_pid_from_error",
             "signature": "exc: BaseException | None"
@@ -1327,11 +1257,6 @@
         "equation_refs": [],
         "public_routes": [],
         "public_surfaces": [
-          {
-            "kind": "constant",
-            "name": "_ENVELOPE_RE",
-            "signature": null
-          },
           {
             "kind": "function",
             "name": "build_cli_tool_prompt_section",
@@ -1417,31 +1342,6 @@
           {
             "kind": "class",
             "name": "CliSubprocessIdleTimeoutError",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_AUTH_RE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_POSIX_PARENT_EXIT_WATCHER",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_RATE_RE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_RETRY_AFTER_RE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_USAGE_RE",
             "signature": null
           },
           {
@@ -1681,16 +1581,6 @@
             "kind": "constant",
             "name": "DEFAULT_CODEX_CLI_TIMEOUT",
             "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_FALLBACK_PATHS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_STATIC_MODELS",
-            "signature": null
           }
         ],
         "test_paths": [
@@ -1753,16 +1643,6 @@
           {
             "kind": "class",
             "name": "AdapterFactory",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_CLOUD_FIRST_ORDER",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_LOCAL_FIRST_ORDER",
             "signature": null
           }
         ],
@@ -1854,46 +1734,6 @@
             "signature": null
           },
           {
-            "kind": "constant",
-            "name": "_ALLOWED_CONTROLS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_BARE_HASH_RE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_ISSUE_SPAN_RE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_PR_HASH_RE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_PULL_SLASH_RE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SLUG_PATTERNS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_TOKEN_RE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_TRAILER_RE",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "resolve_pr_binding",
             "signature": "payload: Mapping[str, object] | None=None, *, cli_pr: object=None, env_pr: object=None, branch_slug: object=None, commit_trailers: object=(), free_text: object=None, allow_higher_tier_override: bool=False"
@@ -1953,11 +1793,6 @@
           {
             "kind": "class",
             "name": "GeminiAdapter",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_CONFIGURE_LOCK",
             "signature": null
           }
         ],
@@ -2021,16 +1856,6 @@
           {
             "kind": "constant",
             "name": "DEFAULT_GEMINI_CLI_TIMEOUT",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_FALLBACK_PATHS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_STATIC_MODELS",
             "signature": null
           }
         ],
@@ -2154,116 +1979,6 @@
           {
             "kind": "constant",
             "name": "SUPPORTED_INTENTS_HELP",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_AMBIGUOUS_CODES",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_AMBIGUOUS_REPOSITORY_CODE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_CONFLICTING_OPERATIONS_CODE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_GITHUB_REPO_SCOPE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_HASH_REF_NUMBER",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_ISSUE_CLOSE_OP",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_ISSUE_CREATE_OP",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_ISSUE_KEYWORD_NUMBER",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_ISSUE_TARGET",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_MULTI_TARGET_MUTATION_CODE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_MUTATION_OPERATIONS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_PR_CREATE_OP",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_PR_KEYWORD_NUMBER",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_PR_MERGE_OP",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_PR_TARGET",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_REJECTED_WRITE_EXIT_CODE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_REPO_REF",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SESSION_COUNT_NUMBER",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_TITLE_QUOTED",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_UNCONFIRMED_EXIT_CODE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_UNRESOLVED_TARGET_CODE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_UNSCOPED_REPOSITORY_EXIT_CODE",
             "signature": null
           },
           {
@@ -2516,16 +2231,6 @@
             "signature": null
           },
           {
-            "kind": "constant",
-            "name": "_STREAM_THREAD_TIMEOUT_S",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_WHEEL_MISSING_HINT",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "ai_backend_available",
             "signature": ""
@@ -2688,16 +2393,6 @@
           {
             "kind": "class",
             "name": "UserProfile",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_P",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_R",
             "signature": null
           },
           {
@@ -3183,11 +2878,6 @@
         "public_routes": [],
         "public_surfaces": [
           {
-            "kind": "constant",
-            "name": "_DATA_FILE",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "get_core_entries",
             "signature": ""
@@ -3239,11 +2929,6 @@
         "equation_refs": [],
         "public_routes": [],
         "public_surfaces": [
-          {
-            "kind": "constant",
-            "name": "_DATA_FILE",
-            "signature": null
-          },
           {
             "kind": "function",
             "name": "get_extended_entries",
@@ -3674,11 +3359,6 @@
           {
             "kind": "class",
             "name": "PanelHeaderController",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_CHAT_MODES",
             "signature": null
           }
         ],
@@ -4264,16 +3944,6 @@
         "public_routes": [],
         "public_surfaces": [
           {
-            "kind": "constant",
-            "name": "_ROLE_LABELS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SKIP_ROLES",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "copy_message_to_clipboard",
             "signature": "text: str"
@@ -4789,21 +4459,6 @@
             "signature": null
           },
           {
-            "kind": "constant",
-            "name": "_CREATE_DOC_MUTATION",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_DEFAULT_AFFINE_BASE_URL",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_WORKSPACES_QUERY",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "affine_list_workspaces",
             "signature": ""
@@ -4981,11 +4636,6 @@
         "public_routes": [],
         "public_surfaces": [
           {
-            "kind": "constant",
-            "name": "_LOG",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "is_github_mcp_available",
             "signature": "token: str | None=None"
@@ -5040,11 +4690,6 @@
         "equation_refs": [],
         "public_routes": [],
         "public_surfaces": [
-          {
-            "kind": "constant",
-            "name": "_LOG",
-            "signature": null
-          },
           {
             "kind": "function",
             "name": "register_github_mcp",
@@ -5183,11 +4828,6 @@
             "signature": null
           },
           {
-            "kind": "constant",
-            "name": "_DESCRIPTOR_BY_NAME",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "get_tool_descriptor",
             "signature": "name: str"
@@ -5251,26 +4891,6 @@
           {
             "kind": "class",
             "name": "LinearCredentials",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_CREATE_ISSUE_MUTATION",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_ISSUES_QUERY",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_LINEAR_API_ENDPOINT",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_REQUEST_TIMEOUT",
             "signature": null
           },
           {
@@ -5349,16 +4969,6 @@
           {
             "kind": "class",
             "name": "NotionCredentials",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_NOTION_API_BASE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_NOTION_VERSION",
             "signature": null
           },
           {
@@ -5443,21 +5053,6 @@
           {
             "kind": "class",
             "name": "ObsidianPathError",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_NOTE_EXT",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SEARCH_SNIPPET_CONTEXT",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_VAULT_ENV_VAR",
             "signature": null
           },
           {
@@ -5783,36 +5378,6 @@
             "signature": null
           },
           {
-            "kind": "constant",
-            "name": "_ATTR_RE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_FENCE_RE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_MD_HEADING_RE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_TEX_HEADING_RE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_TEX_LEVELS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_TEX_SUFFIXES",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "chunk_document",
             "signature": "text: str, *, suffix: str, max_chars: int"
@@ -6056,26 +5621,6 @@
             "signature": null
           },
           {
-            "kind": "constant",
-            "name": "_ID_RE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_REPO_RE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SOURCE_KEYS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_TOP_KEYS",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "load_manifest",
             "signature": "path: Path"
@@ -6169,36 +5714,6 @@
             "signature": null
           },
           {
-            "kind": "constant",
-            "name": "_DEFAULT_RRF_K",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_MAX_QUERY_TOKENS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SCHEMA",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_TEXT_WEIGHT",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_TITLE_WEIGHT",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_TOKEN_RE",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "blob_to_embedding",
             "signature": "blob: bytes"
@@ -6285,16 +5800,6 @@
         "equation_refs": [],
         "public_routes": [],
         "public_surfaces": [
-          {
-            "kind": "constant",
-            "name": "_TEXT_WEIGHT",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_TITLE_WEIGHT",
-            "signature": null
-          },
           {
             "kind": "function",
             "name": "search_repo",
@@ -6479,16 +5984,6 @@
           {
             "kind": "constant",
             "name": "WIZARD_FILE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_KEYS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_KEY_RE",
             "signature": null
           },
           {
@@ -6718,21 +6213,6 @@
             "kind": "class",
             "name": "StdioTransport",
             "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_ALLOWLIST_ENV_KEYS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_LOG",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_STOP_GRACE_SECONDS",
-            "signature": null
           }
         ],
         "test_paths": [
@@ -6789,21 +6269,6 @@
           {
             "kind": "constant",
             "name": "DEFAULT_CONFIG_PATH",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_ENV_PATTERN",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_LOG",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_VALID_STRATEGIES",
             "signature": null
           },
           {
@@ -7094,11 +6559,6 @@
             "kind": "class",
             "name": "McpStatusIndicator",
             "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_LOG",
-            "signature": null
           }
         ],
         "test_paths": [
@@ -7167,31 +6627,6 @@
             "signature": null
           },
           {
-            "kind": "constant",
-            "name": "_LOG",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_PHASE1_TOOLS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_PHASE2_TOOLS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_TOOL_DEFINITIONS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_TOOL_HANDLERS",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "handle_request",
             "signature": "request: dict[str, Any], backend: NotebookBackend"
@@ -7255,11 +6690,6 @@
           {
             "kind": "class",
             "name": "McpClientPool",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_LOG",
             "signature": null
           }
         ],
@@ -7724,11 +7154,6 @@
             "signature": null
           },
           {
-            "kind": "constant",
-            "name": "_NOFOLLOW_FLAG",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "build_memory_prompt_section",
             "signature": "*, prompt_memory: dict[str, Any] | None, agents_md: str=''"
@@ -7798,11 +7223,6 @@
           {
             "kind": "constant",
             "name": "NOT_IMPLEMENTED_STATUS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_RESERVED_VERDICT_KEYS",
             "signature": null
           },
           {
@@ -9053,21 +8473,6 @@
             "kind": "constant",
             "name": "MAX_FILE_SIZE",
             "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_CODE_EXTENSIONS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_CONFIG_EXTENSIONS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_DOC_EXTENSIONS",
-            "signature": null
           }
         ],
         "test_paths": [
@@ -9229,16 +8634,6 @@
         "equation_refs": [],
         "public_routes": [],
         "public_surfaces": [
-          {
-            "kind": "constant",
-            "name": "_NOT_IMPLEMENTED_STATUS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_RESERVED_VERDICT_KEYS",
-            "signature": null
-          },
           {
             "kind": "function",
             "name": "register_golf_suite_tools",
@@ -9821,11 +9216,6 @@
             "signature": null
           },
           {
-            "kind": "constant",
-            "name": "_T",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "default_registry",
             "signature": ""
@@ -9948,16 +9338,6 @@
         "public_routes": [],
         "public_surfaces": [
           {
-            "kind": "constant",
-            "name": "_APP_CONTEXTS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_DEFAULT_CONTEXT",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "build_system_prompt",
             "signature": "app_context: str='assistant', expertise_level: str='beginner', extra_instructions: str | None=None"
@@ -10037,16 +9417,6 @@
           {
             "kind": "constant",
             "name": "UTC",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_CONDENSE_SYSTEM_PROMPT",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_DEFAULT_KEEP_RECENT",
             "signature": null
           },
           {
@@ -10630,21 +10000,6 @@
           {
             "kind": "constant",
             "name": "FILE_TOOLS_ROOT_ENV",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_ACCESS_DENIED",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_DIR_UNAVAILABLE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_UNAVAILABLE",
             "signature": null
           },
           {

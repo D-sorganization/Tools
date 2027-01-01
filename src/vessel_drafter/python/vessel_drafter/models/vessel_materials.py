@@ -3,8 +3,30 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from math import isfinite
 
-from vessel_drafter.contracts import require_nonnegative, require_positive
+_NUMERIC_FIELDS = (
+    "density_lb_per_ft3",
+    "thermal_conductivity_w_per_mk",
+    "thermal_expansion_um_per_m_c",
+    "preview_alpha",
+)
+
+_POSITIVE_FIELDS = (
+    "density_lb_per_ft3",
+    "thermal_conductivity_w_per_mk",
+    "thermal_expansion_um_per_m_c",
+)
+
+
+def _require_finite_number(field: str, value: float) -> None:
+    """Reject booleans and non-finite numbers that JSON cannot round-trip."""
+    try:
+        finite = isfinite(value)
+    except (TypeError, OverflowError, ValueError):
+        finite = False
+    if isinstance(value, bool) or not finite:
+        raise ValueError(f"{field} must be a finite number, got {value!r}")
 
 
 @dataclass(frozen=True)
@@ -19,16 +41,17 @@ class MaterialProperties:
     preview_alpha: float
 
     def __post_init__(self) -> None:
-        require_positive(self.density_lb_per_ft3, "density_lb_per_ft3")
-        require_positive(
-            self.thermal_conductivity_w_per_mk,
-            "thermal_conductivity_w_per_mk",
-        )
-        require_positive(
-            self.thermal_expansion_um_per_m_c,
-            "thermal_expansion_um_per_m_c",
-        )
-        require_nonnegative("preview_alpha", self.preview_alpha)
+        for field in _NUMERIC_FIELDS:
+            _require_finite_number(field, getattr(self, field))
+        # Explicit raises (not contract asserts) so validation holds under -O.
+        for field in _POSITIVE_FIELDS:
+            value = getattr(self, field)
+            if value <= 0.0:
+                raise ValueError(f"{field} must be positive, got {value!r}")
+        if self.preview_alpha < 0.0:
+            raise ValueError(
+                f"preview_alpha must be nonnegative, got {self.preview_alpha!r}"
+            )
         if self.preview_alpha > 1.0:
             raise ValueError(
                 f"preview_alpha must be <= 1.0, got {self.preview_alpha!r}"

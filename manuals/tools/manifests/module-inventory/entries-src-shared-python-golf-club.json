@@ -989,7 +989,6 @@
       "review_status": "review-required",
       "risk_tags": [
         "downstream-consumer-risk",
-        "public-api",
         "scientific-review-required",
         "source-provenance-unmapped",
         "test-evidence-unmapped",
@@ -1001,7 +1000,7 @@
         "chapters": "unmapped-pending-TOOLS-D4",
         "citations": "unavailable",
         "equation_pathway": "unmapped-pending-TOOLS-D4",
-        "public_surfaces": "mapped",
+        "public_surfaces": "unavailable",
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "unavailable",
@@ -1010,31 +1009,14 @@
       },
       "traceability": {
         "adr_paths": [
-          "docs/adr/ADR-002-shared-library-module-structure.md",
-          "docs/adr/ADR-003-api-stability-policy.md"
+          "docs/adr/ADR-002-shared-library-module-structure.md"
         ],
         "artifact_sha256": [],
         "chapter_paths": [],
         "citation_refs": [],
         "equation_refs": [],
         "public_routes": [],
-        "public_surfaces": [
-          {
-            "kind": "constant",
-            "name": "_ABSOLUTE_TOLERANCE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_MAX_RATE_STEP",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_RELATIVE_TOLERANCE",
-            "signature": null
-          }
-        ],
+        "public_surfaces": [],
         "test_paths": [],
         "unit_mentions": [
           "s"
@@ -1419,21 +1401,6 @@
             "signature": null
           },
           {
-            "kind": "constant",
-            "name": "_BORE_OVERRUN_FACTOR",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_FIXED_STEP_TIMESTAMP",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_PLANAR_ALIGNMENT_TOLERANCE",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "export_solid_file",
             "signature": "solid: Any, path: Path, format_name: str, tolerances: tuple[float, float]"
@@ -1561,7 +1528,6 @@
         "public-api",
         "scientific-review-required",
         "source-provenance-unmapped",
-        "test-evidence-unmapped",
         "unit-contract-review"
       ],
       "states": {
@@ -1573,7 +1539,7 @@
         "public_surfaces": "mapped",
         "publication": "blocked",
         "routes": "not-applicable",
-        "tests": "unavailable",
+        "tests": "mapped",
         "units": "unavailable",
         "validation": "unavailable"
       },
@@ -1694,7 +1660,9 @@
             "signature": null
           }
         ],
-        "test_paths": [],
+        "test_paths": [
+          "tests/shared/python/golf_club/test_pre_impact_wire_limits.py"
+        ],
         "unit_mentions": [],
         "validation_paths": []
       }
@@ -4054,31 +4022,6 @@
         "public_routes": [],
         "public_surfaces": [
           {
-            "kind": "constant",
-            "name": "_ROD_GRADIENT",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_ROD_MASS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_X_BENDING",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_Y_BENDING",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_Y_SIGNS",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "spatial_element",
             "signature": "rod: ShaftRodProperties, raw_midpoint: float, length: float"
@@ -4556,6 +4499,7 @@
           }
         ],
         "test_paths": [
+          "tests/rate_of_closure/test_impact_readout_units.py",
           "tests/shared/python/golf_club/test_wedge_delivery_metrics.py"
         ],
         "unit_mentions": [
@@ -5182,6 +5126,7 @@
         "test_paths": [
           "src/shared/python/swing_sim/model_interchange/tests/test_model_interchange.py",
           "tests/shared/python/golf_club/test_coupled_impact_audit.py",
+          "tests/shared/python/golf_club/test_coupled_impact_exact_modes.py",
           "tests/shared/python/golf_club/test_fitting_fixtures_parity.py",
           "tests/shared/python/golf_club/test_impact_coupling.py",
           "tests/shared/python/golf_club/test_measured_grip_impedance.py"
@@ -5258,7 +5203,8 @@
           }
         ],
         "test_paths": [
-          "tests/shared/python/golf_club/test_coupled_impact_audit.py"
+          "tests/shared/python/golf_club/test_coupled_impact_audit.py",
+          "tests/shared/python/golf_club/test_coupled_impact_exact_modes.py"
         ],
         "unit_mentions": [],
         "validation_paths": []
@@ -6127,7 +6073,8 @@
         ],
         "test_paths": [
           "tests/shared/python/golf_club/test_pre_impact_bundle.py",
-          "tests/shared/python/golf_club/test_pre_impact_frames_modal.py"
+          "tests/shared/python/golf_club/test_pre_impact_frames_modal.py",
+          "tests/shared/python/golf_club/test_pre_impact_wire_limits.py"
         ],
         "unit_mentions": [],
         "validation_paths": []

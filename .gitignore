@@ -251,3 +251,9 @@ rate-pyqt-screenshots/
 # Per-workspace Rust toolchain homes (CI, RM#2021)
 .rustup-home/
 .cargo-home/
+
+# Generated Tools module-inventory aggregate (Tools #6730). The per-package
+# shards under manuals/tools/manifests/module-inventory/ are the only tracked
+# inventory source; CI and `python -m scripts.build_tools_module_inventory
+# --build-aggregate` build this file from those shards for consumers.
+manuals/tools/manifests/module-inventory.json

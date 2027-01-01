@@ -1223,11 +1223,6 @@
         "public_routes": [],
         "public_surfaces": [
           {
-            "kind": "constant",
-            "name": "_AGREEMENT_TOLERANCE",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "validate_header",
             "signature": "request: StrategyAnalysisRequest, analysis: WindStrategyAnalysis"
@@ -1531,6 +1526,7 @@
         ],
         "test_paths": [
           "tests/rate_of_closure/test_chip_forgiveness_analysis.py",
+          "tests/rate_of_closure/test_chip_forgiveness_loss.py",
           "tests/rate_of_closure/test_chip_forgiveness_persistence.py"
         ],
         "unit_mentions": [],
@@ -1903,7 +1899,7 @@
         "routes": "not-applicable",
         "tests": "mapped",
         "units": "unavailable",
-        "validation": "unavailable"
+        "validation": "mapped"
       },
       "traceability": {
         "adr_paths": [
@@ -1959,13 +1955,16 @@
         ],
         "test_paths": [
           "tests/rate_of_closure/test_localized_torque_variation.py",
+          "tests/rate_of_closure/test_variation_durable_record_validation.py",
           "tests/rate_of_closure/test_variation_ensemble_chunk_domains.py",
           "tests/rate_of_closure/test_variation_ensemble_chunks.py",
           "tests/rate_of_closure/test_variation_streaming_ensemble_analysis.py",
           "tests/rate_of_closure/test_variation_trace_resampling.py"
         ],
         "unit_mentions": [],
-        "validation_paths": []
+        "validation_paths": [
+          "tests/rate_of_closure/test_variation_durable_record_validation.py"
+        ]
       }
     },
     {
@@ -2291,7 +2290,6 @@
         "public-api",
         "scientific-review-required",
         "source-provenance-unmapped",
-        "test-evidence-unmapped",
         "unit-contract-review"
       ],
       "states": {
@@ -2303,7 +2301,7 @@
         "public_surfaces": "mapped",
         "publication": "blocked",
         "routes": "not-applicable",
-        "tests": "unavailable",
+        "tests": "mapped",
         "units": "unavailable",
         "validation": "unavailable"
       },
@@ -2329,7 +2327,9 @@
             "signature": "target_carry_m: float"
           }
         ],
-        "test_paths": [],
+        "test_paths": [
+          "tests/rate_of_closure/test_chip_forgiveness_loss.py"
+        ],
         "unit_mentions": [],
         "validation_paths": []
       }
@@ -3387,16 +3387,6 @@
             "signature": null
           },
           {
-            "kind": "constant",
-            "name": "_FIELD_NAMES",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SUPPORTED_KEYS",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "register_ground_variation_variables",
             "signature": ""
@@ -3409,6 +3399,7 @@
         ],
         "test_paths": [
           "tests/rate_of_closure/test_regional_ground_execution_controller.py",
+          "tests/rate_of_closure/test_regional_ground_variation_batch.py",
           "tests/rate_of_closure/test_regional_ground_variation_persistence.py",
           "tests/rate_of_closure/test_regional_ground_variation_request_io.py"
         ],
@@ -3493,7 +3484,8 @@
           "tests/rate_of_closure/test_regional_ground_authority_store.py",
           "tests/rate_of_closure/test_regional_ground_execution_presentation.py",
           "tests/rate_of_closure/test_regional_ground_loopback_submitter.py",
-          "tests/rate_of_closure/test_regional_ground_real_loopback.py"
+          "tests/rate_of_closure/test_regional_ground_real_loopback.py",
+          "tests/rate_of_closure/test_regional_workspace_state.py"
         ],
         "unit_mentions": [],
         "validation_paths": []
@@ -3610,7 +3602,7 @@
         "public_surfaces": "mapped",
         "publication": "blocked",
         "routes": "not-applicable",
-        "tests": "not-applicable",
+        "tests": "mapped",
         "units": "not-applicable",
         "validation": "not-applicable"
       },
@@ -3636,7 +3628,9 @@
             "signature": "job: CompleteBatchExecution[_Trial, _Outcome, _Result], hooks: GroundRegionalVariationHooks | None=None"
           }
         ],
-        "test_paths": [],
+        "test_paths": [
+          "tests/rate_of_closure/test_regional_ground_variation_batch.py"
+        ],
         "unit_mentions": [],
         "validation_paths": []
       }
@@ -4246,6 +4240,7 @@
           "tests/rate_of_closure/test_variation_complete_trial_record.py",
           "tests/rate_of_closure/test_variation_durable_ensemble_chunks.py",
           "tests/rate_of_closure/test_variation_durable_ensemble_evidence.py",
+          "tests/rate_of_closure/test_variation_durable_record_validation.py",
           "tests/rate_of_closure/test_variation_ensemble_io_reader.py",
           "tests/rate_of_closure/test_variation_plot_data.py",
           "tests/rate_of_closure/test_variation_simulation_request.py",
@@ -4253,7 +4248,8 @@
         ],
         "unit_mentions": [],
         "validation_paths": [
-          "tests/rate_of_closure/test_simulation_trial_outcome_scalar_contract.py"
+          "tests/rate_of_closure/test_simulation_trial_outcome_scalar_contract.py",
+          "tests/rate_of_closure/test_variation_durable_record_validation.py"
         ]
       }
     },

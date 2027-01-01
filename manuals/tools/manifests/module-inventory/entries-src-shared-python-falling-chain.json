@@ -425,26 +425,6 @@
             "signature": null
           },
           {
-            "kind": "constant",
-            "name": "_MAX_DT_S",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_MAX_GRAVITY_MPS2",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_MAX_STEPS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_STANDARD_GRAVITY_MPS2",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "characteristic_speed",
             "signature": "d: np.ndarray, mass: np.ndarray, vel: np.ndarray, gravity: float"

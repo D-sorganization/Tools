@@ -166,51 +166,6 @@
             "kind": "constant",
             "name": "FILE_ALL_ACCESS",
             "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_ADMINISTRATORS_SID",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_FILE_ATTRIBUTE_REPARSE_POINT",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_FILE_NAMED_STREAMS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_FILE_PERSISTENT_ACLS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_OPEN_ACCESS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_OPEN_FLAGS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_OPEN_SHARING",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SE_DACL_PROTECTED",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SYSTEM_SID",
-            "signature": null
           }
         ],
         "test_paths": [],
@@ -266,11 +221,6 @@
           {
             "kind": "class",
             "name": "WindowsStateSecurityBackend",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_TRANSIENT_SUFFIXES",
             "signature": null
           }
         ],
@@ -334,11 +284,6 @@
           {
             "kind": "constant",
             "name": "JOB_PREPARATION_PATH",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_BEARER",
             "signature": null
           },
           {
@@ -443,16 +388,6 @@
             "kind": "constant",
             "name": "QUALIFIED_EXECUTION_CAPABILITY",
             "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_CAPABILITY_FIELDS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_REASON_CODES",
-            "signature": null
           }
         ],
         "test_paths": [
@@ -460,6 +395,7 @@
           "tests/rate_of_closure/test_regional_ground_execution_presentation.py",
           "tests/rate_of_closure/test_regional_ground_loopback_submitter.py",
           "tests/rate_of_closure/test_regional_ground_real_loopback.py",
+          "tests/rate_of_closure/test_regional_workspace_state.py",
           "tests/rate_of_closure/test_web_companion_app.py"
         ],
         "unit_mentions": [],
@@ -984,26 +920,6 @@
             "signature": null
           },
           {
-            "kind": "constant",
-            "name": "_PORT_REPORT_TIMEOUT_S",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_READINESS_INTERVAL_S",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_READINESS_TIMEOUT_S",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SHUTDOWN_TIMEOUT_S",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "build_authority_process_spec",
             "signature": "*, token: str, port: int, source_root: Path, state_root: Path | None=None, app_factory: str=DEFAULT_AUTHORITY_APP_FACTORY"
@@ -1071,11 +987,6 @@
           {
             "kind": "constant",
             "name": "TOKEN_ENVIRONMENT_VARIABLE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_STORE_FILENAME",
             "signature": null
           },
           {
@@ -1167,16 +1078,6 @@
           {
             "kind": "constant",
             "name": "MAX_STATE_PATH_CHARS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_FAILURE_MESSAGES",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_RESERVED_NAMES",
             "signature": null
           },
           {

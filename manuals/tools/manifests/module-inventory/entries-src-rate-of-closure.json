@@ -431,11 +431,6 @@
             "signature": null
           },
           {
-            "kind": "constant",
-            "name": "_HERE",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "build",
             "signature": "one_file: bool=False"
@@ -622,16 +617,6 @@
           {
             "kind": "constant",
             "name": "IMPORT_NORMALIZATION_REVISION",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_MAX_SOURCE_NAME_CHARS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_UNSAFE_NAME",
             "signature": null
           },
           {
@@ -2746,16 +2731,6 @@
             "signature": null
           },
           {
-            "kind": "constant",
-            "name": "_CLASSIFICATIONS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_ROW_KEYS",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "create_workspace_bundle",
             "signature": "output_directory: str | Path, project: Mapping[str, Any], backing_rows: Any=(), authorization: WorkspaceExportAuthorization | None=None"
@@ -2865,11 +2840,6 @@
         "equation_refs": [],
         "public_routes": [],
         "public_surfaces": [
-          {
-            "kind": "constant",
-            "name": "_REPO_ROOT",
-            "signature": null
-          },
           {
             "kind": "function",
             "name": "main",
@@ -3125,7 +3095,8 @@
           "tests/rate_of_closure/test_variation_visualization_widgets.py",
           "tests/rate_of_closure/test_viewers_gui.py",
           "tests/rate_of_closure/test_wedge_ground_clearance.py",
-          "tests/rate_of_closure/test_wedge_ground_clearance_gui.py"
+          "tests/rate_of_closure/test_wedge_ground_clearance_gui.py",
+          "tests/rate_of_closure/test_workspace_session_contract.py"
         ],
         "unit_mentions": [
           "deg",
@@ -3136,7 +3107,8 @@
         ],
         "validation_paths": [
           "tests/rate_of_closure/test_contracts.py",
-          "tests/rate_of_closure/test_morris_ui_contract.py"
+          "tests/rate_of_closure/test_morris_ui_contract.py",
+          "tests/rate_of_closure/test_workspace_session_contract.py"
         ]
       }
     },
@@ -3969,26 +3941,6 @@
             "signature": null
           },
           {
-            "kind": "constant",
-            "name": "_DIRECTED_KINDS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_LIFT_EXPONENT",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_PATH_KINDS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_TARGET_SPIN_EXPONENT",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "validated_twist_state",
             "signature": "twist: ComTwistResult"
@@ -4559,7 +4511,7 @@
         "routes": "not-applicable",
         "tests": "mapped",
         "units": "unavailable",
-        "validation": "unavailable"
+        "validation": "mapped"
       },
       "traceability": {
         "adr_paths": [
@@ -4631,10 +4583,13 @@
         "test_paths": [
           "tests/rate_of_closure/test_view_compositor_gui.py",
           "tests/rate_of_closure/test_view_workspace.py",
-          "tests/rate_of_closure/test_workspace_document.py"
+          "tests/rate_of_closure/test_workspace_document.py",
+          "tests/rate_of_closure/test_workspace_session_contract.py"
         ],
         "unit_mentions": [],
-        "validation_paths": []
+        "validation_paths": [
+          "tests/rate_of_closure/test_workspace_session_contract.py"
+        ]
       }
     },
     {

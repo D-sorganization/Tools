@@ -425,25 +425,11 @@
             "kind": "class",
             "name": "ToolstripHost",
             "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_COMPOSITOR_DISABLED_REASON",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_MODULE_ID_ROLE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_PROJECT_DISABLED_REASON",
-            "signature": null
           }
         ],
         "test_paths": [
-          "tests/rate_of_closure/test_app_toolstrip.py"
+          "tests/rate_of_closure/test_app_toolstrip.py",
+          "tests/rate_of_closure/test_toolstrip_delegation.py"
         ],
         "unit_mentions": [],
         "validation_paths": []
@@ -896,10 +882,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 13634,
+      "bytes_lf": 13900,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "dae49aa3d035b625340da28bff4cdf73ec8c6f2e0f876fbc5f051c279648e36c",
+      "content_sha256_lf": "b4c65460d6d544dbcce9b533efecbcd1558ded65e321ff56a0184fc832cc6dc1",
       "family": "rate-of-closure-non-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-UI-PYQT6-CLUB-TESTER-CONTROLS-PY-D969F3CFC87D",
       "language": "python",
@@ -919,9 +905,9 @@
         "public_surfaces": "mapped",
         "publication": "blocked",
         "routes": "not-applicable",
-        "tests": "not-applicable",
+        "tests": "mapped",
         "units": "mapped",
-        "validation": "not-applicable"
+        "validation": "mapped"
       },
       "traceability": {
         "adr_paths": [
@@ -940,7 +926,10 @@
             "signature": null
           }
         ],
-        "test_paths": [],
+        "test_paths": [
+          "tests/rate_of_closure/test_club_control_state.py",
+          "tests/rate_of_closure/test_ui_findings_contracts.py"
+        ],
         "unit_mentions": [
           "N",
           "N/m",
@@ -949,15 +938,17 @@
           "rad/s",
           "s"
         ],
-        "validation_paths": []
+        "validation_paths": [
+          "tests/rate_of_closure/test_ui_findings_contracts.py"
+        ]
       }
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 9151,
+      "bytes_lf": 10343,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "3447616a6d362befac67fffa4cdb88e5e7b0cc3f1c7c6726390141ec718e0648",
+      "content_sha256_lf": "8f62c84b91a2b4842ce41abfe992263415890a8479dea7c30f5a3da9cb455960",
       "family": "rate-of-closure-non-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-UI-PYQT6-CLUB-TESTER-MODELS-PY-E8440A5A8E02",
       "language": "python",
@@ -979,7 +970,7 @@
         "routes": "not-applicable",
         "tests": "mapped",
         "units": "mapped",
-        "validation": "not-applicable"
+        "validation": "mapped"
       },
       "traceability": {
         "adr_paths": [
@@ -1034,13 +1025,17 @@
           }
         ],
         "test_paths": [
-          "tests/rate_of_closure/test_club_tester_tab.py"
+          "tests/rate_of_closure/test_club_control_state.py",
+          "tests/rate_of_closure/test_club_tester_tab.py",
+          "tests/rate_of_closure/test_ui_findings_contracts.py"
         ],
         "unit_mentions": [
           "N/m",
           "kg"
         ],
-        "validation_paths": []
+        "validation_paths": [
+          "tests/rate_of_closure/test_ui_findings_contracts.py"
+        ]
       }
     },
     {
@@ -1385,16 +1380,6 @@
           {
             "kind": "constant",
             "name": "VIEW_MODES",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_LIGHT_DIR",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_MESH_BASE_RGB",
             "signature": null
           },
           {
@@ -2986,7 +2971,7 @@
         "public_surfaces": "mapped",
         "publication": "blocked",
         "routes": "not-applicable",
-        "tests": "not-applicable",
+        "tests": "mapped",
         "units": "mapped",
         "validation": "not-applicable"
       },
@@ -3007,7 +2992,9 @@
             "signature": null
           }
         ],
-        "test_paths": [],
+        "test_paths": [
+          "tests/rate_of_closure/test_ground_transport_state.py"
+        ],
         "unit_mentions": [
           "s"
         ],
@@ -3218,31 +3205,6 @@
           {
             "kind": "class",
             "name": "ImpactLayerControls",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_DEFAULT_LAYERS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_LAYER_DEFINITIONS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SETTINGS_APP",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SETTINGS_KEY",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SETTINGS_ORG",
             "signature": null
           }
         ],
@@ -4599,16 +4561,14 @@
       "path": "src/rate_of_closure/ui/pyqt6/main_window_contracts.py",
       "purpose": "Immutable presentation tables used by the PyQt main window.",
       "review_status": "inventory-baseline",
-      "risk_tags": [
-        "public-api"
-      ],
+      "risk_tags": [],
       "states": {
         "adrs": "mapped",
         "artifacts": "not-applicable",
         "chapters": "unmapped-pending-TOOLS-D4",
         "citations": "not-applicable",
         "equation_pathway": "not-applicable",
-        "public_surfaces": "mapped",
+        "public_surfaces": "unavailable",
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "not-applicable",
@@ -4617,41 +4577,14 @@
       },
       "traceability": {
         "adr_paths": [
-          "docs/adr/ADR-002-shared-library-module-structure.md",
-          "docs/adr/ADR-003-api-stability-policy.md"
+          "docs/adr/ADR-002-shared-library-module-structure.md"
         ],
         "artifact_sha256": [],
         "chapter_paths": [],
         "citation_refs": [],
         "equation_refs": [],
         "public_routes": [],
-        "public_surfaces": [
-          {
-            "kind": "constant",
-            "name": "_METRIC_ROWS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_QUANTITY_ROWS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_RESULT_ROWS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_TAB_HELP_KEYS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_UNITS",
-            "signature": null
-          }
-        ],
+        "public_surfaces": [],
         "test_paths": [],
         "unit_mentions": [
           "ms"
@@ -6734,7 +6667,7 @@
         "public_surfaces": "mapped",
         "publication": "blocked",
         "routes": "not-applicable",
-        "tests": "not-applicable",
+        "tests": "mapped",
         "units": "mapped",
         "validation": "not-applicable"
       },
@@ -6760,7 +6693,9 @@
             "signature": null
           }
         ],
-        "test_paths": [],
+        "test_paths": [
+          "tests/rate_of_closure/test_regional_workspace_state.py"
+        ],
         "unit_mentions": [
           "g",
           "m/s",
@@ -7752,11 +7687,6 @@
           {
             "kind": "constant",
             "name": "SCRUB_STEPS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SHAFT_DATUM_LABELS",
             "signature": null
           }
         ],
@@ -9104,7 +9034,7 @@
         "routes": "not-applicable",
         "tests": "mapped",
         "units": "mapped",
-        "validation": "unavailable"
+        "validation": "mapped"
       },
       "traceability": {
         "adr_paths": [
@@ -9129,20 +9059,24 @@
           }
         ],
         "test_paths": [
-          "tests/rate_of_closure/test_torque_profile_ui.py"
+          "tests/rate_of_closure/test_torque_library_actions.py",
+          "tests/rate_of_closure/test_torque_profile_ui.py",
+          "tests/rate_of_closure/test_ui_findings_contracts.py"
         ],
         "unit_mentions": [
           "s"
         ],
-        "validation_paths": []
+        "validation_paths": [
+          "tests/rate_of_closure/test_ui_findings_contracts.py"
+        ]
       }
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 15843,
+      "bytes_lf": 16199,
       "classification": "calculation",
       "classification_basis": "path-marker:torque",
-      "content_sha256_lf": "e0bdceef662d60e0850c732567a2f736dc6ed701698b48580a0d29f9780ca96d",
+      "content_sha256_lf": "95a6c2eda079b45bac5e6321285e6ccacfe86d3dade75293b75f925cbd891fa1",
       "family": "rate-of-closure-calculation",
       "id": "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-UI-PYQT6-TORQUE-PROFILE-PANEL-BEHAVIOR-PY-175FEE8935F8",
       "language": "python",
@@ -11428,7 +11362,7 @@
         "public_surfaces": "mapped",
         "publication": "blocked",
         "routes": "not-applicable",
-        "tests": "not-applicable",
+        "tests": "mapped",
         "units": "mapped",
         "validation": "not-applicable"
       },
@@ -11454,22 +11388,14 @@
             "signature": null
           },
           {
-            "kind": "constant",
-            "name": "_NAVIGATION_STATE_VERSION",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_REQUIRED_TAB_IDS",
-            "signature": null
-          },
-          {
             "kind": "re-export",
             "name": "NavigationSettings",
             "signature": null
           }
         ],
-        "test_paths": [],
+        "test_paths": [
+          "tests/rate_of_closure/test_toolstrip_delegation.py"
+        ],
         "unit_mentions": [
           "bar"
         ],
