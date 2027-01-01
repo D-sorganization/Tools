@@ -3,6 +3,12 @@
 Renders PlotSpec objects into matplotlib Figure instances for use
 in PyQt6 applications. Integrates with PlotThemeManager for
 consistent styling across the fleet.
+
+Design by Contract: this module owns no process-global figure state. It builds
+figures through the object-oriented ``Figure`` API and never imports
+``matplotlib.pyplot`` or switches the global matplotlib backend, so embedding
+it in a PyQt6 worker or exporting images cannot disturb a backend another
+caller already selected (Tools #6732).
 """
 
 from __future__ import annotations
@@ -12,8 +18,9 @@ import io
 import logging
 from typing import TYPE_CHECKING, Any, cast
 
-import matplotlib.pyplot as plt
 import numpy as np
+from matplotlib.backends.backend_agg import FigureCanvasAgg
+from matplotlib.figure import Figure
 
 from .protocols import ThemeColorProvider
 from .specs import (
@@ -29,7 +36,6 @@ from .trendline import compute_trendline
 
 if TYPE_CHECKING:
     from matplotlib.axes import Axes
-    from matplotlib.figure import Figure
 
 logger = logging.getLogger(__name__)
 
@@ -119,7 +125,7 @@ class MatplotlibRenderer:
         if spec is None:
             raise ValueError("spec must be provided")
         if fig is None:
-            fig = plt.figure(
+            fig = Figure(
                 figsize=(spec.width / 100, spec.height / 100),
             )
         ax = fig.add_subplot(111, projection="3d")
@@ -298,7 +304,7 @@ class MatplotlibRenderer:
         height_ratios = [3, 1] if spec.show_difference else [1]
 
         if fig is None:
-            fig = plt.figure(figsize=(spec.width / 100, spec.height / 100))
+            fig = Figure(figsize=(spec.width / 100, spec.height / 100))
 
         gs = fig.add_gridspec(n_rows, 1, height_ratios=height_ratios, hspace=0.3)
         ax_main = fig.add_subplot(gs[0])
@@ -366,9 +372,12 @@ class MatplotlibRenderer:
         if spec is None:
             raise ValueError("spec must be provided")
         fig = self.render(spec)
+        # Attach the Agg canvas explicitly so encoding never depends on the
+        # process-wide pyplot backend. The figure is local to this call, so
+        # there is no global registry entry to close.
+        FigureCanvasAgg(fig)
         buf = io.BytesIO()
         fig.savefig(buf, format=fmt, dpi=dpi, bbox_inches="tight")
-        plt.close(fig)
         buf.seek(0)
         return buf.read()
 
@@ -384,10 +393,10 @@ class MatplotlibRenderer:
         if spec is None:
             raise ValueError("spec must be provided")
         if fig is None:
-            new_fig, new_ax = plt.subplots(
+            new_fig = Figure(
                 figsize=(spec.width / 100, spec.height / 100),
             )
-            return new_fig, new_ax
+            return new_fig, new_fig.add_subplot(111)
         if ax is None:
             return fig, fig.add_subplot(111)
         return fig, ax
