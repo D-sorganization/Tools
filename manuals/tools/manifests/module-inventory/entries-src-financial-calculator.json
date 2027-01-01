@@ -172,7 +172,6 @@
       "purpose": "Launch the Financial Calculator React web application.",
       "review_status": "review-required",
       "risk_tags": [
-        "public-api",
         "scientific-review-required",
         "source-provenance-unmapped",
         "test-evidence-unmapped",
@@ -184,7 +183,7 @@
         "chapters": "unmapped-pending-TOOLS-D4",
         "citations": "unavailable",
         "equation_pathway": "unmapped-pending-TOOLS-D4",
-        "public_surfaces": "mapped",
+        "public_surfaces": "unavailable",
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "unavailable",
@@ -193,21 +192,14 @@
       },
       "traceability": {
         "adr_paths": [
-          "docs/adr/ADR-002-shared-library-module-structure.md",
-          "docs/adr/ADR-003-api-stability-policy.md"
+          "docs/adr/ADR-002-shared-library-module-structure.md"
         ],
         "artifact_sha256": [],
         "chapter_paths": [],
         "citation_refs": [],
         "equation_refs": [],
         "public_routes": [],
-        "public_surfaces": [
-          {
-            "kind": "constant",
-            "name": "_REPO_ROOT",
-            "signature": null
-          }
-        ],
+        "public_surfaces": [],
         "test_paths": [],
         "unit_mentions": [],
         "validation_paths": []
@@ -745,16 +737,6 @@
           {
             "kind": "constant",
             "name": "COLORS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_BOLD_WEIGHT",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SCROLLBAR_OFF",
             "signature": null
           }
         ],

@@ -185,7 +185,6 @@
       "purpose": "Launch the ode_solver React web application (Vite dev server).",
       "review_status": "review-required",
       "risk_tags": [
-        "public-api",
         "scientific-review-required",
         "source-provenance-unmapped",
         "test-evidence-unmapped",
@@ -197,7 +196,7 @@
         "chapters": "unmapped-pending-TOOLS-D4",
         "citations": "unavailable",
         "equation_pathway": "unmapped-pending-TOOLS-D4",
-        "public_surfaces": "mapped",
+        "public_surfaces": "unavailable",
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "unavailable",
@@ -206,21 +205,14 @@
       },
       "traceability": {
         "adr_paths": [
-          "docs/adr/ADR-002-shared-library-module-structure.md",
-          "docs/adr/ADR-003-api-stability-policy.md"
+          "docs/adr/ADR-002-shared-library-module-structure.md"
         ],
         "artifact_sha256": [],
         "chapter_paths": [],
         "citation_refs": [],
         "equation_refs": [],
         "public_routes": [],
-        "public_surfaces": [
-          {
-            "kind": "constant",
-            "name": "_REPO_ROOT",
-            "signature": null
-          }
-        ],
+        "public_surfaces": [],
         "test_paths": [],
         "unit_mentions": [],
         "validation_paths": []
@@ -319,11 +311,6 @@
           {
             "kind": "class",
             "name": "SolverTimeoutError",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_T",
             "signature": null
           },
           {
@@ -495,16 +482,6 @@
           {
             "kind": "constant",
             "name": "ODE_PRESETS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_ALIGN_CENTER",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SCROLL_BAR_OFF",
             "signature": null
           },
           {

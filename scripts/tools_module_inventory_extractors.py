@@ -81,7 +81,8 @@ RUST_PUBLIC_PATTERN = re.compile(
     re.MULTILINE,
 )
 MATLAB_FUNCTION_PATTERN = re.compile(
-    r"^\s*function\s+(?:\[[^]]+\]|\w+\s*=\s*)?([A-Za-z_]\w*)", re.MULTILINE
+    r"^\s*function\s+(?:\[[^]]+\]\s*=\s*|\w+\s*=\s*)?([A-Za-z_]\w*)",
+    re.MULTILINE,
 )
 COMMON_STEMS = frozenset(
     {
@@ -190,7 +191,13 @@ def _public_python(
             surfaces.append({"kind": "class", "name": node.name, "signature": None})
         elif isinstance(node, (ast.Import, ast.ImportFrom)):
             for alias in node.names:
-                name = alias.asname or alias.name.rsplit(".", 1)[-1]
+                if alias.asname:
+                    name = alias.asname
+                elif isinstance(node, ast.Import):
+                    # `import package.part` binds the top-level name package.
+                    name = alias.name.split(".", 1)[0]
+                else:
+                    name = alias.name
                 if not name.startswith("_"):
                     imported[name] = {
                         "kind": "re-export",
@@ -208,7 +215,11 @@ def _public_python(
                         if isinstance(element, ast.Constant)
                         and isinstance(element.value, str)
                     }
-            elif isinstance(target, ast.Name) and target.id.isupper():
+            elif (
+                isinstance(target, ast.Name)
+                and target.id.isupper()
+                and not target.id.startswith("_")
+            ):
                 surfaces.append(
                     {"kind": "constant", "name": target.id, "signature": None}
                 )
@@ -233,9 +244,13 @@ def public_surfaces(
     if suffix in {".py", ".pyi"}:
         return _public_python(text)
     if suffix in {".js", ".mjs", ".cjs", ".ts", ".tsx"}:
+        # Comment-only lines cannot declare exports.
+        code_lines = [
+            line for line in text.splitlines() if not line.lstrip().startswith("//")
+        ]
         items = [
             {"kind": "export", "name": name, "signature": None}
-            for name in EXPORT_PATTERN.findall(text)
+            for name in EXPORT_PATTERN.findall("\n".join(code_lines))
         ]
         return _unique_surfaces(items), None, False
     if suffix == ".rs":

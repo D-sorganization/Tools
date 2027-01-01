@@ -177,11 +177,6 @@
             "signature": null
           },
           {
-            "kind": "constant",
-            "name": "_TIER_LABELS",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "acoustic_metrics_or_raise",
             "signature": "study: ImpactStudyV1"
@@ -294,31 +289,6 @@
           {
             "kind": "constant",
             "name": "SUPPORTED_WIRE_FORMATS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_ALLOWED_COMPLETENESS_KEYS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_ALLOWED_INVALID_CASE_KEYS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_ALLOWED_METRIC_KEYS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_ALLOWED_PROVENANCE_KEYS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_ALLOWED_STUDY_KEYS",
             "signature": null
           },
           {

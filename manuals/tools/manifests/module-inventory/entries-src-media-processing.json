@@ -226,12 +226,22 @@
           },
           {
             "kind": "function",
+            "name": "designPeakingFilter",
+            "signature": null
+          },
+          {
+            "kind": "function",
             "name": "detectBeats",
             "signature": null
           },
           {
             "kind": "function",
             "name": "detectOnsets",
+            "signature": null
+          },
+          {
+            "kind": "function",
+            "name": "detectPitch",
             "signature": null
           },
           {
@@ -267,6 +277,11 @@
           {
             "kind": "function",
             "name": "extractTemporalFeatures",
+            "signature": null
+          },
+          {
+            "kind": "function",
+            "name": "gammatoneFiltering",
             "signature": null
           },
           {
@@ -337,6 +352,16 @@
           {
             "kind": "function",
             "name": "timeScale",
+            "signature": null
+          },
+          {
+            "kind": "function",
+            "name": "trackPitch",
+            "signature": null
+          },
+          {
+            "kind": "function",
+            "name": "traditionalPitchDetection",
             "signature": null
           }
         ],
@@ -656,6 +681,11 @@
           },
           {
             "kind": "function",
+            "name": "getSelectionSamples",
+            "signature": null
+          },
+          {
+            "kind": "function",
             "name": "hasSelection",
             "signature": null
           },
@@ -722,6 +752,11 @@
           {
             "kind": "function",
             "name": "setSelection",
+            "signature": null
+          },
+          {
+            "kind": "function",
+            "name": "splitAudio",
             "signature": null
           },
           {
@@ -976,6 +1011,11 @@
         "equation_refs": [],
         "public_routes": [],
         "public_surfaces": [
+          {
+            "kind": "function",
+            "name": "AudioLoader",
+            "signature": null
+          },
           {
             "kind": "function",
             "name": "extractMetadata",
@@ -1925,6 +1965,11 @@
           },
           {
             "kind": "function",
+            "name": "matchChordTemplate",
+            "signature": null
+          },
+          {
+            "kind": "function",
             "name": "midiNoteToFreq",
             "signature": null
           },
@@ -1956,6 +2001,11 @@
           {
             "kind": "function",
             "name": "simpleOnsetDetection",
+            "signature": null
+          },
+          {
+            "kind": "function",
+            "name": "simplePitchDetection",
             "signature": null
           },
           {
@@ -2060,6 +2110,16 @@
           },
           {
             "kind": "function",
+            "name": "loadMATLABSound",
+            "signature": null
+          },
+          {
+            "kind": "function",
+            "name": "loadSample",
+            "signature": null
+          },
+          {
+            "kind": "function",
             "name": "searchSamples",
             "signature": null
           },
@@ -2130,6 +2190,16 @@
           },
           {
             "kind": "function",
+            "name": "coherenceAnalysis",
+            "signature": null
+          },
+          {
+            "kind": "function",
+            "name": "compressAudio",
+            "signature": null
+          },
+          {
+            "kind": "function",
             "name": "decompressAudio",
             "signature": null
           },
@@ -2141,6 +2211,11 @@
           {
             "kind": "function",
             "name": "denoiseByLevel",
+            "signature": null
+          },
+          {
+            "kind": "function",
+            "name": "extractRhythm",
             "signature": null
           },
           {
@@ -2160,6 +2235,11 @@
           },
           {
             "kind": "function",
+            "name": "multiscaleAnalysis",
+            "signature": null
+          },
+          {
+            "kind": "function",
             "name": "plotCoherence",
             "signature": null
           },
@@ -2171,6 +2251,26 @@
           {
             "kind": "function",
             "name": "plotWaveletDecomposition",
+            "signature": null
+          },
+          {
+            "kind": "function",
+            "name": "separateHarmonicPercussive",
+            "signature": null
+          },
+          {
+            "kind": "function",
+            "name": "separateTransientTonal",
+            "signature": null
+          },
+          {
+            "kind": "function",
+            "name": "synchrosqueeze",
+            "signature": null
+          },
+          {
+            "kind": "function",
+            "name": "timeFrequencyAnalysis",
             "signature": null
           }
         ],
@@ -3345,6 +3445,11 @@
           },
           {
             "kind": "function",
+            "name": "getSpectrum",
+            "signature": null
+          },
+          {
+            "kind": "function",
             "name": "plotPeaks",
             "signature": null
           },
@@ -3497,6 +3602,21 @@
         "equation_refs": [],
         "public_routes": [],
         "public_surfaces": [
+          {
+            "kind": "function",
+            "name": "SpectrogramGenerator",
+            "signature": null
+          },
+          {
+            "kind": "function",
+            "name": "applyFrequencyRange",
+            "signature": null
+          },
+          {
+            "kind": "function",
+            "name": "applyLogFrequencyScale",
+            "signature": null
+          },
           {
             "kind": "function",
             "name": "constructWindow",
@@ -7107,16 +7227,14 @@
       "path": "src/media_processing/video_processor/launch_web.py",
       "purpose": "Launch the Video Processor React web application.",
       "review_status": "inventory-baseline",
-      "risk_tags": [
-        "public-api"
-      ],
+      "risk_tags": [],
       "states": {
         "adrs": "mapped",
         "artifacts": "not-applicable",
         "chapters": "unmapped-pending-TOOLS-D4",
         "citations": "not-applicable",
         "equation_pathway": "not-applicable",
-        "public_surfaces": "mapped",
+        "public_surfaces": "unavailable",
         "publication": "blocked",
         "routes": "not-applicable",
         "tests": "not-applicable",
@@ -7125,21 +7243,14 @@
       },
       "traceability": {
         "adr_paths": [
-          "docs/adr/ADR-002-shared-library-module-structure.md",
-          "docs/adr/ADR-003-api-stability-policy.md"
+          "docs/adr/ADR-002-shared-library-module-structure.md"
         ],
         "artifact_sha256": [],
         "chapter_paths": [],
         "citation_refs": [],
         "equation_refs": [],
         "public_routes": [],
-        "public_surfaces": [
-          {
-            "kind": "constant",
-            "name": "_REPO_ROOT",
-            "signature": null
-          }
-        ],
+        "public_surfaces": [],
         "test_paths": [],
         "unit_mentions": [],
         "validation_paths": []

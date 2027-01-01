@@ -1838,26 +1838,6 @@
             "signature": null
           },
           {
-            "kind": "constant",
-            "name": "_ALLOWED_KEYS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_DEFAULT_CONDENSE_THRESHOLD",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_MAX_CONDENSE_THRESHOLD",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_MIN_CONDENSE_THRESHOLD",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "apply_chat_settings_to_dock",
             "signature": "dock: Any, values: Mapping[str, Any]"
@@ -1932,16 +1912,6 @@
           {
             "kind": "constant",
             "name": "SIDEKICK_CHAT_STATUS_OBJECT_NAME",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_CHAT_INSTALL_HINT",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_DEFAULT_CHAT_ACCENT_COLOR",
             "signature": null
           }
         ],
@@ -3650,21 +3620,6 @@
           {
             "kind": "constant",
             "name": "SIDEKICK_TERMINAL_OBJECT_NAME",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_IMMEDIATE_COMPLETION_DRAIN_SECONDS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_RESERVED_NAMESPACE_NAMES",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SENTINEL",
             "signature": null
           }
         ],

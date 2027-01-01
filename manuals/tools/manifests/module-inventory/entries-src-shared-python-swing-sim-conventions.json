@@ -598,16 +598,6 @@
             "signature": null
           },
           {
-            "kind": "constant",
-            "name": "_GROUP_LABELS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_PARAMETER_GROUPS",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "compare_definitions",
             "signature": "first: ParameterDefinition, second: ParameterDefinition"

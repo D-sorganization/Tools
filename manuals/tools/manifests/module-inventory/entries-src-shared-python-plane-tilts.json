@@ -90,11 +90,6 @@
         "public_routes": [],
         "public_surfaces": [
           {
-            "kind": "constant",
-            "name": "_MAX_COSINE_TERMS",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "potential_energy_j",
             "signature": "gravity: float, arms: tuple[float, float], angles: tuple[float, float]"
@@ -976,36 +971,6 @@
           {
             "kind": "class",
             "name": "TiltPendulumParams",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_FLAT_KEYS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_IMPACT_MODES",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_RATE_MAX_RAD_S",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_RATE_SLOTS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_REQUIRED",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SI_BOUNDS",
             "signature": null
           },
           {

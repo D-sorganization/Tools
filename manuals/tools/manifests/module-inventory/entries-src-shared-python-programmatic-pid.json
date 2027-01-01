@@ -1403,11 +1403,6 @@
         "public_routes": [],
         "public_surfaces": [
           {
-            "kind": "constant",
-            "name": "_SCHEMA",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "collect_issues",
             "signature": "spec: Any"

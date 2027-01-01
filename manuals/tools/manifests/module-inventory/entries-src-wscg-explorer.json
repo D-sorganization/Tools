@@ -75,31 +75,6 @@
             "signature": null
           },
           {
-            "kind": "constant",
-            "name": "_FLOATING_REFS",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_HEX64_RE",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_MAX_DT_S",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_MIN_DT_S",
-            "signature": null
-          },
-          {
-            "kind": "constant",
-            "name": "_SOURCE_TAG_RE",
-            "signature": null
-          },
-          {
             "kind": "function",
             "name": "compute_canonical_payload_sha256",
             "signature": "frame_index: int, joint_angles_rad: Sequence[tuple[str, float]], pose_xyz_m: tuple[float, float, float], provenance: ProvenanceHeader"
