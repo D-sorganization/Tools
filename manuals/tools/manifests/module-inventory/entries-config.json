@@ -207,10 +207,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 7926,
+      "bytes_lf": 7871,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "89ed112d343d23cbf645d9d72a30c919f34d626f282e976c7c9ca377f69d458f",
+      "content_sha256_lf": "a93614e63226a8df00a24a169d0ba3f57c8ede46cb63be252e0f045ab938b9ea",
       "family": "repository-governance-non-calculation",
       "id": "TOOLS-MODULE-CONFIG-DESIGN-MANUAL-GOVERNANCE-JSON-36B84BAED1E6",
       "language": "json",

@@ -1180,10 +1180,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 20833,
+      "bytes_lf": 21360,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "7f225a9ec57b9de6fbacc81ffc585452d4c56e68e335ff9af8e4bf3750e22531",
+      "content_sha256_lf": "0bfcff6d8963dc464a4140fbb5d2936713e0c0666bd57a5d08ca0230035fb3ad",
       "family": "repository-tooling-non-calculation",
       "id": "TOOLS-MODULE-SCRIPTS-BUILD-TOOLS-MODULE-INVENTORY-PY-FFBDFD4ACF17",
       "language": "python",
@@ -2091,10 +2091,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 27957,
+      "bytes_lf": 28141,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "c27a8c0deebdc974fc37bf9b928d01a0932d47c4b44d7a08de757aba5c04fb28",
+      "content_sha256_lf": "a1d3962ae361630ca8af6f4dc998ce8e4761e0f27e89b860e611abd3d82ecdb4",
       "family": "repository-tooling-non-calculation",
       "id": "TOOLS-MODULE-SCRIPTS-CHECK-DESIGN-MANUAL-GOVERNANCE-PY-81C2F95C1FD2",
       "language": "python",
@@ -7106,10 +7106,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 3958,
+      "bytes_lf": 3905,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "e3af7f092cc0479c1df74d5fb28016743e54afff98e1ecfc2a458b5d5244eea7",
+      "content_sha256_lf": "e1a3fb65dee8e34125dd0307f53c705dbe6269bf2f91fb082b3a8eec7c60a132",
       "family": "repository-tooling-non-calculation",
       "id": "TOOLS-MODULE-SCRIPTS-DESIGN-MANUAL-CONTRACT-PY-D9B04C2AF62E",
       "language": "python",
@@ -7129,9 +7129,9 @@
         "public_surfaces": "mapped",
         "publication": "blocked",
         "routes": "not-applicable",
-        "tests": "not-applicable",
+        "tests": "mapped",
         "units": "not-applicable",
-        "validation": "not-applicable"
+        "validation": "mapped"
       },
       "traceability": {
         "adr_paths": [
@@ -7197,9 +7197,13 @@
             "signature": "value: object"
           }
         ],
-        "test_paths": [],
+        "test_paths": [
+          "tests/architecture/test_tools_module_inventory_contract.py"
+        ],
         "unit_mentions": [],
-        "validation_paths": []
+        "validation_paths": [
+          "tests/architecture/test_tools_module_inventory_contract.py"
+        ]
       }
     },
     {
@@ -8413,10 +8417,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 4769,
+      "bytes_lf": 4857,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "2c981dd1c6f87f846705c100ee80a93cf420a5f75ae1acf1d59e80b571d41190",
+      "content_sha256_lf": "4407431bd6839bcfd23af168f231eb9306b11dc900281c72f9bfa2e3a6544459",
       "family": "repository-tooling-non-calculation",
       "id": "TOOLS-MODULE-SCRIPTS-GIT-REGENERATE-MODULE-INVENTORY-DURING-MERGE-PY-39E4E540FFD2",
       "language": "python",
@@ -11463,10 +11467,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 16173,
+      "bytes_lf": 16040,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "71b7b88091411e320dc68bc76b8d098821727b20ca40c7f5a2bbe3bb69cdd519",
+      "content_sha256_lf": "1294db231052af05360cb2d7f75c3cfa4ae00039f08065b0929ccc52ca53f5d8",
       "family": "repository-tooling-non-calculation",
       "id": "TOOLS-MODULE-SCRIPTS-TOOLS-EXEMPLAR-CONTRACT-PY-BBF8A69E99B9",
       "language": "python",
@@ -12673,10 +12677,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 20023,
+      "bytes_lf": 21568,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "e8324867464df8615256cf840afce81057576924221dc314a0b7bc7ebcd6bfe0",
+      "content_sha256_lf": "19b22419b4665388ff6f9bbd54a40cc82cc3ad03be68f805404276328b096ce5",
       "family": "repository-tooling-non-calculation",
       "id": "TOOLS-MODULE-SCRIPTS-TOOLS-MODULE-INVENTORY-STORAGE-PY-59B3E90AF61F",
       "language": "python",
@@ -12777,6 +12781,11 @@
           },
           {
             "kind": "function",
+            "name": "build_aggregate_from_shards",
+            "signature": "root: Path, output_path: Path"
+          },
+          {
+            "kind": "function",
             "name": "check_projection",
             "signature": "root: Path, output_path: Path, index: dict[str, object], shards: dict[Path, str], *, allow_derivable_index: bool=True"
           },
@@ -12833,10 +12842,12 @@
         ],
         "test_paths": [
           "tests/architecture/test_phased_production_inventory.py",
+          "tests/architecture/test_tools_exemplar_manuals_contract.py",
           "tests/architecture/test_tools_module_inventory_contract.py"
         ],
         "unit_mentions": [],
         "validation_paths": [
+          "tests/architecture/test_tools_exemplar_manuals_contract.py",
           "tests/architecture/test_tools_module_inventory_contract.py"
         ]
       }

@@ -97,7 +97,8 @@ def fixup(root: Path) -> int:
             "git",
             "add",
             "--",
-            "manuals/tools/manifests/module-inventory.json",
+            # The aggregate manifest is a gitignored build output (#6730);
+            # only the tracked shards under this directory may be staged.
             "manuals/tools/manifests/module-inventory/",
         ],
         cwd=root,

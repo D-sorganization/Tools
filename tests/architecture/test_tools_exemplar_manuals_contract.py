@@ -117,9 +117,9 @@ def test_repository_contract_links_registry_chapter_source_tests_and_example() -
 def test_module_inventory_projects_exemplar_chapter_equations_units_and_sources() -> (
     None
 ):
-    manifest = _json(
-        REPO_ROOT / "manuals" / "tools" / "manifests" / "module-inventory.json"
-    )
+    from scripts.tools_module_inventory_storage import derive_index_from_shards
+
+    manifest = derive_index_from_shards(REPO_ROOT)
     wanted = {
         "TOOLS-MODULE-SRC-RATE-OF-CLOSURE-SIMULATION-IMPACT-KINEMATICS-PY-7B1E029F3793",
         "TOOLS-MODULE-SRC-SHARED-PYTHON-SWING-SIM-IMPACT-DPLANE-PY-2B75D87AF828",
@@ -154,3 +154,34 @@ def test_repository_contract_fails_when_a_traceability_target_is_missing() -> No
 
     with pytest.raises(ExemplarContractError, match="traceability target is missing"):
         verify_exemplar_traceability(REPO_ROOT, coverage)
+
+
+def test_exemplar_module_ids_derive_from_shards_without_aggregate(
+    tmp_path: Path,
+) -> None:
+    """The exemplar consumer reads shards; the aggregate is an optional build output."""
+    from scripts.tools_exemplar_contract import _module_ids
+    from scripts.tools_module_inventory_storage import SHARD_SCHEMA_VERSION
+
+    shard_path = (
+        tmp_path
+        / "manuals"
+        / "tools"
+        / "manifests"
+        / "module-inventory"
+        / "entries-src-alpha.json"
+    )
+    shard_path.parent.mkdir(parents=True)
+    shard_path.write_text(
+        json.dumps(
+            {
+                "authority": "D-sorganization/Tools",
+                "entries": [{"id": "TOOLS-MODULE-SRC-ALPHA-A-PY"}],
+                "package": "src/alpha",
+                "schema_version": SHARD_SCHEMA_VERSION,
+            }
+        ),
+        encoding="utf-8",
+    )
+    assert not (tmp_path / "manuals/tools/manifests/module-inventory.json").exists()
+    assert _module_ids(tmp_path) == {"TOOLS-MODULE-SRC-ALPHA-A-PY"}

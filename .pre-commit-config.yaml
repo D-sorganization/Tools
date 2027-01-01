@@ -86,6 +86,16 @@ repos:
         pass_filenames: false
         always_run: true
 
+      # Build the untracked module-inventory aggregate from the committed
+      # shards (Tools #6730) before consumers that expect the single-file
+      # manifest run. The aggregate is gitignored, so it is never staged.
+      - id: tools-module-inventory-aggregate
+        name: "Tools module inventory aggregate"
+        entry: python -m scripts.build_tools_module_inventory --build-aggregate
+        language: system
+        pass_filenames: false
+        always_run: true
+
       - id: design-manual-governance
         name: "engineering design-manual governance"
         entry: python -m scripts.check_design_manual_governance
@@ -128,7 +138,7 @@ repos:
         entry: python -m scripts.build_tools_module_inventory --check
         language: system
         pass_filenames: false
-        files: ^(src/|rust_core/|scripts/|shared_scripts/|schemas/|config/|manuals/tools/(manifests/module-inventory\.json|schemas/module-inventory\.schema\.json)$|tests/architecture/test_tools_module_inventory_contract\.py$)
+        files: ^(src/|rust_core/|scripts/|shared_scripts/|schemas/|config/|manuals/tools/(manifests/module-inventory/|schemas/module-inventory\.schema\.json$)|tests/architecture/test_tools_module_inventory_contract\.py$)
 
       - id: tools-exemplar-contract
         name: "Tools governed exemplar traceability"
