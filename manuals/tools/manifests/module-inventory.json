@@ -135,7 +135,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-file-watcher.json"
     },
     {
-      "content_sha256_lf": "e5e5372a657b5f8867b0db18923711e851e236d39a94bc5eb96eaac85761eb8f",
+      "content_sha256_lf": "5fe789d056d07627df8bfdf6766310543b2cf68014d0278b0355f434fcd3c842",
       "entry_count": 9,
       "package": "rust_core/math-primitives",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-math-primitives.json"
@@ -147,7 +147,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-swing-core.json"
     },
     {
-      "content_sha256_lf": "b943bd5fa8c0df216126a4c339021cc4c075e66f72d3566908e4b19641e0890d",
+      "content_sha256_lf": "bede7b84bfa1929a7059d5d33bb4514ac08f01937a1094dff056cdbe5a17ccde",
       "entry_count": 38,
       "package": "rust_core/tools-core",
       "path": "manuals/tools/manifests/module-inventory/entries-rust-core-tools-core.json"
@@ -1017,7 +1017,7 @@
       "path": "manuals/tools/manifests/module-inventory/entries-src-verification.json"
     },
     {
-      "content_sha256_lf": "96bcc347d629faca40cd873d7c315d799dfc28075a3c4f28e8dea226a99938c5",
+      "content_sha256_lf": "d165332af3d3c8abb3b99ef6f9d365bcb2b9f6ffdf6f19e574e8c6b07d357f37",
       "entry_count": 33,
       "package": "src/vessel_drafter",
       "path": "manuals/tools/manifests/module-inventory/entries-src-vessel-drafter.json"
