@@ -1125,19 +1125,6 @@
       "notes": "Sidekick is synced Tools -> UD (never edit sidekick in UpstreamDrift; fix in Tools). Inventory shows bidirectional drift (63 diverged, 22 Tools-only, 36 UD-only): do NOT blind-mirror; per-file reconciliation is the seam epic's next PR."
     },
     {
-      "module": "sidekick/process_calculators/wgs_reactor_calculator.py",
-      "tools_path": "src/shared/python/sidekick/process_calculators/wgs_reactor_calculator.py",
-      "ud_path": "src/shared/python/sidekick/process_calculators/wgs_reactor_calculator.py",
-      "ruling": "tools-canonical",
-      "owner": "Tools shared-layer maintainers",
-      "source_issue": "Tools#6732",
-      "target_pr": "Tools#6733",
-      "status": "tools-only",
-      "rulings": [],
-      "inventory": null,
-      "notes": "Tools-canonical for the Figure/FigureCanvas fallback only (Tools#6732, Tools#6733): when mpl.use(\"QtAgg\") raises ImportError in a headless worker, bind both names via Agg instead of leaving them undefined (widget tests failed NameError in CI runs 53240521740/53244230317). Verified UpstreamDrift main carries a copy at this path (blob 6fda4a38d8396063e1c995923d6c52012eb32923, same bare except:pass block), but the package:sidekick row above rules sidekick is synced Tools -> UD and never edited in UpstreamDrift, so no paired UpstreamDrift PR can carry this Tools-source fallback; the UD copy is updated by the next sidekick sync. The package:sidekick row above still governs every other path under that package."
-    },
-    {
       "module": "sidekick/process_calculators/psa_package/PSA System PFD.jpg",
       "tools_path": "src/shared/python/sidekick/process_calculators/psa_package/PSA System PFD.jpg",
       "ud_path": null,
