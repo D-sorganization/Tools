@@ -137,3 +137,90 @@ def test_renderer_test_module_import_preserves_worker_backend() -> None:
     result = _run_child(_RENDERER_TEST_MODULE_ISOLATION_SCRIPT)
 
     assert result.returncode == 0, result.stderr
+
+
+_CONFTEST_GUARD_SCRIPT = textwrap.dedent(
+    """
+    import importlib
+    import importlib.util
+    import sys
+    from pathlib import Path
+    from types import SimpleNamespace
+
+    sys.path.insert(0, "__REPO_ROOT__")
+
+    import matplotlib
+
+    matplotlib.rcParams["backend"] = "Agg"
+
+    spec = importlib.util.spec_from_file_location(
+        "tools_root_conftest", Path("__REPO_ROOT__") / "conftest.py"
+    )
+    conftest = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(conftest)
+    conftest.pytest_sessionstart(None)
+    assert conftest._matplotlib_backend_snapshot == "Agg"
+
+    # Collection leak: a sidekick module ran mpl.use("QtAgg") before
+    # pyplot was imported, leaving rcParams pointing at QtAgg while no
+    # backend is initialized yet.
+    matplotlib.rcParams["backend"] = "QtAgg"
+    import matplotlib.pyplot as plt
+
+    from sidekick.process_calculators import wgs_reactor_calculator as wgs
+
+    assert hasattr(wgs, "Figure"), "Figure undefined after collection import"
+
+    def fake_request(file_name):
+        return SimpleNamespace(
+            node=SimpleNamespace(path=Path("some/tests") / file_name)
+        )
+
+    # The ODE solver test exercises real pyplot without choosing a
+    # backend: the guard must present the session backend during it and
+    # restore the leaked value afterwards.
+    guard = conftest._restore_matplotlib_backend_around(
+        fake_request("test_ode_solver.py")
+    )
+    next(guard)
+    assert matplotlib.rcParams["backend"] == "Agg", (
+        "guard did not restore session backend for pyplot test"
+    )
+    plt.figure()
+    plt.close("all")
+    try:
+        next(guard)
+    except StopIteration:
+        pass
+    assert matplotlib.rcParams["backend"] == "QtAgg", (
+        "guard did not restore leaked backend after pyplot test"
+    )
+
+    # The WGS reload test re-executes mpl.use("QtAgg") at reload: the
+    # guard must leave rcParams untouched for it so mpl.use takes the
+    # no-op path and Figure stays bound (Tools #6732 CI failure).
+    guard = conftest._restore_matplotlib_backend_around(
+        fake_request("test_wgs_reactor_calculator.py")
+    )
+    next(guard)
+    assert matplotlib.rcParams["backend"] == "QtAgg", (
+        "guard changed backend for backend-switching module test"
+    )
+    importlib.reload(wgs)
+    assert hasattr(wgs, "Figure"), "Figure undefined after WGS reload"
+    assert hasattr(wgs, "FigureCanvas"), "FigureCanvas undefined after reload"
+    try:
+        next(guard)
+    except StopIteration:
+        pass
+    """
+)
+
+
+def test_root_conftest_backend_guard_isolates_pyplot_without_breaking_wgs_reload() -> (
+    None
+):
+    script = _CONFTEST_GUARD_SCRIPT.replace("__REPO_ROOT__", _REPO_ROOT.as_posix())
+    result = _run_child(script)
+
+    assert result.returncode == 0, result.stderr
