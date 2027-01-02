@@ -7,6 +7,9 @@ from typing import Any
 
 import numpy as np
 import pytest
+from model_generation.api.rest_api_core import (
+    ModelGenerationAPI as SplitModelGenerationAPI,
+)
 from model_generation.api.rest_api_routes import (
     ALLOWED_MESH_SUFFIXES,
     MAX_MESH_UPLOAD_BYTES,
@@ -122,8 +125,12 @@ def test_mesh_upload_cleans_temp_file_on_unexpected_exception(monkeypatch) -> No
     assert captured_path["path"].exists() is False
 
 
-def test_mesh_upload_uses_correct_suffix_for_ply_file(monkeypatch) -> None:
-    """Temp file suffix must match the uploaded filename extension (.ply)."""
+@pytest.mark.parametrize("api_type", [ModelGenerationAPI, SplitModelGenerationAPI])
+@pytest.mark.parametrize(
+    "filename", ["model.stl", "model.obj", "model.gltf", "model.ply", "model.dae"]
+)
+def test_mesh_upload_is_always_loaded_as_stl(monkeypatch, api_type, filename) -> None:
+    """Uploads are handed to the STL loader whatever the filename says."""
     captured_path: dict[str, Path] = {}
 
     def load(path: str | Path) -> object:
@@ -131,11 +138,10 @@ def test_mesh_upload_uses_correct_suffix_for_ply_file(monkeypatch) -> None:
         raise ValueError("stop early")
 
     monkeypatch.setitem(sys.modules, "trimesh", types.SimpleNamespace(load=load))
-    api = ModelGenerationAPI()
 
-    api.inertia_from_mesh(_mesh_request(b"ply\n", filename="model.ply"))
+    api_type().inertia_from_mesh(_mesh_request(_ASCII_STL, filename=filename))
 
-    assert captured_path["path"].suffix == ".ply"
+    assert captured_path["path"].suffix == ".stl"
 
 
 def test_mesh_upload_density_path_returns_volume(monkeypatch) -> None:

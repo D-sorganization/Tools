@@ -530,6 +530,7 @@
         ],
         "test_paths": [
           "src/shared/python/model_generation/tests/test_api_adapters.py",
+          "tests/shared/python/model_generation/test_mesh_upload_hardening.py",
           "tests/shared/python/model_generation/test_rest_api_input_validation.py"
         ],
         "unit_mentions": [],
@@ -706,10 +707,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 40211,
+      "bytes_lf": 39842,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "a57d02e86322e45448baed02aae21ef78226b97ebe1488af55373b07f7d520d0",
+      "content_sha256_lf": "08b4621bb196eb68eb678cd83acc59585d80d6f67bbe703933855a7a5681a3ef",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-MODEL-GENERATION-API-REST-API-ROUTES-PY-1F4E1F0EA76D",
       "language": "python",
