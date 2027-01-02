@@ -153,17 +153,27 @@ class MJCFConverter:
         else:
             xml_string = source
 
-        # Parse MJCF
-        root = DefusedET.fromstring(xml_string)
-        model = self._parse_mjcf(root)
-
-        # Convert to URDF
-        urdf_xml = model.to_urdf()
+        urdf_xml = self.mjcf_string_to_urdf(xml_string)
 
         if output_path:
             Path(output_path).write_text(urdf_xml)
 
-        return str(urdf_xml)
+        return urdf_xml
+
+    def mjcf_string_to_urdf(self, xml_string: str) -> str:
+        """Convert MJCF document content to URDF XML.
+
+        Raises:
+            TypeError: If ``xml_string`` is not a string.
+            ValueError: If it is not well-formed XML.
+        """
+        if not isinstance(xml_string, str):
+            raise TypeError("xml_string must be a str")
+        try:
+            root = DefusedET.fromstring(xml_string)
+        except DefusedET.ParseError as e:
+            raise ValueError(f"Invalid MJCF XML: {e}") from e
+        return str(self._parse_mjcf(root).to_urdf())
 
     def _build_mjcf(self, model: ParsedModel) -> str:
         """Build MJCF XML from parsed model."""

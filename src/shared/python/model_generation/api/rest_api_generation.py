@@ -132,7 +132,7 @@ class GenerationConversionRoutesMixin:
             return APIResponse.error("Missing MJCF content")
 
         try:
-            urdf_string = MJCFConverter().mjcf_to_urdf(content)
+            urdf_string = MJCFConverter().mjcf_string_to_urdf(content)
         except (ValueError, KeyError, OSError) as error:
             return APIResponse.error(f"Conversion failed: {error}", 422)
 
@@ -149,6 +149,7 @@ class GenerationConversionRoutesMixin:
         from shared.python.model_generation.converters.mjcf_converter import (
             MJCFConverter,
         )
+        from shared.python.model_generation.converters.urdf_parser import URDFParser
 
         ensure_request(request)
         body = request_body(request)
@@ -157,7 +158,8 @@ class GenerationConversionRoutesMixin:
             return APIResponse.error("Missing URDF content")
 
         try:
-            mjcf_string = MJCFConverter().urdf_to_mjcf(content)
+            model = URDFParser().parse_string(content)
+            mjcf_string = MJCFConverter().urdf_to_mjcf(model)
         except (ValueError, KeyError, OSError) as error:
             return APIResponse.error(f"Conversion failed: {error}", 422)
 
@@ -212,7 +214,7 @@ class GenerationConversionRoutesMixin:
             return APIResponse.error("Missing URDF content")
 
         try:
-            model = URDFParser().parse(content)
+            model = URDFParser().parse_string(content)
         except (ValueError, KeyError, OSError) as error:
             return APIResponse.error(f"Parse failed: {error}", 422)
 

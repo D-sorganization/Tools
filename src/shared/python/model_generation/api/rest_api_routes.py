@@ -539,7 +539,7 @@ class ModelGenerationAPI:
         converter = MJCFConverter()
 
         try:
-            urdf_string = converter.mjcf_to_urdf(content)
+            urdf_string = converter.mjcf_string_to_urdf(content)
         except (ValueError, KeyError, OSError) as e:
             return APIResponse.error(f"Conversion failed: {e}", 422)
 
@@ -557,6 +557,7 @@ class ModelGenerationAPI:
         from shared.python.model_generation.converters.mjcf_converter import (
             MJCFConverter,
         )
+        from shared.python.model_generation.converters.urdf_parser import URDFParser
 
         body = request.body or {}
 
@@ -571,7 +572,8 @@ class ModelGenerationAPI:
         converter = MJCFConverter()
 
         try:
-            mjcf_string = converter.urdf_to_mjcf(content)
+            model = URDFParser().parse_string(content)
+            mjcf_string = converter.urdf_to_mjcf(model)
         except (ValueError, KeyError, OSError) as e:
             return APIResponse.error(f"Conversion failed: {e}", 422)
 
@@ -657,7 +659,7 @@ class ModelGenerationAPI:
         parser = URDFParser()
 
         try:
-            model = parser.parse(content)
+            model = parser.parse_string(content)
         except (ValueError, KeyError, OSError) as e:
             return APIResponse.error(f"Parse failed: {e}", 422)
 
@@ -1070,13 +1072,16 @@ class ModelGenerationAPI:
         if not sources:
             return APIResponse.error("Missing 'sources' in request body")
 
+        if not isinstance(sources, dict):
+            return APIResponse.error("'sources' must map model ids to URDF content")
+
         editor = FrankensteinEditor()
 
         # Load source models
         for model_id, content in sources.items():
             try:
-                editor.load_model(model_id, content, read_only=True)
-            except (ValueError, KeyError, OSError) as e:
+                editor.load_model_string(model_id, content, read_only=True)
+            except (TypeError, ValueError, KeyError, OSError) as e:
                 return APIResponse.error(f"Failed to load model '{model_id}': {e}")
 
         # Create output model
