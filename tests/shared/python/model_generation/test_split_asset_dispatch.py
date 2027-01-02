@@ -329,7 +329,7 @@ class TestCompositionDispatch(TestCase):
             self.assertEqual(self._compose().status_code, 400)
             factory.assert_not_called()
             service = factory.return_value
-            service.load_model.side_effect = ValueError("missing root")
+            service.load_model_string.side_effect = ValueError("missing root")
             result = self._compose(sources={"part": URDF})
             self.assertEqual(result.status_code, 400)
             self.assertEqual(
@@ -362,7 +362,7 @@ class TestCompositionDispatch(TestCase):
         self.assertEqual(
             service.method_calls,
             [
-                call.load_model("part", URDF, read_only=True),
+                call.load_model_string("part", URDF, read_only=True),
                 call.create_model("output", "sample"),
                 call.copy_subtree("part", "base"),
                 call.paste("output", attach_to="root", prefix="new_"),

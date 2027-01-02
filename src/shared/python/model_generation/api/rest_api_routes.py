@@ -539,7 +539,7 @@ class ModelGenerationAPI:
         converter = MJCFConverter()
 
         try:
-            urdf_string = converter.mjcf_to_urdf(content)
+            urdf_string = converter.mjcf_string_to_urdf(content)
         except (ValueError, KeyError, OSError) as e:
             return APIResponse.error(f"Conversion failed: {e}", 422)
 
@@ -557,6 +557,7 @@ class ModelGenerationAPI:
         from shared.python.model_generation.converters.mjcf_converter import (
             MJCFConverter,
         )
+        from shared.python.model_generation.converters.urdf_parser import URDFParser
 
         body = request.body or {}
 
@@ -571,7 +572,8 @@ class ModelGenerationAPI:
         converter = MJCFConverter()
 
         try:
-            mjcf_string = converter.urdf_to_mjcf(content)
+            model = URDFParser().parse_string(content)
+            mjcf_string = converter.urdf_to_mjcf(model)
         except (ValueError, KeyError, OSError) as e:
             return APIResponse.error(f"Conversion failed: {e}", 422)
 
@@ -657,7 +659,7 @@ class ModelGenerationAPI:
         parser = URDFParser()
 
         try:
-            model = parser.parse(content)
+            model = parser.parse_string(content)
         except (ValueError, KeyError, OSError) as e:
             return APIResponse.error(f"Parse failed: {e}", 422)
 
@@ -779,13 +781,6 @@ class ModelGenerationAPI:
         except ValueError as e:
             return APIResponse.error(str(e), 413)
 
-        # Derive the correct file suffix from the filename so trimesh uses the
-        # right loader (OBJ, PLY, GLB, etc.).  Fall back to .stl for unknown types.
-        _filename = str(body.get("filename") or "")
-        _suffix = Path(_filename).suffix.lower() if _filename else ".stl"
-        if _suffix not in ALLOWED_MESH_SUFFIXES:
-            _suffix = ".stl"
-
         # Try to use trimesh for mesh-based inertia
         temp_path = ""
         try:
@@ -793,7 +788,7 @@ class ModelGenerationAPI:
 
             # Save to temp file; delete=False so trimesh can re-open it by path.
             # The finally block below guarantees cleanup on every exit path.
-            with tempfile.NamedTemporaryFile(suffix=_suffix, delete=False) as f:
+            with tempfile.NamedTemporaryFile(suffix=".stl", delete=False) as f:
                 f.write(mesh_content)
                 temp_path = f.name
 
@@ -1070,13 +1065,16 @@ class ModelGenerationAPI:
         if not sources:
             return APIResponse.error("Missing 'sources' in request body")
 
+        if not isinstance(sources, dict):
+            return APIResponse.error("'sources' must map model ids to URDF content")
+
         editor = FrankensteinEditor()
 
         # Load source models
         for model_id, content in sources.items():
             try:
-                editor.load_model(model_id, content, read_only=True)
-            except (ValueError, KeyError, OSError) as e:
+                editor.load_model_string(model_id, content, read_only=True)
+            except (TypeError, ValueError, KeyError, OSError) as e:
                 return APIResponse.error(f"Failed to load model '{model_id}': {e}")
 
         # Create output model

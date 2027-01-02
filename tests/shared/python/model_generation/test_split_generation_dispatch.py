@@ -187,16 +187,20 @@ class TestGenerationDispatch(TestCase):
 
     def test_mjcf_body_precedence_and_upload_fallback(self) -> None:
         """Prefer a supplied body, otherwise decode the uploaded UTF-8 text."""
-        with patch.object(mjcf_converter, "MJCFConverter", autospec=True) as factory:
+        model = ParsedModel(name="kit")
+        with (
+            patch.object(URDFParser, "parse_string", return_value=model) as parse,
+            patch.object(mjcf_converter, "MJCFConverter", autospec=True) as factory,
+        ):
             service = factory.return_value
-            service.mjcf_to_urdf.return_value = URDF
+            service.mjcf_string_to_urdf.return_value = URDF
             service.urdf_to_mjcf.return_value = MJCF
             result = self._post(
                 "convert/mjcf-to-urdf",
                 body={"content": MJCF},
                 files={"file": b"<other/>"},
             )
-            service.mjcf_to_urdf.assert_called_once_with(MJCF)
+            service.mjcf_string_to_urdf.assert_called_once_with(MJCF)
             self.assertEqual(result.status_code, 200)
             self.assertEqual(result.body, {"urdf": URDF})
             upload = URDF.replace("kit", "café")
@@ -206,14 +210,15 @@ class TestGenerationDispatch(TestCase):
                 body={"robot_name": "kit"},
                 query_params={"download": "true"},
             )
-            service.urdf_to_mjcf.assert_called_once_with(upload)
+            parse.assert_called_once_with(upload)
+            service.urdf_to_mjcf.assert_called_once_with(model)
         self._check_file(download, "kit.xml", MJCF)
 
     def test_conversion_errors_are_unprocessable(self) -> None:
         """A rejected input is distinct from a missing input."""
         with patch.object(mjcf_converter, "MJCFConverter", autospec=True) as factory:
             service = factory.return_value
-            service.mjcf_to_urdf.side_effect = ValueError("missing body")
+            service.mjcf_string_to_urdf.side_effect = ValueError("missing body")
             service.urdf_to_mjcf.side_effect = ValueError("missing link")
             for route, source, detail in (
                 ("mjcf-to-urdf", MJCF, "missing body"),
@@ -264,7 +269,7 @@ class TestGenerationDispatch(TestCase):
             materials={"blue": Material(name="blue", color=(0, 0, 1, 1))},
             warnings=["sample"],
         )
-        with patch.object(URDFParser, "parse", return_value=model) as parse:
+        with patch.object(URDFParser, "parse_string", return_value=model) as parse:
             result = self._post("parse", files={"file": URDF.encode()})
             parse.assert_called_once_with(URDF)
         self.assertEqual(result.status_code, 200)

@@ -364,10 +364,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 15081,
+      "bytes_lf": 15227,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "f0e453fc40ad67cfd1a56de3fa9b3493ef0ef7c3372bcafa2dee2df3db775a30",
+      "content_sha256_lf": "1b771e36a397e9786f499729d7cb266b5e0fb4bf2d0a18a9c0b1f2a0e7bb3f44",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-MODEL-GENERATION-API-REST-API-ASSETS-PY-509B84B19E41",
       "language": "python",
@@ -509,7 +509,7 @@
         "routes": "not-applicable",
         "tests": "mapped",
         "units": "not-applicable",
-        "validation": "not-applicable"
+        "validation": "mapped"
       },
       "traceability": {
         "adr_paths": [
@@ -529,10 +529,14 @@
           }
         ],
         "test_paths": [
-          "src/shared/python/model_generation/tests/test_api_adapters.py"
+          "src/shared/python/model_generation/tests/test_api_adapters.py",
+          "tests/shared/python/model_generation/test_mesh_upload_hardening.py",
+          "tests/shared/python/model_generation/test_rest_api_input_validation.py"
         ],
         "unit_mentions": [],
-        "validation_paths": []
+        "validation_paths": [
+          "tests/shared/python/model_generation/test_rest_api_input_validation.py"
+        ]
       }
     },
     {
@@ -563,7 +567,7 @@
         "routes": "not-applicable",
         "tests": "mapped",
         "units": "not-applicable",
-        "validation": "not-applicable"
+        "validation": "mapped"
       },
       "traceability": {
         "adr_paths": [
@@ -583,10 +587,13 @@
           }
         ],
         "test_paths": [
-          "src/shared/python/model_generation/tests/test_api_adapters.py"
+          "src/shared/python/model_generation/tests/test_api_adapters.py",
+          "tests/shared/python/model_generation/test_rest_api_input_validation.py"
         ],
         "unit_mentions": [],
-        "validation_paths": []
+        "validation_paths": [
+          "tests/shared/python/model_generation/test_rest_api_input_validation.py"
+        ]
       }
     },
     {
@@ -617,7 +624,7 @@
         "routes": "not-applicable",
         "tests": "mapped",
         "units": "not-applicable",
-        "validation": "not-applicable"
+        "validation": "mapped"
       },
       "traceability": {
         "adr_paths": [
@@ -637,18 +644,21 @@
           }
         ],
         "test_paths": [
-          "src/shared/python/model_generation/tests/test_api_adapters.py"
+          "src/shared/python/model_generation/tests/test_api_adapters.py",
+          "tests/shared/python/model_generation/test_rest_api_input_validation.py"
         ],
         "unit_mentions": [],
-        "validation_paths": []
+        "validation_paths": [
+          "tests/shared/python/model_generation/test_rest_api_input_validation.py"
+        ]
       }
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 8854,
+      "bytes_lf": 9006,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "f93e6156eca2facf7629cc1229be0fe468b58e39017f5c379e0ed1dbd912ff37",
+      "content_sha256_lf": "1daf75026b3366f9f74092c2e402bf41db28e626708a8a64e46e80f265bac687",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-MODEL-GENERATION-API-REST-API-GENERATION-PY-4D6C98EB359E",
       "language": "python",
@@ -697,10 +707,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 39913,
+      "bytes_lf": 39842,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "90d51fe28834d48dd1da4f0163aed605a34a9d2d3114a6aa1bad97a04d0fd172",
+      "content_sha256_lf": "08b4621bb196eb68eb678cd83acc59585d80d6f67bbe703933855a7a5681a3ef",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-MODEL-GENERATION-API-REST-API-ROUTES-PY-1F4E1F0EA76D",
       "language": "python",
@@ -723,7 +733,7 @@
         "routes": "not-applicable",
         "tests": "mapped",
         "units": "mapped",
-        "validation": "not-applicable"
+        "validation": "mapped"
       },
       "traceability": {
         "adr_paths": [
@@ -754,20 +764,23 @@
         ],
         "test_paths": [
           "tests/shared/python/model_generation/test_mesh_upload_hardening.py",
+          "tests/shared/python/model_generation/test_rest_api_input_validation.py",
           "tests/shared/python/model_generation/test_rest_api_routes.py"
         ],
         "unit_mentions": [
           "s"
         ],
-        "validation_paths": []
+        "validation_paths": [
+          "tests/shared/python/model_generation/test_rest_api_input_validation.py"
+        ]
       }
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 3735,
+      "bytes_lf": 3840,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "7a819a9c87b214add9ebedc4273c28d48e919072cbca79dcd744bc2044bcea75",
+      "content_sha256_lf": "cd37d1080804d2dbf508322e6394cee8bd7922fe11cbcc8c2be38bf1532a5096",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-MODEL-GENERATION-API-REST-API-SUPPORT-PY-9F07B57E4277",
       "language": "python",
@@ -1606,10 +1619,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 21758,
+      "bytes_lf": 22216,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "60d3a1e84d2b4aae4eddd0eb6386cbbfb9dcb2e2c0c4ccdd41a790aa0ca86a99",
+      "content_sha256_lf": "997b8198f54b33fb969d6438efaf4ae93d7d12c5784a25614858cd246af4f0b7",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-MODEL-GENERATION-CONVERTERS-MJCF-CONVERTER-PY-2F79FEE07FBF",
       "language": "python",
@@ -1940,10 +1953,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 22419,
+      "bytes_lf": 23028,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "ab688038e0979ae28bee48d423c797da049c3e5d1d101856a018c2bb7d67b77c",
+      "content_sha256_lf": "12842d9f74fea8353ed4506290f2aa6c6e890a84e872e29df39540e11ab09d02",
       "family": "shared-tools-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-MODEL-GENERATION-CONVERTERS-URDF-PARSER-PY-CD02EE73CD78",
       "language": "python",
@@ -3084,10 +3097,10 @@
     },
     {
       "authority_status": "not-applicable",
-      "bytes_lf": 21744,
+      "bytes_lf": 22511,
       "classification": "non-calculation",
       "classification_basis": "no-conservative-calculation-signal",
-      "content_sha256_lf": "0615a2754a575eb80833a53ed3200d8d650941a465bda9d0eba354fe9d3daf69",
+      "content_sha256_lf": "8a2e08ae68f88737867cd87641c34aebdd3f768502b3986d4c48774e883a1081",
       "family": "shared-tools-non-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-MODEL-GENERATION-EDITOR-FRANKENSTEIN-EDITOR-PY-8FA4E6444035",
       "language": "python",
