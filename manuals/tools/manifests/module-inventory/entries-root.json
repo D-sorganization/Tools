@@ -255,7 +255,6 @@
           "src/pendulum_simulator/tests/conftest.py",
           "src/pendulum_simulator/tests/test_perturbation_panel.py",
           "src/pendulum_simulator/tests/test_swing_comparison_dialog.py",
-          "src/shared/python/plot_engine/tests/test_matplotlib_renderer_backend_isolation.py",
           "src/shared/python/sidekick/tests/conftest.py",
           "src/signal_processing_studio/tests/conftest.py",
           "src/urdf_builder_gui/tests/conftest.py",
