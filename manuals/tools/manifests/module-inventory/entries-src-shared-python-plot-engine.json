@@ -182,10 +182,10 @@
     },
     {
       "authority_status": "provisional",
-      "bytes_lf": 18042,
+      "bytes_lf": 18614,
       "classification": "calculation",
       "classification_basis": "scientific-library-import",
-      "content_sha256_lf": "eab8c6b61f0103d14305bc4146bc24d51b52bb3d7d599c0a009ba25110a6a113",
+      "content_sha256_lf": "6d9576a299b00e741e02925366680f05c04d3b3ba5c7fde4d877492186c4dced",
       "family": "plot-engine-calculation",
       "id": "TOOLS-MODULE-SRC-SHARED-PYTHON-PLOT-ENGINE-MATPLOTLIB-RENDERER-PY-345ED3EDABF1",
       "language": "python",
@@ -232,6 +232,7 @@
         ],
         "test_paths": [
           "src/shared/python/plot_engine/tests/test_matplotlib_renderer.py",
+          "src/shared/python/plot_engine/tests/test_matplotlib_renderer_backend_isolation.py",
           "tests/shared/python/plot_engine/test_matplotlib_renderer.py"
         ],
         "unit_mentions": [
@@ -521,6 +522,7 @@
         ],
         "test_paths": [
           "src/shared/python/plot_engine/tests/test_matplotlib_renderer.py",
+          "src/shared/python/plot_engine/tests/test_matplotlib_renderer_backend_isolation.py",
           "src/shared/python/plot_engine/tests/test_plotly_converter.py",
           "src/shared/python/plot_engine/tests/test_pyqt6_widget_export_identity.py",
           "src/shared/python/plot_engine/tests/test_specs.py",

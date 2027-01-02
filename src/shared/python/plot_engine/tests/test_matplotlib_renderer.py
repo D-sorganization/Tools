@@ -3,15 +3,15 @@
 Tests that each plot type produces valid Figure objects with
 correct structure, series rendering, trendline annotations,
 and theme integration.
+
+The renderer is backend-agnostic (object-oriented Figure API only), so this
+module deliberately selects no matplotlib backend and imports no pyplot:
+selecting one here would switch the global backend of whichever xdist worker
+runs the module (Tools #6732).
 """
 
 from __future__ import annotations
 
-import matplotlib
-
-matplotlib.use("Agg")  # Non-interactive backend for testing
-
-import matplotlib.pyplot as plt
 import numpy as np
 import pytest
 from plot_engine.matplotlib_renderer import MatplotlibRenderer
@@ -33,13 +33,6 @@ from plot_engine.specs import (
 @pytest.fixture()
 def renderer():
     return MatplotlibRenderer()
-
-
-@pytest.fixture(autouse=True)
-def _close_figs():
-    """Close all matplotlib figures after each test."""
-    yield
-    plt.close("all")
 
 
 # ── Line/Scatter plot ────────────────────────────────────────────────────────

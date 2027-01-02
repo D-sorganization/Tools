@@ -6,6 +6,7 @@ import importlib
 import re
 import sys
 import types
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
@@ -97,6 +98,90 @@ _setup_global_stubs(REPO_ROOT)
 def repo_root() -> Path:
     """Return the repository root for tests that inspect source files."""
     return REPO_ROOT
+
+
+# --------------------------------------------------------------------------- #
+# Matplotlib backend isolation                                                #
+#                                                                             #
+# Some modules switch the process-global backend at import time (e.g.         #
+# Sidekick's psa_gui runs ``matplotlib.use("QtAgg")`` before pyplot is        #
+# imported, which only rewrites ``rcParams["backend"]``). In an xdist         #
+# worker that leak makes the first real pyplot call in a later test try       #
+# to load QtAgg in a headless process and fail with                           #
+# ``ImportError: Cannot load backend 'QtAgg' ... as 'headless' is currently   #
+# running`` (seen in test_ode_solver.py::test_plot_calls_plt_show, which      #
+# calls real pyplot without selecting a backend itself).                      #
+#                                                                             #
+# Restoring the session-start backend before *every* test is not safe:        #
+# modules that call ``mpl.use("QtAgg")`` at import/reload time (e.g.          #
+# sidekick's wgs_reactor_calculator, reloaded by its species-db fallback      #
+# test) only survive a headless worker while ``rcParams["backend"]`` still     #
+# equals their target, because ``mpl.use`` then takes the no-op path;         #
+# resetting it to the session backend first forces a real backend switch      #
+# that raises ImportError and leaves their ``Figure`` name unbound, breaking  #
+# later widget tests sharing the worker (Tools #6732, CI run 53240521740).    #
+#                                                                             #
+# So the restore is scoped to the pyplot-exercising test module that needs    #
+# it, saves the leaked value on entry, presents the session-start backend     #
+# during the test, and restores the saved value on exit -- leaving every      #
+# other test with the backend state collection produced, exactly as on      #
+# main. Snapshot the backend at session start, before collection imports      #
+# pollute it.                                                                 #
+# --------------------------------------------------------------------------- #
+
+_matplotlib_backend_snapshot: str | None = None
+
+# Test modules that exercise real pyplot without selecting a backend
+# themselves and therefore need the session-start backend presented
+# around them. Keep this list to modules with that contract; adding a
+# backend-switching module here would re-break its import/reload path.
+_BACKEND_RESTORE_TEST_FILES = frozenset({"test_ode_solver.py"})
+
+
+def pytest_sessionstart(session: pytest.Session) -> None:
+    global _matplotlib_backend_snapshot
+    try:
+        import matplotlib
+    except ImportError:
+        return
+    backend = str(matplotlib.rcParams.get("backend", ""))
+    _matplotlib_backend_snapshot = backend or None
+
+
+def _restore_matplotlib_backend_around(
+    request: pytest.FixtureRequest,
+) -> Iterator[None]:
+    """Present the session backend only to pyplot-exercising tests.
+
+    Precondition: ``pytest_sessionstart`` ran (snapshot taken).
+    Postcondition: ``rcParams["backend"]`` is restored to the value it
+    had on entry, so backend-switching module imports/reloads in later
+    tests keep their no-op ``mpl.use`` path.
+    """
+    if _matplotlib_backend_snapshot is None:
+        yield
+        return
+    node = request.node
+    test_file = node.path.name if node is not None else ""
+    if test_file not in _BACKEND_RESTORE_TEST_FILES:
+        yield
+        return
+    import matplotlib
+
+    saved_backend = str(matplotlib.rcParams.get("backend", ""))
+    matplotlib.rcParams["backend"] = _matplotlib_backend_snapshot
+    try:
+        yield
+    finally:
+        matplotlib.rcParams["backend"] = saved_backend or _matplotlib_backend_snapshot
+
+
+@pytest.fixture(autouse=True)
+def _restore_matplotlib_backend(
+    request: pytest.FixtureRequest,
+) -> Iterator[None]:
+    """Scope the session-backend restore to pyplot-exercising tests."""
+    yield from _restore_matplotlib_backend_around(request)
 
 
 BRIDGED_EMBEDDED_TEST_DIRS = {

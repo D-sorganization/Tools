@@ -122,7 +122,15 @@ else:
             from matplotlib.backends.backend_agg import FigureCanvasAgg as FigureCanvas
             from matplotlib.figure import Figure
     except ImportError:
-        pass
+        # Backend selection failed (e.g. a headless test worker where
+        # ``mpl.use("QtAgg")`` raised). Still bind Figure/FigureCanvas
+        # via Agg so widget construction never hits a NameError
+        # (Tools #6732).
+        try:
+            from matplotlib.backends.backend_agg import FigureCanvasAgg as FigureCanvas
+            from matplotlib.figure import Figure
+        except ImportError:
+            pass
 
 # Try to import species database; provide fallback for standalone use
 try:

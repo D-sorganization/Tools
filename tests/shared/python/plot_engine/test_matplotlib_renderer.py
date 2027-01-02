@@ -1,16 +1,12 @@
 from __future__ import annotations
 
-from collections.abc import Iterator
 from types import SimpleNamespace
 from typing import Any
 
-import matplotlib
-
-matplotlib.use("Agg")
-
-import matplotlib.pyplot as plt
 import plot_engine.matplotlib_renderer as renderer_module
 import pytest
+from matplotlib._pylab_helpers import Gcf
+from matplotlib.figure import Figure
 from plot_engine.matplotlib_renderer import MatplotlibRenderer
 from plot_engine.specs import (
     AxisSpec,
@@ -41,12 +37,6 @@ class FakeThemeManager:
 
     def apply_to_figure(self, fig: Any) -> None:
         self.applied_figures.append(fig)
-
-
-@pytest.fixture(autouse=True)
-def close_figures() -> Iterator[None]:
-    yield
-    plt.close("all")
 
 
 def make_series(
@@ -232,7 +222,7 @@ def test_render_surface_uses_theme_colormap_wireframe_and_scatter() -> None:
 
 def test_render_surface_reuses_figure_and_defaults_axes_without_scatter() -> None:
     renderer = MatplotlibRenderer()
-    fig = plt.figure()
+    fig = Figure()
     spec = SurfacePlotSpec(
         z_data=[[1.0, 2.0], [3.0, 4.0]],
         x_grid=[0.0, 1.0],
@@ -387,7 +377,7 @@ def test_render_filter_comparison_adds_difference_subplot() -> None:
 
 def test_render_filter_comparison_reuses_figure_and_suppresses_tight_layout() -> None:
     renderer = MatplotlibRenderer()
-    fig = plt.figure()
+    fig = Figure()
 
     def fail_tight_layout() -> None:
         raise ValueError("layout failed")
@@ -411,14 +401,14 @@ def test_render_filter_comparison_reuses_figure_and_suppresses_tight_layout() ->
     assert result.axes[0].lines[1].get_linestyle() == ":"
 
 
-def test_to_image_returns_png_bytes_and_closes_figure() -> None:
+def test_to_image_returns_png_bytes_without_pyplot_figure_manager() -> None:
     renderer = MatplotlibRenderer()
     spec = PlotSpec(series=[make_series()])
 
     data = renderer.to_image(spec, fmt="png", dpi=80)
 
     assert data.startswith(b"\x89PNG")
-    assert plt.get_fignums() == []
+    assert Gcf.get_all_fig_managers() == []
 
 
 @pytest.mark.parametrize(
@@ -444,7 +434,8 @@ def test_public_methods_validate_required_specs(
 
 def test_private_helpers_validate_inputs_and_cover_defaults() -> None:
     renderer = MatplotlibRenderer()
-    fig, ax = plt.subplots()
+    fig = Figure()
+    ax = fig.add_subplot(111)
     spec = PlotSpec(series=[make_series()], legend=LegendSpec(position="none"))
 
     with pytest.raises(ValueError, match="spec must be provided"):
@@ -494,7 +485,8 @@ def test_private_helpers_validate_inputs_and_cover_defaults() -> None:
 
 def test_apply_legend_covers_no_handles_custom_labels_and_unknown_position() -> None:
     renderer = MatplotlibRenderer()
-    fig, ax = plt.subplots()
+    fig = Figure()
+    ax = fig.add_subplot(111)
     renderer._apply_legend(
         ax,
         SimpleNamespace(
