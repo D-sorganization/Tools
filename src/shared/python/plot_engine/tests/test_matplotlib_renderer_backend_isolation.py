@@ -162,14 +162,9 @@ _CONFTEST_GUARD_SCRIPT = textwrap.dedent(
     assert conftest._matplotlib_backend_snapshot == "Agg"
 
     # Collection leak: a sidekick module ran mpl.use("QtAgg") before
-    # pyplot was imported, leaving rcParams pointing at QtAgg while no
-    # backend is initialized yet.
-    matplotlib.rcParams["backend"] = "QtAgg"
-    import matplotlib.pyplot as plt
-
-    from sidekick.process_calculators import wgs_reactor_calculator as wgs
-
-    assert hasattr(wgs, "Figure"), "Figure undefined after collection import"
+    # pyplot was imported, which only rewrites rcParams["backend"].
+    matplotlib.use("QtAgg")
+    assert "matplotlib.pyplot" not in sys.modules
 
     def fake_request(file_name):
         return SimpleNamespace(
@@ -186,6 +181,8 @@ _CONFTEST_GUARD_SCRIPT = textwrap.dedent(
     assert matplotlib.rcParams["backend"] == "Agg", (
         "guard did not restore session backend for pyplot test"
     )
+    import matplotlib.pyplot as plt
+
     plt.figure()
     plt.close("all")
     try:
@@ -196,9 +193,9 @@ _CONFTEST_GUARD_SCRIPT = textwrap.dedent(
         "guard did not restore leaked backend after pyplot test"
     )
 
-    # The WGS reload test re-executes mpl.use("QtAgg") at reload: the
-    # guard must leave rcParams untouched for it so mpl.use takes the
-    # no-op path and Figure stays bound (Tools #6732 CI failure).
+    # Every other test keeps the leaked rcParams value untouched: the
+    # guard must not rewrite the backend for backend-switching module
+    # imports/reloads (Tools #6732 CI failure).
     guard = conftest._restore_matplotlib_backend_around(
         fake_request("test_wgs_reactor_calculator.py")
     )
@@ -206,9 +203,6 @@ _CONFTEST_GUARD_SCRIPT = textwrap.dedent(
     assert matplotlib.rcParams["backend"] == "QtAgg", (
         "guard changed backend for backend-switching module test"
     )
-    importlib.reload(wgs)
-    assert hasattr(wgs, "Figure"), "Figure undefined after WGS reload"
-    assert hasattr(wgs, "FigureCanvas"), "FigureCanvas undefined after reload"
     try:
         next(guard)
     except StopIteration:
@@ -217,10 +211,49 @@ _CONFTEST_GUARD_SCRIPT = textwrap.dedent(
 )
 
 
-def test_root_conftest_backend_guard_isolates_pyplot_without_breaking_wgs_reload() -> (
-    None
-):
+def test_root_conftest_backend_guard_scopes_restore_to_pyplot_tests() -> None:
     script = _CONFTEST_GUARD_SCRIPT.replace("__REPO_ROOT__", _REPO_ROOT.as_posix())
+    result = _run_child(script)
+
+    assert result.returncode == 0, result.stderr
+
+
+_WGS_RELOAD_SCRIPT = textwrap.dedent(
+    """
+    import importlib
+    import sys
+
+    sys.path.insert(0, "__REPO_ROOT__")
+
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    plt.figure()
+    # Simulate the CI xdist worker where the wgs module's import-time
+    # mpl.use("QtAgg") raised ImportError ("Cannot load backend
+    # 'QtAgg' ... as 'headless' is currently running"): make the
+    # backend switch fail, then reload the module.
+    matplotlib.rcParams["backend"] = "Agg"
+
+    def _fail_switch(new_backend):
+        raise ImportError("Cannot load backend: headless running")
+
+    plt.switch_backend = _fail_switch
+
+    from sidekick.process_calculators import wgs_reactor_calculator as wgs
+
+    importlib.reload(wgs)
+    assert hasattr(wgs, "Figure"), "Figure undefined after backend failure"
+    assert hasattr(wgs, "FigureCanvas"), "FigureCanvas undefined"
+    wgs.Figure(figsize=(1, 1))
+    """
+)
+
+
+def test_wgs_reactor_module_binds_figure_when_backend_switch_fails() -> None:
+    script = _WGS_RELOAD_SCRIPT.replace("__REPO_ROOT__", _REPO_ROOT.as_posix())
     result = _run_child(script)
 
     assert result.returncode == 0, result.stderr
